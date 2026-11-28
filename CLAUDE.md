@@ -21,7 +21,7 @@ Da aprire quando servono (non importati per non riempire il contesto):
 - `docs/09-profilo-e-guide-note-per-luca.md`: Profilo nuovo, pagine di spiegazione (rating, leghe, Tappa) e cose da allineare con Luca.
 - `docs/10-seguire-atleti-note-per-luca.md`: Follower, Seguiti, ricerca e profilo degli altri atleti (schermate pronte ma spente) e cosa serve nel database.
 - `docs/11-database-note-per-luca.md`: cosa è stato creato sul database vero (script in `docs/sql/`), come è stato provato, cosa manca.
-- `docs/12-admin-note-per-luca.md`: pagine nuove del pannello admin (Panoramica, Gara pilota, Segnalazioni, Registro attività) e cosa manca rispetto a Figma.
+- `docs/12-admin-note-per-luca.md`: pannello admin (Panoramica, Eventi con modulo e iscritti, scheda atleta, Segnalazioni, Registro attività), file di Luca toccati e cosa manca rispetto a Figma. La gara pilota è una riga di `events`, non più nel codice.
 - `docs/legale/`: bozze di Privacy, Termini e Cookie per l'avvocato (non pubblicare).
 
 ## Fonti di verità

@@ -1,34 +1,42 @@
 # Pannello admin: note per Luca
 
-Aggiornato al 28 novembre 2026. Giovanni vuole portare il pannello a come è disegnato su Figma (pagina «Admin», `975:196`), aggiungendo pagine nuove e toccando poco le tue.
+Aggiornato al 29 novembre 2026. Giovanni vuole il pannello come è disegnato su Figma (pagina «Admin», `975:196`) e pronto da usare. Il 28 novembre sono arrivate le pagine nuove, il 29 sono stati rifatti gli eventi e la gara pilota è passata dal codice al database.
 
-## Cosa è stato aggiunto
+## Pagine
 
 | Pagina | File | Cosa fa |
 |---|---|---|
-| Panoramica (`/admin`) | `routes/_authenticated/admin.index.tsx` | Numeri (atleti, registrazioni non finite, prossime gare, confermati alla gara pilota), «Da fare» (documenti in attesa, segnalazioni aperte), prossime gare, azioni rapide |
-| Gara pilota (`/admin/pilot`) | `admin.pilot.tsx` | Elenco dei confermati con partenza, conteggio per lega, download CSV, pulsante che **apre o chiude le conferme** per tutti senza deploy |
+| Panoramica (`/admin`) | `routes/_authenticated/admin.index.tsx` | Numeri (atleti, registrazioni non finite, prossime gare, iscritti), «Da fare» (documenti in attesa, segnalazioni aperte), prossime gare con iscritti, azioni rapide |
+| Eventi (`/admin/events`) | `admin.events.tsx` | Elenco con foto, data o «Data da fissare», iscritti su posti, stato; filtri e ricerca. Una riga apre la gara |
+| Una gara (`/admin/events/:id`, `/admin/events/new`) | `admin.events_.$eventId.tsx`, `components/admin/EventForm.tsx`, `EventRoster.tsx` | **Dettagli**: tutti i campi di `events` (foto, data da fissare, città, ritrovo, formato, distanza, anello, giri, posti, minimo, su invito, prezzo, come ci si iscrive, briefing) e le partenze per lega. **Iscritti**: conferme aperte o chiuse, conteggi per lega, check-in, aggiungi o togli a mano, CSV con contatto di emergenza. In alto: Pubblica, Ritira, Annulla, Elimina |
+| Utenti (`/admin/users`) | `admin.users.tsx`, `components/admin/AthleteSheet.tsx` | Filtri, ricerca anche per pettorale, scheda dell'atleta (rating, dati, contatto di emergenza, documenti, gare), «Cambia pettorale» |
 | Segnalazioni (`/admin/moderation`) | `admin.moderation.tsx` | Profili segnalati: «Segna come gestita», «Archivia», «Riapri». Non sospende nessuno |
 | Registro attività (`/admin/activity`) | `admin.activity.tsx` | Le ultime 200 righe di `activity_log`, con ricerca. Sola lettura |
+| Documenti, Admin | `admin.documents.tsx`, `admin.admins.tsx` | Le tue, non toccate |
 
-Chiamate in `src/lib/admin/extra.ts`, pezzi grafici in `src/components/admin/extra.tsx` (card con numero, filtri a pillola, pulsanti a pillola), testi nel blocco `admin` di `src/lib/app/i18n.tsx`. Funzioni del database in `docs/sql/08-…` (vedi `docs/11`).
+Chiamate in `src/lib/admin/extra.ts`; pezzi grafici in `src/components/admin/extra.tsx` (card, filtri, pulsanti a pillola) e `form.tsx` (sezioni, campi, interruttori); testi nel blocco `admin` di `src/lib/app/i18n.tsx`. Funzioni del database in `docs/sql/08`, `09`, `10`, `10b` (vedi `docs/11`).
 
-## Cosa è cambiato nei tuoi file (commit separato)
+## Cosa è cambiato nei tuoi file
 
-- `src/components/admin/ui.tsx`, solo `AdminFrame`: menu a gruppi come su Figma (Gare, Persone, Sistema) con le voci nuove; voce attiva azzurra; sfondo `#f7f7f7`; aggiunta la classe `theme-athlete` accanto a `theme-app`, quindi **anche le tue pagine ora hanno Kanit e il blu come colore principale** (i pulsanti `bg-primary` sono blu). `PageHead`, `Panel`, `Badge` e gli altri sono uguali.
+- `admin.events.tsx`: **riscritto**. Prima elenco e modulo in un foglio; ora solo l'elenco, il modulo è una pagina. Le gare si scrivono ancora direttamente su `events` con le tue policy (`adminExtra.saveEvent`, `patchEvent`, `deleteEvent`); un trigger registra ogni modifica.
+- `admin.users.tsx`: filtri, colonna «Azioni», il nome utente apre la scheda.
 - `admin.index.tsx`: era un redirect a `/admin/users`, ora è la Panoramica.
-- `admin.users.tsx` (29 novembre): una colonna «Azioni» con il pulsante «Cambia pettorale», che apre `BibSheet` (in `components/admin/extra.tsx`) e chiama `admin_set_bib` (`docs/sql/09`). Serve per dare agli invitati della gara pilota i numeri 101–140 e per assegnare i numeri da 1 a 100.
-- `admin.events.tsx`, `admin.admins.tsx`, `admin.documents.tsx`: non toccati.
+- `components/admin/ui.tsx`, solo `AdminFrame`: menu a gruppi (Gare, Persone, Sistema), voce attiva azzurra, sfondo `#f7f7f7`, `theme-athlete` accanto a `theme-app` (Kanit e blu anche nelle tue pagine), `AthleteTheme` attivo anche nell'admin (i fogli dal basso hanno lo stesso aspetto dell'app), tolto `overflow-x-hidden` da `main` perché bloccava la barra «Salva» fissa in basso.
+- `components/app/ui.tsx`: `AthleteTheme` ora è esportato.
+- `lib/admin/api.ts`: non toccato (le funzioni degli eventi lì dentro non sono più usate dalle pagine).
 
-## Nell'app atleti
+## Gara pilota e app atleti
 
-`PILOT_CONFIRM_OPEN` non esiste più. La pagina della gara pilota chiede al database se le conferme sono aperte (`pilotService.isOpen()` → `pilot_is_open()`), quindi l'interruttore del pannello vale subito per tutti.
+- `pilotEvent()`, `PILOT_EVENT_ID`, `pilotService` e `PILOT_CONFIRM_OPEN` non esistono più. L'app legge solo `events` (con `event_waves`); la pagina di una gara mostra formato, partenze per lega e conferma in base ai campi della riga, non più perché «è la pilota».
+- Resta `sampleEvent()` in `lib/app/events.ts`: una gara di esempio per i telefoni della landing, che non può leggere una gara su invito senza accesso.
+- La gara pilota è nel database come **bozza** (vedi `docs/11`): finché non viene pubblicata, nell'app la pagina Eventi è vuota.
+- Descrizione e briefing di una gara sono un solo testo, quindi solo in italiano.
 
 ## Cosa manca rispetto a Figma
 
-Schede dell'evento e campi nuovi nel modulo (prezzo, formato, giri, punto di ritrovo: le colonne ci sono già), atleti di una gara, risultati e import, partenze per lega, giorno di gara, filtri degli utenti, pagamenti, club, notifiche, contenuti, regole di gioco, statistiche, impostazioni. Quasi tutte aspettano i flussi che ancora non esistono (iscrizioni, risultati, pagamenti).
+Risultati e import (aspettano i parametri del rating), giorno di gara con QR (oggi il check-in è un pulsante nell'elenco iscritti), pagamenti, club, notifiche, contenuti, regole di gioco, statistiche, impostazioni.
 
 ## Da sapere
 
-- I fogli che si aprono dal basso nelle tue pagine (per esempio «Assegna admin») tengono l'aspetto di prima, perché prendono il tema dal contesto di `AppFrame`.
-- Il CSV della gara pilota viene creato nel browser; contiene le email, quindi resta solo a chi è admin.
+- Il CSV degli iscritti viene creato nel browser; contiene email e contatti di emergenza, quindi resta solo a chi è admin.
+- «Pubblica», «Ritira», «Annulla», «Elimina», «Apri le conferme» e «Togli dalla gara» chiedono conferma con la finestra del browser.
