@@ -1,7 +1,11 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { adminExtra } from "@/lib/admin/extra";
+import { fmt, useAppLang } from "@/lib/app/i18n";
+import { Notice, Sheet } from "@/components/app/ui";
 
 /**
  * Pieces for the admin pages taken from the Figma page «Admin» (cards with a big number, filter chips, pill buttons).
@@ -78,4 +82,44 @@ export function Chips<T extends string>({ value, onChange, options, label }: { v
 export function LeagueChip({ league, children }: { league: "valle" | "collina" | "passo"; children: ReactNode }) {
   const bg = { valle: "bg-[var(--league-valle)]", collina: "bg-[var(--league-collina)]", passo: "bg-[var(--league-passo)]" }[league];
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-black", bg)}>{children}</span>;
+}
+
+/** Sheet where an admin gives an athlete another bib number; `athlete` null keeps it closed. */
+export function BibSheet({ athlete, onClose }: { athlete: { user_id: string; username: string | null; bib_number: number | null } | null; onClose: () => void }) {
+  const { t } = useAppLang();
+  const tu = t.admin.users;
+  const qc = useQueryClient();
+  const [value, setValue] = useState("");
+  const n = /^\d{1,4}$/.test(value.trim()) ? Number(value.trim()) : NaN;
+  const valid = n >= 1 && n <= 9999;
+  const same = valid && n === athlete?.bib_number;
+  const save = useMutation({
+    mutationFn: () => adminExtra.setBib(athlete!.user_id, n),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin"] }); qc.invalidateQueries({ queryKey: ["athlete"] }); close(); },
+  });
+  function close() { setValue(""); save.reset(); onClose(); }
+  const taken = /\btaken\b/.test((save.error as { message?: string } | null)?.message ?? "");
+
+  return (
+    <Sheet open={athlete !== null} onOpenChange={(o) => { if (!o) close(); }} title={fmt(tu.bibTitle, { u: athlete?.username ?? "—" })}>
+      <form className="space-y-4 pb-2" onSubmit={(e) => { e.preventDefault(); if (valid && !same && !save.isPending) save.mutate(); }}>
+        <p className="text-sm text-muted-foreground">{athlete?.bib_number != null ? fmt(tu.bibNow, { n: `#${athlete.bib_number}` }) : tu.bibNone}</p>
+        <label className="block text-sm font-medium">
+          {tu.bibLabel}
+          <input
+            value={value}
+            onChange={(e) => { setValue(e.target.value.replace(/\D/g, "").slice(0, 4)); save.reset(); }}
+            inputMode="numeric"
+            autoFocus
+            className="mt-1 h-12 w-full rounded-xl border bg-background px-4 text-lg tabular-nums outline-none focus:border-foreground"
+          />
+        </label>
+        {save.isError && <Notice tone="error">{taken ? tu.bibTaken : t.admin.loadError}</Notice>}
+        <button type="submit" disabled={!valid || same || save.isPending} className={cn(btnPrimary, "w-full")}>
+          {!valid ? tu.bibInvalid : same ? tu.bibSame : tu.bibSave}
+        </button>
+        <p className="text-xs text-muted-foreground">{tu.bibNote}</p>
+      </form>
+    </Sheet>
+  );
 }

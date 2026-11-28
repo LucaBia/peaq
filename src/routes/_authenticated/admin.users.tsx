@@ -3,9 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { adminService } from "@/lib/admin/api";
+import { adminService, type AdminAthlete } from "@/lib/admin/api";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { AdminSearch, Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
+import { BibSheet } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({ component: UsersPage });
@@ -14,6 +15,7 @@ function UsersPage() {
   const { t } = useAppLang();
   const tu = t.admin.users;
   const [q, setQ] = useState("");
+  const [bibOf, setBibOf] = useState<AdminAthlete | null>(null);
   const athletes = useQuery({ queryKey: ["admin", "athletes"], queryFn: () => adminService.listAthletes() });
   const cities = useQuery({
     queryKey: ["admin", "cities-map"],
@@ -57,6 +59,7 @@ function UsersPage() {
                 <th className={headCls}>{tu.city}</th>
                 <th className={headCls}>{tu.onboarding}</th>
                 <th className={headCls}>{tu.joined}</th>
+                <th className={`${headCls} text-right`}>{tu.actions}</th>
               </tr>
             </thead>
             <tbody>
@@ -71,12 +74,16 @@ function UsersPage() {
                     {a.onboarding_completed_at ? <Badge tone="success">{tu.done}</Badge> : <Badge>{tu.pending}</Badge>}
                   </td>
                   <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{new Date(a.created_at).toLocaleDateString()}</td>
+                  <td className={`${cellCls} text-right`}>
+                    <button type="button" onClick={() => setBibOf(a)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium hover:bg-muted">{tu.changeBib}</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </Panel>
       )}
+      <BibSheet athlete={bibOf} onClose={() => setBibOf(null)} />
     </>
   );
 }

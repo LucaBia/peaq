@@ -286,7 +286,7 @@ const it = {
       title: "Registro attività", sub: "Le ultime {n} azioni registrate dal database.", empty: "Ancora nessuna attività.", noMatch: "Nessuna azione con questa ricerca.",
       search: "Cerca per nome utente o azione", when: "Quando", who: "Chi", action: "Azione", target: "Su", details: "Dettagli", system: "Sistema",
       actions: {
-        "account.delete": "Account eliminato", "admin.grant": "Admin assegnato", "athlete.block": "Atleta bloccato", "athlete.unblock": "Atleta sbloccato",
+        "account.delete": "Account eliminato", "admin.grant": "Admin assegnato", "admin.set_bib": "Pettorale cambiato", "athlete.block": "Atleta bloccato", "athlete.unblock": "Atleta sbloccato",
         "athlete.follow": "Ha iniziato a seguire", "athlete.unfollow": "Ha smesso di seguire", "athlete.report": "Profilo segnalato",
         "athlete.save_details": "Dati personali salvati", "athlete.save_privacy": "Privacy cambiata", "invite.accept": "Invito accettato",
         "pilot.confirm": "Presenza confermata", "pilot.change_start": "Partenza cambiata", "pilot.cancel": "Presenza annullata", "pilot.open": "Conferme aperte", "pilot.close": "Conferme chiuse",
@@ -297,6 +297,9 @@ const it = {
       title: "Utenti registrati", sub: "{n} atleti", search: "Cerca per username o email",
       user: "Utente", email: "Email", bib: "Pettorale", discipline: "Disciplina", city: "Città", onboarding: "Onboarding", joined: "Iscritto",
       done: "Completo", pending: "In corso", empty: "Ancora nessun atleta registrato.",
+      actions: "Azioni", changeBib: "Cambia pettorale", bibTitle: "Pettorale di {u}", bibNow: "Numero di adesso: {n}", bibNone: "Non ha ancora un pettorale.",
+      bibLabel: "Nuovo numero", bibSave: "Salva pettorale", bibInvalid: "Scrivi un numero da 1 a 9999", bibSame: "È già il suo numero", bibTaken: "Questo numero è già di un altro atleta.",
+      bibNote: "L'atleta vedrà subito il nuovo numero in tutta l'app. I numeri da 1 a 100 sono riservati: li può dare solo un admin, da qui.",
     },
     events: {
       title: "Eventi", sub: "Crea e gestisci le competizioni PEAQ.",
@@ -611,7 +614,7 @@ const en: AppDict = {
       title: "Activity log", sub: "The last {n} actions recorded by the database.", empty: "No activity yet.", noMatch: "No action matches this search.",
       search: "Search by username or action", when: "When", who: "Who", action: "Action", target: "On", details: "Details", system: "System",
       actions: {
-        "account.delete": "Account deleted", "admin.grant": "Admin granted", "athlete.block": "Athlete blocked", "athlete.unblock": "Athlete unblocked",
+        "account.delete": "Account deleted", "admin.grant": "Admin granted", "admin.set_bib": "Bib changed", "athlete.block": "Athlete blocked", "athlete.unblock": "Athlete unblocked",
         "athlete.follow": "Started following", "athlete.unfollow": "Stopped following", "athlete.report": "Profile reported",
         "athlete.save_details": "Personal details saved", "athlete.save_privacy": "Privacy changed", "invite.accept": "Invite accepted",
         "pilot.confirm": "Presence confirmed", "pilot.change_start": "Start changed", "pilot.cancel": "Presence cancelled", "pilot.open": "Confirmations opened", "pilot.close": "Confirmations closed",
@@ -622,6 +625,9 @@ const en: AppDict = {
       title: "Registered users", sub: "{n} athletes", search: "Search by username or email",
       user: "User", email: "Email", bib: "Bib", discipline: "Discipline", city: "City", onboarding: "Onboarding", joined: "Joined",
       done: "Done", pending: "In progress", empty: "No athletes registered yet.",
+      actions: "Actions", changeBib: "Change bib", bibTitle: "{u}'s bib", bibNow: "Current number: {n}", bibNone: "No bib yet.",
+      bibLabel: "New number", bibSave: "Save bib", bibInvalid: "Enter a number from 1 to 9999", bibSame: "That's already their number", bibTaken: "This number already belongs to another athlete.",
+      bibNote: "The athlete sees the new number right away across the app. Numbers 1 to 100 are reserved: only an admin can give them, from here.",
     },
     events: {
       title: "Events", sub: "Create and manage PEAQ competitions.",

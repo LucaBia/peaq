@@ -17,7 +17,8 @@ Chiamate in `src/lib/admin/extra.ts`, pezzi grafici in `src/components/admin/ext
 
 - `src/components/admin/ui.tsx`, solo `AdminFrame`: menu a gruppi come su Figma (Gare, Persone, Sistema) con le voci nuove; voce attiva azzurra; sfondo `#f7f7f7`; aggiunta la classe `theme-athlete` accanto a `theme-app`, quindi **anche le tue pagine ora hanno Kanit e il blu come colore principale** (i pulsanti `bg-primary` sono blu). `PageHead`, `Panel`, `Badge` e gli altri sono uguali.
 - `admin.index.tsx`: era un redirect a `/admin/users`, ora è la Panoramica.
-- `admin.users.tsx`, `admin.events.tsx`, `admin.admins.tsx`, `admin.documents.tsx`: non toccati.
+- `admin.users.tsx` (29 novembre): una colonna «Azioni» con il pulsante «Cambia pettorale», che apre `BibSheet` (in `components/admin/extra.tsx`) e chiama `admin_set_bib` (`docs/sql/09`). Serve per dare agli invitati della gara pilota i numeri 101–140 e per assegnare i numeri da 1 a 100.
+- `admin.events.tsx`, `admin.admins.tsx`, `admin.documents.tsx`: non toccati.
 
 ## Nell'app atleti
 

@@ -44,6 +44,12 @@ export const adminExtra = {
     if (error) throw error;
   },
 
+  /** Gives an athlete another bib (docs/sql/09). Throws "taken" when another athlete has it, "invalid" outside 1–9999. */
+  async setBib(userId: string, number: number): Promise<void> {
+    const { error } = await rpc(fn("admin_set_bib"), { _user_id: userId, _number: number });
+    if (error) throw error;
+  },
+
   // Moderation (reports on athlete profiles)
   reports: () => rows<Report>(fn("admin_list_reports")),
   async reviewReport(id: string, status: ReportStatus): Promise<void> {
