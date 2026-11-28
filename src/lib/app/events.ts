@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { rpc } from "@/lib/app/rpc";
+import { rpc, type DbFunction } from "@/lib/app/rpc";
 import type { Database } from "@/integrations/supabase/types";
 import type { AppDict } from "@/lib/app/i18n";
 import pilotImg from "@/assets/event-pilot.jpg";
@@ -31,18 +31,17 @@ export const PILOT_STARTS = ["valle", "collina", "passo"] as const;
 export type PilotStart = (typeof PILOT_STARTS)[number];
 
 /**
- * Turn on when the date is set. The database side exists (docs/sql/01), but confirming is closed there too (docs/sql/04):
- * to open, run `grant execute on function public.confirm_pilot_presence(text) to authenticated;` and set this to true.
- * Until then the button says confirmations are closed.
- */
-export const PILOT_CONFIRM_OPEN = false;
-
-/**
  * Confirming a spot at the pilot race, through the database functions of docs/sql/01-registro-pilota-classifica.sql.
- * Flip PILOT_CONFIRM_OPEN and it works.
- * While it is off, none of these is ever called.
+ * Whether confirmations are open is decided in the database (docs/sql/04 closed them, docs/sql/08 added the switch):
+ * an admin opens and closes them from /admin/pilot, with no deploy. While closed the button says so and nothing else is called.
  */
 export const pilotService = {
+  /** True when an admin opened confirmations (the athlete role may call `confirm_pilot_presence`). */
+  async isOpen(): Promise<boolean> {
+    const { data, error } = await rpc("pilot_is_open" as DbFunction);
+    if (error) throw error;
+    return data === true;
+  },
   /** The start the athlete confirmed with, or null if they haven't confirmed. */
   async myStart(): Promise<PilotStart | null> {
     const { data, error } = await rpc("my_pilot_start");

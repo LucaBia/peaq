@@ -26,9 +26,12 @@ import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/ap
 import { Route as AuthenticatedHowRouteImport } from './routes/_authenticated/how'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
 import { Route as AuthenticatedAdminAdminsRouteImport } from './routes/_authenticated/admin.admins'
 import { Route as AuthenticatedAdminDocumentsRouteImport } from './routes/_authenticated/admin.documents'
 import { Route as AuthenticatedAdminEventsRouteImport } from './routes/_authenticated/admin.events'
+import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
+import { Route as AuthenticatedAdminPilotRouteImport } from './routes/_authenticated/admin.pilot'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAthletesRouteImport } from './routes/_authenticated/app.athletes'
@@ -143,6 +146,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminActivityRoute =
+  AuthenticatedAdminActivityRouteImport.update({
+    id: '/activity',
+    path: '/activity',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminAdminsRoute =
   AuthenticatedAdminAdminsRouteImport.update({
     id: '/admins',
@@ -161,6 +170,17 @@ const AuthenticatedAdminEventsRoute =
     path: '/events',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminModerationRoute =
+  AuthenticatedAdminModerationRouteImport.update({
+    id: '/moderation',
+    path: '/moderation',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPilotRoute = AuthenticatedAdminPilotRouteImport.update({
+  id: '/pilot',
+  path: '/pilot',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -334,9 +354,12 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/how': typeof AuthenticatedHowRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/admin/events': typeof AuthenticatedAdminEventsRoute
+  '/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/admin/pilot': typeof AuthenticatedAdminPilotRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -382,9 +405,12 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/how': typeof AuthenticatedHowRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/admin/events': typeof AuthenticatedAdminEventsRoute
+  '/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/admin/pilot': typeof AuthenticatedAdminPilotRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -434,9 +460,12 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/how': typeof AuthenticatedHowRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/_authenticated/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/_authenticated/admin/events': typeof AuthenticatedAdminEventsRoute
+  '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/_authenticated/admin/pilot': typeof AuthenticatedAdminPilotRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/_authenticated/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -486,9 +515,12 @@ export interface FileRouteTypes {
     | '/app'
     | '/how'
     | '/onboarding'
+    | '/admin/activity'
     | '/admin/admins'
     | '/admin/documents'
     | '/admin/events'
+    | '/admin/moderation'
+    | '/admin/pilot'
     | '/admin/users'
     | '/app/athletes'
     | '/app/documents'
@@ -534,9 +566,12 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/how'
     | '/onboarding'
+    | '/admin/activity'
     | '/admin/admins'
     | '/admin/documents'
     | '/admin/events'
+    | '/admin/moderation'
+    | '/admin/pilot'
     | '/admin/users'
     | '/app/athletes'
     | '/app/documents'
@@ -585,9 +620,12 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/how'
     | '/_authenticated/onboarding'
+    | '/_authenticated/admin/activity'
     | '/_authenticated/admin/admins'
     | '/_authenticated/admin/documents'
     | '/_authenticated/admin/events'
+    | '/_authenticated/admin/moderation'
+    | '/_authenticated/admin/pilot'
     | '/_authenticated/admin/users'
     | '/_authenticated/app/athletes'
     | '/_authenticated/app/documents'
@@ -758,6 +796,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/activity': {
+      id: '/_authenticated/admin/activity'
+      path: '/activity'
+      fullPath: '/admin/activity'
+      preLoaderRoute: typeof AuthenticatedAdminActivityRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/admins': {
       id: '/_authenticated/admin/admins'
       path: '/admins'
@@ -777,6 +822,20 @@ declare module '@tanstack/react-router' {
       path: '/events'
       fullPath: '/admin/events'
       preLoaderRoute: typeof AuthenticatedAdminEventsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/moderation': {
+      id: '/_authenticated/admin/moderation'
+      path: '/moderation'
+      fullPath: '/admin/moderation'
+      preLoaderRoute: typeof AuthenticatedAdminModerationRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/pilot': {
+      id: '/_authenticated/admin/pilot'
+      path: '/pilot'
+      fullPath: '/admin/pilot'
+      preLoaderRoute: typeof AuthenticatedAdminPilotRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/users': {
@@ -986,17 +1045,23 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminActivityRoute: typeof AuthenticatedAdminActivityRoute
   AuthenticatedAdminAdminsRoute: typeof AuthenticatedAdminAdminsRoute
   AuthenticatedAdminDocumentsRoute: typeof AuthenticatedAdminDocumentsRoute
   AuthenticatedAdminEventsRoute: typeof AuthenticatedAdminEventsRoute
+  AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
+  AuthenticatedAdminPilotRoute: typeof AuthenticatedAdminPilotRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminActivityRoute: AuthenticatedAdminActivityRoute,
   AuthenticatedAdminAdminsRoute: AuthenticatedAdminAdminsRoute,
   AuthenticatedAdminDocumentsRoute: AuthenticatedAdminDocumentsRoute,
   AuthenticatedAdminEventsRoute: AuthenticatedAdminEventsRoute,
+  AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
+  AuthenticatedAdminPilotRoute: AuthenticatedAdminPilotRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
 }

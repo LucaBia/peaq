@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { EventDetail, type PilotRsvp } from "@/components/app/Events";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
-import { eventsService, PILOT_CONFIRM_OPEN, PILOT_EVENT_ID, pilotEvent, pilotIsFull, pilotService, type PilotStart } from "@/lib/app/events";
+import { eventsService, PILOT_EVENT_ID, pilotEvent, pilotIsFull, pilotService, type PilotStart } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
 
 // "events_" keeps this page a sibling of the Events list (same tab bar) instead of nesting it inside the list.
@@ -26,9 +26,10 @@ function Page() {
   const fromDb = useQuery({ queryKey: ["events", "published", eventId], queryFn: () => eventsService.getPublished(eventId), enabled: !isPilot });
   const event = isPilot ? pilotEvent(t) : fromDb.data;
 
-  // Pilot race confirmation: ready, but switched off until PILOT_CONFIRM_OPEN (see lib/app/events.ts).
+  // Pilot race confirmation: on only while an admin keeps confirmations open (see pilotService in lib/app/events.ts).
   const qc = useQueryClient();
-  const rsvpOn = isPilot && PILOT_CONFIRM_OPEN;
+  const pilotOpen = useQuery({ queryKey: ["pilot-open"], queryFn: pilotService.isOpen, enabled: isPilot });
+  const rsvpOn = isPilot && pilotOpen.data === true;
   const myStart = useQuery({ queryKey: ["pilot-start", user.id], queryFn: pilotService.myStart, enabled: rsvpOn });
   const save = useMutation({
     mutationFn: (start: PilotStart | null) => (start ? pilotService.confirm(start) : pilotService.cancel()),
