@@ -1,46 +1,55 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Calendar, FileCheck, LogOut, Shield, Users } from "lucide-react";
+import { ArrowLeft, Calendar, FileCheck, Flag, LayoutDashboard, LogOut, ScrollText, Shield, ShieldAlert, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
 import { LangSwitch } from "@/components/app/ui";
 import { authService } from "@/lib/app/auth";
 
-/** Wide desktop shell for the admin area (light `theme-app` palette). */
+/**
+ * Wide desktop shell for the admin area. `theme-athlete` on top of `theme-app` gives it the Figma look (Kanit, blue,
+ * league colours); the menu is grouped as on the Figma page «Admin», with only the sections that exist.
+ */
 export function AdminFrame({ children }: { children: ReactNode }) {
   const { t } = useAppLang();
   const navigate = useNavigate();
-  const items = [
-    { to: "/admin/users", label: t.admin.nav.users, Icon: Users },
-    { to: "/admin/events", label: t.admin.nav.events, Icon: Calendar },
-    { to: "/admin/admins", label: t.admin.nav.admins, Icon: Shield },
-    { to: "/admin/documents", label: t.admin.nav.documents, Icon: FileCheck },
+  const n = t.admin.nav, g = t.admin.groups;
+  const groups = [
+    { label: null, items: [{ to: "/admin", label: n.overview, Icon: LayoutDashboard, exact: true }] },
+    { label: g.races, items: [{ to: "/admin/events", label: n.events, Icon: Calendar }, { to: "/admin/pilot", label: n.pilot, Icon: Flag }] },
+    { label: g.people, items: [{ to: "/admin/users", label: n.users, Icon: Users }, { to: "/admin/documents", label: n.documents, Icon: FileCheck }, { to: "/admin/moderation", label: n.moderation, Icon: ShieldAlert }] },
+    { label: g.system, items: [{ to: "/admin/admins", label: n.admins, Icon: Shield }, { to: "/admin/activity", label: n.activity, Icon: ScrollText }] },
   ] as const;
   const linkCls =
-    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted data-[status=active]:bg-muted data-[status=active]:text-foreground";
+    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted data-[status=active]:bg-[#ebf0ff] data-[status=active]:text-primary";
   async function logout() {
     await authService.signOut();
     navigate({ to: "/auth" });
   }
   return (
-    <div className="theme-app min-h-dvh bg-secondary text-foreground">
-      <div className="mx-auto flex min-h-dvh max-w-[1200px] flex-col md:flex-row">
-        <aside className="flex flex-col gap-1 border-b bg-background p-4 md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+    <div className="theme-app theme-athlete min-h-dvh bg-[#f7f7f7] text-foreground">
+      <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col md:flex-row">
+        <aside className="flex flex-col gap-1 border-b bg-background p-4 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
           <div className="mb-4 flex items-center justify-between gap-2 px-2">
             <span className="text-lg font-bold tracking-tight">
               PEAQ <span className="text-muted-foreground">Admin</span>
             </span>
             <LangSwitch />
           </div>
-          <nav aria-label="Admin" className="flex gap-1 overflow-x-auto md:flex-col">
-            {items.map(({ to, label, Icon }) => (
-              <Link key={to} to={to} className={linkCls}>
-                <Icon className="size-5 shrink-0" aria-hidden />
-                <span className="whitespace-nowrap">{label}</span>
-              </Link>
+          <nav aria-label="Admin" className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+            {groups.map(({ label, items }) => (
+              <div key={label ?? "top"} className="contents md:block md:space-y-1">
+                {label && <p className="hidden px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:block">{label}</p>}
+                {items.map(({ to, label: text, Icon, ...rest }) => (
+                  <Link key={to} to={to} className={linkCls} activeOptions={{ exact: "exact" in rest }}>
+                    <Icon className="size-5 shrink-0" aria-hidden />
+                    <span className="whitespace-nowrap">{text}</span>
+                  </Link>
+                ))}
+              </div>
             ))}
           </nav>
-          <div className="mt-6 flex flex-col gap-1 border-t pt-4 md:mt-auto md:border-t-0">
+          <div className="mt-6 flex flex-col gap-1 border-t pt-4 md:mt-auto">
             <Link to="/app" className={linkCls}>
               <ArrowLeft className="size-5 shrink-0" aria-hidden />
               <span className="whitespace-nowrap">{t.admin.backToApp}</span>
