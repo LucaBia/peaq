@@ -59,6 +59,7 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
           {email && <Row label={t.set.email} value={email} to="/app/email" />}
           {email && <Row label={t.set.password} to="/app/password" />}
           <Row label={t.acc.privacy} to="/app/privacy" />
+          <Row label={t.acc.invite} to="/app/invite" />
           <Row label={t.set.help} to="/app/help" />
           {isAdmin && <Row label={t.set.admin} to="/admin" />}
         </Group>

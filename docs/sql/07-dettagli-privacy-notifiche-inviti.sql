@@ -152,15 +152,16 @@ end $$;
 -- Vale una volta sola, per chi non ha ancora un invitante. I premi arrivano quando l'invitato finisce la prima gara (non ancora automatico).
 create or replace function public.accept_invite(_code text)
 returns boolean language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); inviter uuid;
+declare uid uuid := auth.uid(); inviter uuid; fresh boolean;
 begin
   if uid is null then raise exception 'not_authenticated'; end if;
   if not exists (select 1 from public.athlete_profiles where user_id = uid) then return false; end if;
   select user_id into inviter from public.invite_codes where code = lower(trim(_code));
   if inviter is null or inviter = uid then return false; end if;
   insert into public.invites (inviter_id, invited_user_id) values (inviter, uid) on conflict do nothing;
-  if found then perform public.log_activity('invite.accept', 'athlete', inviter::text); end if;
-  return found;
+  fresh := found;
+  if fresh then perform public.log_activity('invite.accept', 'athlete', inviter::text); end if;
+  return fresh;
 end $$;
 
 revoke execute on function public.my_details(), public.save_details(text, text, text, text), public.my_privacy(), public.save_privacy(boolean, boolean, boolean, boolean),

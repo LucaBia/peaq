@@ -1,16 +1,17 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { AuthScreen } from "@/components/app/AuthScreen";
 import { TermsLabel } from "@/components/app/Legal";
 import { SocialAuth } from "@/components/app/SocialAuth";
 import { Body, BottomBar, Checkbox, Field, Notice, PasswordInput, PrimaryButton, TextInput, Title } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
+import { accountService } from "@/lib/app/account";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { isEmail, isStrongPassword } from "@/lib/app/validation";
 
 export const Route = createFileRoute("/signup")({
-  validateSearch: z.object({ email: z.string().optional() }),
+  validateSearch: z.object({ email: z.string().optional(), invite: z.string().optional() }),
   head: () => ({ meta: [
     { title: "Crea il tuo account — PEAQ" }, { name: "description", content: "Registrati a PEAQ e crea la tua identità di atleta." },
     { property: "og:title", content: "Crea il tuo account — PEAQ" }, { property: "og:description", content: "Registrati a PEAQ e crea la tua identità di atleta." },
@@ -23,6 +24,8 @@ function Signup() {
   const { t } = useAppLang();
   const nav = useNavigate();
   const search = Route.useSearch();
+  // An invite link (/signup?invite=code): the code waits in this browser until the profile exists.
+  useEffect(() => { if (search.invite) accountService.rememberInvite(search.invite.toLowerCase()); }, [search.invite]);
   const [email, setEmail] = useState(search.email ?? "");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");

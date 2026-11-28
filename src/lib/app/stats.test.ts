@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { summarize, type RaceResult, type RatingPoint } from "./stats";
 
-const res = (position: number | null, status = "finished", distanceM = 5000): RaceResult => ({ sport: "run", status, position, distanceM, eventTitle: "Gara", at: null });
+const res = (position: number | null, status = "finished", distanceM = 5000): RaceResult => ({ sport: "run", status, position, distanceM, timeMs: null, eventTitle: "Gara", at: null });
 const pt = (rating: number, delta: number, eventTitle = "Gara"): RatingPoint => ({ at: "2027-01-30T18:30:00Z", rating, delta, eventTitle });
 
 describe("summarize", () => {

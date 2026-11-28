@@ -5,11 +5,46 @@ import { Bib } from "./Bib";
 import { BackHeader, PrimaryButton, Segmented } from "./ui";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
+import type { AppNotification } from "@/lib/app/account";
+import type { AppEvent } from "@/lib/app/events";
 import { summarize, type RaceResult, type RatingPoint, type StatSport } from "@/lib/app/stats";
 import { cn } from "@/lib/utils";
 
 const card = "rounded-[1.75rem] border-[1.5px] p-5";
 const cap = "text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground";
+
+const clock = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(s % 60).padStart(2, "0")}`; };
+/** Best finishing time for each race distance. */
+function bestTimes(results: RaceResult[]) {
+  const best = new Map<number, { km: number; ms: number; title: string }>();
+  for (const r of results) if (r.status === "finished" && r.timeMs && r.distanceM) { const km = r.distanceM / 1000, b = best.get(km); if (!b || r.timeMs < b.ms) best.set(km, { km, ms: r.timeMs, title: r.eventTitle ?? "" }); }
+  return [...best.values()].sort((a, b) => a.km - b.km);
+}
+
+/** "Le mie gare" (Figma B3): what is coming up and what has been raced. */
+export function RacesScreen({ upcoming, results }: { upcoming: AppEvent[]; results: RaceResult[] }) {
+  const { t, lang } = useAppLang();
+  const [tab, setTab] = useState<"next" | "done">("next");
+  const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : t.ev.dateTbd);
+  const row = "flex min-h-16 items-center justify-between gap-3 px-5 py-2.5";
+  return (
+    <main className="flex flex-1 flex-col animate-in fade-in duration-300">
+      <BackHeader title={t.races.title} to="/app" />
+      <div className="space-y-4 px-4 pb-8 pt-2">
+        <Segmented label={t.races.title} value={tab} onChange={setTab} options={[{ value: "next", label: t.races.next }, { value: "done", label: t.races.done }]} />
+        {tab === "next" ? (upcoming.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noUpcoming}</p> : (
+          <ul className="divide-y overflow-hidden rounded-3xl border">
+            {upcoming.map((e) => <li key={e.id}><Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "hover:bg-muted/50")}><span className="min-w-0"><span className="block truncate font-medium">{e.title}</span><span className="block text-sm text-muted-foreground">{day(e.startsAt)} · {e.location}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link></li>)}
+          </ul>
+        )) : results.length === 0 ? <p className="px-1 text-muted-foreground">{t.races.noneDone}</p> : (
+          <ul className="divide-y overflow-hidden rounded-3xl border">
+            {results.map((r, i) => <li key={i} className={row}><span className="min-w-0"><span className="block truncate font-medium">{r.eventTitle ?? "—"}</span><span className="block text-sm text-muted-foreground">{day(r.at)} · {t.ev[r.sport]}</span></span><span className="shrink-0 text-right font-semibold">{r.status === "finished" && r.position ? `${r.position}°` : t.races.status[r.status as "dnf"] ?? r.status}</span></li>)}
+          </ul>
+        )}
+      </div>
+    </main>
+  );
+}
 
 /** Rating after each race, with the league thresholds it crosses. Tap a point to see the race. */
 function RatingChart({ points }: { points: RatingPoint[] }) {
@@ -50,6 +85,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
   const all = points[sport], shown = last5 ? all.slice(-5) : all;
   const st = summarize(results.filter((x) => x.sport === sport), all, r?.rating ?? null);
   const gain = shown.reduce((sum, p) => sum + p.delta, 0);
+  const records = bestTimes(results.filter((x) => x.sport === sport));
   const span = next ? (r ? Math.min(1, Math.max(0, (r.rating - LEAGUE_FLOOR[league]) / (LEAGUE_FLOOR[next] - LEAGUE_FLOOR[league]))) : 0) : 1;
   const cells: [string, string, string][] = [
     [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
@@ -96,8 +132,15 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
           {st.races === 0 && <p className="col-span-2 border-t pt-4 text-[0.9375rem] text-muted-foreground">{s.empty}</p>}
         </section>
         {st.races === 0 && <Link to="/app/events" className="block"><PrimaryButton tabIndex={-1}>{t.inbox.find}</PrimaryButton></Link>}
+        {records.length > 0 && (
+          <section className={card}>
+            <h2 className="text-xl font-semibold">{s.records}</h2>
+            <ul className="mt-2 divide-y">{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{String(x.km).replace(".", ",")} km</span><span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{x.title}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
+          </section>
+        )}
 
         <nav className="space-y-1 px-1 pt-2">
+          <Link to="/app/races" className="flex min-h-11 items-center gap-1 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.races.all}<ChevronRight className="size-4" aria-hidden /></Link>
           <Link to="/app/leagues" className="flex min-h-11 items-center gap-1 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{s.leagues}<ChevronRight className="size-4" aria-hidden /></Link>
           <Link to="/app/rating" className="flex min-h-11 items-center gap-1 font-medium underline-offset-4 hover:underline">{s.how}<ChevronRight className="size-4" aria-hidden /></Link>
         </nav>
@@ -107,8 +150,25 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
 }
 
 /** Notifications opened from the bell (Figma B5). Nothing is sent yet, so today it is the empty state. */
-export function InboxScreen() {
-  const { t } = useAppLang();
+export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
+  const { t, lang } = useAppLang();
+  const when = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short" });
+  if (items.length > 0) return (
+    <main className="flex flex-1 flex-col animate-in fade-in duration-300">
+      <BackHeader title={t.inbox.title} to="/app" />
+      <ul className="mx-4 mb-8 mt-2 divide-y overflow-hidden rounded-3xl border">
+        {items.map((n) => (
+          <li key={n.id}>
+            <Link to="/app/athletes/$userId" params={{ userId: n.actor_id ?? "" }} disabled={!n.actor_id} className="flex min-h-16 items-center gap-3 px-5 py-2.5 hover:bg-muted/50">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white" aria-hidden>{(n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
+              <span className="min-w-0 flex-1"><span className="block">{fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span><span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span></span>
+              {n.unread && <span className="size-2.5 shrink-0 rounded-full bg-primary" aria-label={t.inbox.unread} />}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
