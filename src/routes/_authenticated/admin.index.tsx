@@ -1,12 +1,11 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2 } from "lucide-react";
-import { adminService } from "@/lib/admin/api";
-import { adminExtra, PILOT_SPOTS, when } from "@/lib/admin/extra";
+import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
+import { adminExtra, when } from "@/lib/admin/extra";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Badge, EmptyState, PageHead, Spinner } from "@/components/admin/ui";
-import { btnOutline, Card, RowLink, Stat } from "@/components/admin/extra";
+import { btnOutline, btnPrimary, Card, RowLink, Stat } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
 // Was a redirect to /admin/users; now the overview from the Figma page «Admin» (Dashboard).
@@ -16,13 +15,14 @@ function OverviewPage() {
   const { t, lang } = useAppLang();
   const to = t.admin.overview;
   const overview = useQuery({ queryKey: ["admin", "overview"], queryFn: adminExtra.overview });
-  const pilotOpen = useQuery({ queryKey: ["admin", "pilot-open"], queryFn: adminExtra.pilotIsOpen });
-  const events = useQuery({ queryKey: ["admin", "events"], queryFn: () => adminService.listEvents() });
+  const events = useQuery({ queryKey: ["admin", "events"], queryFn: adminExtra.events });
+  const counts = useQuery({ queryKey: ["admin", "counts"], queryFn: adminExtra.counts });
+  const taken = useMemo(() => new Map((counts.data ?? []).map((c) => [c.event_id, c.confirmed])), [counts.data]);
 
   const upcoming = useMemo(() => {
     const now = Date.now();
     return (events.data ?? [])
-      .filter((e) => e.status === "published" && new Date(e.starts_at).getTime() > now)
+      .filter((e) => e.status === "published" && (e.date_tbd || new Date(e.starts_at).getTime() > now))
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
       .slice(0, 5);
   }, [events.data]);
@@ -30,7 +30,7 @@ function OverviewPage() {
   const o = overview.data;
   return (
     <>
-      <PageHead title={to.title} sub={to.sub} />
+      <PageHead title={to.title} sub={to.sub} action={<Link to="/admin/events/$eventId" params={{ eventId: "new" }} className={btnPrimary}><Plus className="size-4" aria-hidden />{to.qNew}</Link>} />
       {overview.isError ? (
         <Notice tone="error">{t.admin.loadError}</Notice>
       ) : !o ? (
@@ -41,13 +41,7 @@ function OverviewPage() {
             <Stat to="/admin/users" label={to.athletes} value={o.athletes} sub={fmt(to.athletesSub, { n: o.athletes_week })} />
             <Stat to="/admin/users" label={to.incomplete} value={o.signups_incomplete} sub={to.incompleteSub} />
             <Stat to="/admin/events" label={to.events} value={o.events_upcoming} sub={to.eventsSub} />
-            <Stat
-              to="/admin/pilot"
-              label={to.pilot}
-              value={o.pilot_confirmed}
-              sub={fmt(to.pilotSub, { n: PILOT_SPOTS })}
-              badge={pilotOpen.isSuccess && (pilotOpen.data ? <Badge tone="success">{t.admin.pilot.open}</Badge> : <Badge>{t.admin.pilot.closed}</Badge>)}
-            />
+            <Stat to="/admin/events" label={to.registrations} value={o.registrations_upcoming} sub={to.registrationsSub} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -67,12 +61,16 @@ function OverviewPage() {
                 <EmptyState>{to.nextEmpty}</EmptyState>
               ) : (
                 upcoming.map((e) => (
-                  <RowLink
-                    key={e.id}
-                    to="/admin/events"
-                    label={<><span className="font-medium">{e.title}</span><span className="block text-xs text-muted-foreground">{[when(e.starts_at, lang), e.location].filter(Boolean).join(" · ")}</span></>}
-                    right={<Badge>{t.disc[e.discipline as "run"] ?? e.discipline}</Badge>}
-                  />
+                  <Link key={e.id} to="/admin/events/$eventId" params={{ eventId: e.id }} className="flex min-h-13 items-center justify-between gap-3 border-b px-5 py-3 text-sm transition-colors last:border-0 hover:bg-muted">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{e.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{[e.date_tbd ? t.admin.events.dateTbd : when(e.starts_at, lang), e.location].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
+                      <Badge tone={e.signup_open ? "success" : "neutral"}>{fmt(to.athletesN, { n: `${taken.get(e.id) ?? 0}${e.capacity != null ? `/${e.capacity}` : ""}` })}</Badge>
+                      <ArrowRight className="size-4" aria-hidden />
+                    </span>
+                  </Link>
                 ))
               )}
             </Card>
@@ -81,7 +79,7 @@ function OverviewPage() {
           <Card title={to.quick}>
             <div className="flex flex-wrap gap-3 p-5">
               <Link to="/admin/events" className={btnOutline}>{to.qEvents}</Link>
-              <Link to="/admin/pilot" className={btnOutline}>{to.qPilot}</Link>
+              <Link to="/admin/users" className={btnOutline}>{to.qUsers}</Link>
               <Link to="/admin/documents" className={btnOutline}>{to.qDocs}</Link>
               <Link to="/admin/activity" className={btnOutline}>{to.qLog}</Link>
             </div>

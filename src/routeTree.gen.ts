@@ -31,7 +31,6 @@ import { Route as AuthenticatedAdminAdminsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminDocumentsRouteImport } from './routes/_authenticated/admin.documents'
 import { Route as AuthenticatedAdminEventsRouteImport } from './routes/_authenticated/admin.events'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
-import { Route as AuthenticatedAdminPilotRouteImport } from './routes/_authenticated/admin.pilot'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAthletesRouteImport } from './routes/_authenticated/app.athletes'
@@ -56,6 +55,7 @@ import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppSportsRouteImport } from './routes/_authenticated/app.sports'
 import { Route as AuthenticatedAppStageRouteImport } from './routes/_authenticated/app.stage'
 import { Route as AuthenticatedAppStatsRouteImport } from './routes/_authenticated/app.stats'
+import { Route as AuthenticatedAdminEventsEventIdRouteImport } from './routes/_authenticated/admin.events_.$eventId'
 import { Route as AuthenticatedAppAthletesUserIdRouteImport } from './routes/_authenticated/app.athletes_.$userId'
 import { Route as AuthenticatedAppEventsEventIdRouteImport } from './routes/_authenticated/app.events_.$eventId'
 import { Route as AuthenticatedAppLeaguesLeagueRouteImport } from './routes/_authenticated/app.leagues_.$league'
@@ -176,11 +176,6 @@ const AuthenticatedAdminModerationRoute =
     path: '/moderation',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminPilotRoute = AuthenticatedAdminPilotRouteImport.update({
-  id: '/pilot',
-  path: '/pilot',
-  getParentRoute: () => AuthenticatedAdminRoute,
-} as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -309,6 +304,12 @@ const AuthenticatedAppStatsRoute = AuthenticatedAppStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAdminEventsEventIdRoute =
+  AuthenticatedAdminEventsEventIdRouteImport.update({
+    id: '/events_/$eventId',
+    path: '/events/$eventId',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAppAthletesUserIdRoute =
   AuthenticatedAppAthletesUserIdRouteImport.update({
     id: '/athletes_/$userId',
@@ -359,7 +360,6 @@ export interface FileRoutesByFullPath {
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/admin/events': typeof AuthenticatedAdminEventsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
-  '/admin/pilot': typeof AuthenticatedAdminPilotRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -385,6 +385,7 @@ export interface FileRoutesByFullPath {
   '/app/stats': typeof AuthenticatedAppStatsRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/admin/events/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/app/athletes/$userId': typeof AuthenticatedAppAthletesUserIdRoute
   '/app/events/$eventId': typeof AuthenticatedAppEventsEventIdRoute
   '/app/leagues/$league': typeof AuthenticatedAppLeaguesLeagueRoute
@@ -410,7 +411,6 @@ export interface FileRoutesByTo {
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/admin/events': typeof AuthenticatedAdminEventsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
-  '/admin/pilot': typeof AuthenticatedAdminPilotRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -436,6 +436,7 @@ export interface FileRoutesByTo {
   '/app/stats': typeof AuthenticatedAppStatsRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/admin/events/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/app/athletes/$userId': typeof AuthenticatedAppAthletesUserIdRoute
   '/app/events/$eventId': typeof AuthenticatedAppEventsEventIdRoute
   '/app/leagues/$league': typeof AuthenticatedAppLeaguesLeagueRoute
@@ -465,7 +466,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/_authenticated/admin/events': typeof AuthenticatedAdminEventsRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
-  '/_authenticated/admin/pilot': typeof AuthenticatedAdminPilotRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/_authenticated/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -491,6 +491,7 @@ export interface FileRoutesById {
   '/_authenticated/app/stats': typeof AuthenticatedAppStatsRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/admin/events_/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/_authenticated/app/athletes_/$userId': typeof AuthenticatedAppAthletesUserIdRoute
   '/_authenticated/app/events_/$eventId': typeof AuthenticatedAppEventsEventIdRoute
   '/_authenticated/app/leagues_/$league': typeof AuthenticatedAppLeaguesLeagueRoute
@@ -520,7 +521,6 @@ export interface FileRouteTypes {
     | '/admin/documents'
     | '/admin/events'
     | '/admin/moderation'
-    | '/admin/pilot'
     | '/admin/users'
     | '/app/athletes'
     | '/app/documents'
@@ -546,6 +546,7 @@ export interface FileRouteTypes {
     | '/app/stats'
     | '/admin/'
     | '/app/'
+    | '/admin/events/$eventId'
     | '/app/athletes/$userId'
     | '/app/events/$eventId'
     | '/app/leagues/$league'
@@ -571,7 +572,6 @@ export interface FileRouteTypes {
     | '/admin/documents'
     | '/admin/events'
     | '/admin/moderation'
-    | '/admin/pilot'
     | '/admin/users'
     | '/app/athletes'
     | '/app/documents'
@@ -597,6 +597,7 @@ export interface FileRouteTypes {
     | '/app/stats'
     | '/admin'
     | '/app'
+    | '/admin/events/$eventId'
     | '/app/athletes/$userId'
     | '/app/events/$eventId'
     | '/app/leagues/$league'
@@ -625,7 +626,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/documents'
     | '/_authenticated/admin/events'
     | '/_authenticated/admin/moderation'
-    | '/_authenticated/admin/pilot'
     | '/_authenticated/admin/users'
     | '/_authenticated/app/athletes'
     | '/_authenticated/app/documents'
@@ -651,6 +651,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/stats'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
+    | '/_authenticated/admin/events_/$eventId'
     | '/_authenticated/app/athletes_/$userId'
     | '/_authenticated/app/events_/$eventId'
     | '/_authenticated/app/leagues_/$league'
@@ -831,13 +832,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminModerationRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/pilot': {
-      id: '/_authenticated/admin/pilot'
-      path: '/pilot'
-      fullPath: '/admin/pilot'
-      preLoaderRoute: typeof AuthenticatedAdminPilotRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/users': {
       id: '/_authenticated/admin/users'
       path: '/users'
@@ -1006,6 +1000,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppStatsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/admin/events_/$eventId': {
+      id: '/_authenticated/admin/events_/$eventId'
+      path: '/events/$eventId'
+      fullPath: '/admin/events/$eventId'
+      preLoaderRoute: typeof AuthenticatedAdminEventsEventIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/app/athletes_/$userId': {
       id: '/_authenticated/app/athletes_/$userId'
       path: '/athletes/$userId'
@@ -1050,9 +1051,9 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminDocumentsRoute: typeof AuthenticatedAdminDocumentsRoute
   AuthenticatedAdminEventsRoute: typeof AuthenticatedAdminEventsRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
-  AuthenticatedAdminPilotRoute: typeof AuthenticatedAdminPilotRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminEventsEventIdRoute: typeof AuthenticatedAdminEventsEventIdRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
@@ -1061,9 +1062,9 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminDocumentsRoute: AuthenticatedAdminDocumentsRoute,
   AuthenticatedAdminEventsRoute: AuthenticatedAdminEventsRoute,
   AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
-  AuthenticatedAdminPilotRoute: AuthenticatedAdminPilotRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAdminEventsEventIdRoute: AuthenticatedAdminEventsEventIdRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =

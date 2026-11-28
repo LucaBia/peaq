@@ -95,7 +95,7 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
               <p className="mt-1.5 font-semibold">{t.pilot.title}</p><p className="text-xs text-muted-foreground">{t.pilot.place}</p>
             </div>
             <div className="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold">{PILOT_STARTS.map((l) => <span key={l} className="rounded-full py-1.5" style={{ background: leagueColorVar(l), color: leagueInk(l) }}>{t.leagues[l]}</span>)}</div>
-            <div className="rounded-full bg-primary py-3 text-center text-sm font-semibold text-primary-foreground">{t.pilot.confirm}</div>
+            <div className="rounded-full bg-primary py-3 text-center text-sm font-semibold text-primary-foreground">{t.ev.confirm}</div>
           </div>} />
         <Slide title={s.s6.t} items={s.s6.items} visual={
           <div className="w-full max-w-64 space-y-2">

@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { EventDetail, type PilotRsvp } from "@/components/app/Events";
+import { EventDetail, type Rsvp } from "@/components/app/Events";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
-import { eventsService, PILOT_EVENT_ID, pilotEvent, pilotIsFull, pilotService, type PilotStart } from "@/lib/app/events";
+import { eventsService, signupIsFull } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
+import type { League } from "@/lib/app/rating";
 
 // "events_" keeps this page a sibling of the Events list (same tab bar) instead of nesting it inside the list.
 export const Route = createFileRoute("/_authenticated/app/events_/$eventId")({
@@ -21,25 +22,24 @@ function Page() {
   const { eventId } = Route.useParams();
   const { user } = Route.useRouteContext();
   const { t } = useAppLang();
-  const isPilot = eventId === PILOT_EVENT_ID;
-  const athlete = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
-  const fromDb = useQuery({ queryKey: ["events", "published", eventId], queryFn: () => eventsService.getPublished(eventId), enabled: !isPilot });
-  const event = isPilot ? pilotEvent(t) : fromDb.data;
-
-  // Pilot race confirmation: on only while an admin keeps confirmations open (see pilotService in lib/app/events.ts).
   const qc = useQueryClient();
-  const pilotOpen = useQuery({ queryKey: ["pilot-open"], queryFn: pilotService.isOpen, enabled: isPilot });
-  const rsvpOn = isPilot && pilotOpen.data === true;
-  const myStart = useQuery({ queryKey: ["pilot-start", user.id], queryFn: pilotService.myStart, enabled: rsvpOn });
+  const athlete = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
+  const fromDb = useQuery({ queryKey: ["events", "published", eventId], queryFn: () => eventsService.getPublished(eventId) });
+  const event = fromDb.data;
+
+  // Confirming a spot: only for races where athletes pick their start league; open or closed is the admin's switch on the race.
+  const choose = event?.signup === "choose_league";
+  const signup = useQuery({ queryKey: ["event-signup", eventId, user.id], queryFn: () => eventsService.signup(eventId), enabled: choose });
   const save = useMutation({
-    mutationFn: (start: PilotStart | null) => (start ? pilotService.confirm(start) : pilotService.cancel()),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["pilot-start", user.id] }),
+    mutationFn: (league: League | null) => (league ? eventsService.confirm(eventId, league) : eventsService.cancel(eventId)),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["event-signup", eventId] }); qc.invalidateQueries({ queryKey: ["events"] }); qc.invalidateQueries({ queryKey: ["my-events"] }); },
   });
-  const rsvp: PilotRsvp | undefined = rsvpOn && myStart.isSuccess
-    ? { name: athlete.data?.profile?.username ?? "", start: myStart.data, saving: save.isPending, error: save.isError && (pilotIsFull(save.error) ? "full" : "generic"), onConfirm: (s) => save.mutate(s), onCancel: () => save.mutate(null) }
+  const rsvp: Rsvp | undefined = choose && signup.data
+    ? { name: athlete.data?.profile?.username ?? "", status: signup.data.status, league: signup.data.league, taken: signup.data.taken, open: event.signupOpen, saving: save.isPending,
+        error: save.isError && (signupIsFull(save.error) ? "full" : "generic"), onConfirm: (l) => save.mutate(l), onCancel: () => save.mutate(null) }
     : undefined;
 
-  if (!isPilot && fromDb.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (fromDb.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
   if (!event) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={fromDb.isError ? "error" : "muted"}>{fromDb.isError ? t.common.networkError : t.ev.notFound}</Notice>

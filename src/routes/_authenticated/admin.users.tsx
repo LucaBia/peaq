@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { adminService, type AdminAthlete } from "@/lib/admin/api";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { AdminSearch, Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
-import { BibSheet } from "@/components/admin/extra";
+import { AthleteSheet } from "@/components/admin/AthleteSheet";
+import { BibSheet, Chips } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({ component: UsersPage });
@@ -16,6 +17,8 @@ function UsersPage() {
   const tu = t.admin.users;
   const [q, setQ] = useState("");
   const [bibOf, setBibOf] = useState<AdminAthlete | null>(null);
+  const [cardOf, setCardOf] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "done" | "pending">("all");
   const athletes = useQuery({ queryKey: ["admin", "athletes"], queryFn: () => adminService.listAthletes() });
   const cities = useQuery({
     queryKey: ["admin", "cities-map"],
@@ -26,11 +29,11 @@ function UsersPage() {
   });
 
   const rows = useMemo(() => {
-    const list = athletes.data ?? [];
+    const list = (athletes.data ?? []).filter((a) => filter === "all" || (filter === "done") === !!a.onboarding_completed_at);
     const s = q.trim().toLowerCase();
     if (!s) return list;
-    return list.filter((a) => (a.username ?? "").toLowerCase().includes(s) || (a.email ?? "").toLowerCase().includes(s));
-  }, [athletes.data, q]);
+    return list.filter((a) => (a.username ?? "").toLowerCase().includes(s) || (a.email ?? "").toLowerCase().includes(s) || String(a.bib_number ?? "") === s.replace(/^#/, ""));
+  }, [athletes.data, q, filter]);
 
   return (
     <>
@@ -39,13 +42,14 @@ function UsersPage() {
         sub={fmt(tu.sub, { n: athletes.data?.length ?? 0 })}
         action={<AdminSearch value={q} onChange={setQ} placeholder={tu.search} />}
       />
+      <div className="mb-4"><Chips label={tu.filter} value={filter} onChange={setFilter} options={[{ value: "all", label: tu.fAll }, { value: "done", label: tu.fDone }, { value: "pending", label: tu.fPending }]} /></div>
       {athletes.isError ? (
         <Notice tone="error">{t.admin.loadError}</Notice>
       ) : athletes.isLoading ? (
         <Spinner />
       ) : rows.length === 0 ? (
         <Panel>
-          <EmptyState icon={<Users className="size-8" />}>{tu.empty}</EmptyState>
+          <EmptyState icon={<Users className="size-8" />}>{(athletes.data ?? []).length === 0 ? tu.empty : tu.noMatch}</EmptyState>
         </Panel>
       ) : (
         <Panel>
@@ -65,7 +69,9 @@ function UsersPage() {
             <tbody>
               {rows.map((a) => (
                 <tr key={a.user_id} className="border-b last:border-0">
-                  <td className={`${cellCls} font-medium`}>{a.username ? `@${a.username}` : "—"}</td>
+                  <td className={`${cellCls} font-medium`}>
+                    <button type="button" onClick={() => setCardOf(a.user_id)} aria-label={fmt(t.admin.athlete.open, { u: a.username ?? a.email })} className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-primary">{a.username ? `@${a.username}` : "—"}</button>
+                  </td>
                   <td className={cellCls}>{a.email}</td>
                   <td className={`${cellCls} tabular-nums`}>{a.bib_number ?? "—"}</td>
                   <td className={cellCls}>{a.discipline ? t.disc[a.discipline as "run"] : "—"}</td>
@@ -83,6 +89,7 @@ function UsersPage() {
           </table>
         </Panel>
       )}
+      <AthleteSheet userId={cardOf} onClose={() => setCardOf(null)} onChangeBib={() => { const a = (athletes.data ?? []).find((x) => x.user_id === cardOf); setCardOf(null); if (a) setBibOf(a); }} />
       <BibSheet athlete={bibOf} onClose={() => setBibOf(null)} />
     </>
   );

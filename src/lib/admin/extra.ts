@@ -1,18 +1,25 @@
+import { supabase } from "@/integrations/supabase/client";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
-import type { PilotStart } from "@/lib/app/events";
+import { EVENT_IMAGES, type EventRow } from "@/lib/app/events";
+import type { League } from "@/lib/app/rating";
 
 /**
- * Admin pages added on the `Giometto` branch: overview, pilot race, moderation, activity log.
- * Database side: docs/sql/08-admin-panoramica-pilota-moderazione-registro.sql (every function checks `has_role` itself).
- * The generated types don't know these functions yet, hence the cast; drop it once types.ts is regenerated.
+ * Admin pages added on the `Giometto` branch: overview, races with their athletes and starts, athlete card, moderation,
+ * activity log. Database side: docs/sql/08, 09 and 10 (every `admin_…` function checks `has_role` itself).
+ * The generated types don't know these functions and the newest `events` columns yet, hence the casts; drop them once
+ * types.ts is regenerated.
  */
 const fn = (name: string) => name as DbFunction;
+const run = async (name: string, args?: Record<string, unknown>) => {
+  const { data, error } = await rpc(fn(name), args);
+  if (error) throw error;
+  return data;
+};
 
 export type Overview = {
   athletes: number; athletes_week: number; signups_incomplete: number; events_upcoming: number;
-  pilot_confirmed: number; documents_pending: number; reports_open: number; admins: number;
+  registrations_upcoming: number; documents_pending: number; reports_open: number; admins: number;
 };
-export type PilotConfirmation = { user_id: string; email: string; username: string | null; bib_number: number | null; start_league: PilotStart; confirmed_at: string };
 export type ReportStatus = "open" | "reviewed" | "dismissed";
 export type Report = {
   id: string; created_at: string; status: ReportStatus; reporter_username: string | null;
@@ -23,54 +30,135 @@ export type Activity = {
   target_type: string | null; target_id: string | null; target_username: string | null; details: Record<string, unknown> | null;
 };
 
-/** Spots at the pilot race: the same limit the database enforces in `confirm_pilot_presence`. */
-export const PILOT_SPOTS = 40;
+/** A race as the admin sees it: the row plus its starts, in order. */
+export type WaveRow = { number: number; leagues: League[]; starts_at: string | null };
+export type AdminEvent = EventRow & { event_waves: WaveRow[] };
+/** The columns the race form writes. */
+export type EventInput = Pick<EventRow,
+  "title" | "description" | "discipline" | "starts_at" | "date_tbd" | "city_id" | "location" | "meeting_point" | "capacity" | "min_participants" |
+  "invite_only" | "price_cents" | "format" | "distance_m" | "lap_m" | "laps" | "briefing" | "image_path" | "signup_mode">;
+export type EventStatus = "draft" | "published" | "cancelled";
+export type WaveInput = { leagues: League[]; starts_at: string | null };
+
+export type RegistrationStatus = "confirmed" | "checked_in" | "cancelled_by_admin";
+export type Registration = {
+  user_id: string; email: string; username: string | null; bib_number: number | null; first_name: string | null; last_name: string | null;
+  emergency_contact_name: string | null; emergency_contact_phone: string | null; league: League | null; status: string; source: string;
+  created_at: string; checked_in_at: string | null;
+};
+export type Counts = { event_id: string; confirmed: number; checked_in: number };
+/** True for the statuses that hold a spot in the race. */
+export const inRace = (status: string) => status === "confirmed" || status === "checked_in" || status === "finished" || status === "dnf";
+
+export type AthleteDetail = {
+  user_id: string; email: string; email_confirmed: boolean; last_sign_in_at: string | null; username: string | null; bib_number: number | null;
+  discipline: string | null; nationality: string | null; city: string | null; created_at: string; onboarding_completed_at: string | null;
+  date_of_birth: string | null; gender: string | null; first_name: string | null; last_name: string | null;
+  emergency_contact_name: string | null; emergency_contact_phone: string | null; is_admin: boolean;
+  xp: number | null; stage: number | null; events_completed: number | null;
+  ratings: { discipline: "run" | "bike"; rating: number; league: League; provisional: boolean; races: number }[];
+  documents: { type: string; status: string; expires_on: string | null }[];
+  registrations: { event_id: string; title: string; status: string; league: League | null }[];
+  followers: number; following: number; reports: number;
+};
+
+const EVENT_SELECT = "*, event_waves(number, leagues, starts_at)";
+const sortWaves = (e: AdminEvent): AdminEvent => ({ ...e, event_waves: [...(e.event_waves ?? [])].sort((a, b) => a.number - b.number) });
 
 export const adminExtra = {
   async overview(): Promise<Overview | null> {
     return (await rows<Overview>(fn("admin_overview")))[0] ?? null;
   },
 
-  // Pilot race
-  pilotConfirmations: () => rows<PilotConfirmation>("admin_list_pilot_confirmations"),
-  async pilotIsOpen(): Promise<boolean> {
-    const { data, error } = await rpc(fn("pilot_is_open"));
+  // Races. Rows are written straight to `events` (admin RLS policies, as Luca's page did); a trigger logs every change.
+  async events(): Promise<AdminEvent[]> {
+    const { data, error } = await supabase.from("events").select(EVENT_SELECT).order("starts_at", { ascending: false });
     if (error) throw error;
-    return data === true;
+    return ((data ?? []) as unknown as AdminEvent[]).map(sortWaves);
   },
-  /** Opens or closes confirmations for everyone, at once: no deploy needed. */
-  async setPilotOpen(open: boolean): Promise<void> {
-    const { error } = await rpc(fn("admin_set_pilot_open"), { _open: open });
+  async event(id: string): Promise<AdminEvent | null> {
+    const { data, error } = await supabase.from("events").select(EVENT_SELECT).eq("id", id).maybeSingle();
     if (error) throw error;
+    return data ? sortWaves(data as unknown as AdminEvent) : null;
+  },
+  /** Creates the race (as a draft) or updates it; returns its id. */
+  async saveEvent(id: string | null, input: EventInput): Promise<string> {
+    if (id) {
+      const { error } = await supabase.from("events").update({ ...input, updated_at: new Date().toISOString() } as never).eq("id", id);
+      if (error) throw error;
+      return id;
+    }
+    const { data, error } = await supabase.from("events").insert({ ...input, status: "draft" } as never).select("id").single();
+    if (error) throw error;
+    return data.id;
+  },
+  async patchEvent(id: string, patch: Partial<{ status: EventStatus; signup_open: boolean }>): Promise<void> {
+    const { error } = await supabase.from("events").update({ ...patch, updated_at: new Date().toISOString() } as never).eq("id", id);
+    if (error) throw error;
+  },
+  /** Fails when the race has athletes: those are kept on purpose (docs/sql/04), cancel the race instead. */
+  async deleteEvent(id: string): Promise<void> {
+    const { error } = await supabase.from("events").delete().eq("id", id);
+    if (error) throw error;
+  },
+  /** Replaces the starts of a race, in order. */
+  async setWaves(eventId: string, waves: WaveInput[]): Promise<void> {
+    await run("admin_set_event_waves", { _event_id: eventId, _waves: waves });
+  },
+  /** Uploads a race photo to the public folder and returns its path (to store in `image_path`). */
+  async uploadImage(file: File): Promise<string> {
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from(EVENT_IMAGES).upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+    if (error) throw error;
+    return path;
   },
 
+  // Athletes of a race
+  counts: () => rows<Counts>(fn("admin_registration_counts")),
+  registrations: (eventId: string) => rows<Registration>(fn("admin_list_registrations"), { _event_id: eventId }),
+  /** Adds by hand, checks in, undoes the check-in ("confirmed") or removes. Throws "full" or "invalid_league". */
+  async setRegistration(eventId: string, userId: string, status: RegistrationStatus, league?: League): Promise<void> {
+    await run("admin_set_registration", { _event_id: eventId, _user_id: userId, _status: status, ...(league ? { _league: league } : {}) });
+  },
+
+  // Athletes
+  async athlete(userId: string): Promise<AthleteDetail> {
+    return (await run("admin_athlete_detail", { _user_id: userId })) as AthleteDetail;
+  },
   /** Gives an athlete another bib (docs/sql/09). Throws "taken" when another athlete has it, "invalid" outside 1–9999. */
   async setBib(userId: string, number: number): Promise<void> {
-    const { error } = await rpc(fn("admin_set_bib"), { _user_id: userId, _number: number });
-    if (error) throw error;
+    await run("admin_set_bib", { _user_id: userId, _number: number });
   },
 
   // Moderation (reports on athlete profiles)
   reports: () => rows<Report>(fn("admin_list_reports")),
   async reviewReport(id: string, status: ReportStatus): Promise<void> {
-    const { error } = await rpc(fn("admin_review_report"), { _id: id, _status: status });
-    if (error) throw error;
+    await run("admin_review_report", { _id: id, _status: status });
   },
 
   // Activity log
   activity: (limit = 200) => rows<Activity>(fn("admin_list_activity"), { _limit: limit }),
 };
 
-/** One line per confirmed athlete, ready for the race-day sheet. */
-export function pilotCsv(list: PilotConfirmation[]): string {
+/** The message of a database error, to tell "full", "taken"… apart. */
+export const errorCode = (e: unknown) => (e as { message?: string } | null)?.message ?? "";
+
+/** One line per athlete of a race, ready for the race-day sheet. */
+export function registrationsCsv(list: Registration[]): string {
   // A leading =, +, - or @ would be read as a formula by a spreadsheet: keep it as text.
   const cell = (v: string | number | null) => `"${String(v ?? "").replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
-  const head = ["pettorale", "nome_utente", "email", "partenza", "confermato_il"];
-  const lines = list.map((c) => [c.bib_number, c.username, c.email, c.start_league, c.confirmed_at].map(cell).join(","));
+  const head = ["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "iscritto_il"];
+  const lines = list.map((r) =>
+    [r.bib_number, r.username, r.first_name, r.last_name, r.email, r.league, r.status, r.emergency_contact_name, r.emergency_contact_phone, r.created_at].map(cell).join(","));
   return [head.join(","), ...lines].join("\n");
 }
 
 /** Day and time in the admin's language, short. */
 export function when(iso: string, lang: string) {
   return new Date(iso).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+/** Just the day. */
+export function day(iso: string, lang: string) {
+  return new Date(iso).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
 }

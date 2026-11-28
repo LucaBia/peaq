@@ -1,15 +1,22 @@
 import { supabase } from "@/integrations/supabase/client";
-import { rpc, type DbFunction } from "@/lib/app/rpc";
+import { rpc, rows, type DbFunction } from "@/lib/app/rpc";
 import type { Database } from "@/integrations/supabase/types";
 import type { AppDict } from "@/lib/app/i18n";
+import { LEAGUES, type League } from "@/lib/app/rating";
 import pilotImg from "@/assets/event-pilot.jpg";
 import runImg from "@/assets/sport-run.jpg";
 import bikeImg from "@/assets/sport-bike.jpg";
 
-type EventRow = Database["public"]["Tables"]["events"]["Row"];
+/** The generated row, plus the columns of docs/sql/10 that the generated types don't know yet. */
+export type EventRow = Database["public"]["Tables"]["events"]["Row"] & { date_tbd: boolean; signup_mode: string; signup_open: boolean };
+type WaveRow = { number: number; leagues: string[]; starts_at: string | null };
 export type EventDiscipline = "run" | "bike" | "both";
+export type EventFormat = "classic" | "elimination";
+/** How athletes get in from the app: not at all yet, or a free confirmation where they pick their start league. */
+export type SignupMode = "none" | "choose_league";
+export type EventWave = { leagues: League[]; startsAt: string | null };
 
-/** What the Events screens render. Database rows and the pilot race are both mapped to this shape. */
+/** What the Events screens render: a published row of `events` with its starts. */
 export type AppEvent = {
   id: string;
   title: string;
@@ -22,76 +29,98 @@ export type AppEvent = {
   image: string;
   inviteOnly: boolean;
   free: boolean;
-  /** Only the pilot race: its extra sections come from `t.pilot`. */
-  pilot: boolean;
+  priceCents: number;
+  format: EventFormat;
+  lapM: number | null;
+  laps: number | null;
+  distanceM: number | null;
+  meetingPoint: string | null;
+  briefing: string | null;
+  signup: SignupMode;
+  signupOpen: boolean;
+  waves: EventWave[];
 };
 
-export const PILOT_EVENT_ID = "gara-pilota";
+/** The three starts of a first race where athletes pick their own league (no rating yet). Also drawn in the tutorial. */
 export const PILOT_STARTS = ["valle", "collina", "passo"] as const;
-export type PilotStart = (typeof PILOT_STARTS)[number];
 
-/**
- * Confirming a spot at the pilot race, through the database functions of docs/sql/01-registro-pilota-classifica.sql.
- * Whether confirmations are open is decided in the database (docs/sql/04 closed them, docs/sql/08 added the switch):
- * an admin opens and closes them from /admin/pilot, with no deploy. While closed the button says so and nothing else is called.
- */
-export const pilotService = {
-  /** True when an admin opened confirmations (the athlete role may call `confirm_pilot_presence`). */
-  async isOpen(): Promise<boolean> {
-    const { data, error } = await rpc("pilot_is_open" as DbFunction);
+export const EVENT_IMAGES = "event-images";
+/** Public address of a race photo uploaded from the admin panel. */
+export const eventImageUrl = (path: string) => supabase.storage.from(EVENT_IMAGES).getPublicUrl(path).data.publicUrl;
+
+const asLeagues = (l: string[]) => l.filter((x): x is League => (LEAGUES as readonly string[]).includes(x));
+export const toWaves = (w: WaveRow[] | null | undefined): EventWave[] =>
+  [...(w ?? [])].sort((a, b) => a.number - b.number).map((x) => ({ leagues: asLeagues(x.leagues), startsAt: x.starts_at }));
+
+export const toAppEvent = (r: EventRow & { event_waves?: WaveRow[] | null }): AppEvent => ({
+  id: r.id, title: r.title, discipline: r.discipline as EventDiscipline, startsAt: r.date_tbd ? null : r.starts_at, location: r.location,
+  description: r.description, capacity: r.capacity,
+  image: r.image_path ? eventImageUrl(r.image_path) : r.discipline === "bike" ? bikeImg : runImg,
+  inviteOnly: r.invite_only, free: r.price_cents === 0, priceCents: r.price_cents,
+  format: r.format === "elimination" ? "elimination" : "classic", lapM: r.lap_m, laps: r.laps, distanceM: r.distance_m,
+  meetingPoint: r.meeting_point, briefing: r.briefing,
+  signup: r.signup_mode === "choose_league" ? "choose_league" : "none", signupOpen: r.signup_open, waves: toWaves(r.event_waves),
+});
+
+/** My place in a race: the registration status, the league I start with, and how many spots are taken. */
+export type Signup = { status: string | null; league: League | null; taken: number };
+/** Statuses that hold a spot. */
+export const holdsSpot = (status: string | null | undefined) => status === "confirmed" || status === "checked_in" || status === "finished" || status === "dnf";
+
+const SELECT = "*, event_waves(number, leagues, starts_at)";
+
+export const eventsService = {
+  /** Published events from the database, soonest first. Races by invitation are returned only to signed-in athletes (docs/sql/05). */
+  async listPublished(): Promise<AppEvent[]> {
+    const { data, error } = await supabase.from("events").select(SELECT).eq("status", "published").order("starts_at", { ascending: true });
     if (error) throw error;
-    return data === true;
+    return ((data ?? []) as unknown as Parameters<typeof toAppEvent>[0][]).map(toAppEvent);
   },
-  /** The start the athlete confirmed with, or null if they haven't confirmed. */
-  async myStart(): Promise<PilotStart | null> {
-    const { data, error } = await rpc("my_pilot_start");
+  async getPublished(id: string): Promise<AppEvent | null> {
+    const { data, error } = await supabase.from("events").select(SELECT).eq("status", "published").eq("id", id).maybeSingle();
     if (error) throw error;
-    return (PILOT_STARTS as readonly string[]).includes(data as string) ? (data as PilotStart) : null;
+    return data ? toAppEvent(data as unknown as Parameters<typeof toAppEvent>[0]) : null;
   },
-  /** Confirms, or changes the start if already confirmed. Fails with "full" when the spots are gone. */
-  async confirm(start: PilotStart): Promise<void> {
-    const { error } = await rpc("confirm_pilot_presence", { _start: start });
+
+  // Confirming a spot, through the database functions of docs/sql/10 (open or closed is decided there, from the admin panel).
+  async signup(eventId: string): Promise<Signup> {
+    const r = (await rows<{ my_status: string | null; my_league: string | null; taken: number }>("event_signup" as DbFunction, { _event_id: eventId }))[0];
+    return { status: r?.my_status ?? null, league: asLeagues(r?.my_league ? [r.my_league] : [])[0] ?? null, taken: r?.taken ?? 0 };
+  },
+  /** Confirms, or changes the start league if already confirmed. Fails with "full" when the spots are gone, "closed" when confirmations are closed. */
+  async confirm(eventId: string, league: League): Promise<void> {
+    const { error } = await rpc("confirm_presence" as DbFunction, { _event_id: eventId, _league: league });
     if (error) throw error;
   },
-  async cancel(): Promise<void> {
-    const { error } = await rpc("cancel_pilot_presence");
+  async cancel(eventId: string): Promise<void> {
+    const { error } = await rpc("cancel_presence" as DbFunction, { _event_id: eventId });
     if (error) throw error;
+  },
+  /** Ids of the races where I hold a spot. (The filter matters for admins, who can read everyone's rows.) */
+  async myEventIds(userId: string): Promise<string[]> {
+    const { data, error } = await supabase.from("registrations").select("event_id, status").eq("user_id", userId);
+    if (error) throw error;
+    return (data ?? []).filter((r) => holdsSpot(r.status)).map((r) => r.event_id);
   },
 };
 /** True when a confirmation failed because every spot is taken. */
-export const pilotIsFull = (e: unknown) => /\bfull\b/.test((e as { message?: string } | null)?.message ?? "");
+export const signupIsFull = (e: unknown) => /\bfull\b/.test((e as { message?: string } | null)?.message ?? "");
+
+/** Races still to come (or with the date to be announced). */
+export const isUpcoming = (e: AppEvent) => e.startsAt === null || new Date(e.startsAt).getTime() > Date.now();
 
 /**
- * The pilot race lives in code for now: the `events` table needs a date (`starts_at` is NOT NULL) and has no
- * fields for format, leagues, image or invite-only yet. See docs/07-eventi-note-per-luca.md for what to add;
- * once it's there, delete this function and publish the race from the admin panel.
+ * An example race for the landing page and the local preview, which have no signed-in athlete to read the database with.
+ * The real pilot race is a row of `events`, created from the admin panel.
  */
-export function pilotEvent(t: AppDict): AppEvent {
+export function sampleEvent(t: AppDict): AppEvent {
   return {
-    id: PILOT_EVENT_ID, title: t.pilot.title, discipline: "run", startsAt: null, location: t.pilot.place,
-    description: null, capacity: 40, image: pilotImg, inviteOnly: true, free: true, pilot: true,
+    id: "esempio", title: t.pilot.title, discipline: "run", startsAt: null, location: t.pilot.place, description: t.pilot.info.join("\n\n"),
+    capacity: 40, image: pilotImg, inviteOnly: true, free: true, priceCents: 0, format: "elimination", lapM: 700, laps: null, distanceM: null,
+    meetingPoint: null, briefing: null, signup: "choose_league", signupOpen: false,
+    waves: PILOT_STARTS.map((l) => ({ leagues: [l], startsAt: null })),
   };
 }
-
-const fromRow = (r: EventRow): AppEvent => ({
-  id: r.id, title: r.title, discipline: r.discipline as EventDiscipline, startsAt: r.starts_at, location: r.location,
-  description: r.description, capacity: r.capacity, image: r.discipline === "bike" ? bikeImg : runImg,
-  inviteOnly: false, free: false, pilot: false,
-});
-
-export const eventsService = {
-  /** Published events from the database, soonest first. */
-  async listPublished(): Promise<AppEvent[]> {
-    const { data, error } = await supabase.from("events").select("*").eq("status", "published").order("starts_at", { ascending: true });
-    if (error) throw error;
-    return (data ?? []).map(fromRow);
-  },
-  async getPublished(id: string): Promise<AppEvent | null> {
-    const { data, error } = await supabase.from("events").select("*").eq("status", "published").eq("id", id).maybeSingle();
-    if (error) throw error;
-    return data ? fromRow(data) : null;
-  },
-};
 
 export const matchesSport = (e: AppEvent, sport: "all" | "run" | "bike") => sport === "all" || e.discipline === "both" || e.discipline === sport;
 

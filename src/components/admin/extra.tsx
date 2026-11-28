@@ -5,7 +5,9 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { adminExtra } from "@/lib/admin/extra";
 import { fmt, useAppLang } from "@/lib/app/i18n";
+import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
 import { Notice, Sheet } from "@/components/app/ui";
+import { Badge } from "./ui";
 
 /**
  * Pieces for the admin pages taken from the Figma page «Admin» (cards with a big number, filter chips, pill buttons).
@@ -78,10 +80,9 @@ export function Chips<T extends string>({ value, onChange, options, label }: { v
   );
 }
 
-/** A league name on its colour (black text on the light ones, as the accessibility rule asks). */
-export function LeagueChip({ league, children }: { league: "valle" | "collina" | "passo"; children: ReactNode }) {
-  const bg = { valle: "bg-[var(--league-valle)]", collina: "bg-[var(--league-collina)]", passo: "bg-[var(--league-passo)]" }[league];
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-black", bg)}>{children}</span>;
+/** A league name on its colour (black text on the light ones, white on Cresta and PEAQ, as the accessibility rule asks). */
+export function LeagueChip({ league, children }: { league: League; children: ReactNode }) {
+  return <span className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{children}</span>;
 }
 
 /** Sheet where an admin gives an athlete another bib number; `athlete` null keeps it closed. */
@@ -122,4 +123,11 @@ export function BibSheet({ athlete, onClose }: { athlete: { user_id: string; use
       </form>
     </Sheet>
   );
+}
+
+/** Status of a race as a chip. */
+export function EventStatusBadge({ status }: { status: string }) {
+  const { t } = useAppLang();
+  const te = t.admin.events;
+  return status === "published" ? <Badge tone="success">{te.stPublished}</Badge> : status === "cancelled" ? <Badge tone="danger">{te.stCancelled}</Badge> : <Badge>{te.stDraft}</Badge>;
 }

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Calendar, FileCheck, Flag, LayoutDashboard, LogOut, ScrollText, Shield, ShieldAlert, Users } from "lucide-react";
+import { ArrowLeft, Calendar, FileCheck, LayoutDashboard, LogOut, ScrollText, Shield, ShieldAlert, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
-import { LangSwitch } from "@/components/app/ui";
+import { AthleteTheme, LangSwitch } from "@/components/app/ui";
 import { authService } from "@/lib/app/auth";
 
 /**
@@ -16,7 +16,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const n = t.admin.nav, g = t.admin.groups;
   const groups = [
     { label: null, items: [{ to: "/admin", label: n.overview, Icon: LayoutDashboard, exact: true }] },
-    { label: g.races, items: [{ to: "/admin/events", label: n.events, Icon: Calendar }, { to: "/admin/pilot", label: n.pilot, Icon: Flag }] },
+    { label: g.races, items: [{ to: "/admin/events", label: n.events, Icon: Calendar }] },
     { label: g.people, items: [{ to: "/admin/users", label: n.users, Icon: Users }, { to: "/admin/documents", label: n.documents, Icon: FileCheck }, { to: "/admin/moderation", label: n.moderation, Icon: ShieldAlert }] },
     { label: g.system, items: [{ to: "/admin/admins", label: n.admins, Icon: Shield }, { to: "/admin/activity", label: n.activity, Icon: ScrollText }] },
   ] as const;
@@ -60,7 +60,8 @@ export function AdminFrame({ children }: { children: ReactNode }) {
             </button>
           </div>
         </aside>
-        <main className="flex-1 overflow-x-hidden px-4 py-6 md:px-8">{children}</main>
+        {/* Not overflow-x-hidden: it would stop the sticky save bar of the race form. Tables scroll inside their own Panel. */}
+        <main className="min-w-0 flex-1 px-4 py-6 md:px-8"><AthleteTheme.Provider value>{children}</AthleteTheme.Provider></main>
       </div>
     </div>
   );

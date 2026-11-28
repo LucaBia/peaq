@@ -7,7 +7,8 @@ import { useAppLang } from "@/lib/app/i18n";
 import { LEAGUES } from "@/lib/app/rating";
 
 /** True inside AppFrame: lets portalled sheets take the athlete look, while sheets opened from the admin panel keep theirs. */
-const AthleteTheme = createContext(false);
+/** True inside the athlete app and the admin shell: Figma look (Kanit, blue, pill buttons) for sheets, fields and buttons. */
+export const AthleteTheme = createContext(false);
 
 /** Mobile-sized app frame. Centered card on desktop, fullscreen on phones. */
 export function AppFrame({ children }: { children: ReactNode }) {

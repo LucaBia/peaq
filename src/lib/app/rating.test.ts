@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LEAGUE_FLOOR, LEAGUES, leagueInk, leagueRange, nextLeague } from "./rating";
-import { matchesSport, pilotIsFull, type AppEvent } from "./events";
+import { matchesSport, signupIsFull, type AppEvent } from "./events";
 import { initials } from "./rankings";
 
 describe("leagues", () => {
@@ -34,9 +34,9 @@ describe("events and rankings helpers", () => {
     expect(matchesSport(event("both"), "bike")).toBe(true);
   });
   it("recognises the \"no spots left\" error of the pilot race", () => {
-    expect(pilotIsFull({ message: "full" })).toBe(true);
-    expect(pilotIsFull({ message: "invalid_start" })).toBe(false);
-    expect(pilotIsFull(null)).toBe(false);
+    expect(signupIsFull({ message: "full" })).toBe(true);
+    expect(signupIsFull({ message: "invalid_start" })).toBe(false);
+    expect(signupIsFull(null)).toBe(false);
   });
   it("makes two-letter initials from a username", () => {
     expect(initials("giometto")).toBe("GI");

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { List, Mountain } from "lucide-react";
-import { PILOT_EVENT_ID } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import { initials, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
@@ -106,7 +105,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks }: { me: RankMe; spor
           <div className="px-4 pb-4 pt-6 text-center">
             <h2 className="text-lg font-bold">{t.rank.emptyTitle}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t.rank.emptySub}</p>
-            <Link to="/app/events/$eventId" params={{ eventId: PILOT_EVENT_ID }} className="mt-5 block"><PrimaryButton tabIndex={-1}>{t.rank.seePilot}</PrimaryButton></Link>
+            <Link to="/app/events" className="mt-5 block"><PrimaryButton tabIndex={-1}>{t.rank.seePilot}</PrimaryButton></Link>
           </div>
         </div>
       ) : shown.length > 3 && (

@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { RacesScreen } from "@/components/app/Stats";
-import { pilotEvent } from "@/lib/app/events";
-import { useAppLang } from "@/lib/app/i18n";
+import { eventsService, isUpcoming } from "@/lib/app/events";
 import { statsService } from "@/lib/app/stats";
 
 export const Route = createFileRoute("/_authenticated/app/races")({
@@ -13,8 +12,10 @@ export const Route = createFileRoute("/_authenticated/app/races")({
 
 function Page() {
   const { user } = Route.useRouteContext();
-  const { t } = useAppLang();
+  // Upcoming = the published races where I hold a spot.
+  const events = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
+  const mine = useQuery({ queryKey: ["my-events", user.id], queryFn: () => eventsService.myEventIds(user.id) });
   const stats = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id) });
   if (stats.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
-  return <RacesScreen upcoming={[pilotEvent(t)]} results={stats.data?.results ?? []} />;
+  return <RacesScreen upcoming={(events.data ?? []).filter((e) => isUpcoming(e) && (mine.data ?? []).includes(e.id))} results={stats.data?.results ?? []} />;
 }

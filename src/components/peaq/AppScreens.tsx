@@ -4,7 +4,7 @@ import raceImg from "@/assets/hero-runner.jpg";
 import { EventsList } from "@/components/app/Events";
 import { ProfileScreen } from "@/components/app/Profile";
 import { Rankings } from "@/components/app/Rankings";
-import { pilotEvent } from "@/lib/app/events";
+import { sampleEvent } from "@/lib/app/events";
 import { appDict } from "@/lib/app/i18n";
 import type { RankEntry } from "@/lib/app/rankings";
 import type { League } from "@/lib/app/rating";
@@ -41,7 +41,7 @@ export function AppScreens() {
   const ref = useRef<HTMLElement>(null);
   const { t, lang } = useLang();
   const a = appDict[lang];
-  const pilot = { ...pilotEvent(a), image: raceImg };
+  const pilot = { ...sampleEvent(a), image: raceImg };
   useReveal(ref);
   useGsap(ref, () => {
     // On wide screens the two side phones drift at a different speed from the middle one.
