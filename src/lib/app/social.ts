@@ -4,10 +4,10 @@ import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 /**
  * Following, athlete search and other athletes' profiles, through the database functions of docs/sql/02-seguire-atleti.sql.
  * The tables can't be read by the app: everything goes through those functions, which return public information only.
- * Still switched off: flip it once the screens have been tried against the real database with real accounts.
- * Until then the Profile shows Followers 0 and Following 0, and they are not links.
+ * On since 28 Nov 2026 (Giovanni's choice): the reads were tried live with a real account, follow / block / report
+ * only in the database dry run, because there was one athlete. Set to false to hide lists, search and links again.
  */
-export const SOCIAL_OPEN = false;
+export const SOCIAL_OPEN = true;
 
 /** An athlete as the others see them in a list: only public information. */
 export type AthleteRow = {

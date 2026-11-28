@@ -12,7 +12,8 @@ Pagine dell'app atleti prese da Figma, scritte con i tuoi componenti e il tuo st
 - **Accesso:** pagina `/welcome`, Apple e Google, registrazione e passi dell'onboarding con l'aspetto di Figma.
 - **App:** Profilo nuovo, Eventi (gara pilota), Classifiche (montagna ed elenco), Impostazioni (con documenti, notifiche e cambio password), Aiuto, FAQ, Regolamento, tutorial.
 - **Spiegazioni:** rating, leghe, Tappa.
-- **Pronte ma spente:** conferma presenza alla gara pilota (`PILOT_CONFIRM_OPEN`), seguire atleti (`SOCIAL_OPEN`), pagine legali (`LEGAL_PUBLISHED`).
+- **Accesa:** seguire atleti, ricerca e profili (`SOCIAL_OPEN`, da provare con due account veri).
+- **Pronte ma spente:** conferma presenza alla gara pilota (`PILOT_CONFIRM_OPEN`), pagine legali (`LEGAL_PUBLISHED`).
 - **Aspetto:** Kanit, blu e colori delle leghe solo nell'app atleti (`.theme-athlete`). In `ui.tsx` campi e pulsanti nuovi valgono solo dentro `AppFrame`: l'admin resta com'era.
 
 ## Database (28 novembre)

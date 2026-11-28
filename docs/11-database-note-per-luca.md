@@ -25,7 +25,7 @@ Regole seguite, le stesse delle tue tabelle: RLS su tutto, l'app legge solo le p
 
 Una prova a secco nell'editor SQL: due atleti finti creati dentro un blocco che alla fine solleva un errore apposta, così tutto viene annullato. Verificato: conferma, cambio partenza e annullo della gara pilota; partenza non valida rifiutata; classifica; ricerca; segui e conteggi; profilo pubblico; blocco (chi è bloccato non vede più l'altro e non può seguirlo); segnalazione senza doppioni; elenco admin vietato a chi non è admin; visitatori senza accesso; sei righe nel registro. Dopo la prova il database era come prima.
 
-**Non provato dal vivo dall'app**: in locale `.env` punta ancora al vecchio progetto di Lovable. Per questo nel codice `SOCIAL_OPEN` e `PILOT_CONFIRM_OPEN` sono ancora `false`.
+**Provato dal vivo dall'app il 28 novembre sera**, con il `.env` di Giovanni puntato a questo progetto e il suo account vero (`giometto`, pettorale 101): profilo, impostazioni, notifiche, classifica vuota, letture di «seguire atleti» (conteggi, elenchi, ricerca, profilo pubblico), conferma della gara pilota rifiutata dal database come previsto. **Non provato dal vivo: segui, blocca e segnala**, perché c'era un solo atleta: quelli sono passati solo dalla prova a secco. Su scelta di Giovanni `SOCIAL_OPEN` ora è `true`; `PILOT_CONFIRM_OPEN` resta `false` finché non c'è la data.
 
 ## Cosa manca per dire «v1 pronta»
 
