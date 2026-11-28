@@ -21,19 +21,11 @@ function Row({ label, value, to, onClick }: { label: string; value?: ReactNode; 
 }
 
 /** Settings (Figma B4): only the rows that work today; the others arrive with their pages. */
-export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout, onPasswordReset }: {
+export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout }: {
   bib: number | null; username: string; discipline: "run" | "bike" | "both" | null; documents: Doc[]; email: string | null; isAdmin: boolean; onLogout: () => void;
-  /** Sends the "choose a new password" email to the athlete's address. */
-  onPasswordReset?: (() => Promise<void>) | undefined;
 }) {
   const { t, lang } = useAppLang();
   const [confirm, setConfirm] = useState(false);
-  const [pw, setPw] = useState<null | "ask" | "sending" | "sent" | "error">(null);
-  async function sendReset() {
-    setPw("sending");
-    // Only if the sheet is still waiting: a late answer must not reopen it after it was closed.
-    try { await onPasswordReset?.(); setPw((s) => (s === "sending" ? "sent" : s)); } catch { setPw((s) => (s === "sending" ? "error" : s)); }
-  }
   const doc = (type: string, none: string) => {
     const d = documents.filter((x) => x.doc_type === type).at(-1);
     if (!d) return none;
@@ -47,7 +39,8 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
         <Group title={t.set.profile}>
           <Row label={t.set.bib} value={bib ? `#${bib}` : "—"} />
           <Row label={t.set.username} value={username} />
-          <Row label={t.set.sports} value={discipline ? t.disc[discipline] : "—"} />
+          <Row label={t.acc.personal} value={t.acc.personalValue} to="/app/personal" />
+          <Row label={t.set.sports} value={discipline ? t.disc[discipline] : "—"} to="/app/sports" />
           <Row label={t.set.medical} value={doc("medical_certificate", t.set.notAdded)} to="/app/documents" />
           <Row label={t.set.membership} value={doc("membership_card", t.set.notAddedF)} to="/app/documents" />
         </Group>
@@ -56,21 +49,14 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
           <Row label={t.set.language} value={lang === "it" ? "Italiano" : "English"} to="/app/language" />
         </Group>
         <Group title={t.set.account}>
-          {email && <Row label={t.set.email} value={email} />}
-          {email && onPasswordReset && <Row label={t.set.password} onClick={() => setPw("ask")} />}
+          {email && <Row label={t.set.email} value={email} to="/app/email" />}
+          {email && <Row label={t.set.password} to="/app/password" />}
+          <Row label={t.acc.privacy} to="/app/privacy" />
           <Row label={t.set.help} to="/app/help" />
           {isAdmin && <Row label={t.set.admin} to="/admin" />}
         </Group>
         <button type="button" onClick={() => setConfirm(true)} className="flex min-h-14 w-full items-center justify-center rounded-3xl border text-[1.0625rem] font-medium text-destructive hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.set.logout}</button>
       </div>
-      <Sheet open={pw !== null} onOpenChange={(o) => { if (!o) setPw(null); }} title={t.set.password}>
-        <div className="space-y-3 px-6 pb-2">
-          {pw === "sent" ? <Notice tone="success">{t.set.pwSent}</Notice> : <p className="pb-2 text-muted-foreground">{fmt(t.set.pwSub, { email: email ?? "" })}</p>}
-          {pw === "error" && <Notice tone="error">{t.common.networkError}</Notice>}
-          {pw !== "sent" && <PrimaryButton onClick={sendReset} loading={pw === "sending"}>{t.auth.forgotCta}</PrimaryButton>}
-          <PrimaryButton variant="outline" onClick={() => setPw(null)}>{pw === "sent" ? t.common.close : t.set.cancel}</PrimaryButton>
-        </div>
-      </Sheet>
       <Sheet open={confirm} onOpenChange={setConfirm} title={t.set.logoutTitle}>
         <div className="space-y-3 px-6 pb-2">
           <p className="pb-2 text-muted-foreground">{t.set.logoutSub}</p>

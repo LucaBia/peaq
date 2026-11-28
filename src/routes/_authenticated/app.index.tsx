@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Settings, Shield } from "lucide-react";
+import { Bell, Loader2, Search, Settings, Shield } from "lucide-react";
 import { ProfileScreen } from "@/components/app/Profile";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
@@ -35,6 +35,8 @@ function Profile() {
       racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN} upcoming={[pilotEvent(t)]}
       actions={<>
         {isAdmin.data && <Link to="/admin" aria-label={t.set.admin} className={icon}><Shield className="size-5" /></Link>}
+        {SOCIAL_OPEN && <Link to="/app/athletes" search={{ tab: "following" }} aria-label={t.soc.search} className={icon}><Search className="size-6" /></Link>}
+        <Link to="/app/inbox" aria-label={t.inbox.title} className={icon}><Bell className="size-6" /></Link>
         <Link to="/app/settings" aria-label={t.set.title} className={icon}><Settings className="size-6" /></Link>
       </>} />
   );

@@ -60,6 +60,24 @@ Nessuna funzione nuova nel database: sono le stesse chiamate della registrazione
 - **Cambia password**: non c'è un form nuovo. La riga manda l'email di `authService.requestReset` all'indirizzo dell'account, poi si continua da `/reset-password` come per «Password dimenticata».
 - **Pulsanti spenti**: nella registrazione il pulsante spento dice cosa manca («Scegli un nome utente», «Scegli uno sport», «Scegli un numero libero»…), con i colori della regola grafica (#4A4F5C su #EEF0F4), solo nell'app atleti.
 
+## Statistiche, notifiche e resto delle Impostazioni (28 novembre sera)
+
+Nessuna funzione nuova nel database: letture dalle tabelle del blocco 3 e le tue funzioni di sempre.
+
+| Pagina | Cosa fa | Dati |
+|---|---|---|
+| `/app/stats` «I miei numeri» (Figma B2) | Pettorale, rating con barra verso la lega successiva, grafico del rating, card «Gare e risultati». Si apre da «Statistiche» nella card del rating del Profilo | `rating_history` e `results` pubblicati dell'atleta (`lib/app/stats.ts`): vuoti finché non c'è una gara, e la pagina mostra lo stato vuoto |
+| `/app/inbox` Notifiche (B5) | Campanella nel Profilo. Oggi solo lo stato vuoto «Ancora niente»: non esiste ancora una tabella delle notifiche | nessuno |
+| `/app/personal` Dati personali (B4.2) | Data di nascita, genere, nazionalità, città; nome utente bloccato | `save_personal_info` con lo stesso nome utente |
+| `/app/sports` I miei sport (B4.3) | Le tre card della registrazione | `set_discipline` (non cancella il rating dello sport lasciato) |
+| `/app/email` Email (B4.9) | Link di conferma al nuovo indirizzo | `auth.updateUser({ email })` |
+| `/app/password` Cambia password (B4.10) | Controlla la password attuale (`signInWithPassword`), poi `updateUser`; in fondo il link di reimpostazione per chi è entrato con Apple o Google | Supabase Auth |
+| `/app/privacy` Privacy (B4.11) | Solo i link a Informativa e Termini (quando pubblicati) e una frase su cosa vedono gli altri | nessuno |
+
+Nel Profilo, in alto a destra: lente (ricerca atleti, solo con `SOCIAL_OPEN`), campanella, ingranaggio. Su Figma ci sono campanella e ingranaggio; la lente l'ha chiesta Giovanni.
+
+**Lasciato fuori perché serve il database:** «Elimina account» (B4, serve una funzione che cancelli utente, documenti e file); gli interruttori della Privacy (profilo pubblico, classifiche, follower, foto, nome e cognome); «Scarica i miei dati»; nome e cognome e contatto di emergenza nei Dati personali; elenco degli atleti bloccati (c'è `unblock_athlete`, manca una funzione che dia i nomi); le notifiche vere nella campanella; «Le mie gare» (B3); «Invita un amico» (B7b); record personali nelle statistiche. «Unità» (B4.7) non l'ho fatta: oggi non cambierebbe niente nell'app. La frase «Puoi cambiare città una volta ogni 6 mesi» non c'è, perché il database non lo impedisce.
+
 ## Non ancora fatto
 
 Campanella delle notifiche, «I miei numeri» (statistiche), «Invita un amico», contatori di seguiti e follower; nelle Impostazioni mancano le righe che cambiano dati personali e sport, privacy ed elimina account (serve il database).

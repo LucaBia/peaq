@@ -49,6 +49,11 @@ export const authService = {
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${origin()}/reset-password?lang=${lang()}` });
     if (error) throw error;
   },
+  /** Sends a confirmation link to the new address: the email changes only when it is opened. */
+  async updateEmail(email: string) {
+    const { error } = await supabase.auth.updateUser({ email: email.trim() });
+    if (error) throw error;
+  },
   async updatePassword(password: string) {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;

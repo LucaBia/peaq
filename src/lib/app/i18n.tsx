@@ -111,7 +111,7 @@ const it = {
   },
   prof: {
     title: "Profilo", provisionalLeft: "Provvisorio · gare mancanti: {n}", nextPrize: "Prossimo premio: Tappa {n} · {prize}", allPrizes: "Hai sbloccato tutti i premi.",
-    nextRaces: "Prossime gare", howRating: "Come funziona", noRating: "Nessun rating per questo sport.",
+    nextRaces: "Prossime gare", howRating: "Come funziona", stats: "Statistiche", noRating: "Nessun rating per questo sport.",
   },
   guide: {
     rating: {
@@ -159,6 +159,24 @@ const it = {
       ],
     },
   },
+  stats: {
+    title: "I miei numeri", bibNote: "Il numero è tuo per sempre. Il colore è quello della tua lega.", chart: "Rating", chartDelta: "{n} nelle ultime {k} gare",
+    last5: "Ultime 5", all: "Tutte", threshold: "soglia di lega", tap: "Tocca un punto per vedere la gara", chartEmpty: "Il grafico parte dalla tua prima gara.",
+    racesTitle: "Gare e risultati", races: "Gare", racesRun: "di corsa", racesBike: "in bici", podiums: "Podi", ofN: "{a} di {n}", km: "Km in gara", kmAvg: "media {n} km",
+    avgPlace: "Piazzamento medio", outOf: "su {n} gare", maxRating: "Rating massimo", today: "oggi", best: "Gara migliore", none: "—",
+    empty: "Dopo la tua prima gara qui trovi gare, podi e piazzamenti.", leagues: "Scopri le leghe", how: "Come funziona il rating?",
+  },
+  acc: {
+    personal: "Dati personali", personalValue: "Nascita, genere, città", locked: "Bloccato", cityNote: "La città decide in quale classifica sei.", save: "Salva", saved: "Salvato.", noChanges: "Nessuna modifica da salvare",
+    sports: "I miei sport", sportsNote: "Se smetti uno sport il rating resta: lo ritrovi quando torni.",
+    email: "Email", emailNow: "Email attuale", emailNew: "Nuova email", emailPh: "Scrivi la nuova email", emailNote: "Mandiamo un link al nuovo indirizzo per confermarlo.", emailCta: "Invia link di conferma",
+    emailSent: "Link inviato. Aprilo dal nuovo indirizzo per confermare: fino ad allora resta l'email di prima.", emailSame: "È già la tua email",
+    password: "Cambia password", pwNow: "Password attuale", pwNew: "Nuova password", pwRepeat: "Ripeti la nuova password", pwNeedNow: "Scrivi la password attuale",
+    pwForgot: "Hai dimenticato la password, o sei entrato con Apple o Google? Ricevi il link via email", pwWrong: "La password attuale non è corretta.", pwDone: "Password aggiornata.",
+    privacy: "Privacy", privacyPolicy: "Informativa sulla privacy", terms: "Termini di servizio",
+    privacyNow: "Gli altri atleti vedono solo nome utente, pettorale, lega, sport e città. Email, data di nascita e documenti restano privati.",
+  },
+  inbox: { title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi aperture delle lobby, risultati e promozioni.", find: "Trova una gara", settings: "Scegli cosa ricevere" },
   soc: {
     title: "Atleti", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
     count1: "1 atleta", countN: "{n} atleti", noFollowers: "Nessuno ti segue ancora.", noFollowing: "Non segui ancora nessuno. Cerca un atleta per iniziare.",
@@ -375,7 +393,7 @@ const en: AppDict = {
   },
   prof: {
     title: "Profile", provisionalLeft: "Provisional · races to go: {n}", nextPrize: "Next prize: Stage {n} · {prize}", allPrizes: "You've unlocked every prize.",
-    nextRaces: "Upcoming races", howRating: "How it works", noRating: "No rating for this sport.",
+    nextRaces: "Upcoming races", howRating: "How it works", stats: "Statistics", noRating: "No rating for this sport.",
   },
   guide: {
     rating: {
@@ -423,6 +441,24 @@ const en: AppDict = {
       ],
     },
   },
+  stats: {
+    title: "My numbers", bibNote: "The number is yours for good. The colour is the one of your league.", chart: "Rating", chartDelta: "{n} in the last {k} races",
+    last5: "Last 5", all: "All", threshold: "league threshold", tap: "Tap a point to see the race", chartEmpty: "The chart starts with your first race.",
+    racesTitle: "Races and results", races: "Races", racesRun: "running", racesBike: "cycling", podiums: "Podiums", ofN: "{a} of {n}", km: "Race km", kmAvg: "average {n} km",
+    avgPlace: "Average place", outOf: "over {n} races", maxRating: "Highest rating", today: "today", best: "Best race", none: "—",
+    empty: "After your first race you'll find races, podiums and placings here.", leagues: "Discover the leagues", how: "How does the rating work?",
+  },
+  acc: {
+    personal: "Personal details", personalValue: "Birth, gender, city", locked: "Locked", cityNote: "Your city decides which rankings you are in.", save: "Save", saved: "Saved.", noChanges: "No changes to save",
+    sports: "My sports", sportsNote: "If you stop a sport its rating stays: you'll find it when you come back.",
+    email: "Email", emailNow: "Current email", emailNew: "New email", emailPh: "Enter the new email", emailNote: "We send a link to the new address to confirm it.", emailCta: "Send confirmation link",
+    emailSent: "Link sent. Open it from the new address to confirm: until then your email stays the same.", emailSame: "That's already your email",
+    password: "Change password", pwNow: "Current password", pwNew: "New password", pwRepeat: "Repeat the new password", pwNeedNow: "Enter your current password",
+    pwForgot: "Forgot your password, or signed up with Apple or Google? Get the link by email", pwWrong: "The current password is not correct.", pwDone: "Password updated.",
+    privacy: "Privacy", privacyPolicy: "Privacy policy", terms: "Terms of service",
+    privacyNow: "Other athletes only see your username, bib, league, sport and city. Your email, date of birth and documents stay private.",
+  },
+  inbox: { title: "Notifications", emptyTitle: "Nothing yet", emptySub: "Lobby openings, results and promotions will show up here.", find: "Find a race", settings: "Choose what to receive" },
   soc: {
     title: "Athletes", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",
     count1: "1 athlete", countN: "{n} athletes", noFollowers: "Nobody follows you yet.", noFollowing: "You don't follow anyone yet. Search for an athlete to start.",

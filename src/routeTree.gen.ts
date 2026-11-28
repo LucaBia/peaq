@@ -33,17 +33,24 @@ import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAthletesRouteImport } from './routes/_authenticated/app.athletes'
 import { Route as AuthenticatedAppDocumentsRouteImport } from './routes/_authenticated/app.documents'
+import { Route as AuthenticatedAppEmailRouteImport } from './routes/_authenticated/app.email'
 import { Route as AuthenticatedAppEventsRouteImport } from './routes/_authenticated/app.events'
 import { Route as AuthenticatedAppFaqRouteImport } from './routes/_authenticated/app.faq'
 import { Route as AuthenticatedAppHelpRouteImport } from './routes/_authenticated/app.help'
+import { Route as AuthenticatedAppInboxRouteImport } from './routes/_authenticated/app.inbox'
 import { Route as AuthenticatedAppLanguageRouteImport } from './routes/_authenticated/app.language'
 import { Route as AuthenticatedAppLeaguesRouteImport } from './routes/_authenticated/app.leagues'
 import { Route as AuthenticatedAppNotificationsRouteImport } from './routes/_authenticated/app.notifications'
+import { Route as AuthenticatedAppPasswordRouteImport } from './routes/_authenticated/app.password'
+import { Route as AuthenticatedAppPersonalRouteImport } from './routes/_authenticated/app.personal'
+import { Route as AuthenticatedAppPrivacyRouteImport } from './routes/_authenticated/app.privacy'
 import { Route as AuthenticatedAppRankingsRouteImport } from './routes/_authenticated/app.rankings'
 import { Route as AuthenticatedAppRatingRouteImport } from './routes/_authenticated/app.rating'
 import { Route as AuthenticatedAppRulesRouteImport } from './routes/_authenticated/app.rules'
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
+import { Route as AuthenticatedAppSportsRouteImport } from './routes/_authenticated/app.sports'
 import { Route as AuthenticatedAppStageRouteImport } from './routes/_authenticated/app.stage'
+import { Route as AuthenticatedAppStatsRouteImport } from './routes/_authenticated/app.stats'
 import { Route as AuthenticatedAppAthletesUserIdRouteImport } from './routes/_authenticated/app.athletes_.$userId'
 import { Route as AuthenticatedAppEventsEventIdRouteImport } from './routes/_authenticated/app.events_.$eventId'
 import { Route as AuthenticatedAppLeaguesLeagueRouteImport } from './routes/_authenticated/app.leagues_.$league'
@@ -174,6 +181,11 @@ const AuthenticatedAppDocumentsRoute =
     path: '/documents',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppEmailRoute = AuthenticatedAppEmailRouteImport.update({
+  id: '/email',
+  path: '/email',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppEventsRoute = AuthenticatedAppEventsRouteImport.update({
   id: '/events',
   path: '/events',
@@ -187,6 +199,11 @@ const AuthenticatedAppFaqRoute = AuthenticatedAppFaqRouteImport.update({
 const AuthenticatedAppHelpRoute = AuthenticatedAppHelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppInboxRoute = AuthenticatedAppInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppLanguageRoute =
@@ -206,6 +223,23 @@ const AuthenticatedAppNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppPasswordRoute =
+  AuthenticatedAppPasswordRouteImport.update({
+    id: '/password',
+    path: '/password',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppPersonalRoute =
+  AuthenticatedAppPersonalRouteImport.update({
+    id: '/personal',
+    path: '/personal',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppPrivacyRoute = AuthenticatedAppPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppRankingsRoute =
   AuthenticatedAppRankingsRouteImport.update({
     id: '/rankings',
@@ -228,9 +262,19 @@ const AuthenticatedAppSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppSportsRoute = AuthenticatedAppSportsRouteImport.update({
+  id: '/sports',
+  path: '/sports',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppStageRoute = AuthenticatedAppStageRouteImport.update({
   id: '/stage',
   path: '/stage',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppStatsRoute = AuthenticatedAppStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
 const AuthenticatedAppAthletesUserIdRoute =
@@ -284,17 +328,24 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/documents': typeof AuthenticatedAppDocumentsRoute
+  '/app/email': typeof AuthenticatedAppEmailRoute
   '/app/events': typeof AuthenticatedAppEventsRoute
   '/app/faq': typeof AuthenticatedAppFaqRoute
   '/app/help': typeof AuthenticatedAppHelpRoute
+  '/app/inbox': typeof AuthenticatedAppInboxRoute
   '/app/language': typeof AuthenticatedAppLanguageRoute
   '/app/leagues': typeof AuthenticatedAppLeaguesRoute
   '/app/notifications': typeof AuthenticatedAppNotificationsRoute
+  '/app/password': typeof AuthenticatedAppPasswordRoute
+  '/app/personal': typeof AuthenticatedAppPersonalRoute
+  '/app/privacy': typeof AuthenticatedAppPrivacyRoute
   '/app/rankings': typeof AuthenticatedAppRankingsRoute
   '/app/rating': typeof AuthenticatedAppRatingRoute
   '/app/rules': typeof AuthenticatedAppRulesRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
+  '/app/sports': typeof AuthenticatedAppSportsRoute
   '/app/stage': typeof AuthenticatedAppStageRoute
+  '/app/stats': typeof AuthenticatedAppStatsRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/athletes/$userId': typeof AuthenticatedAppAthletesUserIdRoute
@@ -323,17 +374,24 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/documents': typeof AuthenticatedAppDocumentsRoute
+  '/app/email': typeof AuthenticatedAppEmailRoute
   '/app/events': typeof AuthenticatedAppEventsRoute
   '/app/faq': typeof AuthenticatedAppFaqRoute
   '/app/help': typeof AuthenticatedAppHelpRoute
+  '/app/inbox': typeof AuthenticatedAppInboxRoute
   '/app/language': typeof AuthenticatedAppLanguageRoute
   '/app/leagues': typeof AuthenticatedAppLeaguesRoute
   '/app/notifications': typeof AuthenticatedAppNotificationsRoute
+  '/app/password': typeof AuthenticatedAppPasswordRoute
+  '/app/personal': typeof AuthenticatedAppPersonalRoute
+  '/app/privacy': typeof AuthenticatedAppPrivacyRoute
   '/app/rankings': typeof AuthenticatedAppRankingsRoute
   '/app/rating': typeof AuthenticatedAppRatingRoute
   '/app/rules': typeof AuthenticatedAppRulesRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
+  '/app/sports': typeof AuthenticatedAppSportsRoute
   '/app/stage': typeof AuthenticatedAppStageRoute
+  '/app/stats': typeof AuthenticatedAppStatsRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/athletes/$userId': typeof AuthenticatedAppAthletesUserIdRoute
@@ -366,17 +424,24 @@ export interface FileRoutesById {
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/_authenticated/app/documents': typeof AuthenticatedAppDocumentsRoute
+  '/_authenticated/app/email': typeof AuthenticatedAppEmailRoute
   '/_authenticated/app/events': typeof AuthenticatedAppEventsRoute
   '/_authenticated/app/faq': typeof AuthenticatedAppFaqRoute
   '/_authenticated/app/help': typeof AuthenticatedAppHelpRoute
+  '/_authenticated/app/inbox': typeof AuthenticatedAppInboxRoute
   '/_authenticated/app/language': typeof AuthenticatedAppLanguageRoute
   '/_authenticated/app/leagues': typeof AuthenticatedAppLeaguesRoute
   '/_authenticated/app/notifications': typeof AuthenticatedAppNotificationsRoute
+  '/_authenticated/app/password': typeof AuthenticatedAppPasswordRoute
+  '/_authenticated/app/personal': typeof AuthenticatedAppPersonalRoute
+  '/_authenticated/app/privacy': typeof AuthenticatedAppPrivacyRoute
   '/_authenticated/app/rankings': typeof AuthenticatedAppRankingsRoute
   '/_authenticated/app/rating': typeof AuthenticatedAppRatingRoute
   '/_authenticated/app/rules': typeof AuthenticatedAppRulesRoute
   '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
+  '/_authenticated/app/sports': typeof AuthenticatedAppSportsRoute
   '/_authenticated/app/stage': typeof AuthenticatedAppStageRoute
+  '/_authenticated/app/stats': typeof AuthenticatedAppStatsRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/athletes_/$userId': typeof AuthenticatedAppAthletesUserIdRoute
@@ -409,17 +474,24 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/app/athletes'
     | '/app/documents'
+    | '/app/email'
     | '/app/events'
     | '/app/faq'
     | '/app/help'
+    | '/app/inbox'
     | '/app/language'
     | '/app/leagues'
     | '/app/notifications'
+    | '/app/password'
+    | '/app/personal'
+    | '/app/privacy'
     | '/app/rankings'
     | '/app/rating'
     | '/app/rules'
     | '/app/settings'
+    | '/app/sports'
     | '/app/stage'
+    | '/app/stats'
     | '/admin/'
     | '/app/'
     | '/app/athletes/$userId'
@@ -448,17 +520,24 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/app/athletes'
     | '/app/documents'
+    | '/app/email'
     | '/app/events'
     | '/app/faq'
     | '/app/help'
+    | '/app/inbox'
     | '/app/language'
     | '/app/leagues'
     | '/app/notifications'
+    | '/app/password'
+    | '/app/personal'
+    | '/app/privacy'
     | '/app/rankings'
     | '/app/rating'
     | '/app/rules'
     | '/app/settings'
+    | '/app/sports'
     | '/app/stage'
+    | '/app/stats'
     | '/admin'
     | '/app'
     | '/app/athletes/$userId'
@@ -490,17 +569,24 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/users'
     | '/_authenticated/app/athletes'
     | '/_authenticated/app/documents'
+    | '/_authenticated/app/email'
     | '/_authenticated/app/events'
     | '/_authenticated/app/faq'
     | '/_authenticated/app/help'
+    | '/_authenticated/app/inbox'
     | '/_authenticated/app/language'
     | '/_authenticated/app/leagues'
     | '/_authenticated/app/notifications'
+    | '/_authenticated/app/password'
+    | '/_authenticated/app/personal'
+    | '/_authenticated/app/privacy'
     | '/_authenticated/app/rankings'
     | '/_authenticated/app/rating'
     | '/_authenticated/app/rules'
     | '/_authenticated/app/settings'
+    | '/_authenticated/app/sports'
     | '/_authenticated/app/stage'
+    | '/_authenticated/app/stats'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
     | '/_authenticated/app/athletes_/$userId'
@@ -697,6 +783,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppDocumentsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/email': {
+      id: '/_authenticated/app/email'
+      path: '/email'
+      fullPath: '/app/email'
+      preLoaderRoute: typeof AuthenticatedAppEmailRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/events': {
       id: '/_authenticated/app/events'
       path: '/events'
@@ -718,6 +811,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppHelpRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/inbox': {
+      id: '/_authenticated/app/inbox'
+      path: '/inbox'
+      fullPath: '/app/inbox'
+      preLoaderRoute: typeof AuthenticatedAppInboxRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/language': {
       id: '/_authenticated/app/language'
       path: '/language'
@@ -737,6 +837,27 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/app/notifications'
       preLoaderRoute: typeof AuthenticatedAppNotificationsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/password': {
+      id: '/_authenticated/app/password'
+      path: '/password'
+      fullPath: '/app/password'
+      preLoaderRoute: typeof AuthenticatedAppPasswordRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/personal': {
+      id: '/_authenticated/app/personal'
+      path: '/personal'
+      fullPath: '/app/personal'
+      preLoaderRoute: typeof AuthenticatedAppPersonalRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/privacy': {
+      id: '/_authenticated/app/privacy'
+      path: '/privacy'
+      fullPath: '/app/privacy'
+      preLoaderRoute: typeof AuthenticatedAppPrivacyRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/rankings': {
@@ -767,11 +888,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/sports': {
+      id: '/_authenticated/app/sports'
+      path: '/sports'
+      fullPath: '/app/sports'
+      preLoaderRoute: typeof AuthenticatedAppSportsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/stage': {
       id: '/_authenticated/app/stage'
       path: '/stage'
       fullPath: '/app/stage'
       preLoaderRoute: typeof AuthenticatedAppStageRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/stats': {
+      id: '/_authenticated/app/stats'
+      path: '/stats'
+      fullPath: '/app/stats'
+      preLoaderRoute: typeof AuthenticatedAppStatsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/athletes_/$userId': {
@@ -834,17 +969,24 @@ const AuthenticatedAdminRouteWithChildren =
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAthletesRoute: typeof AuthenticatedAppAthletesRoute
   AuthenticatedAppDocumentsRoute: typeof AuthenticatedAppDocumentsRoute
+  AuthenticatedAppEmailRoute: typeof AuthenticatedAppEmailRoute
   AuthenticatedAppEventsRoute: typeof AuthenticatedAppEventsRoute
   AuthenticatedAppFaqRoute: typeof AuthenticatedAppFaqRoute
   AuthenticatedAppHelpRoute: typeof AuthenticatedAppHelpRoute
+  AuthenticatedAppInboxRoute: typeof AuthenticatedAppInboxRoute
   AuthenticatedAppLanguageRoute: typeof AuthenticatedAppLanguageRoute
   AuthenticatedAppLeaguesRoute: typeof AuthenticatedAppLeaguesRoute
   AuthenticatedAppNotificationsRoute: typeof AuthenticatedAppNotificationsRoute
+  AuthenticatedAppPasswordRoute: typeof AuthenticatedAppPasswordRoute
+  AuthenticatedAppPersonalRoute: typeof AuthenticatedAppPersonalRoute
+  AuthenticatedAppPrivacyRoute: typeof AuthenticatedAppPrivacyRoute
   AuthenticatedAppRankingsRoute: typeof AuthenticatedAppRankingsRoute
   AuthenticatedAppRatingRoute: typeof AuthenticatedAppRatingRoute
   AuthenticatedAppRulesRoute: typeof AuthenticatedAppRulesRoute
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
+  AuthenticatedAppSportsRoute: typeof AuthenticatedAppSportsRoute
   AuthenticatedAppStageRoute: typeof AuthenticatedAppStageRoute
+  AuthenticatedAppStatsRoute: typeof AuthenticatedAppStatsRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppAthletesUserIdRoute: typeof AuthenticatedAppAthletesUserIdRoute
   AuthenticatedAppEventsEventIdRoute: typeof AuthenticatedAppEventsEventIdRoute
@@ -854,17 +996,24 @@ interface AuthenticatedAppRouteChildren {
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAthletesRoute: AuthenticatedAppAthletesRoute,
   AuthenticatedAppDocumentsRoute: AuthenticatedAppDocumentsRoute,
+  AuthenticatedAppEmailRoute: AuthenticatedAppEmailRoute,
   AuthenticatedAppEventsRoute: AuthenticatedAppEventsRoute,
   AuthenticatedAppFaqRoute: AuthenticatedAppFaqRoute,
   AuthenticatedAppHelpRoute: AuthenticatedAppHelpRoute,
+  AuthenticatedAppInboxRoute: AuthenticatedAppInboxRoute,
   AuthenticatedAppLanguageRoute: AuthenticatedAppLanguageRoute,
   AuthenticatedAppLeaguesRoute: AuthenticatedAppLeaguesRoute,
   AuthenticatedAppNotificationsRoute: AuthenticatedAppNotificationsRoute,
+  AuthenticatedAppPasswordRoute: AuthenticatedAppPasswordRoute,
+  AuthenticatedAppPersonalRoute: AuthenticatedAppPersonalRoute,
+  AuthenticatedAppPrivacyRoute: AuthenticatedAppPrivacyRoute,
   AuthenticatedAppRankingsRoute: AuthenticatedAppRankingsRoute,
   AuthenticatedAppRatingRoute: AuthenticatedAppRatingRoute,
   AuthenticatedAppRulesRoute: AuthenticatedAppRulesRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
+  AuthenticatedAppSportsRoute: AuthenticatedAppSportsRoute,
   AuthenticatedAppStageRoute: AuthenticatedAppStageRoute,
+  AuthenticatedAppStatsRoute: AuthenticatedAppStatsRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppAthletesUserIdRoute: AuthenticatedAppAthletesUserIdRoute,
   AuthenticatedAppEventsEventIdRoute: AuthenticatedAppEventsEventIdRoute,

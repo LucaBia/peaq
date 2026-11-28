@@ -41,7 +41,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
         </svg>
         <header className="pt-safe relative flex items-center justify-between px-6 pb-1 text-left">
           <h1 className="text-[1.75rem] font-bold tracking-tight">{t.prof.title}</h1>
-          <div className="flex items-center gap-1">{actions}</div>
+          <div className="-mr-2 flex items-center">{actions}</div>
         </header>
         <p className="font-display relative pt-2 leading-[0.9]" style={{ fontSize: bib && bib >= 1000 ? "6.5rem" : "8.5rem" }} aria-label={`${t.ev.yourBib} ${bib ?? ""}`}>{bib ?? "—"}</p>
         <p className="relative mt-2 text-lg font-bold uppercase tracking-wide">{username}</p>
@@ -54,10 +54,10 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
         {sports.length > 1 && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={sports.map((s) => ({ value: s, label: t.ev[s] }))} />}
 
         {r ? (
-          <Link to="/app/rating" className={card}>
+          <Link to="/app/stats" className={card}>
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</span>
-              <span className="flex items-center gap-0.5 text-sm font-semibold">{t.prof.howRating}<ChevronRight className="size-4" aria-hidden /></span>
+              <span className="flex items-center gap-0.5 text-sm font-semibold">{t.prof.stats}<ChevronRight className="size-4" aria-hidden /></span>
             </div>
             <div className="mt-1 flex items-center justify-between gap-3">
               <span className="text-6xl font-light tabular-nums leading-none">{r.rating}{r.provisional && <span className="text-muted-foreground">?</span>}</span>
