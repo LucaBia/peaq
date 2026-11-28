@@ -21,11 +21,18 @@ function Row({ label, value, to, onClick }: { label: string; value?: ReactNode; 
 }
 
 /** Settings (Figma B4): only the rows that work today; the others arrive with their pages. */
-export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout }: {
+export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout, onDelete }: {
   bib: number | null; username: string; discipline: "run" | "bike" | "both" | null; documents: Doc[]; email: string | null; isAdmin: boolean; onLogout: () => void;
+  /** Deletes the account for good; rejects with "admin_cannot_delete" for an admin. */
+  onDelete?: (() => Promise<void>) | undefined;
 }) {
   const { t, lang } = useAppLang();
   const [confirm, setConfirm] = useState(false);
+  const [del, setDel] = useState<null | "ask" | "busy" | "admin" | "error">(null);
+  async function remove() {
+    setDel("busy");
+    try { await onDelete?.(); } catch (e) { setDel(String((e as { message?: string })?.message).includes("admin_cannot_delete") ? "admin" : "error"); }
+  }
   const doc = (type: string, none: string) => {
     const d = documents.filter((x) => x.doc_type === type).at(-1);
     if (!d) return none;
@@ -56,7 +63,17 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
           {isAdmin && <Row label={t.set.admin} to="/admin" />}
         </Group>
         <button type="button" onClick={() => setConfirm(true)} className="flex min-h-14 w-full items-center justify-center rounded-3xl border text-[1.0625rem] font-medium text-destructive hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.set.logout}</button>
+        {onDelete && <button type="button" onClick={() => setDel("ask")} className="mx-auto flex min-h-11 items-center px-3 text-sm underline-offset-4 hover:underline">{t.set.delete}</button>}
       </div>
+      <Sheet open={del !== null} onOpenChange={(o) => { if (!o && del !== "busy") setDel(null); }} title={t.set.deleteTitle}>
+        <div className="space-y-3 px-6 pb-2">
+          <p className="pb-2 text-muted-foreground">{t.set.deleteBody}</p>
+          {del === "admin" && <Notice tone="error">{t.set.deleteAdmin}</Notice>}
+          {del === "error" && <Notice tone="error">{t.common.networkError}</Notice>}
+          <PrimaryButton onClick={remove} loading={del === "busy"} disabled={del === "admin"} className="bg-destructive text-white disabled:bg-[#eef0f4] disabled:text-[#4a4f5c]">{t.set.delete}</PrimaryButton>
+          <PrimaryButton variant="outline" disabled={del === "busy"} onClick={() => setDel(null)}>{t.set.deleteKeep}</PrimaryButton>
+        </div>
+      </Sheet>
       <Sheet open={confirm} onOpenChange={setConfirm} title={t.set.logoutTitle}>
         <div className="space-y-3 px-6 pb-2">
           <p className="pb-2 text-muted-foreground">{t.set.logoutSub}</p>

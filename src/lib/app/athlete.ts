@@ -82,6 +82,16 @@ export const athleteService = {
     ok(await supabase.from("athlete_documents").delete().eq("id", doc.id));
     if (doc.storage_path) await supabase.storage.from("athlete-documents").remove([doc.storage_path]);
   },
+  /**
+   * Deletes the signed-in athlete for good (docs/sql/06): first the document files, which only the Storage API can
+   * remove, then rows and user in one database function. Race results stay, without a name.
+   */
+  async deleteAccount(docs: { storage_path: string | null }[]) {
+    const paths = docs.map((d) => d.storage_path).filter((p): p is string => !!p);
+    if (paths.length) await supabase.storage.from("athlete-documents").remove(paths);
+    const { error } = await (supabase.rpc as unknown as (fn: string) => PromiseLike<{ error: { message: string } | null }>).call(supabase, "delete_my_account");
+    if (error) throw error;
+  },
   async loadNotifications(userId: string) {
     const p = ok(await supabase.from("notification_preferences").select("new_events, lobby_opening, results").eq("user_id", userId).maybeSingle());
     return p ?? { new_events: false, lobby_opening: false, results: false };

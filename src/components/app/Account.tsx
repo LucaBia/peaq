@@ -157,7 +157,7 @@ export function PasswordScreen({ email }: { email: string }) {
 }
 
 /** Privacy (Figma B4.11): today only the legal texts; the switches arrive when the database has those choices. */
-export function PrivacyScreen() {
+export function PrivacyScreen({ blocked = [], onUnblock }: { blocked?: { userId: string; username: string; bib: number | null }[]; onUnblock?: ((userId: string) => void) | undefined }) {
   const { t } = useAppLang();
   const row = "flex min-h-14 items-center justify-between gap-3 px-5 text-[1.0625rem] hover:bg-muted/50";
   return (
@@ -171,6 +171,19 @@ export function PrivacyScreen() {
           </div>
         )}
         <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.acc.privacyNow}</p>
+        {blocked.length > 0 && (
+          <section>
+            <h2 className="px-4 pb-2 pt-2 text-sm text-muted-foreground">{t.acc.blocked}</h2>
+            <ul className="divide-y overflow-hidden rounded-3xl border">
+              {blocked.map((a) => (
+                <li key={a.userId} className="flex min-h-14 items-center justify-between gap-3 px-5">
+                  <span className="truncate text-[1.0625rem]">{a.username}{a.bib != null && <span className="ml-2 text-sm text-muted-foreground">#{a.bib}</span>}</span>
+                  <button type="button" onClick={() => onUnblock?.(a.userId)} className="min-h-11 shrink-0 px-2 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.acc.unblock}</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </main>
   );

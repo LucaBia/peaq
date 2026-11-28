@@ -76,7 +76,9 @@ Nessuna funzione nuova nel database: letture dalle tabelle del blocco 3 e le tue
 
 Nel Profilo, in alto a destra: lente (ricerca atleti, solo con `SOCIAL_OPEN`), campanella, ingranaggio. Su Figma ci sono campanella e ingranaggio; la lente l'ha chiesta Giovanni.
 
-**Lasciato fuori perché serve il database:** «Elimina account» (B4, serve una funzione che cancelli utente, documenti e file); gli interruttori della Privacy (profilo pubblico, classifiche, follower, foto, nome e cognome); «Scarica i miei dati»; nome e cognome e contatto di emergenza nei Dati personali; elenco degli atleti bloccati (c'è `unblock_athlete`, manca una funzione che dia i nomi); le notifiche vere nella campanella; «Le mie gare» (B3); «Invita un amico» (B7b); record personali nelle statistiche. «Unità» (B4.7) non l'ho fatta: oggi non cambierebbe niente nell'app. La frase «Puoi cambiare città una volta ogni 6 mesi» non c'è, perché il database non lo impedisce.
+**Aggiunti dopo con `docs/sql/06`:** «Elimina account» in fondo alle Impostazioni (foglio di conferma, poi `athleteService.deleteAccount`) e «Atleti bloccati» con «Sblocca» nella Privacy. Figma dice anche «le iscrizioni vengono annullate e rimborsate»: non l'ho scritto, i rimborsi non esistono ancora.
+
+**Lasciato fuori perché serve il database:** gli interruttori della Privacy (profilo pubblico, classifiche, follower, foto, nome e cognome); «Scarica i miei dati»; nome e cognome e contatto di emergenza nei Dati personali; le notifiche vere nella campanella; «Le mie gare» (B3); «Invita un amico» (B7b); record personali nelle statistiche. «Unità» (B4.7) non l'ho fatta: oggi non cambierebbe niente nell'app. La frase «Puoi cambiare città una volta ogni 6 mesi» non c'è, perché il database non lo impedisce.
 
 ## Non ancora fatto
 

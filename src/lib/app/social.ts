@@ -55,4 +55,8 @@ export const socialService = {
   /** Blocking also removes the two "follow" between them. */
   block: (userId: string): Promise<void> => call("block_athlete", userId),
   unblock: (userId: string): Promise<void> => call("unblock_athlete", userId),
+  /** Who the signed-in athlete has blocked (docs/sql/06). The cast goes away when types.ts is regenerated. */
+  async blocked(): Promise<{ userId: string; username: string; bib: number | null }[]> {
+    return (await rows<{ user_id: string; username: string; bib_number: number | null }>("list_blocked" as DbFunction)).map((r) => ({ userId: r.user_id, username: r.username, bib: r.bib_number }));
+  },
 };
