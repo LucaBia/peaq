@@ -78,7 +78,9 @@ Nel Profilo, in alto a destra: lente (ricerca atleti, solo con `SOCIAL_OPEN`), c
 
 **Aggiunti dopo con `docs/sql/06`:** «Elimina account» in fondo alle Impostazioni (foglio di conferma, poi `athleteService.deleteAccount`) e «Atleti bloccati» con «Sblocca» nella Privacy. Figma dice anche «le iscrizioni vengono annullate e rimborsate»: non l'ho scritto, i rimborsi non esistono ancora.
 
-**Lasciato fuori perché serve il database:** gli interruttori della Privacy (profilo pubblico, classifiche, follower, foto, nome e cognome); «Scarica i miei dati»; nome e cognome e contatto di emergenza nei Dati personali; le notifiche vere nella campanella; «Le mie gare» (B3); «Invita un amico» (B7b); record personali nelle statistiche. «Unità» (B4.7) non l'ho fatta: oggi non cambierebbe niente nell'app. La frase «Puoi cambiare città una volta ogni 6 mesi» non c'è, perché il database non lo impedisce.
+**Aggiunti dopo con `docs/sql/07`** (servizio in `lib/app/account.ts`): nome, cognome e contatto di emergenza in Dati personali; quattro interruttori nella Privacy, fatti rispettare dal database; elenco dei nuovi follower nella campanella; `/app/races` «Le mie gare» (prossime e fatte); `/app/invite` «Invita un amico» con il link `/signup?invite=codice` (il codice resta nel browser e viene collegato al primo ingresso nel Profilo); record personali nelle statistiche. **Limiti:** i premi degli inviti non sono automatici (manca il passaggio dai risultati); le notifiche coprono solo i nuovi follower; l'interruttore «mostra nome e cognome» non c'è, perché il nome oggi non si mostra a nessuno.
+
+**Vecchio elenco, in parte superato da quanto sopra:** gli interruttori della Privacy (profilo pubblico, classifiche, follower, foto, nome e cognome); «Scarica i miei dati»; nome e cognome e contatto di emergenza nei Dati personali; le notifiche vere nella campanella; «Le mie gare» (B3); «Invita un amico» (B7b); record personali nelle statistiche. «Unità» (B4.7) non l'ho fatta: oggi non cambierebbe niente nell'app. La frase «Puoi cambiare città una volta ogni 6 mesi» non c'è, perché il database non lo impedisce.
 
 ## Non ancora fatto
 
