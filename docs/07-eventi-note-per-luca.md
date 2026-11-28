@@ -1,6 +1,6 @@
 # Eventi: note per Luca
 
-> **Aggiornamento 28 novembre:** la tabella e le funzioni della conferma presenza sono state create sul database (`docs/sql/01`, vedi `docs/11`). Resta da accendere `PILOT_CONFIRM_OPEN` quando c'è la data.
+> **Aggiornamento 28 novembre:** la tabella e le funzioni della conferma presenza sono state create sul database (`docs/sql/01`, vedi `docs/11`). Le conferme si aprono e si chiudono dal pannello admin (`/admin/pilot`, script `docs/sql/08`): la costante `PILOT_CONFIRM_OPEN` non esiste più, quindi i due paragrafi sotto che la nominano sono superati.
 
 Aggiornato al 28 novembre 2026. Riguarda la pagina Eventi dell'app (`/app/events`) e il dettaglio di una gara (`/app/events/:id`).
 
