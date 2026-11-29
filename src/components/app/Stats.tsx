@@ -7,7 +7,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import type { AppNotification } from "@/lib/app/account";
 import type { AppEvent } from "@/lib/app/events";
-import { summarize, type RaceResult, type RatingPoint, type StatSport } from "@/lib/app/stats";
+import { summarize, type RaceResult, type RatingPoint, type SportStats, type StatSport } from "@/lib/app/stats";
 import { cn } from "@/lib/utils";
 
 const card = "rounded-[1.75rem] border-[1.5px] p-5";
@@ -47,7 +47,7 @@ export function RacesScreen({ upcoming, results }: { upcoming: AppEvent[]; resul
 }
 
 /** Rating after each race, with the league thresholds it crosses. Tap a point to see the race. */
-function RatingChart({ points }: { points: RatingPoint[] }) {
+export function RatingChart({ points }: { points: RatingPoint[] }) {
   const { t, lang } = useAppLang();
   const [sel, setSel] = useState<number | null>(null);
   const vals = points.map((p) => p.rating), lo = Math.min(...vals) - 30, hi = Math.max(...vals) + 30;
@@ -70,6 +70,22 @@ function RatingChart({ points }: { points: RatingPoint[] }) {
   );
 }
 
+/** The six numbers of "Gare e risultati" as label, value and note: the same on one's own page and on another athlete's. */
+export function useStatCells(sport: StatSport, st: SportStats, rating: number | null): [string, string, string][] {
+  const { t, lang } = useAppLang();
+  const s = t.stats;
+  // Decimals as the app's language writes them: 3,5 km in Italian, 3.5 km in English.
+  const dec = (n: number) => n.toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1, useGrouping: false });
+  return [
+    [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
+    [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, ""],
+    [s.km, st.races ? dec(st.km) : s.none, st.races ? fmt(s.kmAvg, { n: dec(st.km / st.races) }) : ""],
+    [s.avgPlace, st.avgPlace ? `${st.avgPlace}°` : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
+    [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === rating ? s.today : ""],
+    [s.best, st.best ? `+${st.best.delta}` : s.none, st.best?.eventTitle ?? ""],
+  ];
+}
+
 /** "I miei numeri" (Figma B2): the bib, the rating and its history, races and results. Empty until the first race. */
 export function StatsScreen({ bib, username, ratings, points, results }: {
   bib: number | null; username: string; ratings: { discipline: string; rating: number; league: string }[];
@@ -77,8 +93,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
 }) {
   const { t, lang } = useAppLang();
   const s = t.stats;
-  // Decimals as the app's language writes them: 3,5 km in Italian, 3.5 km in English.
-  const dec = (n: number, digits = 1) => n.toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: digits, useGrouping: false });
+  const dec = (n: number, digits: number) => n.toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: digits, useGrouping: false });
   const sports = (["run", "bike"] as const).filter((x) => ratings.some((r) => r.discipline === x));
   const [sport, setSport] = useState<StatSport>(sports[0] ?? "run");
   const [last5, setLast5] = useState(false);
@@ -89,14 +104,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
   const gain = shown.reduce((sum, p) => sum + p.delta, 0);
   const records = bestTimes(results.filter((x) => x.sport === sport));
   const span = next ? (r ? Math.min(1, Math.max(0, (r.rating - LEAGUE_FLOOR[league]) / (LEAGUE_FLOOR[next] - LEAGUE_FLOOR[league]))) : 0) : 1;
-  const cells: [string, string, string][] = [
-    [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
-    [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, ""],
-    [s.km, st.races ? dec(st.km) : s.none, st.races ? fmt(s.kmAvg, { n: dec(st.km / st.races) }) : ""],
-    [s.avgPlace, st.avgPlace ? `${st.avgPlace}°` : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
-    [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === r?.rating ? s.today : ""],
-    [s.best, st.best ? `+${st.best.delta}` : s.none, st.best?.eventTitle ?? ""],
-  ];
+  const cells = useStatCells(sport, st, r?.rating ?? null);
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={s.title} to="/app" />

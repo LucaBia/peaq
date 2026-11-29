@@ -199,8 +199,6 @@
 @keyframes marquee { to { transform: translateX(-50%); } }
 @keyframes scrollcue { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
 @keyframes blink { 50% { opacity: 0.2; } }
-/* Dots flying off the follow button on another athlete's page: each one sets its own direction with --dx / --dy. */
-@keyframes peaq-burst { from { transform: translate(-50%, -50%) scale(1); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.3); opacity: 0; } }
 
 @utility animate-marquee { animation: marquee 28s linear infinite; }
 @utility animate-scrollcue { animation: scrollcue 2s cubic-bezier(.7,0,.3,1) infinite; }

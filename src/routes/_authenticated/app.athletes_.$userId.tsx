@@ -6,6 +6,7 @@ import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { useAppLang } from "@/lib/app/i18n";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
+import { statsService } from "@/lib/app/stats";
 
 // "athletes_" keeps this page a sibling of the athletes list instead of nesting it inside the list.
 export const Route = createFileRoute("/_authenticated/app/athletes_/$userId")({
@@ -20,6 +21,8 @@ function Page() {
   const { t } = useAppLang();
   const qc = useQueryClient();
   const athlete = useQuery({ queryKey: ["social", "athlete", userId], queryFn: () => socialService.athlete(userId) });
+  // Races, rating history and place in the city: a request of its own, so the page opens without waiting for it.
+  const stats = useQuery({ queryKey: ["social", "athlete-stats", userId], queryFn: () => statsService.athlete(userId) });
   // My own ratings, to put the two side by side on the other athlete's page.
   const me = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id), enabled: userId !== user.id });
   const mine = Object.fromEntries((me.data?.ratings ?? []).map((r) => [r.discipline, r.rating])) as Partial<Record<"run" | "bike", number>>;
@@ -36,5 +39,6 @@ function Page() {
     </div>
   );
   return <AthleteScreen athlete={athlete.data} isMe={userId === user.id} busy={toggle.isPending} error={toggle.isError} mine={mine} onToggle={() => toggle.mutate()}
+    stats={stats.isPending || (stats.isFetching && !stats.data) ? undefined : stats.data ?? null} onStatsRetry={() => stats.refetch()}
     onReport={() => socialService.report(userId)} onBlock={() => socialService.block(userId).then(() => { qc.invalidateQueries({ queryKey: ["social"] }); })} />;
 }

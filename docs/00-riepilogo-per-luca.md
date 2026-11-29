@@ -4,7 +4,7 @@ Aggiornato al 29 novembre 2026.
 
 ## In breve
 
-App atleti presa da Figma, pannello admin in buona parte rifatto, sistema di punteggio nel database. **Sul database di peaqrace.com sono stati eseguiti 14 script** (`docs/sql/`, elenco e dettagli in `docs/11`): nessuna migrazione è passata da Lovable. `types.ts` è rigenerato dopo l'ultimo script (29 novembre). `tsc`, 29 test e build passano. `main` è già dentro il branch.
+App atleti presa da Figma, pannello admin in buona parte rifatto, sistema di punteggio nel database. **Sul database di peaqrace.com sono stati eseguiti 15 script** (`docs/sql/`, elenco e dettagli in `docs/11`): nessuna migrazione è passata da Lovable. `types.ts` è rigenerato dopo il blocco 12 (29 novembre); il blocco 13 ha aggiunto una sola funzione di lettura (`athlete_stats`), chiamata con un cast finché i tipi non vengono rigenerati. `tsc` e 31 test passano. `main` è già dentro il branch.
 
 ## Cosa c'è
 

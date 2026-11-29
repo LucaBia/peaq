@@ -13,6 +13,7 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - **Numeri di pettorale.** Un admin può dare qualsiasi numero libero da 1 a 9999, compresi quelli da 1 a 100, da Admin › Utenti (29 novembre). L'atleta continua a non poterlo cambiare da solo.
 - **Chi può confermare una gara su invito**: chiunque abbia finito la registrazione, finché le conferme sono aperte e ci sono posti. «Su invito» oggi nasconde solo la gara a chi non ha fatto l'accesso.
 - **Elenco di chi partecipa a una gara**: lo vedono solo gli admin; gli atleti vedono quanti posti sono presi e il proprio risultato.
+- **Cosa si vede di un altro atleta**: chi ha fatto l'accesso vede rating, posizione in città, gare, podi, km, andamento del rating e ultime gare con il piazzamento (come in Figma B9); mai i tempi, mai chi non è partito o è stato squalificato. Chi ha il profilo non pubblico o ha bloccato non mostra niente. La «Prossima gara» di Figma B9 non c'è, perché direbbe a tutti dove sarà una persona: da decidere.
 - **Contatto di emergenza**: facoltativo; la conferma gratuita non lo chiede. Se c'è, servono nome e telefono insieme.
 - **Nome e cognome**: facoltativi e visibili solo all'organizzazione. La regola scritta dice «obbligatori ma si possono nascondere».
 - **Inviti finti, prima difesa**: niente inviti incrociati e niente invito a chi ha già finito una gara. I premi degli inviti non sono ancora automatici.
