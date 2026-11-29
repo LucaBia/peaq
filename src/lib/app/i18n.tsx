@@ -208,7 +208,8 @@ const it = {
     notFound: "Questo atleta non esiste più.", menu: "Segnala o blocca",
     sheetBody: "Segnala un profilo falso o offensivo, oppure blocca chi non vuoi più vedere. Chi è bloccato non può seguirti né vedere il tuo profilo.",
     report: "Segnala il profilo", block: "Blocca {name}", reported: "Segnalazione inviata.", actionError: "Non siamo riusciti a completare l'operazione. Riprova.", notAccepting: "Questo atleta non accetta nuovi follower.",
-    topLeague: "Lega più alta", vs: "Tu e {name}", you: "Tu", ahead: "Sei avanti di {p}", behind: "{name} è avanti di {p}", same: "Avete lo stesso rating", pt1: "1 punto", ptN: "{n} punti",
+    topLeague: "Lega più alta", you: "Tu", ahead: "Sei {p} più in alto di {name}", behind: "{name} è {p} più in alto di te", same: "Siete alla stessa altezza", pt1: "1 punto", ptN: "{n} punti",
+    tapMountain: "Tocca la montagna", card: "Scheda atleta", flip: "Gira il pettorale di {name}", flipHint: "Tocca il pettorale per girarlo",
   },
   set: {
     title: "Impostazioni", profile: "Profilo", app: "App", account: "Account",
@@ -612,7 +613,8 @@ const en: AppDict = {
     notFound: "This athlete no longer exists.", menu: "Report or block",
     sheetBody: "Report a fake or offensive profile, or block someone you no longer want to see. Blocked athletes can't follow you or see your profile.",
     report: "Report profile", block: "Block {name}", reported: "Report sent.", actionError: "We couldn't complete that. Please try again.", notAccepting: "This athlete isn't accepting new followers.",
-    topLeague: "Top league", vs: "You and {name}", you: "You", ahead: "You're {p} ahead", behind: "{name} is {p} ahead", same: "You have the same rating", pt1: "1 point", ptN: "{n} points",
+    topLeague: "Top league", you: "You", ahead: "You're {p} higher than {name}", behind: "{name} is {p} higher than you", same: "You're at the same height", pt1: "1 point", ptN: "{n} points",
+    tapMountain: "Tap the mountain", card: "Athlete card", flip: "Turn {name}'s bib over", flipHint: "Tap the bib to turn it over",
   },
   set: {
     title: "Settings", profile: "Profile", app: "App", account: "Account",

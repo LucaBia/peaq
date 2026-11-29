@@ -8,14 +8,15 @@ Aggiornato al 28 novembre 2026. Riguarda Follower e Seguiti (Figma B6), la ricer
 
 **Acceso dal 28 novembre** (`SOCIAL_OPEN = true` in `src/lib/app/social.ts`). Tabelle e funzioni sono nel database (`docs/sql/02`, `04`, `07`, `12`) e `socialService` le chiama. Provato dal vivo solo in lettura con un atleta; segui, blocca, segnala e notifica sono passati dalle prove a secco. La sezione «Cosa serve dal database» qui sotto è la proposta di partenza: quello che esiste davvero è negli script.
 
-**Profilo di un altro atleta (29 novembre).** `AthleteScreen` è stato ridisegnato per non sembrare il proprio Profilo: scheda scura con il pettorale appoggiato sopra, nome, città, sport e pulsante «Segui»; poi i tre numeri, il rating di ogni sport con la posizione dentro la lega, il confronto «Tu e …» (i due rating affiancati, solo per gli sport in comune) e la Tappa. Usa solo i dati che `athlete_public` dava già, più i rating di chi guarda.
+**Profilo di un altro atleta (29 novembre, seconda versione).** La pagina è in un file suo, `src/components/app/AthleteProfile.tsx`, ed è fatta apposta diversa dal proprio Profilo e più giocosa. In alto la montagna delle leghe (come in Classifiche): l'atleta e chi guarda («Tu») salgono fino all'altezza del loro rating, e toccando una fascia si accende quella lega con il suo intervallo di punti. Sotto: nome, città, sport e «Segui» (al nuovo «segui» partono dei pallini nei colori delle leghe); la scheda del rating nel colore della lega, con i punti che mancano alla lega dopo e la frase di confronto («Sei 281 punti più in alto di …», solo per gli sport in comune); i tre numeri che contano da zero; il pettorale che si gira al tocco (dietro: «Scheda atleta» con rating, Tappa e gare); la Tappa. Chi ha chiesto «riduci movimento» vede tutto fermo. Usa solo i dati che `athlete_public` dava già, più i rating di chi guarda; l'unica cosa aggiunta fuori dal file è l'animazione `peaq-burst` in `src/styles.css`.
 
 ## Cosa c'è nel codice
 
 | File | Cosa fa |
 |---|---|
 | `src/lib/app/social.ts` | `SOCIAL_OPEN`, tipi `AthleteRow` e `AthletePublic`, `socialService` che chiama le funzioni del database |
-| `src/components/app/Athletes.tsx` | `AthletesScreen` (Follower / Seguiti con la ricerca), `AthleteScreen` (profilo di un altro atleta, Segui, Segnala o blocca), `Counters`, `AthleteLink` |
+| `src/components/app/Athletes.tsx` | `AthletesScreen` (Follower / Seguiti con la ricerca), `Counters`, `AthleteLink` |
+| `src/components/app/AthleteProfile.tsx` | `AthleteScreen` (profilo di un altro atleta: montagna, Segui, pettorale che si gira, Segnala o blocca) |
 | `src/routes/_authenticated/app.athletes.tsx` | `/app/athletes?tab=followers` oppure `following` |
 | `src/routes/_authenticated/app.athletes_.$userId.tsx` | `/app/athletes/:userId` |
 | `Profile.tsx`, `app.index.tsx` | Contatori Gare / Follower / Seguiti sotto il pettorale; diventano collegamenti quando è acceso |

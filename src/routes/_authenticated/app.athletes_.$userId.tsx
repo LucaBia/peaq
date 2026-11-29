@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { AthleteScreen } from "@/components/app/Athletes";
+import { AthleteScreen } from "@/components/app/AthleteProfile";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { useAppLang } from "@/lib/app/i18n";
