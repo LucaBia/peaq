@@ -17,7 +17,7 @@ export function errorCode(e: unknown): string {
   const m = msg.match(/[a-z_]+/g)?.find((x) => KNOWN.has(x));
   return m ?? "network";
 }
-const KNOWN = new Set(["username_taken", "invalid_username", "underage", "username_locked", "taken", "reserved", "invalid_number", "already_assigned", "implausible_run", "implausible_bike", "invalid_run", "incomplete_profile", "profile_missing"]);
+const KNOWN = new Set(["username_taken", "invalid_username", "underage", "username_locked", "taken", "reserved", "invalid_number", "already_assigned", "implausible_run", "implausible_bike", "invalid_run", "incomplete_profile", "profile_missing", "invalid_name", "invalid_contact", "invalid_phone"]);
 
 const ok = <D,>(r: { data: D; error: unknown }) => { if (r.error) throw r.error; return r.data; };
 
@@ -78,17 +78,41 @@ export const athleteService = {
     if (r.error) { if (path) await supabase.storage.from("athlete-documents").remove([path]); throw r.error; }
     return r.data;
   },
+  /**
+   * Removes a document: the row first, and its file only once the row is really gone. The database lets an athlete
+   * delete only a document still in review: when it refuses, the file must stay, or the row would point to nothing.
+   * Can be called again after a failure: a row already deleted at the first try is not an error, the file goes now.
+   */
   async removeDocument(doc: DocumentRow) {
-    ok(await supabase.from("athlete_documents").delete().eq("id", doc.id));
-    if (doc.storage_path) await supabase.storage.from("athlete-documents").remove([doc.storage_path]);
+    const gone = ok(await supabase.from("athlete_documents").delete().eq("id", doc.id).select("id")) ?? [];
+    if (!gone.length && ok(await supabase.from("athlete_documents").select("id").eq("id", doc.id).maybeSingle())) throw new Error("document_not_removed");
+    if (!doc.storage_path) return;
+    // remove() answers { error } instead of throwing: unchecked, a certificate could stay in storage without anyone knowing.
+    const { error } = await supabase.storage.from("athlete-documents").remove([doc.storage_path]);
+    if (error) throw error;
   },
   /**
    * Deletes the signed-in athlete for good (docs/sql/06): first the document files, which only the Storage API can
    * remove, then rows and user in one database function. Race results stay, without a name.
+   * The files can't come back, so they are touched only once the database is known to accept the deletion (it refuses
+   * admins), and every step has to succeed: any failure throws and the account stays, to try again.
    */
-  async deleteAccount(docs: { storage_path: string | null }[]) {
-    const paths = docs.map((d) => d.storage_path).filter((p): p is string => !!p);
-    if (paths.length) await supabase.storage.from("athlete-documents").remove(paths);
+  async deleteAccount(userId: string) {
+    const roles = await supabase.from("user_roles").select("role").eq("user_id", userId);
+    if (roles.error) throw roles.error;
+    if ((roles.data ?? []).some((r) => r.role === "admin")) throw new Error("admin_cannot_delete");
+    // The folder is listed instead of trusting the rows in cache: a file whose row was never saved must go too.
+    // list() gives one page at a time and remove() can do nothing without an error (storage rules): the folder is read
+    // again until it is empty, a few times at most.
+    const bucket = supabase.storage.from("athlete-documents");
+    for (let pass = 0; ; pass++) {
+      const { data, error } = await bucket.list(userId, { limit: 100 });
+      if (error) throw error;
+      if (!data?.length) break;
+      if (pass === 5) throw new Error("documents_not_removed");
+      const rm = await bucket.remove(data.map((f) => `${userId}/${f.name}`));
+      if (rm.error) throw rm.error;
+    }
     const { error } = await (supabase.rpc as unknown as (fn: string) => PromiseLike<{ error: { message: string } | null }>).call(supabase, "delete_my_account");
     if (error) throw error;
   },

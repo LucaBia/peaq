@@ -2,15 +2,13 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
-import { adminExtra, type ReportStatus, when } from "@/lib/admin/extra";
+import { adminExtra, errorCode, type ReportStatus, when } from "@/lib/admin/extra";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
-import { Chips } from "@/components/admin/extra";
+import { actionCls, Chips } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/admin/moderation")({ component: ModerationPage });
-
-const actionCls = "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-muted disabled:opacity-60";
 
 /** Reports on athlete profiles (docs/sql/02): open ones first; an admin marks them handled or dismisses them. */
 function ModerationPage() {
@@ -18,14 +16,15 @@ function ModerationPage() {
   const tm = t.admin.moderation;
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"open" | "all">("open");
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const reports = useQuery({ queryKey: ["admin", "reports"], queryFn: adminExtra.reports });
   const review = useMutation({
     mutationFn: ({ id, status }: { id: string; status: ReportStatus }) => adminExtra.reviewReport(id, status),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin", "reports"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); },
-    onError: () => setErr(true),
+    // "already_open": the profile already has another open report, so this one can't be reopened next to it.
+    onError: (e) => { setErr(/already_open/.test(errorCode(e)) ? tm.alreadyOpen : t.admin.saveError); qc.invalidateQueries({ queryKey: ["admin", "reports"] }); },
   });
-  const set = (id: string, status: ReportStatus) => { setErr(false); review.mutate({ id, status }); };
+  const set = (id: string, status: ReportStatus) => { setErr(null); review.mutate({ id, status }); };
 
   const rows = useMemo(() => (reports.data ?? []).filter((r) => filter === "all" || r.status === "open"), [reports.data, filter]);
   const status = { open: tm.stOpen, reviewed: tm.stReviewed, dismissed: tm.stDismissed };
@@ -37,7 +36,7 @@ function ModerationPage() {
         sub={tm.sub}
         action={<Chips label={tm.status} value={filter} onChange={setFilter} options={[{ value: "open", label: tm.fOpen }, { value: "all", label: tm.fAll }]} />}
       />
-      {err && <div className="mb-4"><Notice tone="error">{t.admin.loadError}</Notice></div>}
+      {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
       {reports.isError ? (
         <Notice tone="error">{t.admin.loadError}</Notice>
       ) : reports.isLoading ? (
@@ -63,7 +62,7 @@ function ModerationPage() {
                 <tr key={r.id} className="border-b last:border-0">
                   <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{when(r.created_at, lang)}</td>
                   <td className={cellCls}>
-                    <Link to="/app/athletes/$userId" params={{ userId: r.reported_id }} className="font-medium underline underline-offset-2" title={tm.profile}>
+                    <Link to="/app/athletes/$userId" params={{ userId: r.reported_id }} className="inline-flex min-h-11 items-center font-medium underline underline-offset-2" title={tm.profile}>
                       {r.reported_username ?? "—"}
                     </Link>
                     {r.reported_bib != null && <span className="ml-2 tabular-nums text-muted-foreground">#{r.reported_bib}</span>}

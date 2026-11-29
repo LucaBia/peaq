@@ -1,38 +1,50 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, UserPlus, Users } from "lucide-react";
+import { CameraOff, Download, UserPlus, Users } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
-import { adminExtra, day, errorCode, inRace, registrationsCsv, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
-import { fmt, useAppLang } from "@/lib/app/i18n";
-import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
+import { adminExtra, canEdit, day, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
+import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
+import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
-import { Notice, OptionList, SearchBox, Sheet } from "@/components/app/ui";
+import { Notice, SearchBox, Sheet } from "@/components/app/ui";
 import { AdminSearch, Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
-import { btnOutline, btnPrimary, LeagueChip } from "./extra";
+import { actionCls, btnOutline, btnPrimary, LeagueChip, LeaguePicker, PickList } from "./extra";
 
-const actionCls = "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium hover:bg-muted disabled:opacity-60";
+type Copy = AppDict["admin"];
+/** What went wrong with a change to the athletes of a race, in words the admin can act on. */
+function explain(e: unknown, t: Copy) {
+  const c = errorCode(e), tr = t.roster;
+  return /\bfull\b/.test(c) ? tr.full
+    : /invalid_league/.test(c) ? tr.invalidLeague
+    : /league_in_use/.test(c) ? tr.leagueInUse
+    : /\blocked\b/.test(c) ? tr.locked
+    : /not_onboarded/.test(c) ? tr.notOnboarded
+    : /not_found/.test(c) ? t.events.notFound
+    : t.saveError;
+}
 
-/** The athletes of a race: who is in, with which start; check-in on race day; add or remove by hand; the open/closed switch. */
+/** The athletes of a race: who is in, with which start; check-in on race day; add, move or remove by hand; the open/closed switch. */
 export function EventRoster({ event }: { event: AdminEvent }) {
   const { t, lang } = useAppLang();
   const tr = t.admin.roster;
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
+  const [moving, setMoving] = useState<Registration | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const list = useQuery({ queryKey: ["admin", "registrations", event.id], queryFn: () => adminExtra.registrations(event.id) });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "registrations", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "counts"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); };
-  const explain = (e: unknown) => { const c = errorCode(e); setErr(/\bfull\b/.test(c) ? tr.full : /invalid_league/.test(c) ? tr.invalidLeague : tr.error); };
 
   const setOpen = useMutation({
     mutationFn: (open: boolean) => adminExtra.patchEvent(event.id, { signup_open: open }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin", "event", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "events"] }); qc.invalidateQueries({ queryKey: ["events"] }); },
-    onError: explain,
+    onError: (e) => setErr(explain(e, t.admin)),
   });
   const setStatus = useMutation({
     mutationFn: ({ userId, status }: { userId: string; status: RegistrationStatus }) => adminExtra.setRegistration(event.id, userId, status),
     onSuccess: refresh,
-    onError: explain,
+    // The list may be out of date (a result came in, someone else removed the athlete): read it again with the message.
+    onError: (e) => { setErr(explain(e, t.admin)); refresh(); },
   });
   const act = (userId: string, status: RegistrationStatus) => { setErr(null); setStatus.mutate({ userId, status }); };
 
@@ -40,6 +52,9 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   const inside = all.filter((r) => inRace(r.status));
   const present = all.filter((r) => r.status === "checked_in").length;
   const leagues = event.event_waves.flatMap((w) => w.leagues);
+  // With starts, an athlete whose league is missing or not among them belongs to no start: they need a league before race day.
+  const noStart = (r: Registration) => leagues.length > 0 && canEdit(r.status) && (!r.league || !leagues.includes(r.league));
+  const adrift = all.filter(noStart).length;
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return all;
@@ -47,20 +62,25 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   }, [all, q]);
 
   function download() {
-    const url = URL.createObjectURL(new Blob([registrationsCsv(all)], { type: "text/csv;charset=utf-8" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `iscritti-${event.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "gara"}.csv` });
+    const csv = registrationsCsv(all, { status: (s) => registrationStatus(s, tr), league: (l) => t.leagues[l], yes: tr.csvYes, no: tr.csvNo });
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const slug = event.title.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const a = Object.assign(document.createElement("a"), { href: url, download: `iscritti-${slug || "gara"}.csv` });
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    // Not right away: some browsers start reading the file only after the click has returned.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
-  const badge = (r: Registration) =>
-    r.status === "checked_in" ? <Badge tone="success">{tr.stCheckedIn}</Badge>
-    : r.status === "confirmed" ? <Badge>{tr.stConfirmed}</Badge>
-    : r.status === "cancelled_by_admin" ? <Badge tone="danger">{tr.stCancelledAdmin}</Badge>
-    : r.status === "cancelled_by_user" ? <Badge tone="warning">{tr.stCancelledUser}</Badge>
-    : <Badge>{r.status}</Badge>;
+  const badge = (r: Registration) => {
+    const s = r.status;
+    const tone = s === "checked_in" || s === "finished" ? "success" : s === "cancelled_by_admin" ? "danger" : s === "cancelled_by_user" || s === "dnf" ? "warning" : "neutral";
+    return <Badge tone={tone}>{registrationStatus(s, tr)}</Badge>;
+  };
   const choose = event.signup_mode === "choose_league";
   const published = event.status === "published";
+  const open = signupIsOpen(event);
 
   return (
     <>
@@ -71,16 +91,16 @@ export function EventRoster({ event }: { event: AdminEvent }) {
           ) : (
             <>
               <div className="min-w-0">
-                <Badge tone={event.signup_open ? "success" : "neutral"}>{event.signup_open ? tr.open : tr.closed}</Badge>
-                <p className="mt-2 max-w-md text-sm text-muted-foreground">{event.signup_open ? tr.openSub : tr.closedSub}</p>
+                <Badge tone={open ? "success" : "neutral"}>{open ? tr.open : tr.closed}</Badge>
+                <p className="mt-2 max-w-md text-sm text-muted-foreground">{open ? tr.openSub : published ? tr.closedSub : tr.closedDraftSub}</p>
               </div>
               <button
                 type="button"
-                disabled={setOpen.isPending || (!published && !event.signup_open)}
-                onClick={() => { setErr(null); if (confirm(event.signup_open ? tr.closeConfirm : tr.openConfirm)) setOpen.mutate(!event.signup_open); }}
-                className={event.signup_open ? btnOutline : btnPrimary}
+                disabled={setOpen.isPending || (!open && !published)}
+                onClick={() => { setErr(null); if (confirm(open ? tr.closeConfirm : tr.openConfirm)) setOpen.mutate(!open); }}
+                className={open ? btnOutline : btnPrimary}
               >
-                {event.signup_open ? tr.doClose : published ? tr.doOpen : tr.needPublished}
+                {open ? tr.doClose : published ? tr.doOpen : tr.needPublished}
               </button>
             </>
           )}
@@ -98,16 +118,22 @@ export function EventRoster({ event }: { event: AdminEvent }) {
           {leagues.length > 0 && (
             <div className="col-span-2 flex flex-wrap gap-2" aria-label={tr.byLeague}>
               {leagues.map((l) => <LeagueChip key={l} league={l}>{t.leagues[l]} · {inside.filter((r) => r.league === l).length}</LeagueChip>)}
+              {adrift > 0 && <Badge tone="warning">{tr.noStart} · {adrift}</Badge>}
             </div>
           )}
         </div>
       </div>
 
+      {adrift > 0 && <div role="status" className="mb-4 rounded-2xl bg-amber-500/15 p-4 text-sm text-amber-900">{fmt(tr.noStartWarn, { n: adrift })}</div>}
+
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <AdminSearch value={q} onChange={setQ} placeholder={tr.search} />
         <div className="flex flex-wrap gap-2">
-          {all.length > 0 && <button type="button" onClick={download} className={btnOutline}><Download className="size-4" aria-hidden />{tr.csv}</button>}
-          <button type="button" onClick={() => { setErr(null); setAdding(true); }} className={btnPrimary}><UserPlus className="size-4" aria-hidden />{tr.add}</button>
+          {inside.length > 0 && <button type="button" onClick={download} className={btnOutline}><Download className="size-4" aria-hidden />{tr.csv}</button>}
+          {/* Without the list the sheet can't tell who is already in the race. */}
+          <button type="button" disabled={!list.isSuccess} onClick={() => { setErr(null); setAdding(true); }} className={btnPrimary}>
+            <UserPlus className="size-4" aria-hidden />{list.isSuccess ? tr.add : list.isError ? tr.addNoList : t.common.loading}
+          </button>
         </div>
       </div>
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
@@ -135,18 +161,23 @@ export function EventRoster({ event }: { event: AdminEvent }) {
             <tbody>
               {rows.map((r) => {
                 const name = [r.first_name, r.last_name].filter(Boolean).join(" ");
+                const editable = canEdit(r.status);
                 return (
                   <tr key={r.user_id} className={cn("border-b last:border-0", !inRace(r.status) && "text-muted-foreground")}>
                     <td className={`${cellCls} font-medium tabular-nums`}>{r.bib_number ?? "—"}</td>
                     <td className={cellCls}>
                       <span className="font-medium">{r.username ?? "—"}</span>
+                      {r.photo_consent === false && <span title={tr.noPhotoHint} className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-xs font-semibold text-amber-900"><CameraOff className="size-3" aria-hidden />{tr.noPhoto}</span>}
                       <span className="block text-xs text-muted-foreground">{[name || r.email, r.source === "admin" ? tr.byAdmin : null].filter(Boolean).join(" · ")}</span>
                     </td>
-                    <td className={cellCls}>{r.league ? <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip> : "—"}</td>
+                    <td className={cellCls}>
+                      {r.league ? <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip> : "—"}
+                      {noStart(r) && <span className="mt-1 block text-xs font-medium text-amber-900">{r.league ? tr.leagueOff : tr.leagueMissing}</span>}
+                    </td>
                     <td className={cellCls}>{badge(r)}</td>
                     <td className={cellCls}>
                       {r.emergency_contact_name || r.emergency_contact_phone
-                        ? <>{r.emergency_contact_name}{r.emergency_contact_phone && <a href={`tel:${r.emergency_contact_phone.replace(/\s+/g, "")}`} className="block text-xs underline underline-offset-2">{r.emergency_contact_phone}</a>}</>
+                        ? <>{r.emergency_contact_name}{r.emergency_contact_phone && <a href={`tel:${r.emergency_contact_phone.replace(/\s+/g, "")}`} className="flex min-h-11 items-center text-xs underline underline-offset-2">{r.emergency_contact_phone}</a>}</>
                         : <span className="text-xs text-muted-foreground">{tr.noEmergency}</span>}
                     </td>
                     <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{day(r.created_at, lang)}</td>
@@ -154,7 +185,8 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                       <div className="flex justify-end gap-1">
                         {r.status === "confirmed" && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "checked_in")} className={cn(actionCls, "text-primary")}>{tr.checkIn}</button>}
                         {r.status === "checked_in" && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "confirmed")} className={actionCls}>{tr.undoCheckIn}</button>}
-                        {(r.status === "confirmed" || r.status === "checked_in") && (
+                        {editable && leagues.length > 0 && <button type="button" disabled={setStatus.isPending} onClick={() => { setErr(null); setMoving(r); }} className={actionCls}>{tr.changeLeague}</button>}
+                        {editable && (
                           <button type="button" disabled={setStatus.isPending} onClick={() => { if (confirm(fmt(tr.removeConfirm, { u: r.username ?? "—" }))) act(r.user_id, "cancelled_by_admin"); }} className={cn(actionCls, "text-destructive")}>{tr.remove}</button>
                         )}
                         {(r.status === "cancelled_by_admin" || r.status === "cancelled_by_user") && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "confirmed")} className={actionCls}>{tr.restore}</button>}
@@ -168,25 +200,25 @@ export function EventRoster({ event }: { event: AdminEvent }) {
         </Panel>
       )}
 
-      <AddAthlete event={event} open={adding} taken={new Set(inside.map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
+      <AddAthlete event={event} leagues={leagues} open={adding} taken={new Set(inside.map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
+      <ChangeLeague event={event} leagues={leagues} athlete={moving} onClose={() => setMoving(null)} onDone={refresh} />
     </>
   );
 }
 
 /** Sheet to put an athlete in the race by hand: pick the athlete, then (if the race has starts) the league. */
-function AddAthlete({ event, open, taken, onClose, onAdded }: { event: AdminEvent; open: boolean; taken: Set<string>; onClose: () => void; onAdded: () => void }) {
+function AddAthlete({ event, leagues, open, taken, onClose, onAdded }: { event: AdminEvent; leagues: League[]; open: boolean; taken: Set<string>; onClose: () => void; onAdded: () => void }) {
   const { t } = useAppLang();
   const tr = t.admin.roster;
   const [q, setQ] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
   const [league, setLeague] = useState<League | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const leagues = event.event_waves.flatMap((w) => w.leagues);
   const athletes = useQuery({ queryKey: ["admin", "athletes"], queryFn: () => adminService.listAthletes(), enabled: open });
   const add = useMutation({
-    mutationFn: () => adminExtra.setRegistration(event.id, userId!, "confirmed", league ?? undefined),
+    mutationFn: (v: { userId: string; league: League | null }) => adminExtra.setRegistration(event.id, v.userId, "confirmed", v.league ?? undefined),
     onSuccess: () => { onAdded(); close(); },
-    onError: (e) => { const c = errorCode(e); setErr(/\bfull\b/.test(c) ? tr.full : /invalid_league/.test(c) ? tr.invalidLeague : tr.error); },
+    onError: (e) => setErr(explain(e, t.admin)),
   });
   function close() { setQ(""); setUserId(null); setLeague(null); setErr(null); add.reset(); onClose(); }
 
@@ -196,32 +228,60 @@ function AddAthlete({ event, open, taken, onClose, onAdded }: { event: AdminEven
       .filter((a) => a.onboarding_completed_at && !taken.has(a.user_id))
       .filter((a) => !s || (a.username ?? "").toLowerCase().includes(s) || (a.email ?? "").toLowerCase().includes(s))
       .slice(0, 40)
-      .map((a) => ({ value: a.user_id, label: `${a.username ?? "—"}${a.bib_number != null ? ` · #${a.bib_number}` : ""}`, sub: a.email }));
+      .map((a) => ({ value: a.user_id, name: a.username ?? a.email ?? "—", label: `${a.username ?? "—"}${a.bib_number != null ? ` · #${a.bib_number}` : ""}`, sub: a.email }));
   }, [athletes.data, q, taken]);
+  // Only an athlete who is on screen can be added: once the search hides the chosen one, the choice is gone too.
+  const picked = options.find((o) => o.value === userId) ?? null;
+  useEffect(() => { if (userId && !picked) setUserId(null); }, [userId, picked]);
   const needLeague = leagues.length > 0;
-  const missing = !userId ? tr.addPick : needLeague && !league ? tr.addPickLeague : null;
+  const missing = !picked ? tr.addPick : needLeague && !league ? tr.addPickLeague : null;
 
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) close(); }} title={tr.addTitle}>
       <SearchBox value={q} onChange={setQ} placeholder={tr.addSearch} />
-      {athletes.isSuccess && options.length === 0 ? <p className="px-6 py-4 text-sm text-muted-foreground">{tr.addNone}</p> : <OptionList options={options} value={userId} onSelect={setUserId} />}
-      <div className="space-y-3 px-6 pb-2 pt-4">
-        {needLeague && (
-          <div role="group" aria-label={tr.addLeague}>
-            <p className="mb-1.5 text-sm font-medium">{tr.addLeague}</p>
-            <div className="flex flex-wrap gap-2">
-              {leagues.map((l) => (
-                <button key={l} type="button" aria-pressed={league === l} onClick={() => setLeague(l)}
-                  className={cn("min-h-11 rounded-full border px-4 text-sm font-semibold", league !== l && "bg-background hover:border-foreground")}
-                  style={league === l ? { background: leagueColorVar(l), color: leagueInk(l), borderColor: "transparent" } : undefined}>
-                  {t.leagues[l]}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+      {athletes.isError ? <div className="px-6 py-4"><Notice tone="error">{t.admin.loadError}</Notice></div>
+        : athletes.isLoading ? <Spinner />
+        : options.length === 0 ? <p className="px-6 py-4 text-sm text-muted-foreground">{tr.addNone}</p>
+        : <PickList label={tr.addTitle} options={options} value={picked?.value ?? null} onSelect={(id) => { setErr(null); setUserId(id); }} />}
+      <div className="sticky bottom-0 space-y-3 bg-background px-6 pb-2 pt-4">
+        {needLeague && <LeaguePicker label={tr.addLeague} leagues={leagues} value={league} onChange={setLeague} />}
         {err && <Notice tone="error">{err}</Notice>}
-        <button type="button" disabled={!!missing || add.isPending} onClick={() => { setErr(null); add.mutate(); }} className={cn(btnPrimary, "w-full")}>{missing ?? tr.addCta}</button>
+        <button type="button" disabled={!picked || !!missing || add.isPending} onClick={() => { if (!picked) return; setErr(null); add.mutate({ userId: picked.value, league: needLeague ? league : null }); }} className={cn(btnPrimary, "w-full")}>
+          {missing ?? (league && needLeague ? fmt(tr.addCtaLeague, { u: picked?.name ?? "", l: t.leagues[league] }) : fmt(tr.addCta, { u: picked?.name ?? "" }))}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Sheet to move an athlete who is in the race to another of its leagues; `athlete` null keeps it closed. */
+function ChangeLeague({ event, leagues, athlete, onClose, onDone }: { event: AdminEvent; leagues: League[]; athlete: Registration | null; onClose: () => void; onDone: () => void }) {
+  const { t } = useAppLang();
+  const tr = t.admin.roster;
+  const [league, setLeague] = useState<League | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const move = useMutation({
+    // Same status, another league: the database logs it as a change of start.
+    mutationFn: (v: { userId: string; status: RegistrationStatus; league: League }) => adminExtra.setRegistration(event.id, v.userId, v.status, v.league),
+    onSuccess: () => { onDone(); close(); },
+    onError: (e) => { setErr(explain(e, t.admin)); onDone(); },
+  });
+  function close() { setLeague(null); setErr(null); move.reset(); onClose(); }
+  const name = athlete?.username ?? "—";
+  const missing = !league ? tr.addPickLeague : league === athlete?.league ? tr.leagueSame : null;
+
+  return (
+    <Sheet open={athlete !== null} onOpenChange={(o) => { if (!o) close(); }} title={fmt(tr.leagueTitle, { u: name })}>
+      <div className="space-y-4 px-6 pb-2">
+        <p className="text-sm text-muted-foreground">{athlete?.league ? fmt(tr.leagueNow, { l: t.leagues[athlete.league] }) : tr.leagueNone}</p>
+        <LeaguePicker label={tr.leagueNew} leagues={leagues} value={league} onChange={(l) => { setErr(null); setLeague(l); }} />
+        {err && <Notice tone="error">{err}</Notice>}
+        <button type="button" disabled={!!missing || move.isPending}
+          onClick={() => { if (!athlete || !league || !canEdit(athlete.status)) return; setErr(null); move.mutate({ userId: athlete.user_id, status: athlete.status, league }); }}
+          className={cn(btnPrimary, "w-full")}>
+          {missing ?? fmt(tr.leagueCta, { u: name, l: league ? t.leagues[league] : "" })}
+        </button>
+        <p className="text-xs text-muted-foreground">{tr.leagueNote}</p>
       </div>
     </Sheet>
   );

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
-import { adminExtra, when } from "@/lib/admin/extra";
+import { adminExtra, signupIsOpen, when } from "@/lib/admin/extra";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Badge, EmptyState, PageHead, Spinner } from "@/components/admin/ui";
 import { btnOutline, btnPrimary, Card, RowLink, Stat } from "@/components/admin/extra";
@@ -57,7 +57,13 @@ function OverviewPage() {
             </Card>
 
             <Card title={to.next}>
-              {upcoming.length === 0 ? (
+              {/* This card has its own two queries: when one fails it says so instead of showing "no races" or "0 athletes". */}
+              {counts.isError && !events.isError && <div className="px-5 pt-4"><Notice tone="error">{t.admin.events.countsError}</Notice></div>}
+              {events.isError ? (
+                <div className="p-5"><Notice tone="error">{t.admin.loadError}</Notice></div>
+              ) : events.isLoading ? (
+                <Spinner />
+              ) : upcoming.length === 0 ? (
                 <EmptyState>{to.nextEmpty}</EmptyState>
               ) : (
                 upcoming.map((e) => (
@@ -67,7 +73,7 @@ function OverviewPage() {
                       <span className="block truncate text-xs text-muted-foreground">{[e.date_tbd ? t.admin.events.dateTbd : when(e.starts_at, lang), e.location].filter(Boolean).join(" · ")}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-                      <Badge tone={e.signup_open ? "success" : "neutral"}>{fmt(to.athletesN, { n: `${taken.get(e.id) ?? 0}${e.capacity != null ? `/${e.capacity}` : ""}` })}</Badge>
+                      <Badge tone={signupIsOpen(e) ? "success" : "neutral"}>{fmt(to.athletesN, { n: `${counts.isSuccess ? taken.get(e.id) ?? 0 : "—"}${e.capacity != null ? `/${e.capacity}` : ""}` })}</Badge>
                       <ArrowRight className="size-4" aria-hidden />
                     </span>
                   </Link>

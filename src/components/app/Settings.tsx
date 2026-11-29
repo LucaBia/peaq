@@ -23,7 +23,7 @@ function Row({ label, value, to, onClick }: { label: string; value?: ReactNode; 
 /** Settings (Figma B4): only the rows that work today; the others arrive with their pages. */
 export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout, onDelete }: {
   bib: number | null; username: string; discipline: "run" | "bike" | "both" | null; documents: Doc[]; email: string | null; isAdmin: boolean; onLogout: () => void;
-  /** Deletes the account for good; rejects with "admin_cannot_delete" for an admin. */
+  /** Deletes the account for good; rejects when a step fails, with "admin_cannot_delete" for an admin. Never offered to an admin. */
   onDelete?: (() => Promise<void>) | undefined;
 }) {
   const { t, lang } = useAppLang();
@@ -64,7 +64,9 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
           {isAdmin && <Row label={t.set.admin} to="/admin" />}
         </Group>
         <button type="button" onClick={() => setConfirm(true)} className="flex min-h-14 w-full items-center justify-center rounded-3xl border text-[1.0625rem] font-medium text-destructive hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.set.logout}</button>
-        {onDelete && <button type="button" onClick={() => setDel("ask")} className="mx-auto flex min-h-11 items-center px-3 text-sm underline-offset-4 hover:underline">{t.set.delete}</button>}
+        {/* An admin can't delete the account (the database refuses): the reason takes the place of the button. */}
+        {isAdmin ? <p className="px-4 text-center text-sm text-muted-foreground">{t.set.deleteAdmin}</p>
+          : onDelete && <button type="button" onClick={() => setDel("ask")} className="mx-auto flex min-h-11 items-center px-3 text-sm underline-offset-4 hover:underline">{t.set.delete}</button>}
       </div>
       <Sheet open={del !== null} onOpenChange={(o) => { if (!o && del !== "busy") setDel(null); }} title={t.set.deleteTitle}>
         <div className="space-y-3 px-6 pb-2">

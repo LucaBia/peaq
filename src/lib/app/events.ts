@@ -64,6 +64,12 @@ export const toAppEvent = (r: EventRow & { event_waves?: WaveRow[] | null }): Ap
 
 /** My place in a race: the registration status, the league I start with, and how many spots are taken. */
 export type Signup = { status: string | null; league: League | null; taken: number };
+/** My published result in a race: place among those I started with, rating before and after, XP earned. */
+export type MyResult = {
+  status: "finished" | "dnf" | "dns" | "dsq"; place: number | null; ratingBefore: number | null; ratingAfter: number | null;
+  leagueBefore: League | null; leagueAfter: League | null; xp: number; rated: boolean; promoted: boolean;
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Statuses that hold a spot. */
 export const holdsSpot = (status: string | null | undefined) => status === "confirmed" || status === "checked_in" || status === "finished" || status === "dnf";
 
@@ -77,6 +83,8 @@ export const eventsService = {
     return ((data ?? []) as unknown as Parameters<typeof toAppEvent>[0][]).map(toAppEvent);
   },
   async getPublished(id: string): Promise<AppEvent | null> {
+    // An old or mistyped link (the pilot race used to be "/gara-pilota") is "not found", not a database error.
+    if (!UUID.test(id)) return null;
     const { data, error } = await supabase.from("events").select(SELECT).eq("status", "published").eq("id", id).maybeSingle();
     if (error) throw error;
     return data ? toAppEvent(data as unknown as Parameters<typeof toAppEvent>[0]) : null;
@@ -96,6 +104,19 @@ export const eventsService = {
     const { error } = await rpc("cancel_presence" as DbFunction, { _event_id: eventId });
     if (error) throw error;
   },
+  /** My published result in a race, or null while results are not out. */
+  async myResult(eventId: string, userId: string): Promise<MyResult | null> {
+    const { data, error } = await supabase.from("results").select("*").eq("event_id", eventId).eq("user_id", userId).eq("state", "published").maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    // league_* and details arrived with docs/sql/11 and are not in the generated types yet.
+    const r = data as typeof data & { league_before: string | null; league_after: string | null; details: { rated?: boolean; promoted?: boolean } | null };
+    return {
+      status: r.status as MyResult["status"], place: r.position_wave, ratingBefore: r.rating_before, ratingAfter: r.rating_after,
+      leagueBefore: asLeagues(r.league_before ? [r.league_before] : [])[0] ?? null, leagueAfter: asLeagues(r.league_after ? [r.league_after] : [])[0] ?? null,
+      xp: r.xp_earned ?? 0, rated: r.details?.rated === true, promoted: r.details?.promoted === true,
+    };
+  },
   /** Ids of the races where I hold a spot. (The filter matters for admins, who can read everyone's rows.) */
   async myEventIds(userId: string): Promise<string[]> {
     const { data, error } = await supabase.from("registrations").select("event_id, status").eq("user_id", userId);
@@ -106,8 +127,18 @@ export const eventsService = {
 /** True when a confirmation failed because every spot is taken. */
 export const signupIsFull = (e: unknown) => /\bfull\b/.test((e as { message?: string } | null)?.message ?? "");
 
-/** Races still to come (or with the date to be announced). */
-export const isUpcoming = (e: AppEvent) => e.startsAt === null || new Date(e.startsAt).getTime() > Date.now();
+/** Races still to come (or with the date to be announced). A race stays "upcoming" until the end of its day. */
+export const isUpcoming = (e: AppEvent) => {
+  if (e.startsAt === null) return true;
+  const end = new Date(e.startsAt);
+  end.setHours(23, 59, 59, 999);
+  return end.getTime() > Date.now();
+};
+/** Upcoming races first (soonest on top), then the past ones (latest on top). */
+export const byRelevance = (list: AppEvent[]): AppEvent[] => {
+  const past = list.filter((e) => !isUpcoming(e)).reverse();
+  return [...list.filter(isUpcoming), ...past];
+};
 
 /**
  * An example race for the landing page and the local preview, which have no signed-in athlete to read the database with.

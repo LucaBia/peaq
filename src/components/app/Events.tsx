@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { dateParts, holdsSpot, matchesSport, type AppEvent } from "@/lib/app/events";
+import { dateParts, holdsSpot, isUpcoming, matchesSport, type AppEvent, type MyResult } from "@/lib/app/events";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { Notice, OptionList, PrimaryButton, Segmented, Sheet } from "./ui";
@@ -16,24 +16,31 @@ function Badge({ children }: { children: ReactNode }) {
   return <span className={cn(label, "rounded-full bg-white px-2.5 py-1 text-black")}>{children}</span>;
 }
 
-/** Events tab: sport filter + posters (the soonest one large, the others in two columns). */
-export function EventsList({ events, loading }: { events: AppEvent[]; loading?: boolean }) {
+/** Events tab: sport filter + posters (the soonest one large, the others in two columns), then the past races. */
+export function EventsList({ events, loading, onRetry }: { events: AppEvent[]; loading?: boolean; /** Set when the list could not be loaded. */ onRetry?: (() => void) | undefined }) {
   const { t } = useAppLang();
   const [sport, setSport] = useState<Sport>("all");
   const list = events.filter((e) => matchesSport(e, sport));
-  const [first, ...rest] = list;
+  const [first, ...rest] = list.filter(isUpcoming);
+  const past = list.filter((e) => !isUpcoming(e));
 
   return (
     <main className="pt-safe flex flex-1 flex-col px-4 animate-in fade-in duration-300">
       <h1 className="px-2 pt-4 text-[2rem] font-bold tracking-tight">{t.app.eventsTitle}</h1>
       <div className="mt-4"><Segmented label={t.ev.filter} value={sport} onChange={setSport} options={(["all", "run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
-      {first ? (
+      {onRetry ? (
+        <div className="mt-6 space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onRetry}>{t.common.retry}</PrimaryButton></div>
+      ) : first || past.length > 0 ? (
         <div className="mt-4 space-y-3 pb-8">
-          <EventPoster event={first} size="lg" />
+          {first ? <EventPoster event={first} size="lg" /> : <p className="px-2 py-6 text-center text-muted-foreground">{sport === "all" ? t.ev.emptyAll : sport === "bike" ? t.ev.emptyBike : t.ev.emptyRun}</p>}
           {rest.length > 0 && <div className="grid grid-cols-2 gap-3">{rest.map((e) => <EventPoster key={e.id} event={e} size="sm" />)}</div>}
+          {past.length > 0 && <>
+            <h2 className={cn(label, "px-2 pt-4 text-muted-foreground")}>{t.ev.past}</h2>
+            <div className="grid grid-cols-2 gap-3">{past.map((e) => <EventPoster key={e.id} event={e} size="sm" />)}</div>
+          </>}
         </div>
       ) : !loading && (
-        <p className="flex flex-1 items-center justify-center px-6 pb-16 text-center text-muted-foreground">{sport === "bike" ? t.ev.emptyBike : t.ev.emptyRun}</p>
+        <p className="flex flex-1 items-center justify-center px-6 pb-16 text-center text-muted-foreground">{sport === "all" ? t.ev.emptyAll : sport === "bike" ? t.ev.emptyBike : t.ev.emptyRun}</p>
       )}
     </main>
   );
@@ -71,27 +78,29 @@ function Field({ name, children, className }: { name: string; children: ReactNod
 }
 
 /**
- * Confirming a spot at a race where athletes pick their start league (docs/sql/10). `open` is the admin switch;
- * someone already confirmed can still cancel while it is closed.
+ * My place in a race (docs/sql/10 and 12). `open` is the admin switch; someone already confirmed can still cancel while it is closed.
  */
 export type Rsvp = {
   name: string; status: string | null; league: League | null; taken: number; open: boolean; saving: boolean;
-  error: false | "full" | "generic"; onConfirm: (league: League) => void; onCancel: () => void;
+  error: false | "full" | "closed" | "generic"; onConfirm: (league: League) => void; onCancel: () => void;
 };
+/** What the page knows about my place: still asking, failed (with a way to retry), or the answer. Never guessed as "closed". */
+export type RsvpProps = { rsvp?: Rsvp | undefined; rsvpLoading?: boolean | undefined; onRsvpRetry?: (() => void) | undefined };
 
-const km = (m: number) => `${(m / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })} km`;
+const km = (m: number, lang: "it" | "en") => `${(m / 1000).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1 })} km`;
 const euros = (cents: number, lang: "it" | "en") => (cents / 100).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { style: "currency", currency: "EUR" });
+const DONE = ["finished", "dnf", "dns", "dsq"];
 
-/** Event page: the ticket, then what the race has (format, starts by league, notes) and, when it applies, the confirmation bar. */
-export function EventDetail({ event: e, bib, rsvp }: { event: AppEvent; bib: number | null | undefined; rsvp?: Rsvp | undefined }) {
+/** Event page: the ticket, then what the race has (format, starts by league, notes), my result once it is out, and the confirmation bar. */
+export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, result }: { event: AppEvent; bib: number | null | undefined; result?: MyResult | null | undefined } & RsvpProps) {
   const { t, lang } = useAppLang();
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const sport = e.discipline === "both" ? `${t.ev.run} · ${t.ev.bike}` : t.ev[e.discipline];
   const choose = e.signup === "choose_league";
-  const mine = holdsSpot(rsvp?.status) ? rsvp?.league ?? null : null;
+  const mine = rsvp && (holdsSpot(rsvp.status) || DONE.includes(rsvp.status ?? "")) ? rsvp.league : null;
   const extras: [string, string][] = [
     ...(e.lapM ? [[t.ev.lap, fmt(t.ev.lapValue, { n: e.lapM })] as [string, string]] : []),
-    ...(e.distanceM ? [[t.ev.distance, km(e.distanceM)] as [string, string]] : []),
+    ...(e.distanceM ? [[t.ev.distance, km(e.distanceM, lang)] as [string, string]] : []),
     ...(e.laps ? [[t.ev.laps, String(e.laps)] as [string, string]] : []),
     ...(e.format === "elimination" ? [[t.ev.format, t.ev.formatElimination] as [string, string]] : []),
     ...(e.waves.length > 0 ? [[t.ev.leagues, e.waves.length === 1 ? t.ev.oneStart : fmt(t.ev.startsN, { n: e.waves.length })] as [string, string]] : []),
@@ -125,44 +134,63 @@ export function EventDetail({ event: e, bib, rsvp }: { event: AppEvent; bib: num
           </div>
           <dl className="grid grid-cols-[auto_1fr_auto] gap-x-5 p-5">
             <Field name={t.ev.yourBib}><span className="font-display text-3xl leading-none">{bib ? `#${bib}` : "—"}</span></Field>
-            {choose ? <Field name={t.ev.startWith}>{mine ? t.leagues[mine] : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
+            {choose || mine ? <Field name={t.ev.startWith}>{mine ? t.leagues[mine] : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
             <Field name={t.ev.spots}>{e.capacity == null ? "—" : rsvp ? `${rsvp.taken}/${e.capacity}` : e.capacity}</Field>
           </dl>
         </section>
 
-        <EventSections event={e} rsvp={rsvp} />
+        <EventSections event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} result={result} />
       </div>
 
-      {choose && <SignupBar event={e} rsvp={rsvp} />}
+      {choose && <SignupBar event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} onRsvpRetry={onRsvpRetry} />}
     </main>
   );
 }
 
-/** Bottom bar of a race with confirmations: off while they are closed, then "confirm" or "change / cancel". */
-function SignupBar({ event: e, rsvp }: { event: AppEvent; rsvp?: Rsvp | undefined }) {
+/** Bottom bar of a race with confirmations: "confirm", or "change / cancel"; off (saying why) while closed, full or locked. */
+function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEvent } & RsvpProps) {
   const { t } = useAppLang();
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [pick, setPick] = useState<League | null>(null);
   const leagues = e.waves.flatMap((w) => w.leagues);
-  const hints: Partial<Record<League, string>> = t.ev.startHint;
+  const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
   const off = (text: string) => <button type="button" disabled className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-muted px-4 text-center text-base font-semibold text-muted-foreground">{text}</button>;
-  const closedText = e.startsAt ? t.ev.closed : t.ev.closedTbd;
-  if (rsvp?.status === "checked_in") return null;
+  const status = rsvp?.status ?? null;
+  // Checked in or with a result: nothing left to decide from here.
+  if (rsvp && (status === "checked_in" || DONE.includes(status ?? ""))) return null;
+  const full = !!rsvp && e.capacity != null && rsvp.taken >= e.capacity;
+  const canConfirm = status === null || status === "cancelled_by_user";
   return (
     // Sits just above the tab bar of the app layout (3.5rem + its bottom safe area + 1px border).
     <div className="sticky z-20 space-y-2 border-t bg-background/95 px-4 py-3 backdrop-blur" style={{ bottom: "calc(3.5rem + max(env(safe-area-inset-bottom), 1rem) + 1px)" }}>
-      {!rsvp ? off(closedText) : rsvp.status === "cancelled_by_admin" ? off(t.ev.removed) : (
+      {rsvpLoading ? <PrimaryButton loading disabled>{t.common.loading}</PrimaryButton>
+      : !rsvp ? (onRsvpRetry
+          ? <><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onRsvpRetry}>{t.common.retry}</PrimaryButton></>
+          : off(t.ev.closed))
+      : status === "cancelled_by_admin" ? off(t.ev.removed)
+      : (
         <>
-          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : t.ev.saveError}</Notice>}
-          {rsvp.status === "confirmed" ? (
+          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : t.ev.saveError}</Notice>}
+          {status === "confirmed" ? (
             <div className={cn("grid gap-2", rsvp.open && "grid-cols-2")}>
               {rsvp.open && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => { setPick(rsvp.league); setOpen(true); }}>{t.ev.change}</PrimaryButton>}
-              <PrimaryButton variant="outline" disabled={rsvp.saving} onClick={rsvp.onCancel}>{t.ev.cancel}</PrimaryButton>
+              <PrimaryButton variant="outline" disabled={rsvp.saving} onClick={() => setLeaving(true)}>{t.ev.cancel}</PrimaryButton>
             </div>
-          ) : rsvp.open ? <PrimaryButton loading={rsvp.saving} onClick={() => { setPick(null); setOpen(true); }}>{t.ev.confirm}</PrimaryButton> : off(closedText)}
+          ) : !canConfirm || !rsvp.open ? off(t.ev.closed)
+            : full ? off(t.ev.fullNow)
+            : <PrimaryButton loading={rsvp.saving} onClick={() => { setPick(null); setOpen(true); }}>{t.ev.confirm}</PrimaryButton>}
           <Sheet open={open} onOpenChange={setOpen} title={t.ev.chooseTitle}>
             <OptionList options={leagues.map((l) => ({ value: l, label: t.leagues[l], sub: hints[l] }))} value={pick} onSelect={setPick} />
-            <div className="px-6 pt-4"><PrimaryButton disabled={!pick} onClick={() => { if (pick) { rsvp.onConfirm(pick); setOpen(false); } }}>{pick ? t.ev.confirmCta : t.ev.chooseFirst}</PrimaryButton></div>
+            <div className="px-6 pt-4"><PrimaryButton disabled={!pick || rsvp.saving} onClick={() => { if (pick) { rsvp.onConfirm(pick); setOpen(false); } }}>{pick ? t.ev.confirmCta : t.ev.chooseFirst}</PrimaryButton></div>
+          </Sheet>
+          {/* Cancelling frees the spot at once: ask first, and say so when there is no way back in. */}
+          <Sheet open={leaving} onOpenChange={setLeaving} title={t.ev.cancelTitle}>
+            <div className="space-y-3 px-6 pb-2">
+              <p className="text-muted-foreground">{!rsvp.open || full ? t.ev.cancelBodyClosed : t.ev.cancelBody}</p>
+              <PrimaryButton variant="outline" disabled={rsvp.saving} onClick={() => { rsvp.onCancel(); setLeaving(false); }}>{t.ev.cancelYes}</PrimaryButton>
+              <PrimaryButton onClick={() => setLeaving(false)}>{t.ev.cancelNo}</PrimaryButton>
+            </div>
           </Sheet>
         </>
       )}
@@ -170,24 +198,48 @@ function SignupBar({ event: e, rsvp }: { event: AppEvent; rsvp?: Rsvp | undefine
   );
 }
 
-function EventSections({ event: e, rsvp }: { event: AppEvent; rsvp?: Rsvp | undefined }) {
+/** My published result: place among those I started with, rating before and after, XP. */
+function ResultCard({ r }: { r: MyResult }) {
+  const { t } = useAppLang();
+  const delta = r.ratingBefore != null && r.ratingAfter != null ? r.ratingAfter - r.ratingBefore : null;
+  const headline = r.status === "finished" ? (r.place ? fmt(t.ev.resultPlace, { n: r.place }) : t.ev.resultTitle) : r.status === "dnf" ? t.ev.resultDnf : r.status === "dns" ? t.ev.resultDns : t.ev.resultDsq;
+  const raced = r.status === "finished" || r.status === "dnf";
+  return (
+    <section className="rounded-3xl border p-5">
+      <p className={cn(label, "text-muted-foreground")}>{t.ev.resultTitle}</p>
+      <p className="mt-1 text-2xl font-bold leading-tight">{headline}</p>
+      {raced && (
+        <dl className="mt-4 grid grid-cols-3 gap-x-4">
+          <Field name={t.ev.resultRating}><span className="tabular-nums">{r.ratingAfter ?? "—"}</span>{delta != null && delta !== 0 && <span className={cn("ml-1.5 text-sm tabular-nums", delta > 0 ? "text-success" : "text-destructive")}>{delta > 0 ? `+${delta}` : delta}</span>}</Field>
+          <Field name={t.ev.resultLeague}>{r.leagueAfter ? t.leagues[r.leagueAfter] : "—"}</Field>
+          <Field name={t.ev.resultXp}><span className="tabular-nums">+{r.xp}</span></Field>
+        </dl>
+      )}
+      {r.promoted && r.leagueAfter && <p className="mt-3 font-semibold">{fmt(t.ev.resultPromoted, { league: t.leagues[r.leagueAfter] })}</p>}
+      {raced && !r.rated && <p className="mt-3 text-sm text-muted-foreground">{t.ev.resultNoRating}</p>}
+    </section>
+  );
+}
+
+function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEvent; result?: MyResult | null | undefined } & RsvpProps) {
   const { t, lang } = useAppLang();
   const h2 = "text-xl font-bold tracking-tight";
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
-  const mine = holdsSpot(rsvp?.status) ? rsvp : null;
-  const hints: Partial<Record<League, string>> = t.ev.startHint;
-  const access = [e.inviteOnly ? t.ev.inviteOnly : null, e.capacity ? fmt(t.ev.spotsN, { n: e.capacity }) : null].filter(Boolean).join(" · ");
-  const cost = [e.free ? t.ev.freeLong : fmt(t.ev.price, { p: euros(e.priceCents, lang) }), e.inviteOnly && !d ? t.ev.inviteWhenDate : null].filter(Boolean).join(" ");
+  const mine = rsvp && holdsSpot(rsvp.status) ? rsvp : null;
+  const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
+  const access = [e.inviteOnly ? t.ev.inviteOnly : null, e.capacity ? (e.capacity === 1 ? t.ev.spots1 : fmt(t.ev.spotsN, { n: e.capacity })) : null].filter(Boolean).join(" · ");
+  const cost = [e.free ? t.ev.freeLong : fmt(t.ev.price, { p: euros(e.priceCents, lang) }), e.inviteOnly && !d && !e.signupOpen ? t.ev.inviteWhenDate : null].filter(Boolean).join(" ");
   return (
     <>
-      {mine ? (
+      {result ? <ResultCard r={result} /> : mine ? (
         <div className="rounded-3xl bg-success/10 p-5">
           <p className={cn(label, "flex items-center gap-1.5")}><Check className="size-4 text-success" aria-hidden />{t.ev.confirmed}</p>
           <p className="mt-1 text-2xl font-bold leading-tight">{fmt(t.ev.confirmedHi, { name: mine.name })}</p>
           {mine.league && <p className="mt-1 font-semibold">{fmt(t.ev.confirmedWith, { league: t.leagues[mine.league] })}</p>}
-          <p className="mt-2 text-sm text-muted-foreground">{mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
+          <p className="mt-2 text-sm text-foreground/80">{mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
         </div>
-      ) : (access || e.free) && (
+      ) : !rsvpLoading && (
+        // Always shown: it is the only place where the price is written.
         <div className="rounded-3xl bg-muted p-5">
           {access && <p className="font-semibold">{access}</p>}
           <p className={cn("text-sm text-muted-foreground", access && "mt-1")}>{cost}</p>
@@ -217,7 +269,8 @@ function EventSections({ event: e, rsvp }: { event: AppEvent; rsvp?: Rsvp | unde
               <li key={l} className="flex items-start gap-3 p-4">
                 <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ background: `var(--league-${l})` }} aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-baseline justify-between gap-2 font-semibold">{t.leagues[l]}{w.startsAt && <span className="shrink-0 text-sm font-normal text-muted-foreground">{fmt(t.ev.startAt, { time: dateParts(w.startsAt, lang).time })}</span>}</p>
+                  {/* Start times only once the day is public: with the date to be announced the ticket says "time to be announced" too. */}
+                  <p className="flex items-baseline justify-between gap-2 font-semibold">{t.leagues[l]}{d && w.startsAt && <span className="shrink-0 text-sm font-normal text-muted-foreground">{fmt(t.ev.startAt, { time: dateParts(w.startsAt, lang).time })}</span>}</p>
                   {e.signup === "choose_league" && hints[l] && <p className="text-sm text-muted-foreground">{hints[l]}</p>}
                 </div>
               </li>
@@ -231,8 +284,8 @@ function EventSections({ event: e, rsvp }: { event: AppEvent; rsvp?: Rsvp | unde
           <h2 className={h2}>{t.ev.info}</h2>
           {e.description && <p className="mt-2 whitespace-pre-line text-muted-foreground">{e.description}</p>}
           {(e.meetingPoint ?? e.location) && <p className="mt-3 flex items-start gap-1.5 text-sm font-medium"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{e.meetingPoint ? `${t.ev.meeting}: ${e.meetingPoint}` : e.location}</span></p>}
-          {/* The only rules page so far is the one of the lap-elimination race. */}
-          {e.format === "elimination" && <Link to="/app/rules" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
+          {/* The only rules page so far is the one of the lap-elimination race among friends (the pilot). */}
+          {e.format === "elimination" && e.inviteOnly && <Link to="/app/rules" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
         </section>
       )}
 

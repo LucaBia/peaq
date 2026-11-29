@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Flag } from "lucide-react";
 import { Bib } from "./Bib";
 import { BackHeader, PrimaryButton, Segmented } from "./ui";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -32,7 +32,7 @@ export function RacesScreen({ upcoming, results }: { upcoming: AppEvent[]; resul
       <BackHeader title={t.races.title} to="/app" />
       <div className="space-y-4 px-4 pb-8 pt-2">
         <Segmented label={t.races.title} value={tab} onChange={setTab} options={[{ value: "next", label: t.races.next }, { value: "done", label: t.races.done }]} />
-        {tab === "next" ? (upcoming.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noUpcoming}</p> : (
+        {tab === "next" ? (upcoming.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></p> : (
           <ul className="divide-y overflow-hidden rounded-3xl border">
             {upcoming.map((e) => <li key={e.id}><Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "hover:bg-muted/50")}><span className="min-w-0"><span className="block truncate font-medium">{e.title}</span><span className="block text-sm text-muted-foreground">{day(e.startsAt)} · {e.location}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link></li>)}
           </ul>
@@ -75,8 +75,10 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
   bib: number | null; username: string; ratings: { discipline: string; rating: number; league: string }[];
   points: Record<StatSport, RatingPoint[]>; results: RaceResult[];
 }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const s = t.stats;
+  // Decimals as the app's language writes them: 3,5 km in Italian, 3.5 km in English.
+  const dec = (n: number, digits = 1) => n.toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: digits, useGrouping: false });
   const sports = (["run", "bike"] as const).filter((x) => ratings.some((r) => r.discipline === x));
   const [sport, setSport] = useState<StatSport>(sports[0] ?? "run");
   const [last5, setLast5] = useState(false);
@@ -90,8 +92,8 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
   const cells: [string, string, string][] = [
     [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
     [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, ""],
-    [s.km, st.races ? String(st.km).replace(".", ",") : s.none, st.races ? fmt(s.kmAvg, { n: String(Math.round((st.km / st.races) * 10) / 10).replace(".", ",") }) : ""],
-    [s.avgPlace, st.avgPlace ? `${st.avgPlace}°` : s.none, st.races ? fmt(s.outOf, { n: st.races }) : ""],
+    [s.km, st.races ? dec(st.km) : s.none, st.races ? fmt(s.kmAvg, { n: dec(st.km / st.races) }) : ""],
+    [s.avgPlace, st.avgPlace ? `${st.avgPlace}°` : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
     [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === r?.rating ? s.today : ""],
     [s.best, st.best ? `+${st.best.delta}` : s.none, st.best?.eventTitle ?? ""],
   ];
@@ -116,7 +118,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
 
         <section className={card}>
           <div className="flex items-start justify-between gap-3">
-            <div><h2 className={cap}>{s.chart}</h2>{all.length > 0 && <p className="mt-1 text-lg font-semibold">{fmt(s.chartDelta, { n: `${gain > 0 ? "+" : ""}${gain}`, k: shown.length })}</p>}</div>
+            <div><h2 className={cap}>{s.chart}</h2>{all.length > 0 && <p className="mt-1 text-lg font-semibold">{fmt(shown.length === 1 ? s.chartDelta1 : s.chartDelta, { n: `${gain > 0 ? "+" : ""}${gain}`, k: shown.length })}</p>}</div>
             {all.length > 5 && (
               <div role="group" aria-label={s.chart} className="flex gap-1.5">
                 {([[true, s.last5], [false, s.all]] as const).map(([v, l]) => <button key={l} type="button" onClick={() => setLast5(v)} aria-pressed={last5 === v} className={cn("min-h-11 rounded-full border-[1.5px] px-4 text-sm font-medium", last5 === v ? "border-foreground bg-foreground text-background" : "border-border")}>{l}</button>)}
@@ -135,7 +137,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
         {records.length > 0 && (
           <section className={card}>
             <h2 className="text-xl font-semibold">{s.records}</h2>
-            <ul className="mt-2 divide-y">{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{String(x.km).replace(".", ",")} km</span><span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{x.title}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
+            <ul className="mt-2 divide-y">{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{dec(x.km, 3)} km</span><span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{x.title}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
           </section>
         )}
 
@@ -149,23 +151,39 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
   );
 }
 
-/** Notifications opened from the bell (Figma B5). Nothing is sent yet, so today it is the empty state. */
+/**
+ * Notifications opened from the bell (Figma B5): who started following, and the races whose results were published.
+ * A kind this version doesn't know is skipped, so a new one in the database never shows as something else.
+ */
 export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   const { t, lang } = useAppLang();
   const when = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short" });
-  if (items.length > 0) return (
+  const known = items.filter((n) => n.kind === "new_follower" || n.kind === "race_result");
+  const row = "flex min-h-16 items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  if (known.length > 0) return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
       <ul className="mx-4 mb-8 mt-2 divide-y overflow-hidden rounded-3xl border">
-        {items.map((n) => (
-          <li key={n.id}>
-            <Link to="/app/athletes/$userId" params={{ userId: n.actor_id ?? "" }} disabled={!n.actor_id} className="flex min-h-16 items-center gap-3 px-5 py-2.5 hover:bg-muted/50">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white" aria-hidden>{(n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
-              <span className="min-w-0 flex-1"><span className="block">{fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span><span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span></span>
-              {n.unread && <span className="size-2.5 shrink-0 rounded-full bg-primary" aria-label={t.inbox.unread} />}
-            </Link>
-          </li>
-        ))}
+        {known.map((n) => {
+          const result = n.kind === "race_result";
+          const inner = <>
+            <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result ? "bg-muted" : "bg-primary text-white")} aria-hidden>{result ? <Flag className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block">{result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
+              <span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span>
+            </span>
+            {/* The dot is only a colour: screen readers get the word, read as part of the row. */}
+            {n.unread && <span className="size-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">{t.inbox.unread}</span></span>}
+          </>;
+          return (
+            <li key={n.id}>
+              {/* The race page shows "Il tuo risultato"; without the race (deleted) fall back to the list of my races. */}
+              {result ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
+                : n.actor_id ? <Link to="/app/athletes/$userId" params={{ userId: n.actor_id }} className={cn(row, tap)}>{inner}</Link>
+                : <div className={row}>{inner}</div>}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

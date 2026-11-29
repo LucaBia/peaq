@@ -16,6 +16,6 @@ function Page() {
   const events = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
   const mine = useQuery({ queryKey: ["my-events", user.id], queryFn: () => eventsService.myEventIds(user.id) });
   const stats = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id) });
-  if (stats.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (stats.isLoading || events.isLoading || mine.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
   return <RacesScreen upcoming={(events.data ?? []).filter((e) => isUpcoming(e) && (mine.data ?? []).includes(e.id))} results={stats.data?.results ?? []} />;
 }

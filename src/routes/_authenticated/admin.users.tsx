@@ -7,7 +7,7 @@ import { adminService, type AdminAthlete } from "@/lib/admin/api";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { AdminSearch, Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
 import { AthleteSheet } from "@/components/admin/AthleteSheet";
-import { BibSheet, Chips } from "@/components/admin/extra";
+import { actionCls, BibSheet, Chips } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({ component: UsersPage });
@@ -81,7 +81,7 @@ function UsersPage() {
                   </td>
                   <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{new Date(a.created_at).toLocaleDateString()}</td>
                   <td className={`${cellCls} text-right`}>
-                    <button type="button" onClick={() => setBibOf(a)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium hover:bg-muted">{tu.changeBib}</button>
+                    <button type="button" onClick={() => setBibOf(a)} className={actionCls}>{tu.changeBib}</button>
                   </td>
                 </tr>
               ))}

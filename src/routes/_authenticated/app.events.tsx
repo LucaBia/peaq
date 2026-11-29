@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { EventsList } from "@/components/app/Events";
-import { eventsService } from "@/lib/app/events";
+import { byRelevance, eventsService } from "@/lib/app/events";
 
 export const Route = createFileRoute("/_authenticated/app/events")({
   head: () => ({ meta: [
@@ -15,5 +15,5 @@ export const Route = createFileRoute("/_authenticated/app/events")({
 function Page() {
   // Everything here is published from the admin panel, the pilot race included.
   const published = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
-  return <EventsList events={published.data ?? []} loading={published.isLoading} />;
+  return <EventsList events={byRelevance(published.data ?? [])} loading={published.isLoading} onRetry={published.isError ? () => published.refetch() : undefined} />;
 }

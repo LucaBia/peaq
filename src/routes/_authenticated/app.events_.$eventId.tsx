@@ -27,16 +27,22 @@ function Page() {
   const fromDb = useQuery({ queryKey: ["events", "published", eventId], queryFn: () => eventsService.getPublished(eventId) });
   const event = fromDb.data;
 
-  // Confirming a spot: only for races where athletes pick their start league; open or closed is the admin's switch on the race.
-  const choose = event?.signup === "choose_league";
-  const signup = useQuery({ queryKey: ["event-signup", eventId, user.id], queryFn: () => eventsService.signup(eventId), enabled: choose });
+  // My place in the race is asked for every race (an admin can add athletes by hand to any of them); the bar that confirms
+  // shows only where athletes pick their start league, and open or closed is the admin's switch on the race.
+  const signup = useQuery({ queryKey: ["event-signup", eventId, user.id], queryFn: () => eventsService.signup(eventId), enabled: !!event });
+  const done = ["finished", "dnf", "dns"].includes(signup.data?.status ?? "");
+  const result = useQuery({ queryKey: ["event-result", eventId, user.id], queryFn: () => eventsService.myResult(eventId, user.id), enabled: done });
   const save = useMutation({
     mutationFn: (league: League | null) => (league ? eventsService.confirm(eventId, league) : eventsService.cancel(eventId)),
-    onSettled: () => { qc.invalidateQueries({ queryKey: ["event-signup", eventId] }); qc.invalidateQueries({ queryKey: ["events"] }); qc.invalidateQueries({ queryKey: ["my-events"] }); },
+    // Returned, so the buttons stay busy until the fresh state has arrived (no second tap on stale buttons).
+    onSettled: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ["event-signup", eventId] }), qc.invalidateQueries({ queryKey: ["events"] }), qc.invalidateQueries({ queryKey: ["my-events"] }),
+    ]),
   });
-  const rsvp: Rsvp | undefined = choose && signup.data
+  const message = (save.error as { message?: string } | null)?.message ?? "";
+  const rsvp: Rsvp | undefined = event && signup.data
     ? { name: athlete.data?.profile?.username ?? "", status: signup.data.status, league: signup.data.league, taken: signup.data.taken, open: event.signupOpen, saving: save.isPending,
-        error: save.isError && (signupIsFull(save.error) ? "full" : "generic"), onConfirm: (l) => save.mutate(l), onCancel: () => save.mutate(null) }
+        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? "closed" : "generic"), onConfirm: (l) => save.mutate(l), onCancel: () => save.mutate(null) }
     : undefined;
 
   if (fromDb.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
@@ -46,5 +52,8 @@ function Page() {
       <Link to="/app/events"><PrimaryButton tabIndex={-1}>{t.ev.backToEvents}</PrimaryButton></Link>
     </div>
   );
-  return <EventDetail event={event} bib={athlete.data?.profile?.bib_number} rsvp={rsvp} />;
+  return (
+    <EventDetail event={event} bib={athlete.data?.profile?.bib_number} rsvp={rsvp} rsvpLoading={signup.isLoading}
+      onRsvpRetry={signup.isError ? () => signup.refetch() : undefined} result={result.data} />
+  );
 }

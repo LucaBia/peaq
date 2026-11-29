@@ -1,10 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { useMutationState } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import { Bib } from "./Bib";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { initials } from "@/lib/app/rankings";
-import { leagueColorVar, leagueInk, XP_FOR_NEXT_LEVEL } from "@/lib/app/rating";
+import { leagueColorVar, leagueInk, xpForNextStage, xpInStage } from "@/lib/app/rating";
 import type { AthletePublic, AthleteRow } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
 import { BackHeader, Notice, PrimaryButton, SearchBox, Segmented, Sheet } from "./ui";
@@ -92,7 +93,11 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, onToggle, onRepor
   const { t } = useAppLang();
   const [menu, setMenu] = useState(false);
   const [reported, setReported] = useState(false);
-  const nextXp = XP_FOR_NEXT_LEVEL[a.level];
+  // The page only says that following failed (`error`); why is in the failed request itself, the last one that went
+  // wrong. Who switched off new followers gets a clear answer: "try again" would never work.
+  const failure = useMutationState({ filters: { status: "error" }, select: (m) => m.state.error }).at(-1);
+  const refused = !!error && String((failure as { message?: unknown } | null | undefined)?.message ?? "").includes("not_accepting");
+  const nextXp = xpForNextStage(a.level), stageXp = xpInStage(a.level, a.xp);
   const sports = (["run", "bike"] as const).filter((s) => a.ratings[s]);
   const league = a.league ?? a.ratings.run?.league ?? a.ratings.bike?.league ?? "collina";
   const card = "rounded-3xl border p-5";
@@ -107,13 +112,13 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, onToggle, onRepor
       </div>
 
       <div className="space-y-3 px-4 pb-8 pt-2">
-        {(error || reported) && <Notice tone={error ? "error" : "success"}>{error ? t.soc.actionError : t.soc.reported}</Notice>}
+        {(error || reported) && <Notice tone={error ? "error" : "success"}>{refused ? t.soc.notAccepting : error ? t.soc.actionError : t.soc.reported}</Notice>}
         {a.bib != null && <Bib number={a.bib} username={a.username} discipline={a.discipline ?? "run"} league={league} />}
         <Counters items={[{ n: a.racesDone, label: t.soc.races }, { n: a.followers, label: t.soc.followers }, { n: a.followingCount, label: t.soc.following }]} />
         <section className={card}>
           <h2 className="text-2xl font-bold">{t.app.level} {a.level}</h2>
-          <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={a.xp} aria-valuemax={nextXp ?? a.xp} aria-label={t.app.xp}>
-            <div className="h-2 min-w-1 rounded-full bg-foreground" style={{ width: nextXp ? `${Math.min(100, (a.xp / nextXp) * 100)}%` : "100%" }} />
+          <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={stageXp} aria-valuemax={nextXp} aria-label={t.app.xp}>
+            <div className="h-2 min-w-1 rounded-full bg-foreground" style={{ width: `${Math.min(100, (stageXp / nextXp) * 100)}%` }} />
           </div>
         </section>
         {sports.map((s): ReactNode => {

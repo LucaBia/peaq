@@ -126,6 +126,9 @@ function RootComponent() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      // Signed out, from here, from another tab or because the session ended: what was read for that athlete must not
+      // stay in memory for whoever logs in next on this device.
+      if (event === "SIGNED_OUT") queryClient.clear();
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });

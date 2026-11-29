@@ -54,7 +54,14 @@ export function DocumentsForm({ userId, initial, onDocs }: { userId: string; ini
     } catch { setErr(t.common.networkError); } finally { setBusy(null); }
   }
   async function remove(d: DocumentRow) {
-    try { await athleteService.removeDocument(d); update((x) => x.filter((y) => y.id !== d.id)); } catch { setErr(t.common.networkError); }
+    setErr(null);
+    try { await athleteService.removeDocument(d); update((x) => x.filter((y) => y.id !== d.id)); }
+    catch (e) {
+      // Refused: it was reviewed in the meantime. The parent hears it and reads the list again, with the new status.
+      const reviewed = (e as { message?: string } | null)?.message === "document_not_removed";
+      setErr(reviewed ? t.set.docReviewed : t.common.networkError);
+      if (reviewed) cb.current?.(docs);
+    }
   }
 
   const box = "rounded-[1.75rem] border-[1.5px] px-5 py-4";

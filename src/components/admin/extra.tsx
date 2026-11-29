@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { adminExtra } from "@/lib/admin/extra";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -13,10 +13,14 @@ import { Badge } from "./ui";
  * Pieces for the admin pages taken from the Figma page «Admin» (cards with a big number, filter chips, pill buttons).
  * They sit next to Luca's `ui.tsx`, which the older pages keep using as it is.
  */
+// A disabled pill carries the text that says what is missing, so it gets its own grey colours (4.5:1) instead of a
+// faded version of the live ones, which would be too pale to read.
 export const btnPrimary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 disabled:ring-1 disabled:ring-inset disabled:ring-input";
 export const btnOutline =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-foreground bg-background px-5 text-sm font-semibold transition-colors hover:bg-muted disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-foreground bg-background px-5 text-sm font-semibold transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:border-input disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100";
+/** A text action inside a table row or a sheet: 44 px tall like every other target. */
+export const actionCls = "inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-sm font-medium hover:bg-muted disabled:opacity-60";
 
 type To = NonNullable<LinkProps["to"]>;
 
@@ -85,6 +89,46 @@ export function LeagueChip({ league, children }: { league: League; children: Rea
   return <span className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{children}</span>;
 }
 
+/** League chips to choose one league out of the starts of a race; the chosen one takes its colour. */
+export function LeaguePicker({ label, leagues, value, onChange }: { label: string; leagues: League[]; value: League | null; onChange: (l: League) => void }) {
+  const { t } = useAppLang();
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id}>
+      <p id={id} className="mb-1.5 text-sm font-medium">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {leagues.map((l) => (
+          <button key={l} type="button" aria-pressed={value === l} onClick={() => onChange(l)}
+            className={cn("min-h-11 rounded-full border px-4 text-sm font-semibold", value !== l && "bg-background hover:border-foreground")}
+            style={value === l ? { background: leagueColorVar(l), color: leagueInk(l), borderColor: "transparent" } : undefined}>
+            {t.leagues[l]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Rows to pick from inside a sheet: plain buttons. With `value` they say which one is pressed; without it a tap acts
+ * right away (the caller asks for confirmation).
+ */
+export function PickList<V extends string>({ label, options, value, onSelect, disabled }: { label: string; options: { value: V; label: ReactNode; sub?: ReactNode }[]; value?: V | null; onSelect: (v: V) => void; disabled?: boolean }) {
+  return (
+    <ul aria-label={label} className="px-2">
+      {options.map((o) => (
+        <li key={o.value}>
+          <button type="button" aria-pressed={value === undefined ? undefined : value === o.value} disabled={disabled} onClick={() => onSelect(o.value)}
+            className={cn("flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left hover:bg-muted disabled:opacity-60", value === o.value && "bg-[#ebf0ff]")}>
+            <span className="min-w-0"><span className="block truncate text-base">{o.label}</span>{o.sub && <span className="block truncate text-sm text-muted-foreground">{o.sub}</span>}</span>
+            {value === o.value && <Check className="size-5 shrink-0 text-primary" aria-hidden />}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Sheet where an admin gives an athlete another bib number; `athlete` null keeps it closed. */
 export function BibSheet({ athlete, onClose }: { athlete: { user_id: string; username: string | null; bib_number: number | null } | null; onClose: () => void }) {
   const { t } = useAppLang();
@@ -115,7 +159,7 @@ export function BibSheet({ athlete, onClose }: { athlete: { user_id: string; use
             className="mt-1 h-12 w-full rounded-xl border bg-background px-4 text-lg tabular-nums outline-none focus:border-foreground"
           />
         </label>
-        {save.isError && <Notice tone="error">{taken ? tu.bibTaken : t.admin.loadError}</Notice>}
+        {save.isError && <Notice tone="error">{taken ? tu.bibTaken : t.admin.saveError}</Notice>}
         <button type="submit" disabled={!valid || same || save.isPending} className={cn(btnPrimary, "w-full")}>
           {!valid ? tu.bibInvalid : same ? tu.bibSame : tu.bibSave}
         </button>

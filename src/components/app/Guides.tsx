@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { LEAGUES, leagueColorVar, leagueInk, leagueRange, XP_FOR_NEXT_LEVEL, type League } from "@/lib/app/rating";
+import { LEAGUES, leagueColorVar, leagueInk, leagueRange, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { BackHeader } from "./ui";
 
@@ -151,8 +151,8 @@ export function LeagueGuide({ league, current }: { league: League; current?: Lea
 export function StageGuide({ level, xp }: { level: number; xp: number }) {
   const { t } = useAppLang();
   const g = t.guide.stage;
-  const next = XP_FOR_NEXT_LEVEL[level];
-  const left = next ? Math.max(0, next - xp) : null;
+  const next = xpForNextStage(level), mine = xpInStage(level, xp);
+  const left = Math.max(0, next - mine);
   const nextPrize = g.prizes.find((p) => p.s > level);
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
@@ -163,10 +163,10 @@ export function StageGuide({ level, xp }: { level: number; xp: number }) {
           <span className="absolute right-24 top-6 size-14 rounded-full bg-primary/55" aria-hidden />
           <p className={cn(label, "relative")}>{g.yours}</p>
           <p className="font-display relative mt-1 text-[7rem] leading-[0.92]">{level}</p>
-          <p className="relative mt-3 text-[1.1875rem] font-semibold tabular-nums">{xp}{next ? ` / ${next}` : ""} {t.app.xp}</p>
-          {left !== null && <p className="relative text-[0.8125rem] text-white/85">{fmt(g.toNext, { n: left, s: level + 1 })}</p>}
-          <div className="relative mt-3 h-2.5 rounded-full bg-white/[0.22]" role="progressbar" aria-valuenow={xp} aria-valuemax={next ?? xp} aria-label={t.app.xp}>
-            <div className="h-2.5 min-w-2.5 rounded-full bg-white" style={{ width: next ? `${Math.min(100, (xp / next) * 100)}%` : "100%" }} />
+          <p className="relative mt-3 text-[1.1875rem] font-semibold tabular-nums">{mine} / {next} {t.app.xp}</p>
+          <p className="relative text-[0.8125rem] text-white/85">{fmt(g.toNext, { n: left, s: level + 1 })}</p>
+          <div className="relative mt-3 h-2.5 rounded-full bg-white/[0.22]" role="progressbar" aria-valuenow={mine} aria-valuemax={next} aria-label={t.app.xp}>
+            <div className="h-2.5 min-w-2.5 rounded-full bg-white" style={{ width: `${Math.min(100, (mine / next) * 100)}%` }} />
           </div>
           <p className="relative mt-4 inline-block rounded-2xl bg-white/[0.14] px-4 py-2 text-sm">{nextPrize ? fmt(t.prof.nextPrize, { n: nextPrize.s, prize: nextPrize.t }) : t.prof.allPrizes}</p>
         </section>

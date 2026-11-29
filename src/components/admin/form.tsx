@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * 44 px controls. Kept apart from the athlete app's inset-label fields, which are made for a phone.
  */
 export const fieldCls =
-  "h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground disabled:opacity-60";
+  "h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground disabled:opacity-60 aria-[invalid=true]:border-destructive";
 
 export function Section({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
   return (
@@ -20,14 +20,17 @@ export function Section({ title, sub, children, className }: { title: string; su
   );
 }
 
-/** A label above its control; `note` marks the field (for example "optional"), `hint` explains it. */
-export function FormField({ id, label, note, hint, children, className }: { id: string; label: string; note?: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+/**
+ * A label above its control; `note` marks the field (for example "optional"), `hint` explains it.
+ * With `group` the children are a set of buttons, not one control: the label becomes plain text with that id, and the
+ * set names itself with `aria-labelledby` (a `<label for>` would point to nothing).
+ */
+export function FormField({ id, label, note, hint, children, className, group }: { id: string; label: string; note?: string; hint?: ReactNode; children: ReactNode; className?: string; group?: boolean }) {
+  const labelCls = "mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium";
+  const noteEl = note && <span className="text-xs font-normal text-muted-foreground">{note}</span>;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium">
-        {label}
-        {note && <span className="text-xs font-normal text-muted-foreground">{note}</span>}
-      </label>
+      {group ? <p id={id} className={labelCls}>{label}{noteEl}</p> : <label htmlFor={id} className={labelCls}>{label}{noteEl}</label>}
       {children}
       {hint && <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
@@ -42,10 +45,10 @@ export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAre
   return <textarea {...p} className={cn(fieldCls, "h-auto min-h-24 py-2.5 leading-relaxed", className)} />;
 }
 
-/** One choice out of a few, side by side. */
-export function Choice<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+/** One choice out of a few, side by side. `labelledBy` is the id of the text that names the set (a `FormField` with `group`). */
+export function Choice<T extends string>({ labelledBy, value, onChange, options }: { labelledBy: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-labelledby={labelledBy} className="flex flex-wrap gap-2">
       {options.map((o) => (
         <button
           key={o.value}
@@ -64,16 +67,18 @@ export function Choice<T extends string>({ label, value, onChange, options }: { 
   );
 }
 
-/** One choice out of a few, each with a line of explanation. */
-export function ChoiceCards<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string; sub: string }[] }) {
+/**
+ * One choice out of a few, each with a line of explanation. Pressed buttons in a group, like `Choice`: a real
+ * radiogroup would also need arrow keys and a roving tabindex, which these don't have.
+ */
+export function ChoiceCards<T extends string>({ labelledBy, value, onChange, options }: { labelledBy: string; value: T; onChange: (v: T) => void; options: { value: T; label: string; sub: string }[] }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid gap-2 sm:grid-cols-2">
+    <div role="group" aria-labelledby={labelledBy} className="grid gap-2 sm:grid-cols-2">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
-          role="radio"
-          aria-checked={value === o.value}
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn("rounded-xl border p-4 text-left transition-colors", value === o.value ? "border-primary bg-[#ebf0ff]" : "bg-background hover:border-foreground")}
         >

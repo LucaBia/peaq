@@ -1,11 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 import { EVENT_IMAGES, type EventRow } from "@/lib/app/events";
+import type { AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 
 /**
  * Admin pages added on the `Giometto` branch: overview, races with their athletes and starts, athlete card, moderation,
- * activity log. Database side: docs/sql/08, 09 and 10 (every `admin_…` function checks `has_role` itself).
+ * activity log. Database side: docs/sql/08, 09, 10 and 12 (every `admin_…` function checks `has_role` itself).
  * The generated types don't know these functions and the newest `events` columns yet, hence the casts; drop them once
  * types.ts is regenerated.
  */
@@ -15,6 +16,12 @@ const run = async (name: string, args?: Record<string, unknown>) => {
   if (error) throw error;
   return data;
 };
+/** A write that touched no row (the race was deleted meanwhile, or the id is wrong) is a failure, not a silent success. */
+const touched = ({ data, error }: { data: unknown[] | null; error: unknown }) => {
+  if (error) throw error;
+  if (!data?.length) throw new Error("not_found");
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Overview = {
   athletes: number; athletes_week: number; signups_incomplete: number; events_upcoming: number;
@@ -40,15 +47,36 @@ export type EventInput = Pick<EventRow,
 export type EventStatus = "draft" | "published" | "cancelled";
 export type WaveInput = { leagues: League[]; starts_at: string | null };
 
+/** The statuses an admin can write; `finished`, `dnf` and `dns` are written by the results and can only be read here. */
 export type RegistrationStatus = "confirmed" | "checked_in" | "cancelled_by_admin";
 export type Registration = {
   user_id: string; email: string; username: string | null; bib_number: number | null; first_name: string | null; last_name: string | null;
   emergency_contact_name: string | null; emergency_contact_phone: string | null; league: League | null; status: string; source: string;
   created_at: string; checked_in_at: string | null;
+  /** True when the athlete agreed to race photos (docs/sql/12). */
+  photo_consent: boolean | null;
 };
 export type Counts = { event_id: string; confirmed: number; checked_in: number };
 /** True for the statuses that hold a spot in the race. */
 export const inRace = (status: string) => status === "confirmed" || status === "checked_in" || status === "finished" || status === "dnf";
+/** True while an admin can still check in, move or remove the athlete: once a result is in, the registration is locked. */
+export const canEdit = (status: string): status is "confirmed" | "checked_in" => status === "confirmed" || status === "checked_in";
+/**
+ * Confirmations are really open only on a published race with confirmation from the app. The database forces the
+ * column off in the other cases (docs/sql/12); checking here too keeps rows saved before that trigger honest.
+ */
+export const signupIsOpen = (e: Pick<EventRow, "status" | "signup_mode" | "signup_open">) =>
+  e.status === "published" && e.signup_mode === "choose_league" && e.signup_open;
+
+const STATUS_KEY = {
+  confirmed: "stConfirmed", checked_in: "stCheckedIn", cancelled_by_user: "stCancelledUser", cancelled_by_admin: "stCancelledAdmin",
+  finished: "stFinished", dnf: "stDnf", dns: "stDns",
+} as const;
+/** A registration status in the admin's language; one the panel doesn't know yet shows as it is. */
+export const registrationStatus = (status: string, tr: AppDict["admin"]["roster"]) => {
+  const key = STATUS_KEY[status as keyof typeof STATUS_KEY] as (typeof STATUS_KEY)[keyof typeof STATUS_KEY] | undefined;
+  return key ? tr[key] : status;
+};
 
 export type AthleteDetail = {
   user_id: string; email: string; email_confirmed: boolean; last_sign_in_at: string | null; username: string | null; bib_number: number | null;
@@ -60,6 +88,8 @@ export type AthleteDetail = {
   documents: { type: string; status: string; expires_on: string | null }[];
   registrations: { event_id: string; title: string; status: string; league: League | null }[];
   followers: number; following: number; reports: number;
+  /** Consent to race photos. `admin_athlete_detail` doesn't return it yet: the card shows the line once it does. */
+  photo_consent?: boolean | null;
 };
 
 const EVENT_SELECT = "*, event_waves(number, leagues, starts_at)";
@@ -77,6 +107,8 @@ export const adminExtra = {
     return ((data ?? []) as unknown as AdminEvent[]).map(sortWaves);
   },
   async event(id: string): Promise<AdminEvent | null> {
+    // An address typed by hand ("/admin/events/abc") is a race that doesn't exist, not a database error.
+    if (!UUID.test(id)) return null;
     const { data, error } = await supabase.from("events").select(EVENT_SELECT).eq("id", id).maybeSingle();
     if (error) throw error;
     return data ? sortWaves(data as unknown as AdminEvent) : null;
@@ -84,24 +116,22 @@ export const adminExtra = {
   /** Creates the race (as a draft) or updates it; returns its id. */
   async saveEvent(id: string | null, input: EventInput): Promise<string> {
     if (id) {
-      const { error } = await supabase.from("events").update({ ...input, updated_at: new Date().toISOString() } as never).eq("id", id);
-      if (error) throw error;
+      touched(await supabase.from("events").update({ ...input, updated_at: new Date().toISOString() } as never).eq("id", id).select("id"));
       return id;
     }
     const { data, error } = await supabase.from("events").insert({ ...input, status: "draft" } as never).select("id").single();
     if (error) throw error;
     return data.id;
   },
+  /** Throws "not_found" when the race is gone. `signup_open` stays off unless the race is published with confirmation from the app. */
   async patchEvent(id: string, patch: Partial<{ status: EventStatus; signup_open: boolean }>): Promise<void> {
-    const { error } = await supabase.from("events").update({ ...patch, updated_at: new Date().toISOString() } as never).eq("id", id);
-    if (error) throw error;
+    touched(await supabase.from("events").update({ ...patch, updated_at: new Date().toISOString() } as never).eq("id", id).select("id"));
   },
-  /** Fails when the race has athletes: those are kept on purpose (docs/sql/04), cancel the race instead. */
+  /** Fails when the race has athletes: those are kept on purpose (docs/sql/04), cancel the race instead. Throws "not_found" when nothing was deleted. */
   async deleteEvent(id: string): Promise<void> {
-    const { error } = await supabase.from("events").delete().eq("id", id);
-    if (error) throw error;
+    touched(await supabase.from("events").delete().eq("id", id).select("id"));
   },
-  /** Replaces the starts of a race, in order. */
+  /** Replaces the starts of a race, in order. Throws "league_in_use" (a league with athletes was removed) or "has_results". */
   async setWaves(eventId: string, waves: WaveInput[]): Promise<void> {
     await run("admin_set_event_waves", { _event_id: eventId, _waves: waves });
   },
@@ -117,7 +147,10 @@ export const adminExtra = {
   // Athletes of a race
   counts: () => rows<Counts>(fn("admin_registration_counts")),
   registrations: (eventId: string) => rows<Registration>(fn("admin_list_registrations"), { _event_id: eventId }),
-  /** Adds by hand, checks in, undoes the check-in ("confirmed") or removes. Throws "full" or "invalid_league". */
+  /**
+   * Adds by hand, checks in, undoes the check-in ("confirmed"), moves to another league (same status, new league) or
+   * removes. Throws "full", "invalid_league", "locked" (the athlete already has a result) or "not_onboarded".
+   */
   async setRegistration(eventId: string, userId: string, status: RegistrationStatus, league?: League): Promise<void> {
     await run("admin_set_registration", { _event_id: eventId, _user_id: userId, _status: status, ...(league ? { _league: league } : {}) });
   },
@@ -144,14 +177,23 @@ export const adminExtra = {
 /** The message of a database error, to tell "full", "taken"… apart. */
 export const errorCode = (e: unknown) => (e as { message?: string } | null)?.message ?? "";
 
-/** One line per athlete of a race, ready for the race-day sheet. */
-export function registrationsCsv(list: Registration[]): string {
-  // A leading =, +, - or @ would be read as a formula by a spreadsheet: keep it as text.
-  const cell = (v: string | number | null) => `"${String(v ?? "").replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
-  const head = ["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "iscritto_il"];
-  const lines = list.map((r) =>
-    [r.bib_number, r.username, r.first_name, r.last_name, r.email, r.league, r.status, r.emergency_contact_name, r.emergency_contact_phone, r.created_at].map(cell).join(","));
-  return [head.join(","), ...lines].join("\n");
+/** A phone number as athletes write it: a leading "+" or "-" there is not a formula. */
+const PHONE = /^\+?[\d ()./-]+$/;
+/**
+ * One line per athlete who is in the race, ready for the race-day sheet. Made for Excel in Italian: ";" between the
+ * columns and a BOM in front, or accented names come out broken. `text` gives the words in the admin's language.
+ */
+export function registrationsCsv(list: Registration[], text: { status: (s: string) => string; league: (l: League) => string; yes: string; no: string }): string {
+  // A leading =, +, -, @, tab or carriage return would be read as a formula by a spreadsheet: keep it as text.
+  const cell = (v: string | number | null) => {
+    const s = String(v ?? "");
+    return `"${(/^[=+\-@\t\r]/.test(s) && !PHONE.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+  };
+  const head = ["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "consenso_foto", "iscritto_il"];
+  const lines = list.filter((r) => inRace(r.status)).map((r) =>
+    [r.bib_number, r.username, r.first_name, r.last_name, r.email, r.league ? text.league(r.league) : null, text.status(r.status),
+      r.emergency_contact_name, r.emergency_contact_phone, r.photo_consent == null ? null : r.photo_consent ? text.yes : text.no, r.created_at].map(cell).join(";"));
+  return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}`;
 }
 
 /** Day and time in the admin's language, short. */

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import type { AppEvent } from "@/lib/app/events";
+import { dateParts, type AppEvent } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, XP_FOR_NEXT_LEVEL, type League } from "@/lib/app/rating";
+import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { Counters } from "./Athletes";
 import { Segmented } from "./ui";
@@ -21,14 +21,14 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
   /** Followers and Following open their lists: only once following is switched on (see lib/app/social.ts). */
   socialLinks?: boolean;
 }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const sports = (["run", "bike"] as const).filter((s) => ratings.some((r) => r.discipline === s));
   const [sport, setSport] = useState<Sport>(sports[0] ?? "run");
   const r = ratings.find((x) => x.discipline === sport);
   const league = (r?.league as League | undefined) ?? "collina";
   const ink = leagueInk(league);
   const next = nextLeague(league);
-  const nextXp = XP_FOR_NEXT_LEVEL[level];
+  const nextXp = xpForNextStage(level), stageXp = xpInStage(level, xp);
   const nextPrize = t.guide.stage.prizes.find((p) => p.s > level);
   const left = r ? Math.max(0, r.placement_races_required - r.placement_races_completed) : 0;
 
@@ -74,10 +74,10 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
         <Link to="/app/stage" className={card}>
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-2xl font-bold">{t.app.level} {level}</span>
-            <span className="text-sm tabular-nums text-muted-foreground">{xp}{nextXp ? ` / ${nextXp}` : ""} {t.app.xp}</span>
+            <span className="text-sm tabular-nums text-muted-foreground">{stageXp} / {nextXp} {t.app.xp}</span>
           </div>
-          <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={xp} aria-valuemax={nextXp ?? xp} aria-label={t.app.xp}>
-            <div className="h-2 min-w-1 rounded-full bg-foreground" style={{ width: nextXp ? `${Math.min(100, (xp / nextXp) * 100)}%` : "100%" }} />
+          <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={stageXp} aria-valuemax={nextXp} aria-label={t.app.xp}>
+            <div className="h-2 min-w-1 rounded-full bg-foreground" style={{ width: `${Math.min(100, (stageXp / nextXp) * 100)}%` }} />
           </div>
           <p className="mt-3 text-xs text-muted-foreground">{nextPrize ? fmt(t.prof.nextPrize, { n: nextPrize.s, prize: nextPrize.t }) : t.prof.allPrizes}</p>
         </Link>
@@ -92,7 +92,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
                     <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/20 to-black/80" />
                     <div className="relative flex items-start justify-between gap-2">
-                      <span className={cn(label, "pt-1")}>{e.startsAt ? new Date(e.startsAt).toLocaleDateString() : t.ev.dateTbd}</span>
+                      <span className={cn(label, "pt-1")}>{e.startsAt ? dateParts(e.startsAt, lang).full : t.ev.dateTbd}</span>
                       {e.inviteOnly && <span className={cn(label, "rounded-full bg-white px-2.5 py-1 text-black")}>{t.ev.inviteOnly}</span>}
                     </div>
                     <div className="relative"><p className="font-display text-2xl uppercase leading-none">{e.title}</p><p className="mt-1 text-xs text-white/90">{e.location}</p></div>

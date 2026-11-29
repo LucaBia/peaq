@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { adminExtra, day, when } from "@/lib/admin/extra";
+import { adminExtra, day, registrationStatus, when } from "@/lib/admin/extra";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Notice, Sheet } from "@/components/app/ui";
 import { Badge, Spinner } from "./ui";
@@ -23,8 +23,6 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
   const docStatus = (s: string) =>
     s === "approved" ? <Badge tone="success">{td.stApproved}</Badge> : s === "rejected" ? <Badge tone="danger">{td.stRejected}</Badge>
     : s === "expired" ? <Badge tone="danger">{td.stExpired}</Badge> : <Badge tone="warning">{td.stPending}</Badge>;
-  const raceStatus = (s: string) =>
-    s === "checked_in" ? tr.stCheckedIn : s === "confirmed" ? tr.stConfirmed : s === "cancelled_by_admin" ? tr.stCancelledAdmin : s === "cancelled_by_user" ? tr.stCancelledUser : s;
   const genders: Record<string, string> = ta.genders;
   const name = [a?.first_name, a?.last_name].filter(Boolean).join(" ");
 
@@ -61,12 +59,13 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
               <Line name={ta.born}>{a.date_of_birth ? day(a.date_of_birth, lang) : ta.none}</Line>
               <Line name={ta.gender}>{a.gender ? genders[a.gender] ?? a.gender : ta.none}</Line>
               <Line name={ta.city}>{[a.city, a.nationality].filter(Boolean).join(" · ") || ta.none}</Line>
+              {a.photo_consent != null && <Line name={ta.photos}>{a.photo_consent ? ta.photosYes : ta.photosNo}</Line>}
             </dl>
           </Block>
 
           <Block title={ta.emergency}>
             {a.emergency_contact_name || a.emergency_contact_phone ? (
-              <p className="text-sm font-medium">{a.emergency_contact_name}{a.emergency_contact_phone && <a href={`tel:${a.emergency_contact_phone.replace(/\s+/g, "")}`} className="ml-2 underline underline-offset-2">{a.emergency_contact_phone}</a>}</p>
+              <p className="flex flex-wrap items-center gap-x-3 text-sm font-medium">{a.emergency_contact_name}{a.emergency_contact_phone && <a href={`tel:${a.emergency_contact_phone.replace(/\s+/g, "")}`} className="inline-flex min-h-11 items-center underline underline-offset-2">{a.emergency_contact_phone}</a>}</p>
             ) : <p className="text-sm text-muted-foreground">{ta.none}</p>}
           </Block>
 
@@ -94,11 +93,11 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
 
           <Block title={ta.racesTitle}>
             {a.registrations.length === 0 ? <p className="text-sm text-muted-foreground">{ta.noRaces}</p> : (
-              <ul className="space-y-2">
+              <ul>
                 {a.registrations.map((r) => (
                   <li key={r.event_id} className="flex items-center justify-between gap-3 text-sm">
-                    <Link to="/admin/events/$eventId" params={{ eventId: r.event_id }} className="min-w-0 truncate font-medium underline underline-offset-2">{r.title}</Link>
-                    <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">{raceStatus(r.status)}{r.league && <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip>}</span>
+                    <Link to="/admin/events/$eventId" params={{ eventId: r.event_id }} className="flex min-h-11 min-w-0 items-center font-medium underline underline-offset-2"><span className="truncate">{r.title}</span></Link>
+                    <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">{registrationStatus(r.status, tr)}{r.league && <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip>}</span>
                   </li>
                 ))}
               </ul>

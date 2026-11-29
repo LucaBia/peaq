@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, ChevronRight, ImageOff, Plus } from "lucide-react";
-import { adminExtra, when, type AdminEvent } from "@/lib/admin/extra";
+import { adminExtra, signupIsOpen, when, type AdminEvent } from "@/lib/admin/extra";
 import { eventImageUrl } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
 import { AdminSearch, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
@@ -17,6 +17,7 @@ type Filter = "all" | "published" | "draft" | "cancelled";
 function EventsPage() {
   const { t, lang } = useAppLang();
   const te = t.admin.events;
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const events = useQuery({ queryKey: ["admin", "events"], queryFn: adminExtra.events });
@@ -29,7 +30,9 @@ function EventsPage() {
       .filter((e) => filter === "all" || e.status === filter)
       .filter((e) => !s || e.title.toLowerCase().includes(s) || (e.location ?? "").toLowerCase().includes(s));
   }, [events.data, filter, q]);
-  const tags = (e: AdminEvent) => [e.invite_only ? te.inviteOnly : null, e.price_cents === 0 ? te.free : null, e.signup_open ? te.signupOpen : null].filter(Boolean).join(" · ");
+  // Open or closed is said only where it means something: a published race athletes confirm from the app.
+  const signup = (e: AdminEvent) => (e.status !== "published" || e.signup_mode !== "choose_league" ? null : signupIsOpen(e) ? t.admin.roster.open : t.admin.roster.closed);
+  const tags = (e: AdminEvent) => [e.invite_only ? te.inviteOnly : null, e.price_cents === 0 ? te.free : null, signup(e)].filter(Boolean).join(" · ");
 
   return (
     <>
@@ -38,6 +41,7 @@ function EventsPage() {
         <Chips label={te.filter} value={filter} onChange={setFilter} options={[{ value: "all", label: te.fAll }, { value: "published", label: te.fPublished }, { value: "draft", label: te.fDraft }, { value: "cancelled", label: te.fCancelled }]} />
         <AdminSearch value={q} onChange={setQ} placeholder={te.search} />
       </div>
+      {counts.isError && <div className="mb-4"><Notice tone="error">{te.countsError}</Notice></div>}
       {events.isError ? (
         <Notice tone="error">{t.admin.loadError}</Notice>
       ) : events.isLoading ? (
@@ -59,22 +63,27 @@ function EventsPage() {
             </thead>
             <tbody>
               {list.map((e) => (
-                <tr key={e.id} className="relative border-b transition-colors last:border-0 hover:bg-muted/60">
+                // The whole row opens the race with a click (a link stretched over a <tr> breaks in Safari); the title
+                // stays a real link for the keyboard. A click on that link, or one that ends a text selection, is left alone.
+                <tr
+                  key={e.id}
+                  onClick={(ev) => { if (!(ev.target as HTMLElement).closest("a") && !window.getSelection()?.toString()) navigate({ to: "/admin/events/$eventId", params: { eventId: e.id } }); }}
+                  className="cursor-pointer border-b transition-colors last:border-0 hover:bg-muted/60"
+                >
                   <td className={cellCls}>
                     <div className="flex items-center gap-3">
                       {e.image_path
                         ? <img src={eventImageUrl(e.image_path)} alt="" loading="lazy" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
                         : <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><ImageOff className="size-4" aria-hidden /></span>}
                       <div className="min-w-0">
-                        {/* The link stretches over the whole row. */}
-                        <Link to="/admin/events/$eventId" params={{ eventId: e.id }} className="font-medium after:absolute after:inset-0">{e.title}</Link>
+                        <Link to="/admin/events/$eventId" params={{ eventId: e.id }} className="font-medium underline-offset-2 hover:underline">{e.title}</Link>
                         <span className="block truncate text-xs text-muted-foreground">{[e.location, tags(e)].filter(Boolean).join(" · ") || "—"}</span>
                       </div>
                     </div>
                   </td>
                   <td className={`${cellCls} whitespace-nowrap`}>{e.date_tbd ? <span className="text-muted-foreground">{te.dateTbd}</span> : when(e.starts_at, lang)}</td>
                   <td className={cellCls}>{t.disc[e.discipline as "run"] ?? e.discipline}</td>
-                  <td className={`${cellCls} tabular-nums`}>{taken.get(e.id) ?? 0}{e.capacity != null && <span className="text-muted-foreground"> / {e.capacity}</span>}</td>
+                  <td className={`${cellCls} tabular-nums`}>{counts.isSuccess ? taken.get(e.id) ?? 0 : "—"}{e.capacity != null && <span className="text-muted-foreground"> / {e.capacity}</span>}</td>
                   <td className={cellCls}><EventStatusBadge status={e.status} /></td>
                   <td className={`${cellCls} text-right text-muted-foreground`}><ChevronRight className="ml-auto size-4" aria-hidden /></td>
                 </tr>

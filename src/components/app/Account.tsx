@@ -1,9 +1,9 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Copy, Loader2, Share2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { accountService, type Details, type Privacy } from "@/lib/app/account";
+import { accountService, detailsProblem, inviteLink, type Details, type Privacy } from "@/lib/app/account";
 import { BackHeader, Field, Notice, OptionList, PasswordInput, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput } from "./ui";
 import { athleteService, errorCode, type Discipline } from "@/lib/app/athlete";
 import { authService, mapAuthError } from "@/lib/app/auth";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 const GENDERS = ["male", "female", "non_binary", "undisclosed"] as const;
 type Msg = { tone: "success" | "error"; text: string } | null;
+type Retry = { run: () => void; busy: boolean };
 
 /** The frame of a settings page with a form: header, fields, and the action at the bottom. */
 function Page({ title, children, action, onSubmit }: { title: string; children: ReactNode; action: ReactNode; onSubmit: () => void }) {
@@ -27,9 +28,15 @@ function Page({ title, children, action, onSubmit }: { title: string; children: 
   );
 }
 
-/** Personal details (Figma B4.2): the same fields and the same database function as the sign-up; the username stays locked. */
-export function PersonalScreen({ username, dob: dob0, gender: gender0, nationality: nat0, cityId: city0, cityLabel: label0, details: d0, onSaved }: {
-  username: string; dob: string; gender: string; nationality: string; cityId: string; cityLabel: string; details: Details; onSaved: () => void;
+/**
+ * Personal details (Figma B4.2): the same fields and the same database function as the sign-up; the username stays locked.
+ * The props are what the database holds now: the page reads them again after every save (`onSettled`), and the fields
+ * keep what was typed, so "Salvato." stays on screen until the next change.
+ */
+export function PersonalScreen({ username, dob: dob0, gender: gender0, nationality: nat0, cityId: city0, cityLabel: label0, details: d0, onSettled }: {
+  username: string; dob: string; gender: string; nationality: string; cityId: string; cityLabel: string; details: Details;
+  /** Reads the saved values again; called after every try, also a failed one (the first half may have been saved). */
+  onSettled: () => Promise<unknown>;
 }) {
   const { t, lang } = useAppLang();
   const [dob, setDob] = useState(dob0); const [gender, setGender] = useState(gender0); const [nat, setNat] = useState(nat0);
@@ -43,7 +50,14 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, nationali
   const dobOk = !!dob && isAdult(dob);
   const coreDirty = dob !== dob0 || gender !== gender0 || nat !== nat0 || city.id !== city0;
   const dirty = coreDirty || detDirty;
-  const missing = !dob ? t.ob.p.need.dob : !dobOk ? t.ob.p.dobErr.replace(/\.$/, "") : !gender ? t.ob.p.need.gender : !nat ? t.ob.p.need.nationality : !city.id ? t.ob.p.need.city : !dirty ? t.acc.noChanges : null;
+  // The same rules as save_details, so the button says what is missing before the database refuses. They count only
+  // when name or contact changed: otherwise save_details is not called, and an old value must not block the rest.
+  const bad = detDirty ? detailsProblem(det) : null;
+  const [phoneLeft, setPhoneLeft] = useState(false); // the phone is judged once the field is left, not at the first digit
+  const missing = !dob ? t.ob.p.need.dob : !dobOk ? t.ob.p.dobErr.replace(/\.$/, "") : !gender ? t.ob.p.need.gender : !nat ? t.ob.p.need.nationality : !city.id ? t.ob.p.need.city
+    : bad ? t.acc.need[bad] : !dirty ? t.acc.noChanges : null;
+  // A message belongs to the values it was given for: it goes away at the next change.
+  useEffect(() => { setMsg(null); }, [dob, gender, nat, city.id, det]);
 
   async function save() {
     if (missing || saving) return;
@@ -51,10 +65,11 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, nationali
     try {
       if (coreDirty) await athleteService.savePersonal({ username, dob, gender, nationality: nat, cityId: city.id });
       if (detDirty) await accountService.saveDetails({ first_name: det.first, last_name: det.last, emergency_contact_name: det.emName, emergency_contact_phone: det.emPhone });
-      onSaved(); setMsg({ tone: "success", text: t.acc.saved });
+      setMsg({ tone: "success", text: t.acc.saved });
     }
-    catch (e) { setMsg({ tone: "error", text: errorCode(e) === "underage" ? t.ob.p.dobErr : t.common.networkError }); }
-    finally { setSaving(false); }
+    catch (e) { const c = errorCode(e); setMsg({ tone: "error", text: c === "underage" ? t.ob.p.dobErr : c === "invalid_name" ? t.acc.errName : c === "invalid_contact" ? t.acc.errContact : c === "invalid_phone" ? t.acc.errPhone : t.common.networkError }); }
+    // Read again in any case, and before the button comes back: after half a save the form must compare with what is stored.
+    finally { await onSettled().catch(() => {}); setSaving(false); }
   }
   return (
     <>
@@ -73,7 +88,7 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, nationali
         <Field id="city" label={t.ob.p.city} hint={t.acc.cityNote}><SelectButton id="city" placeholder={t.ob.p.choose} value={city.label || undefined} onClick={() => { setQ(""); setSheet("city"); }} /></Field>
         <h2 className="px-1 pt-3 text-sm text-muted-foreground">{t.acc.emergency}</h2>
         <Field id="em-name" label={t.acc.emName}><TextInput id="em-name" maxLength={120} value={det.emName} onChange={(e) => setDet({ ...det, emName: e.target.value })} /></Field>
-        <Field id="em-phone" label={t.acc.emPhone}><TextInput id="em-phone" type="tel" inputMode="tel" maxLength={30} value={det.emPhone} onChange={(e) => setDet({ ...det, emPhone: e.target.value })} /></Field>
+        <Field id="em-phone" label={t.acc.emPhone} error={bad === "phone" && phoneLeft ? t.acc.errPhone : null}><TextInput id="em-phone" type="tel" inputMode="tel" maxLength={30} value={det.emPhone} invalid={bad === "phone" && phoneLeft} onChange={(e) => setDet({ ...det, emPhone: e.target.value })} onBlur={() => setPhoneLeft(true)} /></Field>
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       </Page>
       <Sheet open={sheet === "gender"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.gender}>
@@ -94,15 +109,16 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, nationali
   );
 }
 
-/** My sports (Figma B4.3): the three cards of the sign-up. Leaving a sport keeps its rating. */
-export function SportsScreen({ discipline, onSaved }: { discipline: Discipline | null; onSaved: () => void }) {
+/** My sports (Figma B4.3): the three cards of the sign-up. Leaving a sport keeps its rating. `discipline` is the saved one, read again after every try. */
+export function SportsScreen({ discipline, onSettled }: { discipline: Discipline | null; onSettled: () => Promise<unknown> }) {
   const { t } = useAppLang();
   const [sel, setSel] = useState<Discipline | null>(discipline);
   const [saving, setSaving] = useState(false); const [msg, setMsg] = useState<Msg>(null);
   async function save() {
     if (!sel || sel === discipline || saving) return;
     setSaving(true); setMsg(null);
-    try { await athleteService.setDiscipline(sel); onSaved(); setMsg({ tone: "success", text: t.acc.saved }); } catch { setMsg({ tone: "error", text: t.common.networkError }); } finally { setSaving(false); }
+    try { await athleteService.setDiscipline(sel); setMsg({ tone: "success", text: t.acc.saved }); } catch { setMsg({ tone: "error", text: t.common.networkError }); }
+    finally { await onSettled().catch(() => {}); setSaving(false); }
   }
   return (
     <Page title={t.acc.sports} onSubmit={save} action={<PrimaryButton type="submit" disabled={!sel || sel === discipline} loading={saving}>{!sel ? t.ob.d.need : sel === discipline ? t.acc.noChanges : t.acc.save}</PrimaryButton>}>
@@ -148,11 +164,13 @@ export function PasswordScreen({ email }: { email: string }) {
   const { t } = useAppLang();
   const [now, setNow] = useState(""); const [pw, setPw] = useState(""); const [pw2, setPw2] = useState("");
   const [busy, setBusy] = useState<null | "save" | "reset">(null); const [msg, setMsg] = useState<Msg>(null);
-  const missing = !now ? t.acc.pwNeedNow : !isStrongPassword(pw) ? t.auth.errPassword.replace(/\.$/, "") : pw !== pw2 ? t.auth.errMatch.replace(/\.$/, "") : null;
+  const missing = !now ? t.acc.pwNeedNow : !isStrongPassword(pw) ? t.auth.errPassword.replace(/\.$/, "") : pw === now ? t.acc.pwSame : pw !== pw2 ? t.auth.errMatch.replace(/\.$/, "") : null;
   async function save() {
     if (missing || busy) return;
     setBusy("save"); setMsg(null);
-    try { await authService.signIn(email, now); } catch { setBusy(null); return setMsg({ tone: "error", text: t.acc.pwWrong }); }
+    // Only refused credentials mean "wrong password": no network or too many tries get their own message.
+    try { await authService.signIn(email, now); }
+    catch (e) { const k = mapAuthError(e as never); setBusy(null); return setMsg({ tone: "error", text: k === "errCredentials" ? t.acc.pwWrong : k === "network" ? t.common.networkError : t.auth[k] }); }
     try { await authService.updatePassword(pw); setMsg({ tone: "success", text: t.acc.pwDone }); setNow(""); setPw(""); setPw2(""); }
     catch (e) { const k = mapAuthError(e as never); setMsg({ tone: "error", text: k === "network" ? t.common.networkError : t.auth[k] }); }
     finally { setBusy(null); }
@@ -173,14 +191,19 @@ export function PasswordScreen({ email }: { email: string }) {
   );
 }
 
-/** Privacy (Figma B4.11): today only the legal texts; the switches arrive when the database has those choices. */
-export function PrivacyScreen({ privacy, saving, error, onPrivacy, blocked = [], onUnblock }: {
+/** Privacy (Figma B4.11): who sees what, the legal texts and the blocked athletes. A part that could not be read says so and offers to try again. */
+export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocked = [], blockedRetry, unblockError, unblockingId, onUnblock }: {
+  /** Undefined while it is not read: no switches then, because one tap would save guesses over the real choices. */
   privacy?: Privacy | undefined; saving?: boolean; error?: boolean; onPrivacy?: ((p: Privacy) => void) | undefined;
-  blocked?: { userId: string; username: string; bib: number | null }[]; onUnblock?: ((userId: string) => void) | undefined;
+  /** Given when reading the choices failed: how to try again, and whether it is trying now. The same for the blocked list. */
+  retry?: Retry | undefined; blockedRetry?: Retry | undefined;
+  blocked?: { userId: string; username: string; bib: number | null }[]; unblockError?: boolean; unblockingId?: string | null | undefined;
+  onUnblock?: ((userId: string) => void) | undefined;
 }) {
   const { t } = useAppLang();
   const switches = [["public_profile", t.acc.pPublic, t.acc.pPublicHint], ["show_in_rankings", t.acc.pRank, t.acc.pRankHint], ["accept_followers", t.acc.pFollow, ""], ["photo_consent", t.acc.pPhoto, t.acc.pPhotoHint]] as const;
   const row = "flex min-h-14 items-center justify-between gap-3 px-5 text-[1.0625rem] hover:bg-muted/50";
+  const again = (r: Retry) => <PrimaryButton type="button" variant="outline" loading={r.busy} onClick={r.run}>{t.common.retry}</PrimaryButton>;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.acc.privacy} to="/app/settings" />
@@ -195,7 +218,8 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, blocked = [],
             ))}
           </div>
         )}
-        {error && <Notice tone="error">{t.common.networkError}</Notice>}
+        {(error || retry) && <Notice tone="error">{t.common.networkError}</Notice>}
+        {retry && again(retry)}
         {legalVisible && (
           <div className="divide-y overflow-hidden rounded-3xl border">
             <Link to={LEGAL_PATH.privacy} className={row}>{t.acc.privacyPolicy}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>
@@ -203,17 +227,21 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, blocked = [],
           </div>
         )}
         <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.acc.privacyNow}</p>
-        {blocked.length > 0 && (
+        {(blocked.length > 0 || blockedRetry) && (
           <section>
             <h2 className="px-4 pb-2 pt-2 text-sm text-muted-foreground">{t.acc.blocked}</h2>
-            <ul className="divide-y overflow-hidden rounded-3xl border">
-              {blocked.map((a) => (
-                <li key={a.userId} className="flex min-h-14 items-center justify-between gap-3 px-5">
-                  <span className="truncate text-[1.0625rem]">{a.username}{a.bib != null && <span className="ml-2 text-sm text-muted-foreground">#{a.bib}</span>}</span>
-                  <button type="button" onClick={() => onUnblock?.(a.userId)} className="min-h-11 shrink-0 px-2 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.acc.unblock}</button>
-                </li>
-              ))}
-            </ul>
+            {blocked.length > 0 && (
+              <ul className="divide-y overflow-hidden rounded-3xl border">
+                {blocked.map((a) => (
+                  <li key={a.userId} className="flex min-h-14 items-center justify-between gap-3 px-5">
+                    <span className="truncate text-[1.0625rem]">{a.username}{a.bib != null && <span className="ml-2 text-sm text-muted-foreground">#{a.bib}</span>}</span>
+                    <button type="button" onClick={() => onUnblock?.(a.userId)} disabled={unblockingId === a.userId} className="min-h-11 shrink-0 px-2 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.unblock}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* Not read is not "nobody blocked": the list says it could not be loaded. A failed unblock leaves the athlete in the list. */}
+            {(blockedRetry || unblockError) && <div className="space-y-3 pt-3"><Notice tone="error">{t.common.networkError}</Notice>{blockedRetry && again(blockedRetry)}</div>}
           </section>
         )}
       </div>
@@ -225,7 +253,7 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, blocked = [],
 export function InviteScreen({ code }: { code: string }) {
   const { t } = useAppLang();
   const [copied, setCopied] = useState(false);
-  const link = `${typeof window === "undefined" ? "" : window.location.origin}/signup?invite=${code}`;
+  const link = inviteLink(code);
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* the link stays readable on screen */ } };
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
   return (

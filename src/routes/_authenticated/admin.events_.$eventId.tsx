@@ -1,57 +1,97 @@
-import { useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
-import { adminExtra, when, type EventStatus } from "@/lib/admin/extra";
+import { adminExtra, errorCode, signupIsOpen, when, type EventStatus } from "@/lib/admin/extra";
 import { useAppLang } from "@/lib/app/i18n";
 import { EmptyState, Panel, Spinner } from "@/components/admin/ui";
 import { btnOutline, btnPrimary, Chips, EventStatusBadge } from "@/components/admin/extra";
 import { EventForm } from "@/components/admin/EventForm";
+import { EventResults } from "@/components/admin/EventResults";
 import { EventRoster } from "@/components/admin/EventRoster";
 import { Notice } from "@/components/app/ui";
 
 // "events_" keeps this page a sibling of the list (as in the athlete app) instead of nesting it inside the list.
 export const Route = createFileRoute("/_authenticated/admin/events_/$eventId")({ component: EventPage });
 
-type Tab = "details" | "athletes";
+/** The sections of a race page. To add one: a value here, an option in the chips, a line where the sections are drawn. */
+type Tab = "details" | "athletes" | "results";
 
-/** One race: the form with every field, and its athletes. `/admin/events/new` is the empty form. */
+const ghostDanger = "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-destructive hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent";
+
+// The router keeps the component mounted when only the id in the address changes (a new race opening its own page):
+// the key gives every race its own state.
 function EventPage() {
   const { eventId } = Route.useParams();
+  return <EventScreen key={eventId} eventId={eventId} />;
+}
+
+/** One race: the form with every field, its athletes and its results. `/admin/events/new` is the empty form alone. */
+function EventScreen({ eventId }: { eventId: string }) {
   const isNew = eventId === "new";
   const { t, lang } = useAppLang();
-  const te = t.admin.events;
+  const te = t.admin.events, tr = t.admin.roster;
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("details");
+  // Once opened, the results stay mounted (only hidden) like the form: switching tab must not lose what was typed.
+  const [resultsOpened, setResultsOpened] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const event = useQuery({ queryKey: ["admin", "event", eventId], queryFn: () => adminExtra.event(eventId), enabled: !isNew });
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "event", eventId] }); qc.invalidateQueries({ queryKey: ["admin", "events"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); qc.invalidateQueries({ queryKey: ["events"] }); };
+  const refresh = () => Promise.all([["admin", "event", eventId], ["admin", "events"], ["admin", "overview"], ["events"]].map((queryKey) => qc.invalidateQueries({ queryKey })));
 
-  const setStatus = useMutation({ mutationFn: (status: EventStatus) => adminExtra.patchEvent(eventId, { status }), onSuccess: refresh, onError: () => setErr(t.admin.loadError) });
+  // Unsaved edits of the form. The ref is for the leave guard, which must read the value of this very moment.
+  const [dirty, setDirtyState] = useState(false);
+  const dirtyRef = useRef(false);
+  const setDirty = useCallback((v: boolean) => { dirtyRef.current = v; setDirtyState(v); }, []);
+  const leaveText = te.leaveConfirm;
+  const shouldBlockFn = useCallback(() => dirtyRef.current && !window.confirm(leaveText), [leaveText]);
+  const enableBeforeUnload = useCallback(() => dirtyRef.current, []);
+  useBlocker({ shouldBlockFn, enableBeforeUnload });
+
+  const e = event.data;
+  // The form starts over from the database only when it has nothing unsaved: after its own save, or when the race
+  // changed elsewhere (published, edited by another admin). Publishing, the athletes tab or a refresh in the
+  // background never take away what the admin is typing.
+  const stamp = e ? `${e.updated_at}|${JSON.stringify(e.event_waves)}` : null;
+  const [formKey, setFormKey] = useState(stamp);
+  useEffect(() => { if (stamp && !dirtyRef.current) setFormKey(stamp); }, [stamp]);
+
+  const fail = (x: unknown, text = t.admin.saveError) => { setErr(/not_found/.test(errorCode(x)) ? te.notFound : text); void refresh(); };
+  const setStatus = useMutation({ mutationFn: (status: EventStatus) => adminExtra.patchEvent(eventId, { status }), onSuccess: refresh, onError: (x) => fail(x) });
   const del = useMutation({
     mutationFn: () => adminExtra.deleteEvent(eventId),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin", "events"] }); navigate({ to: "/admin/events" }); },
-    onError: (e) => setErr(/foreign key/.test((e as { message?: string })?.message ?? "") ? te.delHasAthletes : t.admin.loadError),
+    onSuccess: () => { setDirty(false); qc.invalidateQueries({ queryKey: ["admin", "events"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); return navigate({ to: "/admin/events", ignoreBlocker: true }); },
+    onError: (x) => fail(x, /foreign key/.test(errorCode(x)) ? te.delHasAthletes : undefined),
   });
   const ask = (text: string, run: () => void) => { setErr(null); if (confirm(text)) run(); };
 
-  const e = event.data;
   const back = <Link to="/admin/events" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />{te.back}</Link>;
 
   if (isNew) return (
     <>
       {back}
       <h1 className="mb-6 text-2xl font-bold tracking-tight">{te.new}</h1>
-      <EventForm event={null} onSaved={(id) => { qc.invalidateQueries({ queryKey: ["admin", "events"] }); navigate({ to: "/admin/events/$eventId", params: { eventId: id } }); }} />
+      <EventForm
+        event={null}
+        onDirtyChange={setDirty}
+        onSaved={(id) => {
+          setDirty(false);
+          qc.invalidateQueries({ queryKey: ["admin", "events"] });
+          qc.invalidateQueries({ queryKey: ["admin", "overview"] });
+          return navigate({ to: "/admin/events/$eventId", params: { eventId: id }, ignoreBlocker: true }).catch(() => undefined);
+        }}
+      />
     </>
   );
-  if (event.isLoading) return <Spinner />;
-  if (event.isError) return <>{back}<Notice tone="error">{t.admin.loadError}</Notice></>;
-  if (!e) return <>{back}<Panel><EmptyState>{te.notFound}</EmptyState></Panel></>;
+  // The race first, when there is one: a failed refresh in the background must not take the page (and the form) away.
+  if (!e) return event.isLoading ? <Spinner /> : <>{back}{event.isError ? <Notice tone="error">{t.admin.loadError}</Notice> : <Panel><EmptyState>{te.notFound}</EmptyState></Panel>}</>;
 
   const busy = setStatus.isPending || del.isPending;
+  // A change of status with edits still in the form would publish (or withdraw) the race as it was saved last.
+  const held = busy || dirty;
+  const choose = e.signup_mode === "choose_league";
   return (
     <>
       {back}
@@ -61,23 +101,35 @@ function EventPage() {
             <h1 className="text-2xl font-bold tracking-tight">{e.title}</h1>
             <EventStatusBadge status={e.status} />
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">{[e.date_tbd ? te.dateTbd : when(e.starts_at, lang), e.location].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{[e.date_tbd ? te.dateTbd : when(e.starts_at, lang), e.location, choose ? (signupIsOpen(e) ? tr.open : tr.closed) : null].filter(Boolean).join(" · ")}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-primary hover:bg-[#ebf0ff]"><ExternalLink className="size-4" aria-hidden />{t.admin.backToApp}</Link>}
-          {e.status !== "published" && <button type="button" disabled={busy} onClick={() => ask(te.delConfirm, () => del.mutate())} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-destructive hover:bg-muted disabled:opacity-60">{te.del}</button>}
-          {e.status === "published" && <button type="button" disabled={busy} onClick={() => ask(te.cancelConfirm, () => setStatus.mutate("cancelled"))} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-destructive hover:bg-muted disabled:opacity-60">{te.cancel}</button>}
-          {e.status === "published" && <button type="button" disabled={busy} onClick={() => ask(te.unpublishConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.unpublish}</button>}
-          {e.status === "cancelled" && <button type="button" disabled={busy} onClick={() => { setErr(null); setStatus.mutate("draft"); }} className={btnOutline}>{te.restore}</button>}
-          {e.status === "draft" && <button type="button" disabled={busy} onClick={() => ask(te.publishConfirm, () => setStatus.mutate("published"))} className={btnPrimary}>{te.publish}</button>}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-primary hover:bg-[#ebf0ff]"><ExternalLink className="size-4" aria-hidden />{te.viewInApp}</Link>}
+          {e.status !== "published" && <button type="button" disabled={busy} onClick={() => ask(te.delConfirm, () => del.mutate())} className={ghostDanger}>{te.del}</button>}
+          {e.status === "published" && <button type="button" disabled={held} onClick={() => ask(te.cancelConfirm, () => setStatus.mutate("cancelled"))} className={ghostDanger}>{te.cancel}</button>}
+          {e.status === "published" && <button type="button" disabled={held} onClick={() => ask(te.unpublishConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.unpublish}</button>}
+          {e.status === "cancelled" && <button type="button" disabled={held} onClick={() => { setErr(null); setStatus.mutate("draft"); }} className={btnOutline}>{te.restore}</button>}
+          {e.status === "draft" && (
+            <button type="button" disabled={held} onClick={() => ask(choose ? `${te.publishConfirm} ${te.publishConfirmSignup}` : te.publishConfirm, () => setStatus.mutate("published"))} className={btnPrimary}>
+              {dirty ? te.saveFirst : te.publish}
+            </button>
+          )}
+          {/* On a draft the button itself says what is missing; the other buttons keep their name, so this line says it. */}
+          {dirty && (e.status !== "draft" || tab !== "details") && <p role="status" className="w-full text-right text-xs text-muted-foreground">{te.unsavedNote}</p>}
         </div>
       </div>
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
 
-      <div className="mb-6"><Chips label={te.tabs} value={tab} onChange={setTab} options={[{ value: "details", label: te.tabDetails }, { value: "athletes", label: te.tabAthletes }]} /></div>
-      {tab === "details"
-        ? <EventForm key={`${e.id}:${e.updated_at}:${JSON.stringify(e.event_waves)}`} event={e} saved={saved} onSaved={() => { setSaved(true); refresh(); }} />
-        : <EventRoster event={e} />}
+      <div className="mb-6">
+        <Chips label={te.tabs} value={tab} onChange={(v) => { setTab(v); setSaved(false); if (v === "results") setResultsOpened(true); }} options={[{ value: "details", label: te.tabDetails }, { value: "athletes", label: te.tabAthletes }, { value: "results", label: te.tabResults }]} />
+      </div>
+      {/* The form stays mounted, only hidden, while another section is open: unmounting it would lose what the admin typed. */}
+      <div hidden={tab !== "details"}>
+        {/* "Saving" lasts until the race has been read again; the form then restarts from it (see `formKey`). */}
+        <EventForm key={formKey ?? stamp} event={e} saved={saved} onDirtyChange={setDirty} onSaved={async () => { setSaved(true); await refresh(); }} />
+      </div>
+      {tab === "athletes" && <EventRoster event={e} />}
+      {resultsOpened && <div hidden={tab !== "results"}><EventResults event={e} /></div>}
     </>
   );
 }
