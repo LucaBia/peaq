@@ -6,7 +6,7 @@ Aggiornato al 29 novembre 2026. Prima di implementare una di queste parti, chied
 
 Queste cose oggi funzionano in un certo modo perché serviva una scelta per andare avanti. Se la scelta non va bene, si cambia.
 
-- **Regole del punteggio.** Sono in funzione le regole versione 2 di Notion e della guida «Motore rating» (K 60 e 120 nelle prime 3 gare, almeno 5 classificati, pavimento, +5 di benvenuto; XP: prima gara +100, promozione +150, ritirato 30). Vedi `docs/00-per-luca.md`, sezione 6. Il tutorial diceva «+250 XP dopo la prima gara»: è stato corretto in «Dopo la prima gara sei già alla Tappa 2».
+- **Regole del punteggio.** Sono in funzione le regole versione 2 di Notion e della guida «Motore rating» (K 60 e 120 nelle prime 3 gare, almeno 5 classificati, pavimento, +5 di benvenuto; XP: prima gara +100, promozione +150, ritirato 30). Vedi `docs/00-per-luca.md`, sezione «Punteggio». Il tutorial diceva «+250 XP dopo la prima gara»: è stato corretto in «Dopo la prima gara sei già alla Tappa 2».
 - **Chi salta la domanda sul passo parte da 250** (decisione del 18 novembre; prima il database dava 300).
 - **Gara pilota: rating di partenza dalla lega scelta** (Valle 150, Collina 250, Passo 350, proposta di `docs/05`). Nel pannello è un interruttore acceso in partenza, quando si pubblicano i risultati.
 - **La gara pilota muove il rating** (piano del 27 novembre: «i risultati danno il primo rating»), anche se è una gara tra amici senza certificato.

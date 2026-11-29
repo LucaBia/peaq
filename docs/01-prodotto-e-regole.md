@@ -33,7 +33,7 @@ Protezioni scritte nell'app («Come funziona il rating», 21 novembre): dopo una
 
 ## Calcolo del rating dopo la gara (29 novembre)
 
-Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion («Sistema di punteggio PEAQ») e della guida «Motore rating». Dettagli in `docs/00-per-luca.md`, sezione 6.
+Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion («Sistema di punteggio PEAQ») e della guida «Motore rating». Dettagli in `docs/00-per-luca.md`, sezione «Punteggio».
 
 - Si confronta chi parte insieme: conta l'ordine d'arrivo, non il tempo. I ritirati sono ultimi, pari tra loro.
 - Variazione = K / (N − 1) × (risultato reale − risultato atteso). K = 60, e 120 nelle prime 3 gare.
