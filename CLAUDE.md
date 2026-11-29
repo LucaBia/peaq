@@ -15,14 +15,7 @@ Da aprire quando servono (non importati per non riempire il contesto):
 - `docs/02-perimetro-v1.md`: cosa entra nella v1 e cosa dopo, funzione per funzione.
 - `docs/03-modello-dati-e-admin.md`: tabelle, stati, automazioni, pannello admin, ordine di costruzione.
 - `docs/04-design.md`: colori, caratteri, regole grafiche e mappa delle schermate Figma con i node id.
-- `docs/00-riepilogo-per-luca.md`: riepilogo corto di quello che c'è nel branch `Giometto` rispetto a `main` e cosa serve da Luca.
-- `docs/07-eventi-note-per-luca.md`: come sono fatte la pagina Eventi e la pagina di una gara (gare lette dal database, conferma della presenza, risultato).
-- `docs/08-classifiche-note-per-luca.md`: come è fatta la pagina Classifiche e la funzione `city_ranking` che la riempie.
-- `docs/09-profilo-e-guide-note-per-luca.md`: Profilo nuovo, pagine di spiegazione (rating, leghe, Tappa) e cose da allineare con Luca.
-- `docs/10-seguire-atleti-note-per-luca.md`: Follower, Seguiti, ricerca e profilo degli altri atleti (accesi dal 28 novembre).
-- `docs/11-database-note-per-luca.md`: cosa è stato creato sul database vero (script in `docs/sql/`), come è stato provato, cosa manca.
-- `docs/12-admin-note-per-luca.md`: pannello admin (Panoramica, Eventi con modulo, iscritti e risultati, scheda atleta, Segnalazioni, Registro attività), file di Luca toccati e cosa manca rispetto a Figma.
-- `docs/13-punteggio-note-per-luca.md`: sistema di punteggio (rating di partenza, calcolo dopo la gara, leghe, XP, Tappe), dove sono le regole e cosa resta da decidere.
+- `docs/00-per-luca.md`: **l'unico file di note per Luca** (deciso da Giovanni il 29 novembre: un solo file, chiaro e sintetico). Dentro: cosa serve da lui, gli script eseguiti sul database, dove sta cosa nell'app e nel pannello admin, il sistema di punteggio, cosa manca e a cosa fare attenzione. Quando cambia qualcosa che Luca deve sapere si aggiorna questo file: non crearne altri.
 - `docs/legale/`: bozze di Privacy, Termini e Cookie per l'avvocato (non pubblicare).
 
 ## Fonti di verità
@@ -62,10 +55,10 @@ Quando Figma o Notion e questi file non sono d'accordo, valgono Figma (schermate
 - **Tenersi aggiornati con `main`.** Quando Giovanni lo chiede (o prima di un lavoro lungo, proponendolo), scarica le novità con `git fetch origin` e portale dentro `Giometto` con `git merge origin/main`. Questo non mostra niente a Luca. Mai usare rebase o force push (regola di Lovable in `AGENTS.md`). Se ci sono conflitti, spiegali in parole semplici prima di risolverli.
 - **Attenzione al database.** L'app in locale può collegarsi allo stesso database online (Supabase) usato da Luca e dal sito pubblicato: i dati creati o cambiati in locale sarebbero visibili a tutti. Alla prima sessione verifica a quale database punta `.env` e dillo a Giovanni. Non creare utenti o dati di prova e non cambiare dati veri senza averlo avvisato; non mostrare mai le chiavi contenute in `.env`.
 - **Giovanni non è uno sviluppatore.** Spiega cosa stai per fare e cosa hai fatto in italiano semplice, senza dare per scontati termini tecnici (branch, commit, push, merge vanno spiegati la prima volta). Prima di comandi che cancellano o sovrascrivono qualcosa, chiedi conferma.
-- Il progetto è collegato a Lovable: rispettare le regole in `AGENTS.md` (niente riscrittura della cronologia già pubblicata, schema del database e migrazioni solo tramite Lovable). Eccezione concordata con Luca il 28 novembre: sul database vero Giovanni può eseguire script dall'editor SQL di Supabase, salvandoli in `docs/sql/` e provandoli prima a secco (vedi `docs/11`).
-- `docs/03-modello-dati-e-admin.md` è una proposta di progetto: lo schema reale è `setup/supabase-schema.sql` (di Luca) più gli script di `docs/sql/` nell'ordine indicato in `docs/11`. `supabase/config.toml` punta ancora al vecchio progetto di Lovable.
+- Il progetto è collegato a Lovable: rispettare le regole in `AGENTS.md` (niente riscrittura della cronologia già pubblicata, schema del database e migrazioni solo tramite Lovable). Eccezione concordata con Luca il 28 novembre: sul database vero Giovanni può eseguire script dall'editor SQL di Supabase, salvandoli in `docs/sql/` e provandoli prima a secco (vedi `docs/00-per-luca.md`).
+- `docs/03-modello-dati-e-admin.md` è una proposta di progetto: lo schema reale è `setup/supabase-schema.sql` (di Luca) più gli script di `docs/sql/` nell'ordine indicato in `docs/00-per-luca.md`. `supabase/config.toml` punta ancora al vecchio progetto di Lovable.
 - Non inventare regole di gioco: se una regola manca, chiedi o segnala come domanda aperta in `docs/06-decisioni-aperte.md`.
-- Le regole di gioco (soglie, XP, rating, premi) stanno in un unico punto di configurazione con numero di versione: la tabella `game_rules` del database (oggi versione 2, vedi `docs/13`). Per cambiarle si aggiunge una versione, non si tocca il calcolo; ogni gara salva la versione usata.
+- Le regole di gioco (soglie, XP, rating, premi) stanno in un unico punto di configurazione con numero di versione: la tabella `game_rules` del database (oggi versione 2, vedi `docs/00-per-luca.md`, sezione 6). Per cambiarle si aggiunge una versione, non si tocca il calcolo; ogni gara salva la versione usata.
 - Importi in centesimi, date in UTC, stati come elenchi chiusi sul server (vedi `docs/03-modello-dati-e-admin.md`).
 - Pagamenti: il fornitore è la fonte di verità (webhook); nessun dato di carta nel nostro database.
 - Ogni modifica lato server scrive nel registro attività.
