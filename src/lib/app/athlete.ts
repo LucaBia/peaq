@@ -113,7 +113,7 @@ export const athleteService = {
       const rm = await bucket.remove(data.map((f) => `${userId}/${f.name}`));
       if (rm.error) throw rm.error;
     }
-    const { error } = await (supabase.rpc as unknown as (fn: string) => PromiseLike<{ error: { message: string } | null }>).call(supabase, "delete_my_account");
+    const { error } = await supabase.rpc("delete_my_account");
     if (error) throw error;
   },
   async loadNotifications(userId: string) {

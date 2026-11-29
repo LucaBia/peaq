@@ -1,9 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 
-// Database functions of docs/sql/06 and 07: not in the generated types.ts yet, hence the cast. Drop it after regenerating.
-const fn = (name: string) => name as DbFunction;
-const run = async (name: string, args?: Record<string, unknown>) => { const { data, error } = await rpc(fn(name), args); if (error) throw error; return data; };
+// Database functions of docs/sql/06, 07 and 12; their names are checked against the generated types.
+const fn = (name: DbFunction) => name;
+const run = async (name: DbFunction, args?: Record<string, unknown>) => { const { data, error } = await rpc(fn(name), args); if (error) throw error; return data; };
 
 export type Details = { first_name: string | null; last_name: string | null; emergency_contact_name: string | null; emergency_contact_phone: string | null };
 export type Privacy = { public_profile: boolean; show_in_rankings: boolean; accept_followers: boolean; photo_consent: boolean };

@@ -6,8 +6,8 @@ import type { League } from "@/lib/app/rating";
  * The calculation lives in the database (docs/sql/11-sistema-di-punteggio.sql, rules version 2): preview and publication
  * run the same function, so what the admin sees is what gets published.
  */
-const fn = (name: string) => name as DbFunction;
-const run = async (name: string, args: Record<string, unknown>) => {
+const fn = (name: DbFunction) => name;
+const run = async (name: DbFunction, args: Record<string, unknown>) => {
   const { data, error } = await rpc(fn(name), args);
   if (error) throw error;
   return data;

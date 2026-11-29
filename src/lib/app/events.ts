@@ -7,8 +7,8 @@ import pilotImg from "@/assets/event-pilot.jpg";
 import runImg from "@/assets/sport-run.jpg";
 import bikeImg from "@/assets/sport-bike.jpg";
 
-/** The generated row, plus the columns of docs/sql/10 that the generated types don't know yet. */
-export type EventRow = Database["public"]["Tables"]["events"]["Row"] & { date_tbd: boolean; signup_mode: string; signup_open: boolean };
+/** A row of `events` (date_tbd, signup_mode and signup_open come from docs/sql/10). */
+export type EventRow = Database["public"]["Tables"]["events"]["Row"];
 type WaveRow = { number: number; leagues: string[]; starts_at: string | null };
 export type EventDiscipline = "run" | "bike" | "both";
 export type EventFormat = "classic" | "elimination";
@@ -80,28 +80,28 @@ export const eventsService = {
   async listPublished(): Promise<AppEvent[]> {
     const { data, error } = await supabase.from("events").select(SELECT).eq("status", "published").order("starts_at", { ascending: true });
     if (error) throw error;
-    return ((data ?? []) as unknown as Parameters<typeof toAppEvent>[0][]).map(toAppEvent);
+    return (data ?? []).map(toAppEvent);
   },
   async getPublished(id: string): Promise<AppEvent | null> {
     // An old or mistyped link (the pilot race used to be "/gara-pilota") is "not found", not a database error.
     if (!UUID.test(id)) return null;
     const { data, error } = await supabase.from("events").select(SELECT).eq("status", "published").eq("id", id).maybeSingle();
     if (error) throw error;
-    return data ? toAppEvent(data as unknown as Parameters<typeof toAppEvent>[0]) : null;
+    return data ? toAppEvent(data) : null;
   },
 
   // Confirming a spot, through the database functions of docs/sql/10 (open or closed is decided there, from the admin panel).
   async signup(eventId: string): Promise<Signup> {
-    const r = (await rows<{ my_status: string | null; my_league: string | null; taken: number }>("event_signup" as DbFunction, { _event_id: eventId }))[0];
+    const r = (await rows<{ my_status: string | null; my_league: string | null; taken: number }>("event_signup", { _event_id: eventId }))[0];
     return { status: r?.my_status ?? null, league: asLeagues(r?.my_league ? [r.my_league] : [])[0] ?? null, taken: r?.taken ?? 0 };
   },
   /** Confirms, or changes the start league if already confirmed. Fails with "full" when the spots are gone, "closed" when confirmations are closed. */
   async confirm(eventId: string, league: League): Promise<void> {
-    const { error } = await rpc("confirm_presence" as DbFunction, { _event_id: eventId, _league: league });
+    const { error } = await rpc("confirm_presence", { _event_id: eventId, _league: league });
     if (error) throw error;
   },
   async cancel(eventId: string): Promise<void> {
-    const { error } = await rpc("cancel_presence" as DbFunction, { _event_id: eventId });
+    const { error } = await rpc("cancel_presence", { _event_id: eventId });
     if (error) throw error;
   },
   /** My published result in a race, or null while results are not out. */
@@ -109,12 +109,13 @@ export const eventsService = {
     const { data, error } = await supabase.from("results").select("*").eq("event_id", eventId).eq("user_id", userId).eq("state", "published").maybeSingle();
     if (error) throw error;
     if (!data) return null;
-    // league_* and details arrived with docs/sql/11 and are not in the generated types yet.
-    const r = data as typeof data & { league_before: string | null; league_after: string | null; details: { rated?: boolean; promoted?: boolean } | null };
+    const r = data;
+    // `details` is free JSON written by admin_publish_results (docs/sql/11).
+    const details = (r.details ?? {}) as { rated?: boolean; promoted?: boolean };
     return {
       status: r.status as MyResult["status"], place: r.position_wave, ratingBefore: r.rating_before, ratingAfter: r.rating_after,
       leagueBefore: asLeagues(r.league_before ? [r.league_before] : [])[0] ?? null, leagueAfter: asLeagues(r.league_after ? [r.league_after] : [])[0] ?? null,
-      xp: r.xp_earned ?? 0, rated: r.details?.rated === true, promoted: r.details?.promoted === true,
+      xp: r.xp_earned ?? 0, rated: details.rated === true, promoted: details.promoted === true,
     };
   },
   /** Ids of the races where I hold a spot. (The filter matters for admins, who can read everyone's rows.) */

@@ -7,11 +7,10 @@ import type { League } from "@/lib/app/rating";
 /**
  * Admin pages added on the `Giometto` branch: overview, races with their athletes and starts, athlete card, moderation,
  * activity log. Database side: docs/sql/08, 09, 10 and 12 (every `admin_…` function checks `has_role` itself).
- * The generated types don't know these functions and the newest `events` columns yet, hence the casts; drop them once
- * types.ts is regenerated.
+ * Function names are checked against the generated types (regenerated on 29 November, after docs/sql/12).
  */
-const fn = (name: string) => name as DbFunction;
-const run = async (name: string, args?: Record<string, unknown>) => {
+const fn = (name: DbFunction) => name;
+const run = async (name: DbFunction, args?: Record<string, unknown>) => {
   const { data, error } = await rpc(fn(name), args);
   if (error) throw error;
   return data;
@@ -104,6 +103,7 @@ export const adminExtra = {
   async events(): Promise<AdminEvent[]> {
     const { data, error } = await supabase.from("events").select(EVENT_SELECT).order("starts_at", { ascending: false });
     if (error) throw error;
+    // The generated types say `leagues: string[]`; the database only accepts the six league names (check on event_waves).
     return ((data ?? []) as unknown as AdminEvent[]).map(sortWaves);
   },
   async event(id: string): Promise<AdminEvent | null> {

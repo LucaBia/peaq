@@ -102,6 +102,41 @@ export type Database = {
           },
         ]
       }
+      athlete_details: {
+        Row: {
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          first_name: string | null
+          last_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          first_name?: string | null
+          last_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_details_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "athlete_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       athlete_documents: {
         Row: {
           card_number: string | null
@@ -297,8 +332,11 @@ export type Database = {
           league: string
           placement_races_completed: number
           placement_races_required: number
+          protection_left: number
           provisional: boolean
+          rated_races: number
           rating: number
+          start_rating: number | null
           updated_at: string
           user_id: string
         }
@@ -308,8 +346,11 @@ export type Database = {
           league?: string
           placement_races_completed?: number
           placement_races_required?: number
+          protection_left?: number
           provisional?: boolean
+          rated_races?: number
           rating?: number
+          start_rating?: number | null
           updated_at?: string
           user_id: string
         }
@@ -319,8 +360,11 @@ export type Database = {
           league?: string
           placement_races_completed?: number
           placement_races_required?: number
+          protection_left?: number
           provisional?: boolean
+          rated_races?: number
           rating?: number
+          start_rating?: number | null
           updated_at?: string
           user_id?: string
         }
@@ -374,6 +418,41 @@ export type Database = {
             foreignKeyName: "athlete_reports_reporter_id_fkey"
             columns: ["reporter_id"]
             isOneToOne: false
+            referencedRelation: "athlete_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      athlete_settings: {
+        Row: {
+          accept_followers: boolean
+          photo_consent: boolean
+          public_profile: boolean
+          show_in_rankings: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accept_followers?: boolean
+          photo_consent?: boolean
+          public_profile?: boolean
+          show_in_rankings?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accept_followers?: boolean
+          photo_consent?: boolean
+          public_profile?: boolean
+          show_in_rankings?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "athlete_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "athlete_profiles"
             referencedColumns: ["user_id"]
           },
@@ -695,6 +774,7 @@ export type Database = {
           city_id: string | null
           created_at: string
           created_by: string | null
+          date_tbd: boolean
           description: string | null
           discipline: string
           distance_m: number | null
@@ -711,6 +791,8 @@ export type Database = {
           registration_closes_at: string | null
           registration_opens_at: string | null
           rules_version: number | null
+          signup_mode: string
+          signup_open: boolean
           starts_at: string
           status: string
           title: string
@@ -722,6 +804,7 @@ export type Database = {
           city_id?: string | null
           created_at?: string
           created_by?: string | null
+          date_tbd?: boolean
           description?: string | null
           discipline: string
           distance_m?: number | null
@@ -738,6 +821,8 @@ export type Database = {
           registration_closes_at?: string | null
           registration_opens_at?: string | null
           rules_version?: number | null
+          signup_mode?: string
+          signup_open?: boolean
           starts_at: string
           status?: string
           title: string
@@ -749,6 +834,7 @@ export type Database = {
           city_id?: string | null
           created_at?: string
           created_by?: string | null
+          date_tbd?: boolean
           description?: string | null
           discipline?: string
           distance_m?: number | null
@@ -765,6 +851,8 @@ export type Database = {
           registration_closes_at?: string | null
           registration_opens_at?: string | null
           rules_version?: number | null
+          signup_mode?: string
+          signup_open?: boolean
           starts_at?: string
           status?: string
           title?: string
@@ -984,6 +1072,58 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event_id: string | null
+          id: string
+          kind: string
+          read_at: string | null
+          user_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          kind: string
+          read_at?: string | null
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          kind?: string
+          read_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "notifications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "athlete_profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       onboarding_progress: {
         Row: {
           current_step: number
@@ -1060,35 +1200,6 @@ export type Database = {
             foreignKeyName: "payments_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "athlete_profiles"
-            referencedColumns: ["user_id"]
-          },
-        ]
-      }
-      pilot_confirmations: {
-        Row: {
-          confirmed_at: string
-          start_league: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          confirmed_at?: string
-          start_league: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          confirmed_at?: string
-          start_league?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pilot_confirmations_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
             referencedRelation: "athlete_profiles"
             referencedColumns: ["user_id"]
           },
@@ -1313,11 +1424,15 @@ export type Database = {
       results: {
         Row: {
           created_at: string
+          details: Json
           discipline: string
           eliminated_lap: number | null
           event_id: string
           finish_time_ms: number | null
           id: string
+          km: number | null
+          league_after: string | null
+          league_before: string | null
           position_overall: number | null
           position_wave: number | null
           published_at: string | null
@@ -1332,11 +1447,15 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          details?: Json
           discipline: string
           eliminated_lap?: number | null
           event_id: string
           finish_time_ms?: number | null
           id?: string
+          km?: number | null
+          league_after?: string | null
+          league_before?: string | null
           position_overall?: number | null
           position_wave?: number | null
           published_at?: string | null
@@ -1351,11 +1470,15 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          details?: Json
           discipline?: string
           eliminated_lap?: number | null
           event_id?: string
           finish_time_ms?: number | null
           id?: string
+          km?: number | null
+          league_after?: string | null
+          league_before?: string | null
           position_overall?: number | null
           position_wave?: number | null
           published_at?: string | null
@@ -1442,6 +1565,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invite: { Args: { _code: string }; Returns: boolean }
+      admin_athlete_detail: { Args: { _user_id: string }; Returns: Json }
+      admin_list_activity: {
+        Args: { _limit?: number }
+        Returns: {
+          action: string
+          actor_username: string
+          created_at: string
+          details: Json
+          id: number
+          target_id: string
+          target_type: string
+          target_username: string
+        }[]
+      }
       admin_list_admins: {
         Args: never
         Returns: {
@@ -1483,21 +1621,120 @@ export type Database = {
           username: string
         }[]
       }
-      admin_list_pilot_confirmations: {
-        Args: never
+      admin_list_registrations: {
+        Args: { _event_id: string }
         Returns: {
           bib_number: number
-          confirmed_at: string
+          checked_in_at: string
+          created_at: string
           email: string
-          start_league: string
+          emergency_contact_name: string
+          emergency_contact_phone: string
+          first_name: string
+          last_name: string
+          league: string
+          photo_consent: boolean
+          source: string
+          status: string
           user_id: string
           username: string
         }[]
+      }
+      admin_list_reports: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          reported_bib: number
+          reported_id: string
+          reported_username: string
+          reporter_username: string
+          reports_on_athlete: number
+          status: string
+        }[]
+      }
+      admin_overview: {
+        Args: never
+        Returns: {
+          admins: number
+          athletes: number
+          athletes_week: number
+          documents_pending: number
+          events_upcoming: number
+          registrations_upcoming: number
+          reports_open: number
+          signups_incomplete: number
+        }[]
+      }
+      admin_publish_results: {
+        Args: { _event_id: string; _start_from_league?: boolean }
+        Returns: number
+      }
+      admin_registration_counts: {
+        Args: never
+        Returns: {
+          checked_in: number
+          confirmed: number
+          event_id: string
+        }[]
+      }
+      admin_results: {
+        Args: { _event_id: string; _start_from_league?: boolean }
+        Returns: {
+          bib_number: number
+          classified: number
+          eliminated_lap: number
+          entered_place: number
+          km: number
+          league_after: string
+          league_before: string
+          place: number
+          promoted: boolean
+          published: boolean
+          rated: boolean
+          rating_after: number
+          rating_before: number
+          registration_status: string
+          stage_after: number
+          start_league: string
+          status: string
+          user_id: string
+          username: string
+          wave_number: number
+          xp: number
+          xp_lines: Json
+        }[]
+      }
+      admin_review_report: {
+        Args: { _id: string; _status: string }
+        Returns: undefined
+      }
+      admin_save_results: {
+        Args: { _event_id: string; _rows: Json }
+        Returns: undefined
       }
       admin_set_admin: {
         Args: { _grant: boolean; _user_id: string }
         Returns: undefined
       }
+      admin_set_bib: {
+        Args: { _number: number; _user_id: string }
+        Returns: number
+      }
+      admin_set_event_waves: {
+        Args: { _event_id: string; _waves: Json }
+        Returns: undefined
+      }
+      admin_set_registration: {
+        Args: {
+          _event_id: string
+          _league?: string
+          _status: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      admin_unpublish_results: { Args: { _event_id: string }; Returns: number }
       athlete_public: {
         Args: { _user_id: string }
         Returns: {
@@ -1534,7 +1771,7 @@ export type Database = {
       athlete_visible: { Args: { _user_id: string }; Returns: boolean }
       bib_status: { Args: { _number: number }; Returns: string }
       block_athlete: { Args: { _user_id: string }; Returns: undefined }
-      cancel_pilot_presence: { Args: never; Returns: undefined }
+      cancel_presence: { Args: { _event_id: string }; Returns: undefined }
       city_ranking: {
         Args: { _city_id: string; _discipline: string }
         Returns: {
@@ -1547,7 +1784,19 @@ export type Database = {
       }
       claim_bib: { Args: { _number: number }; Returns: number }
       complete_onboarding: { Args: never; Returns: undefined }
-      confirm_pilot_presence: { Args: { _start: string }; Returns: undefined }
+      confirm_presence: {
+        Args: { _event_id: string; _league: string }
+        Returns: undefined
+      }
+      delete_my_account: { Args: never; Returns: undefined }
+      event_signup: {
+        Args: { _event_id: string }
+        Returns: {
+          my_league: string
+          my_status: string
+          taken: number
+        }[]
+      }
       follow_athlete: { Args: { _user_id: string }; Returns: undefined }
       follow_counts: {
         Args: { _user_id: string }
@@ -1562,6 +1811,14 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      list_blocked: {
+        Args: never
+        Returns: {
+          bib_number: number
+          user_id: string
+          username: string
+        }[]
       }
       list_followers: {
         Args: { _user_id: string }
@@ -1596,11 +1853,94 @@ export type Database = {
         }
         Returns: undefined
       }
-      my_pilot_start: { Args: never; Returns: string }
+      mark_notifications_read: { Args: never; Returns: undefined }
+      my_details: {
+        Args: never
+        Returns: {
+          emergency_contact_name: string
+          emergency_contact_phone: string
+          first_name: string
+          last_name: string
+        }[]
+      }
+      my_invite_code: { Args: never; Returns: string }
+      my_notifications: {
+        Args: never
+        Returns: {
+          actor_id: string
+          actor_username: string
+          created_at: string
+          event_id: string
+          event_title: string
+          id: string
+          kind: string
+          unread: boolean
+        }[]
+      }
+      my_privacy: {
+        Args: never
+        Returns: {
+          accept_followers: boolean
+          photo_consent: boolean
+          public_profile: boolean
+          show_in_rankings: boolean
+        }[]
+      }
+      peaq_compute_event: {
+        Args: { _event_id: string; _start_from_league: boolean }
+        Returns: {
+          classified: number
+          first_race: boolean
+          had_row: boolean
+          km: number
+          league_after: string
+          league_before: string
+          place: number
+          promoted: boolean
+          protection_after: number
+          protection_before: number
+          rated: boolean
+          rated_races_after: number
+          rated_races_before: number
+          rating_after: number
+          rating_before: number
+          stage_after: number
+          start_after: number
+          start_before: number
+          status: string
+          user_id: string
+          wave_id: string
+          xp: number
+          xp_before: number
+          xp_lines: Json
+        }[]
+      }
+      peaq_league_for: {
+        Args: { _rating: number; _rules: Json }
+        Returns: string
+      }
+      peaq_rules: { Args: never; Returns: Json }
+      peaq_stage_for_xp: {
+        Args: { _rules: Json; _xp: number }
+        Returns: number
+      }
+      peaq_start_rating: {
+        Args: { _discipline: string; _rules: Json; _user_id: string }
+        Returns: number
+      }
       random_available_bib: { Args: never; Returns: number }
       report_athlete: { Args: { _user_id: string }; Returns: undefined }
       review_document: {
         Args: { _id: string; _note?: string; _status: string }
+        Returns: undefined
+      }
+      save_details: {
+        Args: {
+          _emergency_name: string
+          _emergency_phone: string
+          _first_name: string
+          _last_name: string
+        }
         Returns: undefined
       }
       save_performance: {
@@ -1618,6 +1958,15 @@ export type Database = {
           _gender: string
           _nationality: string
           _username: string
+        }
+        Returns: undefined
+      }
+      save_privacy: {
+        Args: {
+          _accept_followers: boolean
+          _photo_consent: boolean
+          _public_profile: boolean
+          _show_in_rankings: boolean
         }
         Returns: undefined
       }

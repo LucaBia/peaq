@@ -4,7 +4,7 @@ Aggiornato al 29 novembre 2026.
 
 ## In breve
 
-App atleti presa da Figma, pannello admin in buona parte rifatto, sistema di punteggio nel database. **Sul database di peaqrace.com sono stati eseguiti 14 script** (`docs/sql/`, elenco e dettagli in `docs/11`): nessuna migrazione è passata da Lovable. `tsc`, 29 test e build passano. `main` è già dentro il branch.
+App atleti presa da Figma, pannello admin in buona parte rifatto, sistema di punteggio nel database. **Sul database di peaqrace.com sono stati eseguiti 14 script** (`docs/sql/`, elenco e dettagli in `docs/11`): nessuna migrazione è passata da Lovable. `types.ts` è rigenerato dopo l'ultimo script (29 novembre). `tsc`, 29 test e build passano. `main` è già dentro il branch.
 
 ## Cosa c'è
 
@@ -25,11 +25,10 @@ App atleti presa da Figma, pannello admin in buona parte rifatto, sistema di pun
 
 ## Cosa serve da te
 
-1. **Rigenerare `types.ts`**: è fermo al blocco 05, il codice usa dei cast (`docs/11`).
-2. **Allineare Lovable**, se lo usi ancora per il database: gli script sono registrati tra le migrazioni di Supabase ma non in `supabase/` né in `drizzle/`.
-3. **Apple e Google:** variabile di build `VITE_OAUTH_PROVIDERS=apple,google` su Cloudflare (i provider in Supabase sono già attivi). Facoltativa: `VITE_PUBLIC_URL` per i link di invito (se manca vale `https://peaqrace.com`).
-4. **`AGENTS.md`**: due righe non sono più vere (la lista d'attesa della landing e «la landing tiene il tema scuro»). Non l'ho toccato perché lo gestisce Lovable. `src/lib/waitlist.functions.ts` non è più usato.
-5. **Decisioni da confermare**: elenco in `docs/06` (prima sezione).
+1. **Allineare Lovable**, se lo usi ancora per il database: gli script sono registrati tra le migrazioni di Supabase ma non in `supabase/` né in `drizzle/`.
+2. **Apple e Google:** variabile di build `VITE_OAUTH_PROVIDERS=apple,google` su Cloudflare (i provider in Supabase sono già attivi). Facoltativa: `VITE_PUBLIC_URL` per i link di invito (se manca vale `https://peaqrace.com`).
+3. **`AGENTS.md`**: due righe non sono più vere (la lista d'attesa della landing e «la landing tiene il tema scuro»). Non l'ho toccato perché lo gestisce Lovable. `src/lib/waitlist.functions.ts` non è più usato.
+4. **Decisioni da confermare**: elenco in `docs/06` (prima sezione).
 
 ## Da sapere
 
