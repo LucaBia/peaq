@@ -20,10 +20,10 @@ Aggiunti dopo, con la stessa struttura: `Settings.tsx` (Impostazioni, Lingua, Ai
 
 ## Cose da allineare
 
-- **Rating di chi salta la domanda**: nel codice `PROVISIONAL_BASELINE` è 300; la decisione del 18 novembre dice 250 (e 150 / 250 / 350 / 450 per le risposte «Non lo so»). Nella pagina del rating ho scritto solo «parte da quello che hai indicato alla registrazione», senza numeri.
-- **Colori delle leghe**: l'ultimo commit li porta a quelli di Figma dentro `.theme-athlete`; le variabili globali `--league-*` (landing e admin) restano le tue.
-- **XP per ogni Tappa**: nel codice c'è solo la Tappa 1 (200 XP). Servono le soglie delle altre Tappe; la decisione dice che dopo la prima gara si arriva subito alla Tappa 2.
-- **Regole di gioco** (soglie, XP, premi): ora i testi sono in `i18n.tsx` e le soglie in `rating.ts`. La regola del progetto le vuole in un unico punto di configurazione con numero di versione, lato server.
+- **Rating di chi salta la domanda**: fatto il 29 novembre. Il database dà 250 (`docs/sql/11`) e `PROVISIONAL_BASELINE` è 250. Le risposte «Non lo so» con i km a settimana (150 / 250 / 350 / 450) non ci sono ancora: manca la domanda nella registrazione.
+- **Colori delle leghe**: sono quelli di Figma dentro `.theme-athlete`, che ora vale anche per landing e admin.
+- **XP per ogni Tappa**: fatto il 29 novembre, 200 + 50 × (n − 1) (`xpForNextStage` in `rating.ts`, stessa formula del database).
+- **Regole di gioco**: i numeri sono in `game_rules` (versione 2) e il calcolo è nel database. Restano copiati a mano nei testi delle guide (`i18n.tsx`) e in `rating.ts` (soglie delle leghe, formula delle Tappe): se cambiano le regole vanno aggiornati anche lì.
 
 ## Registrazione e spiegazioni come in Figma (28 novembre, ultimo commit)
 
@@ -57,7 +57,7 @@ Nessuna funzione nuova nel database: sono le stesse chiamate della registrazione
 
 - **`/app/documents`** (dalle righe «Certificato medico» e «Tessera»): certificato e tessera si aggiungono anche dopo la registrazione. Le card e i form sono usciti da `DocumentsStep` e stanno in `components/app/Documents.tsx` (`DocumentsForm`), usato sia dal passo 5 sia dalle Impostazioni: stesso `uploadDocument` / `removeDocument`.
 - **`/app/notifications`**: i tre interruttori (`new_events`, `lobby_opening`, `results`), salvati a ogni tocco con `saveNotifications`. Aggiunto `athleteService.loadNotifications` (una `select` sulla riga dell'utente): **controlla che la policy di lettura sulla propria riga ci sia** anche nel tuo database.
-- **Cambia password**: non c'è un form nuovo. La riga manda l'email di `authService.requestReset` all'indirizzo dell'account, poi si continua da `/reset-password` come per «Password dimenticata».
+- **Cambia password**: pagina `/app/password` (vedi la tabella sotto); il link via email resta per chi è entrato con Apple o Google.
 - **Pulsanti spenti**: nella registrazione il pulsante spento dice cosa manca («Scegli un nome utente», «Scegli uno sport», «Scegli un numero libero»…), con i colori della regola grafica (#4A4F5C su #EEF0F4), solo nell'app atleti.
 
 ## Statistiche, notifiche e resto delle Impostazioni (28 novembre sera)
@@ -67,12 +67,12 @@ Nessuna funzione nuova nel database: letture dalle tabelle del blocco 3 e le tue
 | Pagina | Cosa fa | Dati |
 |---|---|---|
 | `/app/stats` «I miei numeri» (Figma B2) | Pettorale, rating con barra verso la lega successiva, grafico del rating, card «Gare e risultati». Si apre da «Statistiche» nella card del rating del Profilo | `rating_history` e `results` pubblicati dell'atleta (`lib/app/stats.ts`): vuoti finché non c'è una gara, e la pagina mostra lo stato vuoto |
-| `/app/inbox` Notifiche (B5) | Campanella nel Profilo. Oggi solo lo stato vuoto «Ancora niente»: non esiste ancora una tabella delle notifiche | nessuno |
+| `/app/inbox` Notifiche (B5) | Campanella nel Profilo: chi ha iniziato a seguirti e i risultati pubblicati | `my_notifications` (`docs/sql/07`, `11`) |
 | `/app/personal` Dati personali (B4.2) | Data di nascita, genere, nazionalità, città; nome utente bloccato | `save_personal_info` con lo stesso nome utente |
 | `/app/sports` I miei sport (B4.3) | Le tre card della registrazione | `set_discipline` (non cancella il rating dello sport lasciato) |
 | `/app/email` Email (B4.9) | Link di conferma al nuovo indirizzo | `auth.updateUser({ email })` |
 | `/app/password` Cambia password (B4.10) | Controlla la password attuale (`signInWithPassword`), poi `updateUser`; in fondo il link di reimpostazione per chi è entrato con Apple o Google | Supabase Auth |
-| `/app/privacy` Privacy (B4.11) | Solo i link a Informativa e Termini (quando pubblicati) e una frase su cosa vedono gli altri | nessuno |
+| `/app/privacy` Privacy (B4.11) | Quattro interruttori (profilo pubblico, classifiche, nuovi follower, foto), atleti bloccati, link a Informativa e Termini quando pubblicati | `my_privacy`, `save_privacy`, `list_blocked` |
 
 Nel Profilo, in alto a destra: lente (ricerca atleti, solo con `SOCIAL_OPEN`), campanella, ingranaggio. Su Figma ci sono campanella e ingranaggio; la lente l'ha chiesta Giovanni.
 
@@ -84,4 +84,6 @@ Nel Profilo, in alto a destra: lente (ricerca atleti, solo con `SOCIAL_OPEN`), c
 
 ## Non ancora fatto
 
-Campanella delle notifiche, «I miei numeri» (statistiche), «Invita un amico», contatori di seguiti e follower; nelle Impostazioni mancano le righe che cambiano dati personali e sport, privacy ed elimina account (serve il database).
+«Scarica i miei dati»; l'interruttore per mostrare nome e cognome; le notifiche di lobby, promozioni e sorpassi; i premi degli inviti in automatico; il limite al cambio di città. Tutto il resto dell'elenco che stava qui (campanella, statistiche, invita un amico, contatori, dati personali, privacy, elimina account) è stato fatto: vedi sopra.
+
+**Tappe e rating (29 novembre).** Le soglie delle Tappe ora seguono la formula delle regole versione 2 (200 + 50 × (n − 1) XP), il rating di partenza viene dal tempo dichiarato (250 per chi salta) e dopo una gara pubblicata Profilo, statistiche e «Le mie gare» si riempiono da soli: vedi `docs/13`.

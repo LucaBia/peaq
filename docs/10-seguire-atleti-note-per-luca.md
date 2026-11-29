@@ -4,17 +4,15 @@
 
 Aggiornato al 28 novembre 2026. Riguarda Follower e Seguiti (Figma B6), la ricerca atleti e il profilo degli altri atleti (Figma B9) con «Segnala o blocca».
 
-## Stato
+## Stato (29 novembre)
 
-La parte visiva è fatta e provata con atleti finti. **Nell'app è spenta**: `SOCIAL_OPEN = false` in `src/lib/app/social.ts`. Finché è spenta il Profilo mostra i tre contatori sotto il pettorale con Follower 0 e Seguiti 0 (è vero: nessuno segue ancora nessuno) ma non si toccano, le pagine `/app/athletes…` rimandano al Profilo e i nomi nelle Classifiche non sono cliccabili.
-
-Serve il database: oggi non esiste una tabella di chi segue chi, e ogni atleta può leggere solo il proprio profilo (RLS), quindi né ricerca né profili altrui possono funzionare.
+**Acceso dal 28 novembre** (`SOCIAL_OPEN = true` in `src/lib/app/social.ts`). Tabelle e funzioni sono nel database (`docs/sql/02`, `04`, `07`, `12`) e `socialService` le chiama. Provato dal vivo solo in lettura con un atleta; segui, blocca, segnala e notifica sono passati dalle prove a secco. La sezione «Cosa serve dal database» qui sotto è la proposta di partenza: quello che esiste davvero è negli script.
 
 ## Cosa c'è nel codice
 
 | File | Cosa fa |
 |---|---|
-| `src/lib/app/social.ts` | `SOCIAL_OPEN`, tipi `AthleteRow` e `AthletePublic`, `socialService` con le chiamate ancora vuote |
+| `src/lib/app/social.ts` | `SOCIAL_OPEN`, tipi `AthleteRow` e `AthletePublic`, `socialService` che chiama le funzioni del database |
 | `src/components/app/Athletes.tsx` | `AthletesScreen` (Follower / Seguiti con la ricerca), `AthleteScreen` (profilo di un altro atleta, Segui, Segnala o blocca), `Counters`, `AthleteLink` |
 | `src/routes/_authenticated/app.athletes.tsx` | `/app/athletes?tab=followers` oppure `following` |
 | `src/routes/_authenticated/app.athletes_.$userId.tsx` | `/app/athletes/:userId` |
@@ -70,9 +68,9 @@ Tutte le funzioni di lettura devono escludere chi non ha finito la registrazione
 
 ## Da decidere con Giovanni
 
-- **Nome e cognome**: la regola dice «pubblici di partenza, con un interruttore per nasconderli». Oggi il profilo non li raccoglie, quindi le schermate mostrano solo il nome utente.
-- **Segnalazioni**: dove le vede chi modera (pannello admin) e in quanto tempo si risponde. Apple chiede segnala e blocca per i contenuti degli utenti.
-- **Notifiche** di chi ti segue e dei sorpassi «solo da chi segui».
+- **Nome e cognome**: la regola dice «pubblici di partenza, con un interruttore per nasconderli». Oggi si raccolgono in Dati personali, sono facoltativi e li vede solo l'organizzazione (`docs/06`).
+- **Segnalazioni**: si vedono in Admin › Segnalazioni, senza motivo scritto e senza sospensione. Resta da decidere in quanto tempo si risponde (Apple lo chiede).
+- **Notifiche**: quella di chi inizia a seguirti c'è (una per persona); mancano i sorpassi «solo da chi segui».
 
 ## Non ancora fatto
 

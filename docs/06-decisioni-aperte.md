@@ -1,27 +1,52 @@
 # Decisioni aperte
 
-Aggiornato al 27 novembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 29 novembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
-## App
+## Da confermare: scelte già applicate nel codice
+
+Queste cose oggi funzionano in un certo modo perché serviva una scelta per andare avanti. Se la scelta non va bene, si cambia.
+
+- **Regole del punteggio.** Sono in funzione le regole versione 2 di Notion e della guida «Motore rating» (K 60 e 120 nelle prime 3 gare, almeno 5 classificati, pavimento, +5 di benvenuto; XP: prima gara +100, promozione +150, ritirato 30). Vedi `docs/13`. Il tutorial diceva «+250 XP dopo la prima gara»: è stato corretto in «Dopo la prima gara sei già alla Tappa 2».
+- **Chi salta la domanda sul passo parte da 250** (decisione del 18 novembre; prima il database dava 300).
+- **Gara pilota: rating di partenza dalla lega scelta** (Valle 150, Collina 250, Passo 350, proposta di `docs/05`). Nel pannello è un interruttore acceso in partenza, quando si pubblicano i risultati.
+- **La gara pilota muove il rating** (piano del 27 novembre: «i risultati danno il primo rating»), anche se è una gara tra amici senza certificato.
+- **Numeri di pettorale.** Un admin può dare qualsiasi numero libero da 1 a 9999, compresi quelli da 1 a 100, da Admin › Utenti (29 novembre). L'atleta continua a non poterlo cambiare da solo.
+- **Chi può confermare una gara su invito**: chiunque abbia finito la registrazione, finché le conferme sono aperte e ci sono posti. «Su invito» oggi nasconde solo la gara a chi non ha fatto l'accesso.
+- **Elenco di chi partecipa a una gara**: lo vedono solo gli admin; gli atleti vedono quanti posti sono presi e il proprio risultato.
+- **Contatto di emergenza**: facoltativo; la conferma gratuita non lo chiede. Se c'è, servono nome e telefono insieme.
+- **Nome e cognome**: facoltativi e visibili solo all'organizzazione. La regola scritta dice «obbligatori ma si possono nascondere».
+- **Inviti finti, prima difesa**: niente inviti incrociati e niente invito a chi ha già finito una gara. I premi degli inviti non sono ancora automatici.
+- **Elimina account**: i risultati restano senza nome; il pettorale torna libero subito (la bozza della privacy parla di un anno di blocco: allineare).
+- **Prezzo e sport di una gara** si possono cambiare anche dopo la pubblicazione.
+- **Inglese**: app e landing hanno già il cambio lingua. Descrizione e briefing di una gara e i testi legali sono solo in italiano.
+
+## App: ancora da decidere
 
 - Pettorale da riusare tra una gara e l'altra o nuovo a ogni cambio di lega (dipende dal materiale).
-- Come assegnare i numeri da 1 a 100 (amici e famiglia, futuri organizzatori nelle città, premi della Tappa 20).
-- Tessera per chi non è italiano (senza codice fiscale): da chiedere all'ente sportivo.
-- Quali dati e consensi servono davvero per la tessera: dipende dall'ente (UISP o altro).
-- Contatto di emergenza: è scritto «obbligatorio», ma in alcune varianti del prototipo il pulsante di pagamento è attivo anche senza.
-- Parametri del rating (peso delle prime gare, velocità di variazione).
-- XP dei bonus: Figma (B7) e ora la pagina Tappa dicono prima gara +100, promozione +150, partito ma non arrivato +30; il tutorial dice «+250 XP dopo la prima gara». Sono numeri scritti solo nelle schermate: da confermare e mettere nelle regole.
-- Correzione di un risultato: ricalcolare solo quella gara (proposta) o anche le successive.
-- Bloccare prezzo e sport di una gara dopo la pubblicazione (proposta).
-- Come usare la gara gratis al pagamento; come evitare inviti finti.
-- Elenco di chi partecipa a una gara: visibile a tutti o solo agli iscritti.
-- Inglese nella v1 o dopo.
-- Fornitore dei pagamenti.
-- Stack tecnico e stima dei tempi (Luca).
+- A chi dare i numeri da 1 a 100 (amici e famiglia, futuri organizzatori nelle città, premi della Tappa 20).
+- Gara pilota: i pettorali stampati vanno da 101 a 140, ma nell'app ognuno sceglie il suo numero (da 101 a 9999). Decidere se assegnarli dal pannello prima della gara.
+- Gara pilota: «chi vince la sua partenza sale di lega». Con le regole attuali succede solo in Valle; per Collina e Passo servirebbe una regola a parte.
+- Gara pilota: segno di «pilota» nel profilo di chi c'era.
+- Gara pilota: basta la versione web o serve l'app dagli store. Per Android la Play Console andava aperta entro inizio dicembre.
+- Rating di partenza con «Non lo so» (km a settimana: 150 / 250 / 350 / 450, mai sopra Passo): la domanda non è ancora nella registrazione.
+- +50 XP per ogni mese di fila con una gara: non è nel calcolo; va definito con precisione.
+- Tabelle di conversione tempo → rating e W/kg → rating: prima stima, da rivedere dopo le prime gare vere.
+- Correzione di un risultato: ricalcolare solo quella gara (proposta) o anche le successive. Oggi si può solo annullare la pubblicazione dell'ultima gara.
+- Certificato medico e tessera: per quali gare servono, e se una gara con rating è «competitiva» (domanda aperta con UISP).
+- Tessera per chi non è italiano (senza codice fiscale) e quali dati servono davvero: dipende dall'ente.
+- Gara annullata: oggi gli iscritti non vengono avvisati e il loro stato non cambia. La regola parla di rimborso automatico.
+- Minimo di partecipanti: il numero si salva, ma niente lo controlla.
+- Due assenze senza avviso: lo stato «non partito» viene scritto, ma niente conta le assenze.
+- Prima dell'iscrizione a pagamento: documenti richiesti, lista d'attesa, come usare la gara gratis, fornitore dei pagamenti.
+- Segnalazioni: oggi non hanno un motivo e non sospendono nessuno (Apple chiede una risposta in tempi certi).
+- Premi degli inviti: chi li assegna e con quale strumento, finché non sono automatici.
+- Cambio di città «una volta ogni 6 mesi»: non è applicato.
+- Nessun limite di frequenza su segui, blocca e segnala.
+- **Privacy e Termini**: la registrazione chiede di accettarli, ma le pagine non sono pubblicate (`LEGAL_PUBLISHED` è spento). Vanno pubblicate prima di invitare gli atleti della gara pilota: l'app raccoglie già nomi, il telefono di un'altra persona (contatto di emergenza) e il consenso alle foto.
+- Stima dei tempi (Luca).
 
 ## Fuori dall'app ma con effetti sull'app
 
 - Forma giuridica di PEAQ (associazione sportiva con sede a Padova affiliata a UISP è l'ipotesi più avanti) e ente sportivo.
-- Se il rating che sale o scende rende le gare «competitive» (certificato agonistico): domanda aperta con UISP.
 - Logo finale (scelta con Betty in corso): i colori dell'app potrebbero cambiare.
 - Ricerca sul marchio prima di rendere pubblico il nome.

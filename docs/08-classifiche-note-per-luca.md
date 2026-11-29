@@ -11,18 +11,18 @@ Aggiornato al 28 novembre 2026. Riguarda la pagina Classifiche dell'app (`/app/r
 | `src/routes/_authenticated/app.rankings.tsx` | Carica atleta, città e classifica, poi mostra `Rankings` |
 | `src/components/app/Rankings.tsx` | Testata con l'interruttore montagna/elenco e la vista elenco: card «La tua posizione», prossimo da battere, filtro per lega, podio, elenco |
 | `src/components/app/RankingsMountain.tsx` | Vista montagna (Figma `1821:989`): le sei leghe una sotto l'altra, gli atleti sul sentiero, scheda in basso con «Torna a me» |
-| `src/lib/app/rankings.ts` | Tipi `RankEntry` e `RankMe`; `rankingsService.city()` che oggi restituisce un elenco vuoto |
+| `src/lib/app/rankings.ts` | Tipi `RankEntry` e `RankMe`; `rankingsService.city()` che chiama `city_ranking` |
 | `src/lib/app/rating.ts` | Aggiunti `LEAGUE_FLOOR` (soglie delle leghe), `nextLeague`, `leagueInk` |
 | `src/components/app/ui.tsx` | Aggiunto `Segmented` (binario grigio con pillola nera), usato anche in Eventi |
 | `src/lib/app/i18n.tsx` | Testi: blocco `rank`, italiano e inglese |
 
-Non ho toccato database, migrazioni né pannello admin.
+La funzione `city_ranking` è nel database dal 28 novembre (`docs/sql/01`, riscritta in `07` per rispettare «mostrami nelle classifiche»): il testo SQL più sotto è la proposta di partenza, quello vero è negli script.
 
 ## Stato di oggi
 
 Nessuno ha ancora corso una gara, quindi la pagina mostra lo stato «prima della gara pilota» di Figma (frame `1658:2718`): card nel colore della lega con «#— non ancora in classifica», podio vuoto, la riga dell'atleta e il pulsante «Vedi la gara pilota».
 
-La parte con i dati (posizione, rating, punti alla lega successiva, prossimo da battere, filtro per lega, podio, elenco) è già scritta e provata con dati finti: si accende da sola quando `rankingsService.city()` restituisce delle righe.
+La parte con i dati (posizione, rating, punti alla lega successiva, prossimo da battere, filtro per lega, podio, elenco) è già scritta e provata con dati finti: si accende da sola quando `city_ranking` restituisce delle righe, cioè dopo la prima gara con i risultati pubblicati (entra in classifica chi ha almeno una gara che ha mosso il rating).
 
 ## Cosa serve dal database
 
@@ -55,10 +55,10 @@ Da decidere insieme: se «ha corso almeno una gara» va letto da `placement_race
 
 - Nella montagna: filtro «Seguiti», variazioni di posizione, e la lunghezza delle leghe in proporzione agli atleti (ora ogni lega mostra al massimo quattro o cinque atleti).
 - Schede Atleti/Club e classifica dei club (i club non esistono ancora nell'app).
-- Filtro «Seguiti» (seguire altri atleti non esiste ancora).
+- Filtro «Seguiti» (seguire altri atleti ora esiste, il filtro no).
 - Scelta della città: oggi si vede solo la propria.
-- Variazione di posizione («▲ 4», «14 in 30 giorni»): serve lo storico del rating.
-- Profilo degli altri atleti toccando una riga.
+- Variazione di posizione («▲ 4», «14 in 30 giorni»): lo storico del rating ora esiste (`rating_history`, dal blocco 11), la variazione no.
+- (Fatto) Toccando una riga si apre il profilo dell'atleta.
 
 ## Differenze volute rispetto a Figma
 

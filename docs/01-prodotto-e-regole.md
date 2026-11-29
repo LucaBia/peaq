@@ -1,6 +1,6 @@
 # Prodotto e regole di gioco
 
-Aggiornato al 27 novembre 2026. Le decisioni più recenti vincono su quelle vecchie (le date sono indicate).
+Aggiornato al 29 novembre 2026. Le decisioni più recenti vincono su quelle vecchie (le date sono indicate).
 
 ## In breve
 
@@ -28,13 +28,24 @@ Protezioni scritte nell'app («Come funziona il rating», 21 novembre): dopo una
 
 - Dal tempo sui 5 o 10 km (corsa) o dai W/kg (bici) dichiarati alla registrazione.
 - Con «Non lo so» si chiede quanto corri/pedali a settimana: 150 / 250 / 350 / 450 in base ai km. Chi salta parte da 250. Mai sopra Passo senza un tempo.
+- Numeri della conversione (regole versione 2, 11 novembre): corsa, 10 km in 35 minuti = 600 e 15 punti in meno per ogni minuto in più, tra 150 e 600 (un tempo sui 5 km si moltiplica per 2,085); bici, 2,0 W/kg = 150 e 180 punti per ogni W/kg in più, tra 150 e 600. Sono una prima stima, da ritoccare dopo le prime gare vere.
 - Le prime 3 gare spostano il rating più in fretta.
-- I parametri del calcolo (peso delle prime gare, velocità di variazione) sono ancora segnaposto: da provare con il foglio «PEAQ – Calcolo rating gara» e dati veri.
+
+## Calcolo del rating dopo la gara (29 novembre)
+
+Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion («Sistema di punteggio PEAQ») e della guida «Motore rating». Dettagli in `docs/13-punteggio-note-per-luca.md`.
+
+- Si confronta chi parte insieme: conta l'ordine d'arrivo, non il tempo. I ritirati sono ultimi, pari tra loro.
+- Variazione = K / (N − 1) × (risultato reale − risultato atteso). K = 60, e 120 nelle prime 3 gare.
+- Servono almeno 5 classificati nel gruppo; sotto, solo XP.
+- Chi non parte o è squalificato: non cambia niente.
 
 ## XP e Tappe
 
 - XP (10 novembre): 100 a gara finita + 5 per km di corsa o 1 per km di bici + 60 / 40 / 25 per il podio + 2 per ogni punto di rating guadagnato.
-- Bonus (18 novembre): prima gara (dopo la prima gara si arriva subito alla Tappa 2), promozione, +50 XP per ogni mese di fila con almeno una gara.
+- Dettagli nel calcolo (regole versione 2): gli XP dei punti di rating valgono al massimo 100 a gara; il podio è quello del proprio gruppo di partenza; chi si ritira prende 30 XP più i km fatti.
+- Bonus (18 novembre): prima gara +100 (dopo la prima gara si arriva subito alla Tappa 2), promozione +150, +50 XP per ogni mese di fila con almeno una gara (quest'ultimo non è ancora nel calcolo).
+- Tappe: dalla Tappa n alla n+1 servono 200 + 50 × (n − 1) XP (200 per la 2, 250 per la 3, …).
 - Premi delle Tappe: 2 prossima gara a metà prezzo · 3 iscrizione anticipata di 24 h · 5 priorità in lista d'attesa · 6 annullamento gratis fino a 24 h prima · 8 una gara a metà prezzo · 10 maglia PEAQ in regalo · 12 una gara gratis · 15 iscrizione anticipata di 48 h · 18 un'altra gara gratis · 20 numero di pettorale da 1 a 100.
 - Sconti e gare gratis non sono codici: sono crediti sull'utente, applicati al pagamento (il migliore si applica da solo; la gara gratis con un interruttore; il codice sconto si inserisce a mano).
 
