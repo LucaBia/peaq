@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
 import { AthleteTheme, LangSwitch } from "@/components/app/ui";
 import { authService } from "@/lib/app/auth";
+import { ConfirmHost } from "./confirm";
 
 /**
  * Wide desktop shell for the admin area. `theme-athlete` on top of `theme-app` gives it the Figma look (Kanit, blue,
@@ -62,6 +63,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
         </aside>
         {/* Not overflow-x-hidden: it would stop the sticky save bar of the race form. Tables scroll inside their own Panel. */}
         <main className="min-w-0 flex-1 px-4 py-6 md:px-8"><AthleteTheme.Provider value>{children}</AthleteTheme.Provider></main>
+        <ConfirmHost />
       </div>
     </div>
   );

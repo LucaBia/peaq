@@ -6,6 +6,7 @@ import { adminService } from "@/lib/admin/api";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
+import { askConfirm } from "@/components/admin/confirm";
 import { actionCls, btnPrimary, PickList } from "@/components/admin/extra";
 import { Notice, SearchBox, Sheet } from "@/components/app/ui";
 
@@ -54,7 +55,7 @@ function AdminsPage() {
     const who = options.find((o) => o.value === userId);
     if (!who || grant.isPending) return;
     setPickErr(null);
-    if (confirm(fmt(ta.grantConfirm, { u: who.name }))) grant.mutate(userId);
+    void askConfirm(fmt(ta.grantConfirm, { u: who.name })).then((ok) => { if (ok) grant.mutate(userId); });
   }
 
   return (
@@ -97,7 +98,7 @@ function AdminsPage() {
                   <td className={cellCls}>{a.email}</td>
                   <td className={cellCls}>
                     <div className="flex justify-end">
-                      <button type="button" disabled={revoke.isPending} onClick={() => { setErr(null); if (confirm(fmt(ta.removeConfirm, { u: a.username ? `@${a.username}` : a.email }))) revoke.mutate(a.user_id); }} className={cn(actionCls, "text-destructive")}>
+                      <button type="button" disabled={revoke.isPending} onClick={() => { setErr(null); void askConfirm(fmt(ta.removeConfirm, { u: a.username ? `@${a.username}` : a.email }), { danger: true }).then((ok) => { if (ok) revoke.mutate(a.user_id); }); }} className={cn(actionCls, "text-destructive")}>
                         <X className="size-4" aria-hidden />
                         {ta.remove}
                       </button>

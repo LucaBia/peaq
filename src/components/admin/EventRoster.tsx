@@ -8,6 +8,7 @@ import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { Notice, SearchBox, Sheet } from "@/components/app/ui";
 import { AdminSearch, Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
+import { askConfirm } from "./confirm";
 import { actionCls, btnOutline, btnPrimary, LeagueChip, LeaguePicker, PickList } from "./extra";
 
 type Copy = AppDict["admin"];
@@ -97,7 +98,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
               <button
                 type="button"
                 disabled={setOpen.isPending || (!open && !published)}
-                onClick={() => { setErr(null); if (confirm(open ? tr.closeConfirm : tr.openConfirm)) setOpen.mutate(!open); }}
+                onClick={() => { setErr(null); void askConfirm(open ? tr.closeConfirm : tr.openConfirm).then((ok) => { if (ok) setOpen.mutate(!open); }); }}
                 className={open ? btnOutline : btnPrimary}
               >
                 {open ? tr.doClose : published ? tr.doOpen : tr.needPublished}
@@ -187,7 +188,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                         {r.status === "checked_in" && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "confirmed")} className={actionCls}>{tr.undoCheckIn}</button>}
                         {editable && leagues.length > 0 && <button type="button" disabled={setStatus.isPending} onClick={() => { setErr(null); setMoving(r); }} className={actionCls}>{tr.changeLeague}</button>}
                         {editable && (
-                          <button type="button" disabled={setStatus.isPending} onClick={() => { if (confirm(fmt(tr.removeConfirm, { u: r.username ?? "—" }))) act(r.user_id, "cancelled_by_admin"); }} className={cn(actionCls, "text-destructive")}>{tr.remove}</button>
+                          <button type="button" disabled={setStatus.isPending} onClick={() => { void askConfirm(fmt(tr.removeConfirm, { u: r.username ?? "—" }), { danger: true }).then((ok) => { if (ok) act(r.user_id, "cancelled_by_admin"); }); }} className={cn(actionCls, "text-destructive")}>{tr.remove}</button>
                         )}
                         {(r.status === "cancelled_by_admin" || r.status === "cancelled_by_user") && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "confirmed")} className={actionCls}>{tr.restore}</button>}
                       </div>

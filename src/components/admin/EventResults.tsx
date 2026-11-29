@@ -7,6 +7,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Notice } from "@/components/app/ui";
 import { Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
+import { askConfirm } from "./confirm";
 import { btnOutline, btnPrimary, LeagueChip } from "./extra";
 import { Toggle } from "./form";
 
@@ -90,13 +91,13 @@ export function EventResults({ event }: { event: AdminEvent }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {published ? (
-            <button type="button" disabled={busy} onClick={() => { setErr(null); if (confirm(tr.unpublishConfirm)) unpublish.mutate(); }} className={btnOutline}>{tr.unpublish}</button>
+            <button type="button" disabled={busy} onClick={() => { setErr(null); void askConfirm(tr.unpublishConfirm, { danger: true }).then((ok) => { if (ok) unpublish.mutate(); }); }} className={btnOutline}>{tr.unpublish}</button>
           ) : (
             <>
               <button type="button" disabled={busy} onClick={allFinished} className={btnOutline}>{tr.allFinished}</button>
               <button type="button" disabled={busy || !dirty} onClick={() => save.mutate()} className={btnOutline}>{save.isPending ? tr.saving : dirty ? tr.save : tr.saved}</button>
               <button type="button" disabled={busy || dirty || saved === 0 || incomplete > 0}
-                onClick={() => { setErr(null); if (confirm(fmt(tr.publishConfirm, { n: saved }))) publish.mutate(); }} className={btnPrimary}>
+                onClick={() => { setErr(null); void askConfirm(fmt(tr.publishConfirm, { n: saved })).then((ok) => { if (ok) publish.mutate(); }); }} className={btnPrimary}>
                 {entered === 0 ? tr.needResults : incomplete > 0 ? fmt(tr.needPlaces, { n: incomplete }) : dirty ? tr.saveFirst : tr.publish}
               </button>
             </>

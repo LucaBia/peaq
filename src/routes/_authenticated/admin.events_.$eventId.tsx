@@ -6,6 +6,7 @@ import { adminExtra, errorCode, signupIsOpen, when, type EventStatus } from "@/l
 import { useAppLang } from "@/lib/app/i18n";
 import { EmptyState, Panel, Spinner } from "@/components/admin/ui";
 import { btnOutline, btnPrimary, Chips, EventStatusBadge } from "@/components/admin/extra";
+import { askConfirm } from "@/components/admin/confirm";
 import { EventForm } from "@/components/admin/EventForm";
 import { EventResults } from "@/components/admin/EventResults";
 import { EventRoster } from "@/components/admin/EventRoster";
@@ -46,7 +47,7 @@ function EventScreen({ eventId }: { eventId: string }) {
   const dirtyRef = useRef(false);
   const setDirty = useCallback((v: boolean) => { dirtyRef.current = v; setDirtyState(v); }, []);
   const leaveText = te.leaveConfirm;
-  const shouldBlockFn = useCallback(() => dirtyRef.current && !window.confirm(leaveText), [leaveText]);
+  const shouldBlockFn = useCallback(async () => dirtyRef.current && !(await askConfirm(leaveText)), [leaveText]);
   const enableBeforeUnload = useCallback(() => dirtyRef.current, []);
   useBlocker({ shouldBlockFn, enableBeforeUnload });
 
@@ -65,7 +66,7 @@ function EventScreen({ eventId }: { eventId: string }) {
     onSuccess: () => { setDirty(false); qc.invalidateQueries({ queryKey: ["admin", "events"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); return navigate({ to: "/admin/events", ignoreBlocker: true }); },
     onError: (x) => fail(x, /foreign key/.test(errorCode(x)) ? te.delHasAthletes : undefined),
   });
-  const ask = (text: string, run: () => void) => { setErr(null); if (confirm(text)) run(); };
+  const ask = (text: string, run: () => void, danger = false) => { setErr(null); void askConfirm(text, { danger }).then((ok) => { if (ok) run(); }); };
 
   const back = <Link to="/admin/events" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />{te.back}</Link>;
 
@@ -105,8 +106,8 @@ function EventScreen({ eventId }: { eventId: string }) {
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-primary hover:bg-[#ebf0ff]"><ExternalLink className="size-4" aria-hidden />{te.viewInApp}</Link>}
-          {e.status !== "published" && <button type="button" disabled={busy} onClick={() => ask(te.delConfirm, () => del.mutate())} className={ghostDanger}>{te.del}</button>}
-          {e.status === "published" && <button type="button" disabled={held} onClick={() => ask(te.cancelConfirm, () => setStatus.mutate("cancelled"))} className={ghostDanger}>{te.cancel}</button>}
+          {e.status !== "published" && <button type="button" disabled={busy} onClick={() => ask(te.delConfirm, () => del.mutate(), true)} className={ghostDanger}>{te.del}</button>}
+          {e.status === "published" && <button type="button" disabled={held} onClick={() => ask(te.cancelConfirm, () => setStatus.mutate("cancelled"), true)} className={ghostDanger}>{te.cancel}</button>}
           {e.status === "published" && <button type="button" disabled={held} onClick={() => ask(te.unpublishConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.unpublish}</button>}
           {e.status === "cancelled" && <button type="button" disabled={held} onClick={() => { setErr(null); setStatus.mutate("draft"); }} className={btnOutline}>{te.restore}</button>}
           {e.status === "draft" && (

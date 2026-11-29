@@ -270,7 +270,7 @@ const it = {
     nav: { users: "Utenti", events: "Eventi", admins: "Admin", documents: "Documenti", overview: "Panoramica", moderation: "Segnalazioni", activity: "Registro attività" },
     groups: { races: "Gare", people: "Persone", system: "Sistema" },
     backToApp: "Torna all'app",
-    loadError: "Errore di caricamento. Riprova.", saveError: "Non siamo riusciti a salvare. Riprova.",
+    loadError: "Errore di caricamento. Riprova.", saveError: "Non siamo riusciti a salvare. Riprova.", confirm: "Conferma",
     overview: {
       title: "Panoramica", sub: "Lo stato di PEAQ in questo momento.",
       athletes: "Atleti", athletesSub: "+{n} negli ultimi 7 giorni", incomplete: "Registrazioni non finite", incompleteSub: "account senza pettorale o profilo",
@@ -679,7 +679,7 @@ const en: AppDict = {
     nav: { users: "Users", events: "Events", admins: "Admins", documents: "Documents", overview: "Dashboard", moderation: "Moderation", activity: "Activity log" },
     groups: { races: "Races", people: "People", system: "System" },
     backToApp: "Back to app",
-    loadError: "Failed to load. Try again.", saveError: "We couldn't save. Please try again.",
+    loadError: "Failed to load. Try again.", saveError: "We couldn't save. Please try again.", confirm: "Confirm",
     overview: {
       title: "Dashboard", sub: "Where PEAQ stands right now.",
       athletes: "Athletes", athletesSub: "+{n} in the last 7 days", incomplete: "Unfinished sign-ups", incompleteSub: "accounts without a bib or profile",
