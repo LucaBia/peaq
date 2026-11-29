@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { InboxScreen } from "@/components/app/Stats";
 import { Notice, PrimaryButton } from "@/components/app/ui";
@@ -18,7 +18,9 @@ function Page() {
   const q = useQuery({ queryKey: ["inbox", user.id], queryFn: () => accountService.notifications() });
   const unread = q.data?.some((n) => n.unread) ?? false;
   // Opening the page reads them: the dots stay for this visit and are gone at the next one.
-  useEffect(() => { if (unread) accountService.markNotificationsRead().catch(() => {}); }, [unread]);
+  const qc = useQueryClient();
+  // The number on the bell goes away once they are read.
+  useEffect(() => { if (unread) accountService.markNotificationsRead().then(() => qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] })).catch(() => {}); }, [unread, qc, user.id]);
   if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
   // Not read is not "nothing yet": the empty page is only for an athlete who really has no notifications.
   if (!q.data) return <div className="flex flex-1 flex-col justify-center gap-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton loading={q.isFetching} onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;

@@ -201,7 +201,7 @@ const it = {
     inviteNote: "Per ora i premi li assegniamo a mano dopo la gara.", inviteLink: "Il tuo link", copy: "Copia link", copied: "Copiato", share: "Condividi", inviteShare: "Gareggia con me su PEAQ",
   },
   races: { title: "Le mie gare", all: "Tutte le gare", next: "Prossime", done: "Fatte", noneDone: "Non hai ancora finito una gara.", status: { dnf: "Ritirato", dns: "Non partito", dsq: "Squalificato", finished: "Arrivato" } },
-  inbox: { title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", settings: "Scegli cosa ricevere", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", unread: "Non letta" },
+  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", settings: "Scegli cosa ricevere", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", unread: "Non letta" },
   soc: {
     title: "Atleti", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
     count1: "1 atleta", countN: "{n} atleti", noFollowers: "Nessuno ti segue ancora.", noFollowing: "Non segui ancora nessuno. Cerca un atleta per iniziare.",
@@ -604,7 +604,7 @@ const en: AppDict = {
     inviteNote: "For now we assign the prizes by hand after the race.", inviteLink: "Your link", copy: "Copy link", copied: "Copied", share: "Share", inviteShare: "Race with me on PEAQ",
   },
   races: { title: "My races", all: "All races", next: "Upcoming", done: "Done", noneDone: "You haven't finished a race yet.", status: { dnf: "Did not finish", dns: "Did not start", dsq: "Disqualified", finished: "Finished" } },
-  inbox: { title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", settings: "Choose what to receive", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", unread: "Unread" },
+  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", settings: "Choose what to receive", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", unread: "Unread" },
   soc: {
     title: "Athletes", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",
     count1: "1 athlete", countN: "{n} athletes", noFollowers: "Nobody follows you yet.", noFollowing: "You don't follow anyone yet. Search for an athlete to start.",

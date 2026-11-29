@@ -9,7 +9,7 @@ import { athleteService } from "@/lib/app/athlete";
 import { currentUserIsAdmin } from "@/lib/admin/api";
 import { eventsService, isUpcoming } from "@/lib/app/events";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
-import { useAppLang } from "@/lib/app/i18n";
+import { fmt, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({ meta: [
@@ -25,6 +25,8 @@ function Profile() {
   const { t } = useAppLang();
   const q = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
   const isAdmin = useQuery({ queryKey: ["is-admin", user.id], queryFn: () => currentUserIsAdmin() });
+  // Only the count of unread notifications, for the number on the bell; refreshed every minute and when the app comes back.
+  const inbox = useQuery({ queryKey: ["inbox-unread", user.id], queryFn: () => accountService.notifications(), refetchInterval: 60_000 });
   const social = useQuery({ queryKey: ["social", "counts", user.id], queryFn: () => socialService.counts(user.id), enabled: SOCIAL_OPEN });
   const events = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
 
@@ -36,13 +38,18 @@ function Profile() {
 
   const { profile: p, ratings, progression } = q.data;
   const icon = "flex size-11 items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-current";
+  const unread = (inbox.data ?? []).filter((n) => n.unread).length;
   return (
     <ProfileScreen bib={p.bib_number} username={p.username ?? ""} ratings={ratings} level={progression?.level ?? 1} xp={progression?.xp ?? 0}
       racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN} upcoming={(events.data ?? []).filter(isUpcoming).slice(0, 3)}
       actions={<>
         {isAdmin.data && <Link to="/admin" aria-label={t.set.admin} className={icon}><Shield className="size-5" /></Link>}
         {SOCIAL_OPEN && <Link to="/app/athletes" search={{ tab: "following" }} aria-label={t.soc.search} className={icon}><Search className="size-6" /></Link>}
-        <Link to="/app/inbox" aria-label={t.inbox.title} className={icon}><Bell className="size-6" /></Link>
+        <Link to="/app/inbox" aria-label={unread ? `${t.inbox.title}, ${fmt(unread === 1 ? t.inbox.unread1 : t.inbox.unreadN, { n: unread })}` : t.inbox.title} className={`${icon} relative`}>
+          <Bell className="size-6" />
+          {/* Black with a light ring: readable on every league colour of the header (red on Cresta would disappear). */}
+          {unread > 0 && <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-xs font-semibold leading-none text-white tabular-nums ring-2 ring-white/70" aria-hidden>{unread > 99 ? "99+" : unread}</span>}
+        </Link>
         <Link to="/app/settings" aria-label={t.set.title} className={icon}><Settings className="size-6" /></Link>
       </>} />
   );
