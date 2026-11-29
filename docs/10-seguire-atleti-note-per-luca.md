@@ -8,6 +8,8 @@ Aggiornato al 28 novembre 2026. Riguarda Follower e Seguiti (Figma B6), la ricer
 
 **Acceso dal 28 novembre** (`SOCIAL_OPEN = true` in `src/lib/app/social.ts`). Tabelle e funzioni sono nel database (`docs/sql/02`, `04`, `07`, `12`) e `socialService` le chiama. Provato dal vivo solo in lettura con un atleta; segui, blocca, segnala e notifica sono passati dalle prove a secco. La sezione «Cosa serve dal database» qui sotto è la proposta di partenza: quello che esiste davvero è negli script.
 
+**Profilo di un altro atleta (29 novembre).** `AthleteScreen` è stato ridisegnato per non sembrare il proprio Profilo: scheda scura con il pettorale appoggiato sopra, nome, città, sport e pulsante «Segui»; poi i tre numeri, il rating di ogni sport con la posizione dentro la lega, il confronto «Tu e …» (i due rating affiancati, solo per gli sport in comune) e la Tappa. Usa solo i dati che `athlete_public` dava già, più i rating di chi guarda.
+
 ## Cosa c'è nel codice
 
 | File | Cosa fa |

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { AthleteScreen } from "@/components/app/Athletes";
 import { Notice, PrimaryButton } from "@/components/app/ui";
+import { athleteService } from "@/lib/app/athlete";
 import { useAppLang } from "@/lib/app/i18n";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 
@@ -19,6 +20,9 @@ function Page() {
   const { t } = useAppLang();
   const qc = useQueryClient();
   const athlete = useQuery({ queryKey: ["social", "athlete", userId], queryFn: () => socialService.athlete(userId) });
+  // My own ratings, to put the two side by side on the other athlete's page.
+  const me = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id), enabled: userId !== user.id });
+  const mine = Object.fromEntries((me.data?.ratings ?? []).map((r) => [r.discipline, r.rating])) as Partial<Record<"run" | "bike", number>>;
   const toggle = useMutation({
     mutationFn: () => (athlete.data?.following ? socialService.unfollow(userId) : socialService.follow(userId)),
     onSettled: () => qc.invalidateQueries({ queryKey: ["social"] }),
@@ -31,6 +35,6 @@ function Page() {
       <Link to="/app"><PrimaryButton tabIndex={-1}>{t.common.back}</PrimaryButton></Link>
     </div>
   );
-  return <AthleteScreen athlete={athlete.data} isMe={userId === user.id} busy={toggle.isPending} error={toggle.isError} onToggle={() => toggle.mutate()}
+  return <AthleteScreen athlete={athlete.data} isMe={userId === user.id} busy={toggle.isPending} error={toggle.isError} mine={mine} onToggle={() => toggle.mutate()}
     onReport={() => socialService.report(userId)} onBlock={() => socialService.block(userId).then(() => { qc.invalidateQueries({ queryKey: ["social"] }); })} />;
 }
