@@ -42,7 +42,7 @@ export type AdminEvent = EventRow & { event_waves: WaveRow[] };
 /** The columns the race form writes. */
 export type EventInput = Pick<EventRow,
   "title" | "description" | "discipline" | "starts_at" | "date_tbd" | "city_id" | "location" | "meeting_point" | "capacity" | "min_participants" |
-  "invite_only" | "price_cents" | "format" | "distance_m" | "lap_m" | "laps" | "briefing" | "image_path" | "signup_mode">;
+  "invite_only" | "price_cents" | "format" | "distance_m" | "lap_m" | "laps" | "briefing" | "image_path" | "signup_mode"> & { route_url: string | null };
 export type EventStatus = "draft" | "published" | "cancelled";
 export type WaveInput = { leagues: League[]; starts_at: string | null };
 

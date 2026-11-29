@@ -2,13 +2,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { rpc, rows, type DbFunction } from "@/lib/app/rpc";
 import type { Database } from "@/integrations/supabase/types";
 import type { AppDict } from "@/lib/app/i18n";
+import { komootTour } from "@/lib/app/komoot";
 import { LEAGUES, type League } from "@/lib/app/rating";
 import pilotImg from "@/assets/event-pilot.jpg";
 import runImg from "@/assets/sport-run.jpg";
 import bikeImg from "@/assets/sport-bike.jpg";
 
-/** A row of `events` (date_tbd, signup_mode and signup_open come from docs/sql/10). */
-export type EventRow = Database["public"]["Tables"]["events"]["Row"];
+/**
+ * A row of `events` (date_tbd, signup_mode and signup_open come from docs/sql/10). `route_url` (docs/sql/14) is newer
+ * than the generated types: it is added here by hand until they are regenerated.
+ */
+export type EventRow = Database["public"]["Tables"]["events"]["Row"] & { route_url?: string | null };
 type WaveRow = { number: number; leagues: string[]; starts_at: string | null };
 export type EventDiscipline = "run" | "bike" | "both";
 export type EventFormat = "classic" | "elimination";
@@ -36,6 +40,8 @@ export type AppEvent = {
   distanceM: number | null;
   meetingPoint: string | null;
   briefing: string | null;
+  /** Link of the Komoot tour of the race, already checked (lib/app/komoot.ts); null when there is none. */
+  route: string | null;
   signup: SignupMode;
   signupOpen: boolean;
   waves: EventWave[];
@@ -58,7 +64,7 @@ export const toAppEvent = (r: EventRow & { event_waves?: WaveRow[] | null }): Ap
   image: r.image_path ? eventImageUrl(r.image_path) : r.discipline === "bike" ? bikeImg : runImg,
   inviteOnly: r.invite_only, free: r.price_cents === 0, priceCents: r.price_cents,
   format: r.format === "elimination" ? "elimination" : "classic", lapM: r.lap_m, laps: r.laps, distanceM: r.distance_m,
-  meetingPoint: r.meeting_point, briefing: r.briefing,
+  meetingPoint: r.meeting_point, briefing: r.briefing, route: komootTour(r.route_url) ? r.route_url!.trim() : null,
   signup: r.signup_mode === "choose_league" ? "choose_league" : "none", signupOpen: r.signup_open, waves: toWaves(r.event_waves),
 });
 
@@ -149,7 +155,7 @@ export function sampleEvent(t: AppDict): AppEvent {
   return {
     id: "esempio", title: t.pilot.title, discipline: "run", startsAt: null, location: t.pilot.place, description: t.pilot.info.join("\n\n"),
     capacity: 40, image: pilotImg, inviteOnly: true, free: true, priceCents: 0, format: "elimination", lapM: 700, laps: null, distanceM: null,
-    meetingPoint: null, briefing: null, signup: "choose_league", signupOpen: false,
+    meetingPoint: null, briefing: null, route: null, signup: "choose_league", signupOpen: false,
     waves: PILOT_STARTS.map((l) => ({ leagues: [l], startsAt: null })),
   };
 }

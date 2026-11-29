@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { dateParts, holdsSpot, isUpcoming, matchesSport, type AppEvent, type MyResult } from "@/lib/app/events";
+import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { Notice, OptionList, PrimaryButton, Segmented, Sheet } from "./ui";
@@ -289,6 +290,8 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
         </section>
       )}
 
+      {e.route && <RouteMap link={e.route} race={e.title} />}
+
       {e.briefing && (
         <section className="px-1">
           <h2 className={h2}>{t.ev.briefing}</h2>
@@ -296,5 +299,39 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
         </section>
       )}
     </>
+  );
+}
+
+/**
+ * The route of the race, drawn on Komoot. Komoot's map is another site with its own cookies, so it loads only after a
+ * tap; until then a drawn placeholder says what it is. "Open in Komoot" always works, also to save it on a watch.
+ */
+function RouteMap({ link, race }: { link: string; race: string }) {
+  const { t } = useAppLang();
+  const [show, setShow] = useState(false);
+  const tour = komootTour(link);
+  if (!tour) return null;
+  return (
+    <section>
+      <h2 className="px-1 text-xl font-bold tracking-tight">{t.ev.route}</h2>
+      <div className="mt-3 overflow-hidden rounded-3xl border">
+        {show ? (
+          <iframe src={komootEmbedUrl(tour)} title={fmt(t.ev.routeMap, { race })} className="block h-[34rem] w-full" referrerPolicy="no-referrer" />
+        ) : (
+          <div className="relative flex h-52 flex-col items-center justify-center gap-3 overflow-hidden bg-muted px-6 text-center">
+            <svg viewBox="0 0 400 200" preserveAspectRatio="none" className="absolute inset-0 size-full opacity-60" aria-hidden>
+              <path d="M-10 150 C 60 120, 90 170, 150 130 S 250 60, 300 95 S 380 140, 410 70" fill="none" stroke="var(--border)" strokeWidth="18" strokeLinecap="round" />
+              <path d="M30 160 C 80 60, 150 190, 200 110 S 300 30, 360 70" fill="none" stroke="var(--primary)" strokeWidth="4" strokeDasharray="2 9" strokeLinecap="round" />
+            </svg>
+            <PrimaryButton className="relative h-12 w-auto px-6 text-base" onClick={() => setShow(true)}><MapIcon className="size-5" aria-hidden />{t.ev.routeShow}</PrimaryButton>
+            <p className="relative max-w-xs text-xs text-muted-foreground">{t.ev.routeNote}</p>
+          </div>
+        )}
+        <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer"
+          className="flex min-h-12 items-center justify-center gap-1.5 border-t text-[0.9375rem] font-semibold hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+          {t.ev.routeOpen}<ExternalLink className="size-4" aria-hidden />
+        </a>
+      </div>
+    </section>
   );
 }

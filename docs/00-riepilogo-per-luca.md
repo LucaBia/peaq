@@ -4,7 +4,7 @@ Aggiornato al 29 novembre 2026.
 
 ## In breve
 
-App atleti presa da Figma, pannello admin in buona parte rifatto, sistema di punteggio nel database. **Sul database di peaqrace.com sono stati eseguiti 15 script** (`docs/sql/`, elenco e dettagli in `docs/11`): nessuna migrazione è passata da Lovable. `types.ts` è rigenerato dopo il blocco 12 (29 novembre); il blocco 13 ha aggiunto una sola funzione di lettura (`athlete_stats`), chiamata con un cast finché i tipi non vengono rigenerati. `tsc` e 31 test passano. `main` è già dentro il branch.
+App atleti presa da Figma, pannello admin in buona parte rifatto, sistema di punteggio nel database. **Sul database di peaqrace.com sono stati eseguiti 16 script** (`docs/sql/`, elenco e dettagli in `docs/11`): nessuna migrazione è passata da Lovable. `types.ts` è rigenerato dopo il blocco 12 (29 novembre); il blocco 13 ha aggiunto una funzione di lettura (`athlete_stats`) e il 14 la colonna `route_url` (percorso Komoot delle gare): sono usate con un cast finché i tipi non vengono rigenerati. `tsc` e 35 test passano. `main` è già dentro il branch.
 
 ## Cosa c'è
 

@@ -4,6 +4,7 @@ import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
 import { adminExtra, errorCode, type AdminEvent, type EventInput, type WaveInput } from "@/lib/admin/extra";
 import { eventImageUrl, PILOT_STARTS } from "@/lib/app/events";
+import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { leagueColorVar, leagueInk, LEAGUES, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ type Draft = {
   date: string; dateTbd: boolean; cityId: string | null; location: string; meetingPoint: string;
   format: "classic" | "elimination"; distanceKm: string; lapM: string; laps: string;
   capacity: string; minParticipants: string; inviteOnly: boolean; price: string; signupMode: "none" | "choose_league";
-  waves: { leagues: League[]; time: string }[]; briefing: string;
+  waves: { leagues: League[]; time: string }[]; briefing: string; route: string;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -47,14 +48,14 @@ const numbers = (d: Draft) => ({
 
 const emptyDraft = (): Draft => ({
   title: "", description: "", discipline: "run", imagePath: null, date: "", dateTbd: false, cityId: null, location: "", meetingPoint: "",
-  format: "classic", distanceKm: "", lapM: "", laps: "", capacity: "", minParticipants: "", inviteOnly: false, price: "0", signupMode: "none", waves: [], briefing: "",
+  format: "classic", distanceKm: "", lapM: "", laps: "", capacity: "", minParticipants: "", inviteOnly: false, price: "0", signupMode: "none", waves: [], briefing: "", route: "",
 });
 const fromEvent = (e: AdminEvent): Draft => ({
   title: e.title, description: e.description ?? "", discipline: e.discipline as Disc, imagePath: e.image_path, date: localDate(e.starts_at), dateTbd: e.date_tbd,
   cityId: e.city_id, location: e.location ?? "", meetingPoint: e.meeting_point ?? "", format: e.format === "elimination" ? "elimination" : "classic",
   distanceKm: e.distance_m ? String(e.distance_m / 1000) : "", lapM: str(e.lap_m), laps: str(e.laps), capacity: str(e.capacity), minParticipants: str(e.min_participants),
   inviteOnly: e.invite_only, price: String(e.price_cents / 100), signupMode: e.signup_mode === "choose_league" ? "choose_league" : "none",
-  waves: e.event_waves.map((w) => ({ leagues: w.leagues, time: w.starts_at ? localTime(w.starts_at) : "" })), briefing: e.briefing ?? "",
+  waves: e.event_waves.map((w) => ({ leagues: w.leagues, time: w.starts_at ? localTime(w.starts_at) : "" })), briefing: e.briefing ?? "", route: e.route_url ?? "",
 });
 /** Only called on a draft the form has accepted, so every number is either empty or valid. */
 const toInput = (d: Draft): EventInput => {
@@ -64,6 +65,7 @@ const toInput = (d: Draft): EventInput => {
     starts_at: new Date(d.date).toISOString(), date_tbd: d.dateTbd, city_id: d.cityId, location: d.location.trim() || null, meeting_point: d.meetingPoint.trim() || null,
     format: d.format, distance_m: n.km.n === null ? null : Math.round(n.km.n * 1000), lap_m: n.lap.n, laps: n.laps.n, capacity: n.capacity.n, min_participants: n.min.n,
     invite_only: d.inviteOnly, price_cents: Math.round((n.price.n ?? 0) * 100), signup_mode: d.signupMode, briefing: d.briefing.trim() || null,
+    route_url: d.route.trim() || null,
   };
 };
 /** Each start gets the race's day with its own time. */
@@ -115,6 +117,7 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
     uploading ? te.photoWait
     : d.title.trim().length < 3 ? te.errTitle
     : !d.date || Number.isNaN(new Date(d.date).getTime()) ? (d.dateTbd ? te.errDateTbd : te.errDate)
+    : d.route.trim() && !komootTour(d.route) ? te.errRoute
     : numberError() ?? (
       d.waves.some((w) => w.leagues.length === 0) ? te.errWaveEmpty
       : d.signupMode === "choose_league" && (n.price.n ?? 0) > 0 ? te.errPrice
@@ -186,6 +189,7 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
             <FormField id="ev-meet" label={te.fMeeting} note={te.optional}>
               <Input id="ev-meet" value={d.meetingPoint} onChange={(e) => set({ meetingPoint: e.target.value })} maxLength={200} />
             </FormField>
+            <RouteField value={d.route} onChange={(route) => set({ route })} />
           </Section>
 
           <Section title={te.secBriefing}>
@@ -360,5 +364,26 @@ function Waves({ waves, onChange }: { waves: Draft["waves"]; onChange: (w: Draft
         {waves.length === 0 && <button type="button" onClick={() => onChange(PILOT_STARTS.map((l) => ({ leagues: [l], time: "" })))} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-primary hover:bg-[#ebf0ff]">{te.wavePreset}</button>}
       </div>
     </div>
+  );
+}
+
+/**
+ * The route: the link of a Komoot tour, with Komoot's map under it as soon as the link is right, so the admin sees
+ * what the athletes will see. The admin chose the tour, so here the map loads without asking.
+ */
+function RouteField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useAppLang();
+  const te = t.admin.events;
+  const tour = komootTour(value), wrong = !!value.trim() && !tour;
+  return (
+    <FormField id="ev-route" label={te.fRoute} note={te.optional} hint={wrong ? <span className="text-destructive">{te.errRoute}</span> : te.fRouteHint}>
+      <Input id="ev-route" type="url" inputMode="url" placeholder="https://www.komoot.com/tour/…" aria-invalid={wrong} value={value} onChange={(e) => onChange(e.target.value)} maxLength={500} />
+      {tour && (
+        <div className="mt-3 overflow-hidden rounded-xl border">
+          <iframe src={komootEmbedUrl(tour)} title={te.routePreview} className="block h-[30rem] w-full" loading="lazy" referrerPolicy="no-referrer" />
+          <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center border-t text-sm font-medium hover:bg-muted">{t.ev.routeOpen}</a>
+        </div>
+      )}
+    </FormField>
   );
 }
