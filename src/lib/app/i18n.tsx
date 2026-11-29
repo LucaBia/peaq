@@ -210,7 +210,7 @@ const it = {
     report: "Segnala il profilo", block: "Blocca {name}", reported: "Segnalazione inviata.", actionError: "Non siamo riusciti a completare l'operazione. Riprova.", notAccepting: "Questo atleta non accetta nuovi follower.",
     topLeague: "Lega più alta", you: "Tu", ahead: "Hai {p} più di {name}", behind: "{name} ha {p} più di te", same: "Avete lo stesso rating", pt1: "1 punto", ptN: "{n} punti",
     followsYou: "Ti segue", bibOf: "Pettorale {n}", statsTitle: "Statistiche", rankIn: "{n}° a {city}", lastRaces: "Ultime gare",
-    noRaces: "{name} non ha ancora fatto gare: i numeri arrivano dopo la prima.", since: "Su PEAQ da {d}",
+    noRacesTitle: "Ancora nessuna gara", noRaces: "Le statistiche di {name} arrivano dopo la prima gara.", since: "Su PEAQ da {d}",
   },
   set: {
     title: "Impostazioni", profile: "Profilo", app: "App", account: "Account",
@@ -616,7 +616,7 @@ const en: AppDict = {
     report: "Report profile", block: "Block {name}", reported: "Report sent.", actionError: "We couldn't complete that. Please try again.", notAccepting: "This athlete isn't accepting new followers.",
     topLeague: "Top league", you: "You", ahead: "You're {p} ahead of {name}", behind: "{name} is {p} ahead of you", same: "You have the same rating", pt1: "1 point", ptN: "{n} points",
     followsYou: "Follows you", bibOf: "Bib {n}", statsTitle: "Stats", rankIn: "#{n} in {city}", lastRaces: "Latest races",
-    noRaces: "{name} hasn't raced yet: the numbers come after the first race.", since: "On PEAQ since {d}",
+    noRacesTitle: "No races yet", noRaces: "{name}'s stats will show up after the first race.", since: "On PEAQ since {d}",
   },
   set: {
     title: "Settings", profile: "Profile", app: "App", account: "Account",
