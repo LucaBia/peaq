@@ -60,7 +60,7 @@ const it = {
     invite: { t: "Invita un amico", d: "Hai un link personale. Quando il tuo amico finisce la prima gara tu ricevi una gara gratis e 100 XP, lui ha la prima gara a metà prezzo.", you: "Tu", friend: "Amico", youGet: "Gara gratis · +100 XP", friendGets: "Prima gara a metà prezzo", note: "Fino a tre gare gratis all'anno." },
   },
   first: {
-    eyebrow: "Prima gara", title: "Gara pilota", place: "Prato della Valle, Padova", invite: "Su invito", date: "Data da definire",
+    eyebrow: "Prima gara", title: "Gara pilota", place: "Prato della Valle, Padova", invite: "Su invito", date: "Sabato 30 gennaio 2027 · 19:30",
     text: "Tre partenze per lega e gara a eliminazione: a ogni giro escono gli ultimi due, finché in tre si giocano il podio.",
     cities: "Poi le gare aperte a tutti, a partire da", city1: "Milano", city2: "Padova",
   },
@@ -125,7 +125,7 @@ const en: typeof it = {
     invite: { t: "Invite a friend", d: "You have a personal link. When your friend finishes their first race you get a free race and 100 XP, and they get their first race at half price.", you: "You", friend: "Friend", youGet: "Free race · +100 XP", friendGets: "First race at half price", note: "Up to three free races a year." },
   },
   first: {
-    eyebrow: "First race", title: "Pilot race", place: "Prato della Valle, Padua", invite: "Invite only", date: "Date to be announced",
+    eyebrow: "First race", title: "Pilot race", place: "Prato della Valle, Padua", invite: "Invite only", date: "Saturday 30 January 2027 · 7:30 pm",
     text: "Three starts by league and an elimination race: every lap the last two are out, until three are left to fight for the podium.",
     cities: "Then races open to everyone, starting from", city1: "Milan", city2: "Padua",
   },

@@ -47,6 +47,9 @@ export type AppEvent = {
   waves: EventWave[];
 };
 
+/** The pilot race: Saturday 30 January 2027, 19:30 in Padova (decided on 30 Nov 2026). Only for the landing example; the real race is a row of `events`. */
+export const PILOT_DATE = "2027-01-30T18:30:00Z";
+
 /** The three starts of a first race where athletes pick their own league (no rating yet). Also drawn in the tutorial. */
 export const PILOT_STARTS = ["valle", "collina", "passo"] as const;
 
@@ -153,7 +156,7 @@ export const byRelevance = (list: AppEvent[]): AppEvent[] => {
  */
 export function sampleEvent(t: AppDict): AppEvent {
   return {
-    id: "esempio", title: t.pilot.title, discipline: "run", startsAt: null, location: t.pilot.place, description: t.pilot.info.join("\n\n"),
+    id: "esempio", title: t.pilot.title, discipline: "run", startsAt: PILOT_DATE, location: t.pilot.place, description: t.pilot.info.join("\n\n"),
     capacity: 40, image: pilotImg, inviteOnly: true, free: true, priceCents: 0, format: "elimination", lapM: 700, laps: null, distanceM: null,
     meetingPoint: null, briefing: null, route: null, signup: "choose_league", signupOpen: false,
     waves: PILOT_STARTS.map((l) => ({ leagues: [l], startsAt: null })),

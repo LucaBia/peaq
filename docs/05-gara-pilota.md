@@ -5,7 +5,7 @@ Stato al 30 novembre 2026. Piano completo su Notion: «Gara pilota · piano dell
 ## Cosa si sa
 
 - Dove: Prato della Valle, Padova, anello di circa 700 m. Base nel giardino di Andrea, accanto al Prato.
-- Quando: **sabato 30 gennaio 2027 alle 19:30** (confermata al 90% il 30 novembre). Nell'app la gara è pubblicata con questa data e «Data da fissare» ancora acceso.
+- Quando: **sabato 30 gennaio 2027 alle 19:30** (confermata il 30 novembre). Nell'app la gara è pubblicata con questa data. Landing, regolamento e gara d'esempio la scrivono già.
 - Chi: 30–40 amici invitati privatamente. Gara tra amici, senza copertura dell'ente sportivo, senza certificato né tessera.
 - Stile: Policrit e Milano Track Fanatix (gara serale veloce, luci, musica, birra dopo).
 

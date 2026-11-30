@@ -254,7 +254,7 @@ const it = {
   },
   /** Gara pilota: la gara vera è una riga di `events`; qui restano il regolamento, il tutorial e l'esempio della landing. */
   pilot: {
-    title: "Gara pilota PEAQ", place: "Prato della Valle, Padova",
+    title: "Gara pilota PEAQ", place: "Prato della Valle, Padova", when: "Sabato 30 gennaio 2027",
     info: ["La prima gara di prova PEAQ, tra amici: serve a provare insieme app, pettorali e classifica.", "Ogni partenza dura circa 15 minuti: mentre corre un gruppo, il successivo si scalda.", "Non servono certificato medico né tessera. Dopo la gara, birra insieme."],
     rulesTitle: "Regolamento",
     rules: [
@@ -663,7 +663,7 @@ const en: AppDict = {
     toBeat: "To beat", chasing: "Chasing you", missing: "{n} points to go", posIn: "in {city}", toPass: "{n} points to pass {name}", first: "You're leading the rankings",
   },
   pilot: {
-    title: "PEAQ pilot race", place: "Prato della Valle, Padua",
+    title: "PEAQ pilot race", place: "Prato della Valle, Padua", when: "Saturday 30 January 2027",
     info: ["The first PEAQ test race, among friends: we'll try out the app, the bibs and the rankings together.", "Each start lasts about 15 minutes: while one group races, the next warms up.", "No medical certificate or membership card needed. Beers together after the race."],
     rulesTitle: "Rules",
     rules: [
