@@ -4,13 +4,13 @@ import { useAppLang } from "@/lib/app/i18n";
 export type Lang = "it" | "en";
 
 const it = {
-  meta: { title: "PEAQ — Gare di corsa e bici, divise per lega", description: "Gare brevi di corsa e bici in città. Un pettorale tuo per sempre, un rating per sport e una lega che decide con chi parti. Crea il tuo pettorale." },
+  meta: { title: "PEAQ — Gare di corsa e bici, divise per lega", description: "Gare di corsa e bici divise per lega, a Milano e Padova. Un pettorale tuo per sempre, un rating per sport e una lega che decide con chi parti. Crea il tuo pettorale." },
   nav: { how: "Come funziona", leagues: "Leghe", stages: "Tappe", races: "Gare", login: "Accedi", cta: "Crea il pettorale", app: "Apri l'app", menu: "Apri menu", close: "Chiudi menu", lang: "Cambia lingua" },
   hero: {
-    eyebrow: "Corsa e bici · Milano e Padova", title: "Gare brevi in città.\nParti con chi va come te.",
+    eyebrow: "Corsa e bici · Milano e Padova", title: "Gareggia nella tua lega.\nPuntando alla vetta.",
     sub: "PEAQ organizza gare di corsa e bici divise per lega. Hai un pettorale tuo per sempre e un rating che sale quando batti chi è più forte.",
     cta: "Crea il tuo pettorale", cta2: "Come funziona",
-    maker: { title: "Prova il tuo pettorale", name: "Nome utente", namePh: "il tuo nome", number: "Numero", shuffle: "Cambia numero", league: "Lega", note: "È un'anteprima. Il numero vero lo scegli alla registrazione, da 101 a 9999, ed è tuo per sempre." },
+    maker: { title: "Prova il tuo pettorale", name: "Nome utente", namePh: "il tuo nome", number: "Numero", shuffle: "Cambia numero", league: "Lega", note: "È un'anteprima. Il numero vero lo scegli alla registrazione, da 101 a 999, ed è tuo per sempre." },
   },
   how: {
     eyebrow: "Come funziona", title: "Dal pettorale\nalla classifica",
@@ -69,13 +69,13 @@ const it = {
 };
 
 const en: typeof it = {
-  meta: { title: "PEAQ — Running and cycling races, split by league", description: "Short running and cycling races in the city. A bib that is yours for good, a rating per sport and a league that decides who you start with. Create your bib." },
+  meta: { title: "PEAQ — Running and cycling races, split by league", description: "Running and cycling races split by league, in Milan and Padua. A bib that is yours for good, a rating per sport and a league that decides who you start with. Create your bib." },
   nav: { how: "How it works", leagues: "Leagues", stages: "Stages", races: "Races", login: "Log in", cta: "Create your bib", app: "Open the app", menu: "Open menu", close: "Close menu", lang: "Change language" },
   hero: {
-    eyebrow: "Running and cycling · Milan and Padua", title: "Short races in the city.\nStart with people at your level.",
+    eyebrow: "Running and cycling · Milan and Padua", title: "Race in your league.\nAiming for the peak.",
     sub: "PEAQ organises running and cycling races split by league. You get a bib that is yours for good and a rating that goes up when you beat stronger athletes.",
     cta: "Create your bib", cta2: "How it works",
-    maker: { title: "Try your bib", name: "Username", namePh: "your name", number: "Number", shuffle: "Change number", league: "League", note: "This is a preview. You choose your real number when you sign up, from 101 to 9999, and it is yours for good." },
+    maker: { title: "Try your bib", name: "Username", namePh: "your name", number: "Number", shuffle: "Change number", league: "League", note: "This is a preview. You choose your real number when you sign up, from 101 to 999, and it is yours for good." },
   },
   how: {
     eyebrow: "How it works", title: "From your bib\nto the rankings",
