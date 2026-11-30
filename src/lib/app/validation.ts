@@ -22,9 +22,15 @@ export const isAdult = (dob: string, today = new Date()) => {
 };
 
 export type BibStatus = "available" | "taken" | "reserved" | "invalid";
+/**
+ * The numbers an athlete can choose: three digits, 101–999 (Giovanni, 30 Nov 2026: the bibs of the pilot race are
+ * printed with three digits). The database (claim_bib, Luca's) still accepts up to 9999: the limit is here and in
+ * `pickBib`. An admin can still give any free number from Admin › Users.
+ */
+export const BIB_MIN = 101, BIB_MAX = 999;
 /** Local range check only; availability is always confirmed by the database. */
 export function bibRangeStatus(n: number): BibStatus | null {
-  if (!Number.isInteger(n) || n < 1 || n > 9999) return "invalid";
+  if (!Number.isInteger(n) || n < 1 || n > BIB_MAX) return "invalid";
   if (n <= 100) return "reserved";
   return null;
 }

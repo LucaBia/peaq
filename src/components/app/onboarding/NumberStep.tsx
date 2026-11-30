@@ -3,7 +3,7 @@ import { Lock } from "lucide-react";
 import { Body, BottomBar, Notice, PrimaryButton, Title } from "../ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { athleteService, errorCode } from "@/lib/app/athlete";
-import { bibRangeStatus, type BibStatus } from "@/lib/app/validation";
+import { BIB_MAX, BIB_MIN, bibRangeStatus, type BibStatus } from "@/lib/app/validation";
 import { cn } from "@/lib/utils";
 import { useOb } from "./context";
 
@@ -28,7 +28,15 @@ export function NumberStep() {
 
   async function pick() {
     setBusy(true); setErr(null);
-    try { setDraft({ bibInput: String(await athleteService.randomBib()) }); } catch { setErr(t.common.networkError); } finally { setBusy(false); }
+    // A random free number with three digits: the database's own pick goes up to 9999, so the app draws and checks.
+    try {
+      let found: number | null = null;
+      for (let i = 0; i < 25 && found === null; i++) {
+        const n = BIB_MIN + Math.floor(Math.random() * (BIB_MAX - BIB_MIN + 1));
+        if ((await athleteService.bibStatus(n)) === "available") found = n;
+      }
+      if (found === null) setErr(t.ob.n.noneFree); else setDraft({ bibInput: String(found) });
+    } catch { setErr(t.common.networkError); } finally { setBusy(false); }
   }
   async function confirm() {
     if (assigned) return goTo(4);
@@ -55,8 +63,8 @@ export function NumberStep() {
         ) : (
           <>
             <label htmlFor="bib" className="sr-only">{t.ob.n.placeholder}</label>
-            <input id="bib" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={4} placeholder={t.ob.n.placeholder} value={value}
-              onChange={(e) => setDraft({ bibInput: e.target.value.replace(/\D/g, "").slice(0, 4) })}
+            <input id="bib" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={3} placeholder={t.ob.n.placeholder} value={value}
+              onChange={(e) => setDraft({ bibInput: e.target.value.replace(/\D/g, "").slice(0, 3) })}
               aria-describedby="bib-status" aria-invalid={status === "taken" || status === "reserved" || status === "invalid" || undefined}
               className={cn("h-[9.375rem] w-full rounded-[1.75rem] border-[1.5px] bg-background text-center font-display text-8xl leading-none outline-none transition-colors placeholder:text-[1.75rem] placeholder:font-light placeholder:not-italic placeholder:text-muted-foreground focus:border-foreground",
                 status === "available" && "border-success focus:border-success", (status === "taken" || status === "reserved" || status === "invalid") && "border-destructive focus:border-destructive")} />

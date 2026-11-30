@@ -11,6 +11,7 @@ Branch `Giometto`, 29 novembre 2026. Regole di prodotto in `docs/01`, decisioni 
 5. Cloudflare: `VITE_OAUTH_PROVIDERS=apple,google`.
 6. `AGENTS.md`: togliere le righe sulla lista d'attesa e sul tema scuro della landing.
 7. Rendere privato il repository.
+8. `claim_bib` e `random_available_bib` (tue) accettano ancora fino a 9999: l'app ora fa scegliere solo 101–999 (decisione del 30 novembre). Se vuoi la stessa regola nel database, abbassa il limite.
 
 ## Database
 

@@ -7,12 +7,12 @@ describe("athlete rules", () => {
     expect(isAdult("2008-11-13", today)).toBe(true);
     expect(isAdult("2008-11-14", today)).toBe(false);
   });
-  it("reserves bib numbers 1-100 and allows 101-9999", () => {
+  it("reserves bib numbers 1-100 and lets athletes choose 101-999", () => {
     expect(bibRangeStatus(100)).toBe("reserved");
     expect(bibRangeStatus(1)).toBe("reserved");
     expect(bibRangeStatus(101)).toBeNull();
-    expect(bibRangeStatus(9999)).toBeNull();
-    expect(bibRangeStatus(10000)).toBe("invalid");
+    expect(bibRangeStatus(999)).toBeNull();
+    expect(bibRangeStatus(1000)).toBe("invalid");
     expect(bibRangeStatus(0)).toBe("invalid");
   });
   it("validates usernames", () => {

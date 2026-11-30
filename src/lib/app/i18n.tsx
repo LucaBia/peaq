@@ -53,8 +53,8 @@ const it = {
     },
     n: {
       title: "Scegli il tuo\nnumero", placeholder: "Il tuo numero", hint: "Scrivi un numero o lascia che ne scegliamo uno libero.",
-      pick: "Sceglilo tu per me", available: "Disponibile", taken: "Già assegnato", reserved: "Numeri 1–100 riservati ai riconoscimenti", invalid: "Numero non valido",
-      confirm: "Conferma numero", conflict: "Qualcuno ha appena preso questo numero. Scegline un altro.", facts: [{ t: "Da 101 a 9999.", d: "Tre o quattro cifre si leggono bene sul pettorale." }, { t: "Tuo per sempre.", d: "È stampato sul pettorale e non si può cambiare." }, { t: "Da 1 a 100 sono riservati.", d: "Uno è il premio della Tappa 20." }],
+      pick: "Sceglilo tu per me", available: "Disponibile", taken: "Già assegnato", reserved: "Numeri 1–100 riservati ai riconoscimenti", invalid: "Scegli un numero da 101 a 999", noneFree: "Non abbiamo trovato un numero libero: scrivine uno tu.",
+      confirm: "Conferma numero", conflict: "Qualcuno ha appena preso questo numero. Scegline un altro.", facts: [{ t: "Da 101 a 999.", d: "Tre cifre, stampate grandi sul pettorale." }, { t: "Tuo per sempre.", d: "È stampato sul pettorale e non si può cambiare." }, { t: "Da 1 a 100 sono riservati.", d: "Uno è il premio della Tappa 20." }],
       assigned: "Il tuo numero è assegnato.", need: "Scegli un numero libero",
     },
     perf: {
@@ -463,8 +463,8 @@ const en: AppDict = {
     },
     n: {
       title: "Choose your\nnumber", placeholder: "Your number", hint: "Type a number or let us pick a free one.",
-      pick: "Pick one for me", available: "Available", taken: "Already taken", reserved: "Numbers 1–100 are reserved for awards", invalid: "Invalid number",
-      confirm: "Confirm number", conflict: "Someone just claimed this number. Pick another one.", facts: [{ t: "From 101 to 9999.", d: "Three or four digits read well on a bib." }, { t: "Yours for good.", d: "It is printed on your bib and can't be changed." }, { t: "1 to 100 are reserved.", d: "One is the prize of Stage 20." }],
+      pick: "Pick one for me", available: "Available", taken: "Already taken", reserved: "Numbers 1–100 are reserved for awards", invalid: "Pick a number from 101 to 999", noneFree: "We couldn't find a free number: type one yourself.",
+      confirm: "Confirm number", conflict: "Someone just claimed this number. Pick another one.", facts: [{ t: "From 101 to 999.", d: "Three digits, printed big on your bib." }, { t: "Yours for good.", d: "It is printed on your bib and can't be changed." }, { t: "1 to 100 are reserved.", d: "One is the prize of Stage 20." }],
       assigned: "Your number is assigned.", need: "Choose a free number",
     },
     perf: {

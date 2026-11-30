@@ -10,7 +10,7 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - **Chi salta la domanda sul passo parte da 250** (decisione del 18 novembre; prima il database dava 300).
 - **Gara pilota: rating di partenza dalla lega della finale** (Valle 150, Collina 250, Passo 350; la lega la decidono i gironi, `docs/05`). Nel pannello è un interruttore acceso in partenza, quando si pubblicano i risultati.
 - **La gara pilota muove il rating** (piano del 27 novembre: «i risultati danno il primo rating»), anche se è una gara tra amici senza certificato.
-- **Numeri di pettorale.** Un admin può dare qualsiasi numero libero da 1 a 9999, compresi quelli da 1 a 100, da Admin › Utenti (29 novembre). L'atleta continua a non poterlo cambiare da solo.
+- **Numeri di pettorale.** L'atleta sceglie un numero libero da 101 a 999 (30 novembre: tre cifre, stampate sui pettorali della gara pilota, tutti uguali). Un admin può dare qualsiasi numero libero da 1 a 9999 da Admin › Utenti. L'atleta non può cambiarlo da solo.
 - **Chi può confermare una gara su invito**: chiunque abbia finito la registrazione, finché le conferme sono aperte e ci sono posti. «Su invito» oggi nasconde solo la gara a chi non ha fatto l'accesso.
 - **Elenco di chi partecipa a una gara**: lo vedono solo gli admin; gli atleti vedono quanti posti sono presi e il proprio risultato.
 - **Percorso delle gare da Komoot** (29 novembre): link di un giro Komoot nel modulo della gara; la mappa si carica solo dopo il tocco su «Mostra la mappa», perché Komoot è un altro sito con i suoi cookie. **Da aggiungere a Privacy e Cookie policy** (Komoot come contenuto di terze parti caricato su richiesta) prima di pubblicare una gara con percorso.
@@ -26,8 +26,6 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 
 - Pettorale da riusare tra una gara e l'altra o nuovo a ogni cambio di lega (dipende dal materiale).
 - A chi dare i numeri da 1 a 100 (amici e famiglia, futuri organizzatori nelle città, premi della Tappa 20).
-- Gara pilota: i pettorali stampati vanno da 101 a 140, ma nell'app ognuno sceglie il suo numero (da 101 a 9999). Decidere se assegnarli dal pannello prima della gara.
-- Gara pilota: colore dei pettorali. La lega si sa solo dopo i gironi, quindi un pettorale nel colore della lega non si può preparare prima.
 - Gara pilota: segno di «pilota» nel profilo di chi c'era.
 - Rating di partenza con «Non lo so» (km a settimana: 150 / 250 / 350 / 450, mai sopra Passo): la domanda non è ancora nella registrazione.
 - +50 XP per ogni mese di fila con una gara: non è nel calcolo; va definito con precisione.
