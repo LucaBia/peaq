@@ -9,22 +9,19 @@ Stato al 30 novembre 2026. Piano completo su Notion: «Gara pilota · piano dell
 - Chi: 30–40 amici invitati privatamente. Gara tra amici, senza copertura dell'ente sportivo, senza certificato né tessera.
 - Stile: Policrit e Milano Track Fanatix (gara serale veloce, luci, musica, birra dopo).
 
-## Formato deciso (27 novembre)
+## Formato deciso (30 novembre)
 
-- **Tre partenze per lega**: Valle, Collina, Passo. Ognuno sceglie la sua quando conferma la presenza all'invito ufficiale:
-  - Valle: corro ogni tanto o sto iniziando (5 km in più di 30 minuti)
-  - Collina: corro con regolarità (5 km tra 25 e 30 minuti)
-  - Passo: corro forte (5 km in meno di 25 minuti)
-  - Se indecisi, la più bassa: chi vince sale.
-- I pettorali sono pronti all'arrivo, nel colore della lega (numeri 101–140).
-- **Eliminazione**: 1° giro libero; dal 2° giro a ogni passaggio escono gli ultimi 2; quando restano in 3, un ultimo giro decide il podio. Gli eliminati nello stesso giro sono a pari merito.
-- Niente attese al freddo e niente pause: ogni partenza dura circa 15 minuti, mentre corre un gruppo il successivo si scalda.
-- **Formato confermato il 30 novembre**: solo eliminazione per lega (niente staffetta né gironi).
+- **27 persone**, già divise da Giovanni in tre gironi. Agli invitati si chiede solo la presenza.
+- **Riscaldamento**: 15 minuti tutti insieme attorno al Prato.
+- **Tre gironi da 9, di 2 giri.** Da ogni girone i primi tre vanno nella finale **Passo**, i secondi tre in **Collina**, gli ultimi tre in **Valle**. I gironi non contano per il rating.
+- **Tre finali a eliminazione**, nell'ordine Passo, Collina, Valle: si parte in 9 e a ogni giro escono gli ultimi tre (9, 6, 3), poi un ultimo giro per il podio. Se una finale non è di 9, al primo giro escono quanti servono per restare in 6. Chi esce nello stesso giro è a pari merito.
+- **Rating**: conta solo la finale. Chi è alla prima gara parte da Valle 150, Collina 250, Passo 350, in base alla finale.
+- **Nell'app**: tre partenze (Passo, Collina, Valle). Alla conferma ognuno sceglie una lega solo indicativa; dopo i gironi l'admin sposta ognuno nella lega della sua finale (Iscritti › Cambia lega), poi inserisce i risultati delle finali.
 
 ## Cosa serve dall'app (da concordare con Luca)
 
-1. Profilo con pettorale per ogni invitato (numero 101–140, lega scelta).
-2. Rating di partenza dalla lega scelta: proposta Valle 150, Collina 250, Passo 350 (coerente con le risposte «Non lo so»).
+1. Profilo con pettorale per ogni invitato (numero 101–140).
+2. Rating di partenza dalla lega della finale: Valle 150, Collina 250, Passo 350 (coerente con le risposte «Non lo so»).
 3. Inserimento dei risultati di una gara a eliminazione: per ogni atleta il giro in cui è uscito (o la posizione sul podio). Basta un CSV o un foglio importato dall'admin.
 4. Calcolo del primo rating e degli XP dopo la gara, risultati visibili nell'app il giorno dopo.
 5. Segno di «pilota» nel profilo di chi c'era (da decidere come).

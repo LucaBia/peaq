@@ -61,7 +61,7 @@ const it = {
   },
   first: {
     eyebrow: "Prima gara", title: "Gara pilota", place: "Prato della Valle, Padova", invite: "Su invito", date: "Sabato 30 gennaio 2027 · 19:30",
-    text: "Tre partenze per lega e gara a eliminazione: a ogni giro escono gli ultimi due, finché in tre si giocano il podio.",
+    text: "Tre gironi decidono la lega, poi tre finali a eliminazione: a ogni giro escono gli ultimi tre, finché in tre si giocano il podio.",
     cities: "Poi le gare aperte a tutti, a partire da", city1: "Milano", city2: "Padova",
   },
   final: { title: "Il tuo pettorale\nti aspetta", sub: "Crea l'account, scegli il numero e sei pronto per la prima gara.", cta: "Crea il tuo pettorale", have: "Hai già un account?", login: "Accedi" },
@@ -126,7 +126,7 @@ const en: typeof it = {
   },
   first: {
     eyebrow: "First race", title: "Pilot race", place: "Prato della Valle, Padua", invite: "Invite only", date: "Saturday 30 January 2027 · 7:30 pm",
-    text: "Three starts by league and an elimination race: every lap the last two are out, until three are left to fight for the podium.",
+    text: "Three heats decide the league, then three elimination finals: every lap the last three are out, until three are left to fight for the podium.",
     cities: "Then races open to everyone, starting from", city1: "Milan", city2: "Padua",
   },
   final: { title: "Your bib\nis waiting", sub: "Create your account, choose your number and you are ready for your first race.", cta: "Create your bib", have: "Already have an account?", login: "Log in" },

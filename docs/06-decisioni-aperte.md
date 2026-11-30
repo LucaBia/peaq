@@ -8,7 +8,7 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 
 - **Regole del punteggio.** Sono in funzione le regole versione 2 di Notion e della guida «Motore rating» (K 60 e 120 nelle prime 3 gare, almeno 5 classificati, pavimento, +5 di benvenuto; XP: prima gara +100, promozione +150, ritirato 30). Vedi `docs/00-per-luca.md`, sezione «Punteggio». Il tutorial diceva «+250 XP dopo la prima gara»: è stato corretto in «Dopo la prima gara sei già alla Tappa 2».
 - **Chi salta la domanda sul passo parte da 250** (decisione del 18 novembre; prima il database dava 300).
-- **Gara pilota: rating di partenza dalla lega scelta** (Valle 150, Collina 250, Passo 350, proposta di `docs/05`). Nel pannello è un interruttore acceso in partenza, quando si pubblicano i risultati.
+- **Gara pilota: rating di partenza dalla lega della finale** (Valle 150, Collina 250, Passo 350; la lega la decidono i gironi, `docs/05`). Nel pannello è un interruttore acceso in partenza, quando si pubblicano i risultati.
 - **La gara pilota muove il rating** (piano del 27 novembre: «i risultati danno il primo rating»), anche se è una gara tra amici senza certificato.
 - **Numeri di pettorale.** Un admin può dare qualsiasi numero libero da 1 a 9999, compresi quelli da 1 a 100, da Admin › Utenti (29 novembre). L'atleta continua a non poterlo cambiare da solo.
 - **Chi può confermare una gara su invito**: chiunque abbia finito la registrazione, finché le conferme sono aperte e ci sono posti. «Su invito» oggi nasconde solo la gara a chi non ha fatto l'accesso.
@@ -27,7 +27,7 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - Pettorale da riusare tra una gara e l'altra o nuovo a ogni cambio di lega (dipende dal materiale).
 - A chi dare i numeri da 1 a 100 (amici e famiglia, futuri organizzatori nelle città, premi della Tappa 20).
 - Gara pilota: i pettorali stampati vanno da 101 a 140, ma nell'app ognuno sceglie il suo numero (da 101 a 9999). Decidere se assegnarli dal pannello prima della gara.
-- Gara pilota: «chi vince la sua partenza sale di lega». Con le regole attuali succede solo in Valle; per Collina e Passo servirebbe una regola a parte.
+- Gara pilota: colore dei pettorali. La lega si sa solo dopo i gironi, quindi un pettorale nel colore della lega non si può preparare prima.
 - Gara pilota: segno di «pilota» nel profilo di chi c'era.
 - Rating di partenza con «Non lo so» (km a settimana: 150 / 250 / 350 / 450, mai sopra Passo): la domanda non è ancora nella registrazione.
 - +50 XP per ogni mese di fila con una gara: non è nel calcolo; va definito con precisione.
