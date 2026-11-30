@@ -1,11 +1,11 @@
 # Gara pilota
 
-Stato al 27 novembre 2026. Piano completo su Notion: «Gara pilota · piano dell'evento».
+Stato al 30 novembre 2026. Piano completo su Notion: «Gara pilota · piano dell'evento».
 
 ## Cosa si sa
 
 - Dove: Prato della Valle, Padova, anello di circa 700 m. Base nel giardino di Andrea, accanto al Prato.
-- Quando: data da fissare, probabilmente fine gennaio 2027. Sondaggio in corso tra gli invitati: sera alle 19:30 (non giovedì) oppure domenica alle 10.
+- Quando: **sabato 30 gennaio 2027 alle 19:30** (confermata al 90% il 30 novembre). Nell'app la gara è pubblicata con questa data e «Data da fissare» ancora acceso.
 - Chi: 30–40 amici invitati privatamente. Gara tra amici, senza copertura dell'ente sportivo, senza certificato né tessera.
 - Stile: Policrit e Milano Track Fanatix (gara serale veloce, luci, musica, birra dopo).
 
@@ -19,6 +19,7 @@ Stato al 27 novembre 2026. Piano completo su Notion: «Gara pilota · piano dell
 - I pettorali sono pronti all'arrivo, nel colore della lega (numeri 101–140).
 - **Eliminazione**: 1° giro libero; dal 2° giro a ogni passaggio escono gli ultimi 2; quando restano in 3, un ultimo giro decide il podio. Gli eliminati nello stesso giro sono a pari merito.
 - Niente attese al freddo e niente pause: ogni partenza dura circa 15 minuti, mentre corre un gruppo il successivo si scalda.
+- **Formato confermato il 30 novembre**: solo eliminazione per lega (niente staffetta né gironi).
 
 ## Cosa serve dall'app (da concordare con Luca)
 
@@ -27,7 +28,7 @@ Stato al 27 novembre 2026. Piano completo su Notion: «Gara pilota · piano dell
 3. Inserimento dei risultati di una gara a eliminazione: per ogni atleta il giro in cui è uscito (o la posizione sul podio). Basta un CSV o un foglio importato dall'admin.
 4. Calcolo del primo rating e degli XP dopo la gara, risultati visibili nell'app il giorno dopo.
 5. Segno di «pilota» nel profilo di chi c'era (da decidere come).
-6. Decidere se basta la versione web (peaqrace.com) o serve l'app dagli store. Se Android: test chiuso su Google Play con almeno 12 tester per 14 giorni, quindi Play Console da aprire entro inizio dicembre.
+6. **Deciso il 30 novembre: niente Android.** Per la gara pilota basta la web app (peaqrace.com sul telefono), al massimo l'app sull'App Store di Apple.
 
 ## Piano B senza app
 

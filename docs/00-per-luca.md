@@ -4,12 +4,13 @@ Branch `Giometto`, 29 novembre 2026. Regole di prodotto in `docs/01`, decisioni 
 
 ## Da fare tu
 
-1. Portare il branch su `main`. Fino ad allora la gara pilota resta in bozza (`main` non conosce `date_tbd`).
-2. Allineare Lovable: i 16 script di `docs/sql/` sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
-3. Rigenerare `types.ts`, poi togliere il cast `"athlete_stats" as DbFunction` (`lib/app/stats.ts`) e `route_url` aggiunta a mano (`lib/app/events.ts`, `lib/admin/extra.ts`).
-4. Cloudflare: `VITE_OAUTH_PROVIDERS=apple,google`.
-5. `AGENTS.md`: togliere le righe sulla lista d'attesa e sul tema scuro della landing.
-6. Rendere privato il repository.
+1. Portare il branch su `main`. La gara pilota (sabato 30 gennaio 2027, 19:30) è già pubblicata: `main` non conosce `date_tbd` e mostra la data come definitiva.
+2. Gara pilota: niente Android. Web app, al massimo App Store di Apple (deciso il 30 novembre).
+3. Allineare Lovable: i 16 script di `docs/sql/` sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
+4. Rigenerare `types.ts`, poi togliere il cast `"athlete_stats" as DbFunction` (`lib/app/stats.ts`) e `route_url` aggiunta a mano (`lib/app/events.ts`, `lib/admin/extra.ts`).
+5. Cloudflare: `VITE_OAUTH_PROVIDERS=apple,google`.
+6. `AGENTS.md`: togliere le righe sulla lista d'attesa e sul tema scuro della landing.
+7. Rendere privato il repository.
 
 ## Database
 

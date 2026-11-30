@@ -1,6 +1,6 @@
 # Decisioni aperte
 
-Aggiornato al 29 novembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 30 novembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
 ## Da confermare: scelte già applicate nel codice
 
@@ -29,7 +29,6 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - Gara pilota: i pettorali stampati vanno da 101 a 140, ma nell'app ognuno sceglie il suo numero (da 101 a 9999). Decidere se assegnarli dal pannello prima della gara.
 - Gara pilota: «chi vince la sua partenza sale di lega». Con le regole attuali succede solo in Valle; per Collina e Passo servirebbe una regola a parte.
 - Gara pilota: segno di «pilota» nel profilo di chi c'era.
-- Gara pilota: basta la versione web o serve l'app dagli store. Per Android la Play Console andava aperta entro inizio dicembre.
 - Rating di partenza con «Non lo so» (km a settimana: 150 / 250 / 350 / 450, mai sopra Passo): la domanda non è ancora nella registrazione.
 - +50 XP per ogni mese di fila con una gara: non è nel calcolo; va definito con precisione.
 - Tabelle di conversione tempo → rating e W/kg → rating: prima stima, da rivedere dopo le prime gare vere.
