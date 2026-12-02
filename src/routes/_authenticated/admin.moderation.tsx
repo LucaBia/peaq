@@ -62,13 +62,16 @@ function ModerationPage() {
                 <tr key={r.id} className="border-b last:border-0">
                   <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{when(r.created_at, lang)}</td>
                   <td className={cellCls}>
-                    <Link to="/app/athletes/$userId" params={{ userId: r.reported_id }} className="inline-flex min-h-11 items-center font-medium underline underline-offset-2" title={tm.profile}>
-                      {r.reported_username ?? "—"}
-                    </Link>
+                    {/* A deleted account has no name and no profile to open (docs/sql/17): the report stays, without them. */}
+                    {r.reported_id && r.reported_username ? (
+                      <Link to="/app/athletes/$userId" params={{ userId: r.reported_id }} className="inline-flex min-h-11 items-center font-medium underline underline-offset-2" title={tm.profile}>
+                        {r.reported_username}
+                      </Link>
+                    ) : <span className="inline-flex min-h-11 items-center italic text-muted-foreground">{tm.deleted}</span>}
                     {r.reported_bib != null && <span className="ml-2 tabular-nums text-muted-foreground">#{r.reported_bib}</span>}
                     {r.reports_on_athlete > 1 && <span className="mt-0.5 block text-xs text-muted-foreground">{fmt(tm.times, { n: r.reports_on_athlete })}</span>}
                   </td>
-                  <td className={cellCls}>{r.reporter_username ?? "—"}</td>
+                  <td className={cellCls}>{r.reporter_username ?? <span className="italic text-muted-foreground">{tm.deleted}</span>}</td>
                   <td className={cellCls}><Badge tone={r.status === "open" ? "warning" : r.status === "reviewed" ? "success" : "neutral"}>{status[r.status]}</Badge></td>
                   <td className={cellCls}>
                     <div className="flex justify-end gap-1">

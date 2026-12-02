@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, FileText, Paperclip, ShieldCheck, Trash2 } from "lucide-react";
-import { BackHeader, Field, Notice, OptionList, PrimaryButton, SelectButton, Sheet, TextInput } from "./ui";
+import { BackHeader, Checkbox, Field, Notice, OptionList, PrimaryButton, SelectButton, Sheet, TextInput } from "./ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { athleteService, type DocumentRow } from "@/lib/app/athlete";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,8 @@ export function DocumentsForm({ userId, initial, onDocs }: { userId: string; ini
   const [docs, setDocs] = useState<DocumentRow[]>(initial);
   const [medFile, setMedFile] = useState<File | null>(null); const [medExp, setMedExp] = useState("");
   const [org, setOrg] = useState<string>(""); const [card, setCard] = useState(""); const [cardExp, setCardExp] = useState(""); const [cardFile, setCardFile] = useState<File | null>(null);
+  // Consent to the processing of the document's data (docs/sql/17), one box per form: nothing is sent without it.
+  const [medOk, setMedOk] = useState(false); const [cardOk, setCardOk] = useState(false);
   const [orgSheet, setOrgSheet] = useState(false);
   const [open, setOpen] = useState<null | "med" | "card">(null);
   const [busy, setBusy] = useState<null | "med" | "card">(null);
@@ -42,6 +44,7 @@ export function DocumentsForm({ userId, initial, onDocs }: { userId: string; ini
 
   async function add(kind: "med" | "card") {
     const file = kind === "med" ? medFile : cardFile;
+    if (!(kind === "med" ? medOk : cardOk)) return;
     if (file && !okFile(file)) return setErr(t.ob.doc.errFile);
     setBusy(kind); setErr(null);
     try {
@@ -49,7 +52,7 @@ export function DocumentsForm({ userId, initial, onDocs }: { userId: string; ini
         ? { type: "medical_certificate", file, expiresOn: medExp }
         : { type: "membership_card", file, organization: org, cardNumber: card, expiresOn: cardExp });
       update((d) => [...d, row]);
-      if (kind === "med") { setMedFile(null); setMedExp(""); } else { setOrg(""); setCard(""); setCardExp(""); setCardFile(null); }
+      if (kind === "med") { setMedFile(null); setMedExp(""); setMedOk(false); } else { setOrg(""); setCard(""); setCardExp(""); setCardFile(null); setCardOk(false); }
       setOpen(null);
     } catch { setErr(t.common.networkError); } finally { setBusy(null); }
   }
@@ -80,7 +83,8 @@ export function DocumentsForm({ userId, initial, onDocs }: { userId: string; ini
           <div className="mt-4 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
             <FilePick id="med-file" file={medFile} onFile={setMedFile} />
             <Field id="med-exp" label={t.ob.doc.expiry}><TextInput id="med-exp" type="date" value={medExp} onChange={(e) => setMedExp(e.target.value)} /></Field>
-            <PrimaryButton variant="outline" onClick={() => add("med")} disabled={!medFile} loading={busy === "med"}>{medFile ? t.ob.doc.add : t.ob.doc.needFile}</PrimaryButton>
+            <Checkbox id="med-ok" checked={medOk} onChange={setMedOk}>{t.ob.doc.consentMed}</Checkbox>
+            <PrimaryButton variant="outline" onClick={() => add("med")} disabled={!medFile || !medOk} loading={busy === "med"}>{!medFile ? t.ob.doc.needFile : !medOk ? t.ob.doc.needConsent : t.ob.doc.add}</PrimaryButton>
           </div>
         )}
       </section>
@@ -93,7 +97,8 @@ export function DocumentsForm({ userId, initial, onDocs }: { userId: string; ini
             <Field id="card" label={t.ob.doc.cardNumber}><TextInput id="card" autoCapitalize="characters" maxLength={40} value={card} onChange={(e) => setCard(e.target.value)} /></Field>
             <Field id="card-exp" label={t.ob.doc.expiry}><TextInput id="card-exp" type="date" value={cardExp} onChange={(e) => setCardExp(e.target.value)} /></Field>
             <FilePick id="card-file" file={cardFile} onFile={setCardFile} />
-            <PrimaryButton variant="outline" onClick={() => add("card")} disabled={!org || !card.trim()} loading={busy === "card"}>{org && card.trim() ? t.ob.doc.add : t.ob.doc.needCard}</PrimaryButton>
+            <Checkbox id="card-ok" checked={cardOk} onChange={setCardOk}>{t.ob.doc.consentCard}</Checkbox>
+            <PrimaryButton variant="outline" onClick={() => add("card")} disabled={!org || !card.trim() || !cardOk} loading={busy === "card"}>{!org || !card.trim() ? t.ob.doc.needCard : !cardOk ? t.ob.doc.needConsent : t.ob.doc.add}</PrimaryButton>
           </div>
         )}
       </section>

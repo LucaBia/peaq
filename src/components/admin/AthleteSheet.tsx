@@ -58,7 +58,9 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
               <Line name={ta.name}>{name || ta.none}</Line>
               <Line name={ta.born}>{a.date_of_birth ? day(a.date_of_birth, lang) : ta.none}</Line>
               <Line name={ta.gender}>{a.gender ? genders[a.gender] ?? a.gender : ta.none}</Line>
-              <Line name={ta.city}>{[a.city, a.nationality].filter(Boolean).join(" · ") || ta.none}</Line>
+              <Line name={ta.city}>{a.city || ta.none}</Line>
+              {/* Optional (docs/sql/17): no line when it is missing. */}
+              {a.nationality && <Line name={ta.nationality}>{a.nationality}</Line>}
               {a.photo_consent != null && <Line name={ta.photos}>{a.photo_consent ? ta.photosYes : ta.photosNo}</Line>}
             </dl>
           </Block>
