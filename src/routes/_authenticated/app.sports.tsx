@@ -20,5 +20,6 @@ function Page() {
   // Not read: no cards, because "no sport chosen" would be a guess.
   if (!q.data) return <div className="flex flex-1 flex-col justify-center gap-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton loading={q.isFetching} onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
   // Not keyed on the saved sport: the screen stays mounted through a save, so its "Salvato." stays visible.
-  return <SportsScreen discipline={(q.data.profile?.discipline as Discipline | null) ?? null} onSettled={() => qc.invalidateQueries({ queryKey: ["athlete", user.id] })} />;
+  return <SportsScreen discipline={(q.data.profile?.discipline as Discipline | null) ?? null} rated={q.data.ratings.map((r) => r.discipline)} perf={q.data.perf}
+    onSettled={() => qc.invalidateQueries({ queryKey: ["athlete", user.id] })} />;
 }

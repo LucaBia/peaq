@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 
 // Database functions of docs/sql/06, 07 and 12; their names are checked against the generated types.
+// Those of docs/sql/17 (accept_legal) are not in the generated types yet: they go through a cast.
 const fn = (name: DbFunction) => name;
 const run = async (name: DbFunction, args?: Record<string, unknown>) => { const { data, error } = await rpc(fn(name), args); if (error) throw error; return data; };
 
@@ -69,6 +70,24 @@ export function inviteLink(code: string) {
 }
 
 export const accountService = {
+  /**
+   * Personal details from the sign-up and from Dati personali. The nationality is no longer asked (Giovanni, 2 Dec
+   * 2026): null goes to the database, which accepts it from docs/sql/17.
+   */
+  async savePersonal(v: { username: string; dob: string; gender: string; cityId: string }) {
+    await run("save_personal_info", { _username: v.username, _dob: v.dob, _gender: v.gender, _nationality: null, _city_id: v.cityId });
+  },
+  /**
+   * The version of Terms and Privacy the athlete accepted last (docs/sql/17), or null if none. The column is named on
+   * purpose instead of "*": before the script runs the read fails, and a failed read never asks the athlete anything.
+   */
+  async legalVersion(userId: string): Promise<string | null> {
+    const { data, error } = await supabase.from("athlete_settings").select("legal_version").eq("user_id", userId).maybeSingle();
+    if (error) throw error;
+    return (data as { legal_version?: string | null } | null)?.legal_version ?? null;
+  },
+  /** Saves that the athlete accepts Terms and Privacy in this version, with the time (the profile must exist). */
+  async acceptLegal(version: string) { await run("accept_legal" as DbFunction, { _version: version }); },
   /** Name and emergency contact: only the athlete and the admins can read them. */
   async details(): Promise<Details> { return (await rows<Details>(fn("my_details")))[0] ?? { first_name: null, last_name: null, emergency_contact_name: null, emergency_contact_phone: null }; },
   async saveDetails(d: Details) { await run("save_details", { _first_name: d.first_name ?? "", _last_name: d.last_name ?? "", _emergency_name: d.emergency_contact_name ?? "", _emergency_phone: d.emergency_contact_phone ?? "" }); },

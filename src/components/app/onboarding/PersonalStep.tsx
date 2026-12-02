@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Loader2, X } from "lucide-react";
 import { Body, BottomBar, Field, Notice, OptionList, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput, Title } from "../ui";
 import { useAppLang } from "@/lib/app/i18n";
+import { accountService } from "@/lib/app/account";
 import { athleteService, errorCode } from "@/lib/app/athlete";
-import { COUNTRY_CODES, countryName, flag } from "@/lib/app/countries";
+import { countryName } from "@/lib/app/countries";
+import { LEGAL_VERSION } from "@/lib/app/legalVersion";
 import { isAdult, isValidUsername } from "@/lib/app/validation";
 import { useOb } from "./context";
 
@@ -17,7 +19,7 @@ export function PersonalStep() {
   const { draft, setDraft, goTo, data } = useOb();
   const locked = !!data.profile?.onboarding_completed_at;
   const username = draft.username ?? "";
-  const [sheet, setSheet] = useState<null | "gender" | "country" | "city">(null);
+  const [sheet, setSheet] = useState<null | "gender" | "city">(null);
   const [q, setQ] = useState("");
   const [uState, setUState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid">("idle");
   const [saving, setSaving] = useState(false);
@@ -34,21 +36,22 @@ export function PersonalStep() {
     return () => clearTimeout(id);
   }, [username]);
 
-  const countries = useMemo(() => COUNTRY_CODES.map((c) => ({ value: c, label: `${flag(c)}  ${countryName(c, lang)}` }))
-    .sort((a, b) => a.label.slice(4).localeCompare(b.label.slice(4), lang)), [lang]);
   const cities = useQuery({ queryKey: ["cities", q], queryFn: () => athleteService.searchCities(q), enabled: sheet === "city" });
 
   const dobOk = !!draft.dob && isAdult(draft.dob);
-  const valid = uState === "ok" && dobOk && !!draft.gender && !!draft.nationality && !!draft.cityId;
+  const valid = uState === "ok" && dobOk && !!draft.gender && !!draft.cityId;
   // What the switched-off button says: the first thing still missing.
   const need = t.ob.p.need;
-  const missing = uState === "checking" ? t.ob.p.checking : uState !== "ok" ? need.username : !draft.dob ? need.dob : !dobOk ? t.ob.p.dobErr.replace(/\.$/, "") : !draft.gender ? need.gender : !draft.nationality ? need.nationality : need.city;
+  const missing = uState === "checking" ? t.ob.p.checking : uState !== "ok" ? need.username : !draft.dob ? need.dob : !dobOk ? t.ob.p.dobErr.replace(/\.$/, "") : !draft.gender ? need.gender : need.city;
 
   async function next() {
     if (!valid || saving) return;
     setSaving(true); setErr(null);
     try {
-      await athleteService.savePersonal({ username, dob: draft.dob!, gender: draft.gender!, nationality: draft.nationality!, cityId: draft.cityId! });
+      await accountService.savePersonal({ username, dob: draft.dob!, gender: draft.gender!, cityId: draft.cityId! });
+      // The profile exists now: the Terms and Privacy accepted before (the sign-up box, or the one above Apple and
+      // Google) are saved with their version, once. A failure doesn't stop the sign-up: the app asks again later.
+      if (draft.legal !== LEGAL_VERSION) await accountService.acceptLegal(LEGAL_VERSION).then(() => setDraft({ legal: LEGAL_VERSION }), () => {});
       await goTo(2);
     } catch (e) {
       const c = errorCode(e);
@@ -76,14 +79,9 @@ export function PersonalStep() {
             <TextInput id="dob" type="date" max={maxDob()} min="1900-01-01" value={draft.dob ?? ""} invalid={dobTouched && !!draft.dob && !dobOk}
               onChange={(e) => setDraft({ dob: e.target.value })} onBlur={() => setDobTouched(true)} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field id="gender" label={t.ob.p.gender}>
-              <SelectButton id="gender" placeholder={t.ob.p.choose} value={draft.gender ? t.ob.p.genders[draft.gender as keyof typeof t.ob.p.genders] : undefined} onClick={() => setSheet("gender")} />
-            </Field>
-            <Field id="nat" label={t.ob.p.nationality}>
-              <SelectButton id="nat" placeholder={t.ob.p.choose} value={draft.nationality ? `${flag(draft.nationality)}  ${countryName(draft.nationality, lang)}` : undefined} onClick={() => { setQ(""); setSheet("country"); }} />
-            </Field>
-          </div>
+          <Field id="gender" label={t.ob.p.gender}>
+            <SelectButton id="gender" placeholder={t.ob.p.choose} value={draft.gender ? t.ob.p.genders[draft.gender as keyof typeof t.ob.p.genders] : undefined} onClick={() => setSheet("gender")} />
+          </Field>
           <Field id="city" label={t.ob.p.city} hint={t.ob.p.cityHint}>
             <SelectButton id="city" placeholder={t.ob.p.choose} value={draft.cityLabel} onClick={() => { setQ(""); setSheet("city"); }} />
           </Field>
@@ -94,10 +92,6 @@ export function PersonalStep() {
 
       <Sheet open={sheet === "gender"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.gender}>
         <OptionList options={GENDERS.map((g) => ({ value: g, label: t.ob.p.genders[g] }))} value={draft.gender as never} onSelect={(v) => { setDraft({ gender: v }); setSheet(null); }} />
-      </Sheet>
-      <Sheet open={sheet === "country"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.nationality}>
-        <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCountry} />
-        <OptionList options={countries.filter((c) => c.label.toLowerCase().includes(q.toLowerCase()))} value={draft.nationality} onSelect={(v) => { setDraft({ nationality: v }); setSheet(null); }} />
       </Sheet>
       <Sheet open={sheet === "city"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.city}>
         <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCity} />

@@ -3,7 +3,9 @@ import type { athleteService } from "@/lib/app/athlete";
 
 export type OnboardingData = Awaited<ReturnType<typeof athleteService.loadAll>>;
 export type Draft = {
-  username?: string | undefined; dob?: string | undefined; gender?: string | undefined; nationality?: string | undefined; cityId?: string | undefined; cityLabel?: string | undefined;
+  username?: string | undefined; dob?: string | undefined; gender?: string | undefined; cityId?: string | undefined; cityLabel?: string | undefined;
+  /** The version of Terms and Privacy already saved with accept_legal during the sign-up. */
+  legal?: string | undefined;
   runKm?: 5 | 10 | undefined; runMin?: string | undefined; runSec?: string | undefined; wkg?: string | undefined; bibInput?: string | undefined;
 };
 

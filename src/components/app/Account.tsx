@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Copy, Loader2, Share2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { accountService, detailsProblem, inviteLink, type Details, type Privacy } from "@/lib/app/account";
+import { PerfFields } from "./onboarding/PerformanceStep";
 import { BackHeader, Field, Notice, OptionList, PasswordInput, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput } from "./ui";
-import { athleteService, errorCode, type Discipline } from "@/lib/app/athlete";
+import { athleteService, errorCode, type Discipline, type Performance } from "@/lib/app/athlete";
 import { authService, mapAuthError } from "@/lib/app/auth";
-import { COUNTRY_CODES, countryName, flag } from "@/lib/app/countries";
+import { countryName } from "@/lib/app/countries";
 import { useAppLang } from "@/lib/app/i18n";
-import { isAdult, isEmail, isStrongPassword } from "@/lib/app/validation";
+import { isAdult, isEmail, isStrongPassword, readPerf, type PerfInput } from "@/lib/app/validation";
 import { LEGAL_PATH, legalVisible } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
 const GENDERS = ["male", "female", "non_binary", "undisclosed"] as const;
+const SPORTS = { run: ["run"], bike: ["bike"], both: ["run", "bike"] } as const satisfies Record<Discipline, readonly ("run" | "bike")[]>;
 type Msg = { tone: "success" | "error"; text: string } | null;
 type Retry = { run: () => void; busy: boolean };
 
@@ -33,37 +35,36 @@ function Page({ title, children, action, onSubmit }: { title: string; children: 
  * The props are what the database holds now: the page reads them again after every save (`onSettled`), and the fields
  * keep what was typed, so "Salvato." stays on screen until the next change.
  */
-export function PersonalScreen({ username, dob: dob0, gender: gender0, nationality: nat0, cityId: city0, cityLabel: label0, details: d0, onSettled }: {
-  username: string; dob: string; gender: string; nationality: string; cityId: string; cityLabel: string; details: Details;
+export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: city0, cityLabel: label0, details: d0, onSettled }: {
+  username: string; dob: string; gender: string; cityId: string; cityLabel: string; details: Details;
   /** Reads the saved values again; called after every try, also a failed one (the first half may have been saved). */
   onSettled: () => Promise<unknown>;
 }) {
   const { t, lang } = useAppLang();
-  const [dob, setDob] = useState(dob0); const [gender, setGender] = useState(gender0); const [nat, setNat] = useState(nat0);
+  const [dob, setDob] = useState(dob0); const [gender, setGender] = useState(gender0);
   const [city, setCity] = useState({ id: city0, label: label0 });
   const [det, setDet] = useState({ first: d0.first_name ?? "", last: d0.last_name ?? "", emName: d0.emergency_contact_name ?? "", emPhone: d0.emergency_contact_phone ?? "" });
   const detDirty = det.first.trim() !== (d0.first_name ?? "") || det.last.trim() !== (d0.last_name ?? "") || det.emName.trim() !== (d0.emergency_contact_name ?? "") || det.emPhone.trim() !== (d0.emergency_contact_phone ?? "");
-  const [sheet, setSheet] = useState<null | "gender" | "country" | "city">(null);
+  const [sheet, setSheet] = useState<null | "gender" | "city">(null);
   const [q, setQ] = useState(""); const [saving, setSaving] = useState(false); const [msg, setMsg] = useState<Msg>(null);
-  const countries = useMemo(() => COUNTRY_CODES.map((c) => ({ value: c, label: `${flag(c)}  ${countryName(c, lang)}` })).sort((a, b) => a.label.slice(4).localeCompare(b.label.slice(4), lang)), [lang]);
   const cities = useQuery({ queryKey: ["cities", q], queryFn: () => athleteService.searchCities(q), enabled: sheet === "city" });
   const dobOk = !!dob && isAdult(dob);
-  const coreDirty = dob !== dob0 || gender !== gender0 || nat !== nat0 || city.id !== city0;
+  const coreDirty = dob !== dob0 || gender !== gender0 || city.id !== city0;
   const dirty = coreDirty || detDirty;
   // The same rules as save_details, so the button says what is missing before the database refuses. They count only
   // when name or contact changed: otherwise save_details is not called, and an old value must not block the rest.
   const bad = detDirty ? detailsProblem(det) : null;
   const [phoneLeft, setPhoneLeft] = useState(false); // the phone is judged once the field is left, not at the first digit
-  const missing = !dob ? t.ob.p.need.dob : !dobOk ? t.ob.p.dobErr.replace(/\.$/, "") : !gender ? t.ob.p.need.gender : !nat ? t.ob.p.need.nationality : !city.id ? t.ob.p.need.city
+  const missing = !dob ? t.ob.p.need.dob : !dobOk ? t.ob.p.dobErr.replace(/\.$/, "") : !gender ? t.ob.p.need.gender : !city.id ? t.ob.p.need.city
     : bad ? t.acc.need[bad] : !dirty ? t.acc.noChanges : null;
   // A message belongs to the values it was given for: it goes away at the next change.
-  useEffect(() => { setMsg(null); }, [dob, gender, nat, city.id, det]);
+  useEffect(() => { setMsg(null); }, [dob, gender, city.id, det]);
 
   async function save() {
     if (missing || saving) return;
     setSaving(true); setMsg(null);
     try {
-      if (coreDirty) await athleteService.savePersonal({ username, dob, gender, nationality: nat, cityId: city.id });
+      if (coreDirty) await accountService.savePersonal({ username, dob, gender, cityId: city.id });
       if (detDirty) await accountService.saveDetails({ first_name: det.first, last_name: det.last, emergency_contact_name: det.emName, emergency_contact_phone: det.emPhone });
       setMsg({ tone: "success", text: t.acc.saved });
     }
@@ -81,10 +82,7 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, nationali
         </div>
         <p className="px-1 text-sm text-muted-foreground">{t.acc.nameNote}</p>
         <Field id="dob" label={t.ob.p.dob} error={dob && !dobOk ? t.ob.p.dobErr : null}><TextInput id="dob" type="date" min="1900-01-01" value={dob} invalid={!!dob && !dobOk} onChange={(e) => setDob(e.target.value)} /></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field id="gender" label={t.ob.p.gender}><SelectButton id="gender" placeholder={t.ob.p.choose} value={gender ? t.ob.p.genders[gender as keyof typeof t.ob.p.genders] : undefined} onClick={() => setSheet("gender")} /></Field>
-          <Field id="nat" label={t.ob.p.nationality}><SelectButton id="nat" placeholder={t.ob.p.choose} value={nat ? `${flag(nat)}  ${countryName(nat, lang)}` : undefined} onClick={() => { setQ(""); setSheet("country"); }} /></Field>
-        </div>
+        <Field id="gender" label={t.ob.p.gender}><SelectButton id="gender" placeholder={t.ob.p.choose} value={gender ? t.ob.p.genders[gender as keyof typeof t.ob.p.genders] : undefined} onClick={() => setSheet("gender")} /></Field>
         <Field id="city" label={t.ob.p.city} hint={t.acc.cityNote}><SelectButton id="city" placeholder={t.ob.p.choose} value={city.label || undefined} onClick={() => { setQ(""); setSheet("city"); }} /></Field>
         <h2 className="px-1 pt-3 text-sm text-muted-foreground">{t.acc.emergency}</h2>
         <Field id="em-name" label={t.acc.emName}><TextInput id="em-name" maxLength={120} value={det.emName} onChange={(e) => setDet({ ...det, emName: e.target.value })} /></Field>
@@ -93,10 +91,6 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, nationali
       </Page>
       <Sheet open={sheet === "gender"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.gender}>
         <OptionList options={GENDERS.map((g) => ({ value: g, label: t.ob.p.genders[g] }))} value={gender as never} onSelect={(v) => { setGender(v); setSheet(null); }} />
-      </Sheet>
-      <Sheet open={sheet === "country"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.nationality}>
-        <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCountry} />
-        <OptionList options={countries.filter((c) => c.label.toLowerCase().includes(q.toLowerCase()))} value={nat} onSelect={(v) => { setNat(v); setSheet(null); }} />
       </Sheet>
       <Sheet open={sheet === "city"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.city}>
         <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCity} />
@@ -110,18 +104,49 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, nationali
 }
 
 /** My sports (Figma B4.3): the three cards of the sign-up. Leaving a sport keeps its rating. `discipline` is the saved one, read again after every try. */
-export function SportsScreen({ discipline, onSettled }: { discipline: Discipline | null; onSettled: () => Promise<unknown> }) {
+export function SportsScreen({ discipline, rated, perf, onSettled }: {
+  discipline: Discipline | null;
+  /** The sports that already have a rating (also one left before: it is kept and found again). */
+  rated: string[];
+  /** The time and W/kg declared so far: the sport not being added keeps them. */
+  perf: Pick<Performance, "run_distance_km" | "run_time_seconds" | "bike_wkg"> | null;
+  onSettled: () => Promise<unknown>;
+}) {
   const { t } = useAppLang();
   const [sel, setSel] = useState<Discipline | null>(discipline);
-  const [saving, setSaving] = useState(false); const [msg, setMsg] = useState<Msg>(null);
-  async function save() {
-    if (!sel || sel === discipline || saving) return;
-    setSaving(true); setMsg(null);
-    try { await athleteService.setDiscipline(sel); setMsg({ tone: "success", text: t.acc.saved }); } catch { setMsg({ tone: "error", text: t.common.networkError }); }
-    finally { await onSettled().catch(() => {}); setSaving(false); }
+  const [input, setInput] = useState<PerfInput>({});
+  const [saving, setSaving] = useState<null | "save" | "skip">(null); const [msg, setMsg] = useState<Msg>(null);
+  // A sport that never had a rating asks for the level, as in the sign-up; without it the rating starts from 250.
+  const added = sel ? SPORTS[sel].filter((s) => !rated.includes(s)) : [];
+  const addRun = added.includes("run"), addBike = added.includes("bike");
+  const p = readPerf(input, addRun, addBike);
+  const same = sel === discipline;
+  const missing = !sel ? t.ob.d.need : same ? t.acc.noChanges : p.runErr ? t.ob.perf.needRun : p.bikeErr ? t.ob.perf.needBike : null;
+
+  /** `skip`: «Non lo so», the new sport starts from the baseline whatever was typed. */
+  async function save(skip = false) {
+    if (!sel || same || saving || (!skip && missing)) return;
+    setSaving(skip ? "skip" : "save"); setMsg(null);
+    try {
+      // The level goes in before the sport: the rating of the new sport is born from it (docs/sql/11), and a rating
+      // with races already done never moves. The sport not being added keeps what was declared before.
+      const runKm = addRun ? (!skip && p.runEntered ? p.km : null) : perf?.run_distance_km ?? null;
+      const runSec = addRun ? (!skip && p.runEntered ? p.totalSec : null) : perf?.run_time_seconds ?? null;
+      const wkg = addBike ? (!skip && p.bikeEntered ? p.wkgNum : null) : perf?.bike_wkg ?? null;
+      if (runKm !== (perf?.run_distance_km ?? null) || runSec !== (perf?.run_time_seconds ?? null) || wkg !== (perf?.bike_wkg ?? null)) await athleteService.savePerformance(runKm, runSec, wkg);
+      await athleteService.setDiscipline(sel);
+      setInput({}); setMsg({ tone: "success", text: t.acc.saved });
+    } catch { setMsg({ tone: "error", text: t.common.networkError }); }
+    finally { await onSettled().catch(() => {}); setSaving(null); }
   }
+  const action = (
+    <div className="space-y-2">
+      <PrimaryButton type="submit" disabled={!!missing || saving === "skip"} loading={saving === "save"}>{missing ?? t.acc.save}</PrimaryButton>
+      {added.length > 0 && <PrimaryButton type="button" variant="ghost" onClick={() => save(true)} disabled={saving === "save"} loading={saving === "skip"}>{t.acc.dontKnow}</PrimaryButton>}
+    </div>
+  );
   return (
-    <Page title={t.acc.sports} onSubmit={save} action={<PrimaryButton type="submit" disabled={!sel || sel === discipline} loading={saving}>{!sel ? t.ob.d.need : sel === discipline ? t.acc.noChanges : t.acc.save}</PrimaryButton>}>
+    <Page title={t.acc.sports} onSubmit={() => save()} action={action}>
       <div role="radiogroup" aria-label={t.acc.sports} className="space-y-3">
         {(["run", "bike", "both"] as const).map((d) => (
           <button key={d} type="button" role="radio" aria-checked={sel === d} onClick={() => { setSel(d); setMsg(null); }}
@@ -132,6 +157,13 @@ export function SportsScreen({ discipline, onSettled }: { discipline: Discipline
         ))}
       </div>
       <p className="px-1 text-[0.8125rem] text-muted-foreground">{t.acc.sportsNote}</p>
+      {added.length > 0 && (
+        <>
+          <h2 className="px-1 pt-3 text-xl font-medium">{t.acc.levelTitle}</h2>
+          <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.acc.levelNote}</p>
+          <PerfFields value={input} onChange={(x) => { setInput((v) => ({ ...v, ...x })); setMsg(null); }} showRun={addRun} showBike={addBike} />
+        </>
+      )}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
     </Page>
   );
