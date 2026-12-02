@@ -1,9 +1,9 @@
 # Cookie policy di PEAQ Race
 
-> **BOZZA da rivedere con l'avvocato, non pubblicare così.** Versione del 28 novembre 2026.
+> **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 > Basata su quello che il sito usa oggi (controllato nel codice il 28 novembre 2026): nessuno strumento di statistica, pubblicità o profilazione.
 
-Ultimo aggiornamento: [data di pubblicazione]
+Ultimo aggiornamento: 2 dicembre 2026
 
 ## Cosa sono i cookie
 
@@ -17,6 +17,8 @@ PEAQ usa **solo strumenti tecnici**, necessari a far funzionare il sito e l'app.
 |---|---|---|---|
 | `sb-[…]-auth-token` | Memoria locale del browser | Ti tiene connesso al tuo account (Supabase) | Finché esci dall'account |
 | `peaq-lang` | Memoria locale del browser | Ricorda la lingua che hai scelto (italiano o inglese) | Finché non la cancelli |
+| `peaq-invite` | Memoria locale del browser | Ricorda il codice dell'amico che ti ha invitato, finché crei l'account | 30 giorni |
+| `peaq-next` | Memoria locale del browser | Riapre la pagina che avevi aperto (per esempio una gara) dopo l'accesso | 24 ore |
 | `__cf_bm` e simili | Cookie di Cloudflare | Distingue le persone dai programmi automatici e protegge il sito da attacchi | 30 minuti |
 
 > ⚖️ Elenco da riverificare prima della pubblicazione, sul sito online (strumenti del browser › Applicazione), perché dipende anche da come Luca ha configurato Cloudflare.
@@ -26,6 +28,12 @@ PEAQ usa **solo strumenti tecnici**, necessari a far funzionare il sito e l'app.
 ## Accesso con Apple o Google
 
 Se scegli «Continua con Apple» o «Continua con Google» passi per qualche secondo sulle pagine di Apple o di Google, che usano i propri cookie secondo le loro regole. PEAQ non li controlla.
+
+## Mappe dei percorsi (Komoot)
+
+Nella pagina di una gara la mappa del percorso è di Komoot, un altro sito. Si carica solo se tocchi «Mostra la mappa»: da quel momento Komoot può usare i propri cookie e riceve il tuo indirizzo IP, secondo le sue regole. Se non la apri, non viene caricato niente.
+
+I caratteri del sito sono serviti da PEAQ, non da Google.
 
 ## Come cancellarli
 

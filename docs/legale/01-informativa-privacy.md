@@ -1,9 +1,9 @@
 # Informativa sulla privacy di PEAQ Race
 
-> **BOZZA da rivedere con l'avvocato, non pubblicare così.** Versione del 28 novembre 2026.
+> **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 > Le parti tra [parentesi quadre] sono da completare. Le note «⚖️» sono domande per l'avvocato.
 
-Ultimo aggiornamento: [data di pubblicazione]
+Ultimo aggiornamento: 2 dicembre 2026
 
 Questa informativa spiega quali dati personali raccogliamo quando usi il sito peaqrace.com e l'app PEAQ Race (insieme, «PEAQ»), perché li usiamo, con chi li condividiamo, per quanto tempo li teniamo e quali sono i tuoi diritti. È scritta ai sensi degli articoli 13 e 14 del Regolamento (UE) 2016/679 («GDPR») e del Codice privacy italiano (D.lgs. 196/2003).
 
@@ -24,7 +24,7 @@ Per qualsiasi domanda sui tuoi dati o per esercitare i tuoi diritti scrivi a [pr
 ### 2.2 Profilo da atleta (il tuo «pettorale»)
 - Nome e cognome, nome utente, numero di pettorale.
 - Data di nascita (serve a verificare che tu abbia almeno 18 anni).
-- Genere (puoi scegliere di non indicarlo), nazionalità, città.
+- Genere (puoi scegliere di non indicarlo) e città.
 - Sport praticati (corsa, bici o entrambi).
 - Il tempo recente sui 5 o 10 km, i watt per chilo o quanti chilometri fai a settimana, se scegli di indicarli: servono a calcolare il rating di partenza.
 
@@ -33,19 +33,19 @@ Per qualsiasi domanda sui tuoi dati o per esercitare i tuoi diritti scrivi a [pr
 - **Tessera sportiva**: ente (es. FIDAL, UISP, CSI, FCI, Runcard), numero e scadenza.
 - Se richiedi la tessera tramite PEAQ: nome e cognome, data e luogo di nascita, codice fiscale e residenza, che trasmettiamo all'ente sportivo che la rilascia.
 
-Il certificato medico contiene **dati relativi alla salute**, che la legge protegge in modo particolare (art. 9 GDPR). Li trattiamo solo con il tuo **consenso esplicito**, che ti chiediamo quando carichi il certificato e che puoi revocare in ogni momento. Senza certificato puoi usare l'app, ma non puoi partecipare alle gare che lo richiedono.
+Il certificato medico contiene **dati relativi alla salute**, che la legge protegge in modo particolare (art. 9 GDPR). Li trattiamo solo con il tuo **consenso esplicito**, che ti chiediamo con una casella quando carichi il certificato (salviamo data e ora) e che puoi revocare in ogni momento togliendo il documento o scrivendoci. Senza certificato puoi usare l'app, ma non puoi partecipare alle gare che lo richiedono.
 
 > ⚖️ Base giuridica dei certificati: consenso esplicito (art. 9.2.a) oppure obbligo di legge per l'organizzatore (D.M. 18/02/1982 e D.M. 24/04/2013 sulla tutela sanitaria dell'attività sportiva)? Conviene conservare il file o solo «verificato» e scadenza, cancellando il file dopo il controllo? Chi nel team può vedere i certificati (oggi: solo l'admin, con registro degli accessi)? Il rating che sale e scende rende le gare «agonistiche» e quindi obbliga al certificato agonistico? (domanda aperta anche con UISP).
 
 ### 2.4 Gare
-- Iscrizioni, lista d'attesa, annullamenti, check-in, presenze e assenze.
-- **Contatto di emergenza** (nome e telefono di una persona da avvisare), obbligatorio per iscriversi a una gara. Ce lo dai tu: assicurati che quella persona sia d'accordo.
+- Iscrizioni, conferme di presenza, annullamenti, check-in, presenze e assenze.
+- **Contatto di emergenza** (nome e telefono di una persona da avvisare), se lo inserisci. Ce lo dai tu: assicurati che quella persona sia d'accordo.
 - Risultati, tempi, posizioni, rating, lega, XP e Tappa.
 - Segnalazioni di problemi sui risultati.
 
 ### 2.5 Pagamenti
 - Importo, gara, data, stato del pagamento e dei rimborsi, crediti e sconti a tuo nome.
-- **Non conserviamo i dati della tua carta**: il pagamento è gestito dal fornitore [nome del fornitore di pagamenti], che ci comunica solo l'esito.
+- **Non conserviamo i dati della tua carta**: il pagamento sarà gestito da un fornitore specializzato, che ci comunica solo l'esito. Oggi le gare nell'app sono gratuite e non raccogliamo pagamenti.
 
 ### 2.6 Parte sociale
 - Persone che segui e che ti seguono.
@@ -55,7 +55,7 @@ Il certificato medico contiene **dati relativi alla salute**, che la legge prote
 - Inviti: il tuo link personale, chi hai invitato e chi ti ha invitato.
 
 ### 2.7 Foto e video delle gare
-Alle gare scattiamo foto e giriamo video. Ti chiediamo il consenso quando ti registri e puoi cambiarlo quando vuoi nelle impostazioni.
+Alle gare scattiamo foto e giriamo video. Ti chiediamo il consenso quando confermi la presenza a una gara (la casella non è mai già spuntata) e puoi cambiarlo quando vuoi in Impostazioni › Privacy. Senza consenso puoi correre lo stesso: cerchiamo di non pubblicare immagini in cui sei riconoscibile.
 
 > ⚖️ Base giuridica per foto e video: consenso (come deciso nel prototipo) o legittimo interesse con diritto di opposizione? Il consenso serve anche per pubblicarle sui social di PEAQ?
 
@@ -63,12 +63,13 @@ Alle gare scattiamo foto e giriamo video. Ti chiediamo il consenso quando ti reg
 - Le tue scelte sulle notifiche (push ed email) e sulla privacy del profilo.
 - Se attivi le notifiche push sul telefono: un identificativo del dispositivo per inviartele.
 
-### 2.9 Lista d'attesa del sito
-Se ti iscrivi alla lista d'attesa su peaqrace.com: email, sport che ti interessa e lingua.
+### 2.9 Termini e Privacy accettati
+Quando accetti i Termini e questa informativa salviamo la data e la versione che hai accettato.
 
 ### 2.10 Dati tecnici
 - Indirizzo IP, tipo di browser o dispositivo, data e ora di accesso, errori tecnici: raccolti dai nostri fornitori di hosting per far funzionare il servizio e proteggerlo da abusi.
-- Nel browser salviamo solo quello che serve a farti restare connesso e a ricordare la lingua (vedi la Cookie policy).
+- Nel browser salviamo solo quello che serve a farti restare connesso, a ricordare la lingua, il codice di un invito e la pagina da riaprire dopo l'accesso (vedi la Cookie policy). I caratteri del sito sono serviti da noi: non li scarichiamo da Google.
+- **Mappe dei percorsi**: nella pagina di una gara la mappa di Komoot si carica solo se tocchi «Mostra la mappa». Da quel momento Komoot riceve il tuo indirizzo IP e usa i propri cookie secondo la sua informativa.
 
 ## 3. Cosa è visibile agli altri
 
@@ -110,11 +111,10 @@ I messaggi nella chat della lobby li vedono gli iscritti a quella gara. I post n
 Non vendiamo i tuoi dati. Li comunichiamo solo a:
 
 - **Fornitori che ci aiutano a far funzionare PEAQ**, nominati responsabili del trattamento (art. 28):
-  - Supabase Inc.: database, account e archivio dei file (server in [regione da verificare con Luca]);
+  - Supabase Inc.: database, account e archivio dei file (server nell'Unione europea, in Irlanda);
   - Cloudflare Inc.: hosting del sito e protezione da attacchi;
   - Resend Inc.: invio delle email;
-  - [fornitore dei pagamenti, da scegliere];
-  - [servizio per le notifiche push, quando ci sarà l'app per telefono].
+  - il fornitore dei pagamenti e il servizio per le notifiche push, quando saranno attivi: li aggiungeremo qui prima di usarli.
 - **Apple e Google**, solo se scegli di entrare con il loro account. Per questo trattamento valgono anche le loro informative.
 - **Enti sportivi** (es. UISP) e **assicurazione**, per tesseramento, copertura assicurativa e iscrizione delle gare.
 - **Cronometristi** o partner per i tempi di gara, se presenti.
@@ -134,14 +134,13 @@ Alcuni fornitori (Supabase, Cloudflare, Resend, Apple, Google) sono società sta
 | Account e profilo | Finché hai un account. Se lo elimini, li cancelliamo entro 30 giorni, salvo quanto segue |
 | Numero di pettorale | Resta bloccato per 1 anno dopo l'eliminazione dell'account, poi torna libero; non è collegato a nessun altro tuo dato |
 | Risultati delle gare | Per sempre nelle classifiche storiche, ma **senza il tuo nome**: dopo l'eliminazione compari come «atleta anonimo» |
-| Certificato medico (file) | Fino alla sua scadenza, poi lo cancelliamo; restano solo data di scadenza ed esito |
+| Certificato medico e tessera (file e dati) | Fino a 30 giorni dopo la scadenza o dopo un rifiuto, poi li cancelliamo |
 | Tessera richiesta tramite PEAQ | Per l'anno di validità della tessera e per gli obblighi verso l'ente sportivo |
 | Contatto di emergenza | Finché hai un account; puoi cambiarlo o toglierlo quando vuoi |
 | Pagamenti e rimborsi | 10 anni, come richiesto dalla legge fiscale (art. 2220 c.c.) |
-| Messaggi della chat di gara | [proposta: 30 giorni dopo la chiusura della chat] |
-| Segnalazioni e provvedimenti (sospensioni, blocchi) | [proposta: 2 anni] |
-| Lista d'attesa | Fino al lancio dell'app o finché non chiedi di uscire |
-| Registri tecnici e di sicurezza | [proposta: 12 mesi] |
+| Messaggi della chat di gara | 30 giorni dopo la chiusura della chat |
+| Segnalazioni e provvedimenti (sospensioni, blocchi) | 2 anni; se elimini l'account restano senza il tuo nome |
+| Registri tecnici e di sicurezza | 12 mesi |
 
 > ⚖️ Verificare tutte le durate proposte. Risultati anonimizzati «per sempre»: va bene?
 

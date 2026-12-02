@@ -1,9 +1,9 @@
 # Termini di servizio di PEAQ Race
 
-> **BOZZA da rivedere con l'avvocato, non pubblicare così.** Versione del 28 novembre 2026.
+> **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 > Le parti tra [parentesi quadre] sono da completare. Le note «⚖️» sono domande per l'avvocato.
 
-Ultimo aggiornamento: [data di pubblicazione]
+Ultimo aggiornamento: 2 dicembre 2026
 
 Questi termini regolano l'uso del sito peaqrace.com e dell'app PEAQ Race (insieme, «PEAQ»). Creando un account li accetti. Insieme a questi termini valgono il **Regolamento delle gare** (allegato A) e l'**Informativa sulla privacy**.
 
@@ -34,7 +34,7 @@ PEAQ non registra i tuoi allenamenti e non è un servizio medico.
 
 ## 5. Gare e iscrizioni
 
-1. **Organizzatore.** Nella prima versione dell'app le gare sono organizzate solo da PEAQ [in collaborazione con l'ente sportivo indicato nella pagina della gara].
+1. **Organizzatore.** Nella prima versione dell'app le gare sono organizzate solo da PEAQ, eventualmente insieme all'ente sportivo indicato nella pagina della gara.
 2. **Pagina della gara.** Ogni gara ha una pagina con data, luogo, percorso, sport, quota, numero minimo di partecipanti e requisiti. La pagina della gara fa parte di questi termini.
 3. **Apertura.** Le iscrizioni aprono 4 settimane prima della gara. Chi ha raggiunto la Tappa 3 può iscriversi un giorno prima degli altri, dalla Tappa 15 due giorni prima.
 4. **Chiusura.** Le iscrizioni chiudono 24 ore prima della partenza.
@@ -47,9 +47,9 @@ PEAQ non registra i tuoi allenamenti e non è un servizio medico.
 
 ## 6. Prezzi e pagamenti
 
-- La quota è indicata nella pagina della gara prima del pagamento, comprensiva di [IVA / nessuna IVA, da chiarire con il commercialista].
-- Si paga nell'app con carta, Apple Pay o Google Pay tramite [fornitore dei pagamenti]. Non conserviamo i dati della tua carta.
-- Sconti, gare a metà prezzo e gare gratis (premi delle Tappe e degli inviti) sono **crediti** sul tuo account. Si usano solo per pagare iscrizioni a gare PEAQ, non si convertono in denaro, non si cedono e [scadono dopo X mesi].
+- La quota è indicata nella pagina della gara prima del pagamento, comprensiva delle imposte dovute.
+- Quando i pagamenti saranno attivi si pagherà nell'app con carta, Apple Pay o Google Pay tramite un fornitore specializzato, indicato al momento del pagamento. Non conserviamo i dati della tua carta. Oggi le gare nell'app sono gratuite.
+- Sconti, gare a metà prezzo e gare gratis (premi delle Tappe e degli inviti) sono **crediti** sul tuo account. Si usano solo per pagare iscrizioni a gare PEAQ, non si convertono in denaro, e non si cedono.
 
 ## 7. Annullamenti e rimborsi
 
@@ -117,7 +117,7 @@ Facciamo il possibile perché l'app funzioni sempre, ma possono esserci interruz
 
 ## 16. Proprietà intellettuale
 
-Nome PEAQ, logo, grafica, testi e software dell'app appartengono a PEAQ [o a chi li ha concessi in licenza]. Puoi usarli solo per usare l'app.
+Nome PEAQ, logo, grafica, testi e software dell'app appartengono a PEAQ o a chi glieli ha concessi in licenza. Puoi usarli solo per usare l'app.
 
 ## 17. Eliminare l'account
 
@@ -129,7 +129,7 @@ Se cambiamo questi termini in modo importante ti avvisiamo nell'app o via email 
 
 ## 19. Legge applicabile e controversie
 
-Si applica la legge italiana. Per le controversie con i consumatori è competente il giudice del luogo di residenza del consumatore. Puoi anche usare la piattaforma europea per la risoluzione delle controversie online [verificare se ancora attiva].
+Si applica la legge italiana. Per le controversie con i consumatori è competente il giudice del luogo di residenza del consumatore.
 
 ## 20. Contatti
 
