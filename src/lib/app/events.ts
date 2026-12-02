@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { rpc, rows, type DbFunction } from "@/lib/app/rpc";
 import type { Database } from "@/integrations/supabase/types";
 import type { AppDict } from "@/lib/app/i18n";
-import { komootTour } from "@/lib/app/komoot";
+import { komootTour, normalizeKomootLink } from "@/lib/app/komoot";
 import { LEAGUES, type League } from "@/lib/app/rating";
 import pilotImg from "@/assets/event-pilot.jpg";
 import runImg from "@/assets/sport-run.jpg";
@@ -67,7 +67,7 @@ export const toAppEvent = (r: EventRow & { event_waves?: WaveRow[] | null }): Ap
   image: r.image_path ? eventImageUrl(r.image_path) : r.discipline === "bike" ? bikeImg : runImg,
   inviteOnly: r.invite_only, free: r.price_cents === 0, priceCents: r.price_cents,
   format: r.format === "elimination" ? "elimination" : "classic", lapM: r.lap_m, laps: r.laps, distanceM: r.distance_m,
-  meetingPoint: r.meeting_point, briefing: r.briefing, route: komootTour(r.route_url) ? r.route_url!.trim() : null,
+  meetingPoint: r.meeting_point, briefing: r.briefing, route: komootTour(r.route_url) ? normalizeKomootLink(r.route_url!) : null,
   signup: r.signup_mode === "choose_league" ? "choose_league" : "none", signupOpen: r.signup_open, waves: toWaves(r.event_waves),
 });
 

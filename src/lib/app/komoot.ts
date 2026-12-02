@@ -4,12 +4,14 @@
  * database accepts (https, komoot.com or komoot.de, an optional language like it-it, tour/<number>).
  */
 const TOUR = /^https:\/\/(www\.)?komoot\.(com|de)\/([a-z]{2}-[a-z]{2}\/)?tour\/(\d+)([/?#].*)?$/;
+/** Komoot's share button can give «it-IT»: the language goes to lowercase, the form the database accepts. */
+export const normalizeKomootLink = (link: string) => link.trim().replace(/^(https:\/\/(?:www\.)?komoot\.(?:com|de)\/)([a-z]{2}-[a-z]{2})\//i, (_, host: string, lang: string) => `${host}${lang.toLowerCase()}/`);
 
 export type KomootTour = { id: string; shareToken: string | null };
 
 /** The tour in a Komoot link, or null when the link is not a Komoot tour. Spaces around the link are ignored. */
 export function komootTour(link: string | null | undefined): KomootTour | null {
-  const v = (link ?? "").trim();
+  const v = normalizeKomootLink(link ?? "");
   if (v.length > 500) return null;
   const m = TOUR.exec(v);
   if (!m) return null;

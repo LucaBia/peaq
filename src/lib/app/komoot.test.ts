@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { komootEmbedUrl, komootTour, komootTourUrl } from "./komoot";
+import { komootEmbedUrl, komootTour, komootTourUrl, normalizeKomootLink } from "./komoot";
 
 describe("komootTour", () => {
   it("reads the tour from the links Komoot gives", () => {
@@ -7,6 +7,7 @@ describe("komootTour", () => {
     expect(komootTour("  https://www.komoot.com/it-it/tour/42?ref=wtd ")).toEqual({ id: "42", shareToken: null });
     expect(komootTour("https://komoot.de/tour/42?share_token=aBc-12_3&ref=wtd")).toEqual({ id: "42", shareToken: "aBc-12_3" });
     expect(komootTour("https://www.komoot.com/tour/42/embed?profile=1")).toEqual({ id: "42", shareToken: null });
+    expect(komootTour("https://www.komoot.com/it-IT/tour/42?share_token=abc")).toEqual({ id: "42", shareToken: "abc" });
   });
   it("refuses what is not a Komoot tour, as the database does", () => {
     for (const bad of ["", null, "http://www.komoot.com/tour/1", "https://www.strava.com/routes/1", "https://www.komoot.com/user/1",
@@ -15,6 +16,13 @@ describe("komootTour", () => {
   });
   it("drops a share token with strange characters instead of putting it in the address", () => {
     expect(komootTour("https://www.komoot.com/tour/42?share_token=a%22%3E%3Cscript")?.shareToken).toBeNull();
+  });
+});
+
+describe("normalizeKomootLink", () => {
+  it("writes the language in lowercase and leaves the rest as it is", () => {
+    expect(normalizeKomootLink(" https://www.komoot.com/it-IT/tour/42?share_token=aBc ")).toBe("https://www.komoot.com/it-it/tour/42?share_token=aBc");
+    expect(normalizeKomootLink("https://komoot.de/tour/42")).toBe("https://komoot.de/tour/42");
   });
 });
 

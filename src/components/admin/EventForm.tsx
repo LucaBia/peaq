@@ -4,7 +4,7 @@ import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
 import { adminExtra, errorCode, type AdminEvent, type EventInput, type WaveInput } from "@/lib/admin/extra";
 import { eventImageUrl, PILOT_STARTS } from "@/lib/app/events";
-import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
+import { komootEmbedUrl, komootTour, komootTourUrl, normalizeKomootLink } from "@/lib/app/komoot";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { leagueColorVar, leagueInk, LEAGUES, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -65,7 +65,7 @@ const toInput = (d: Draft): EventInput => {
     starts_at: new Date(d.date).toISOString(), date_tbd: d.dateTbd, city_id: d.cityId, location: d.location.trim() || null, meeting_point: d.meetingPoint.trim() || null,
     format: d.format, distance_m: n.km.n === null ? null : Math.round(n.km.n * 1000), lap_m: n.lap.n, laps: n.laps.n, capacity: n.capacity.n, min_participants: n.min.n,
     invite_only: d.inviteOnly, price_cents: Math.round((n.price.n ?? 0) * 100), signup_mode: d.signupMode, briefing: d.briefing.trim() || null,
-    route_url: d.route.trim() || null,
+    route_url: normalizeKomootLink(d.route) || null,
   };
 };
 /** Each start gets the race's day with its own time. */
