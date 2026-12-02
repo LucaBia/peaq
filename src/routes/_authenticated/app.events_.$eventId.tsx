@@ -58,8 +58,9 @@ function Page() {
   const rsvp: Rsvp | undefined = event && signup.data
     ? { name: athlete.data?.profile?.username ?? "", status: signup.data.status, league: signup.data.league, taken: signup.data.taken, open: event.signupOpen, saving: save.isPending,
         photos: privacy.data?.photo_consent,
+        own: ((ls: League[]) => (ls.length ? ls : ["collina" as League]))((athlete.data?.ratings ?? []).filter((r) => event.discipline === "both" || r.discipline === event.discipline).map((r) => r.league as League)),
         // "closed" is also the database's answer once the race has started: then say that, not "confirmations closed".
-        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? (hasStarted(event) ? "started" : "closed") : message === "photos" ? "photos" : "generic"),
+        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? (hasStarted(event) ? "started" : "closed") : message === "photos" ? "photos" : /not_your_league/.test(message) ? "notMine" : "generic"),
         onConfirm: (league, photos) => save.mutate({ league, photos }), onCancel: () => save.mutate(null) }
     : undefined;
 

@@ -86,7 +86,9 @@ function Field({ name, children, className }: { name: string; children: ReactNod
  */
 export type Rsvp = {
   name: string; status: string | null; league: League | null; taken: number; open: boolean; saving: boolean; photos: boolean | undefined;
-  error: false | "full" | "closed" | "started" | "photos" | "generic"; onConfirm: (league: League, photos: boolean) => void; onCancel: () => void;
+  /** My leagues for this race's sport: I start only with my own (docs/sql/18), except in a race with a single start. */
+  own: League[];
+  error: false | "full" | "closed" | "started" | "photos" | "notMine" | "generic"; onConfirm: (league: League, photos: boolean) => void; onCancel: () => void;
 };
 /** What the page knows about my place: still asking, failed (with a way to retry), or the answer. Never guessed as "closed". */
 export type RsvpProps = { rsvp?: Rsvp | undefined; rsvpLoading?: boolean | undefined; onRsvpRetry?: (() => void) | undefined };
@@ -186,8 +188,10 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
   // Untouched, the box shows my current choice (off when unknown); once touched, it is what I ticked.
   const [photosPick, setPhotos] = useState<boolean | null>(null);
   const photos = photosPick ?? rsvp?.photos ?? false;
-  const leagues = e.waves.flatMap((w) => w.leagues);
-  const only = onlyLeague(e);
+  // Only my own league can be chosen; a race with a single start takes everyone (the pilot).
+  const single = onlyLeague(e);
+  const leagues = single ? [single] : e.waves.flatMap((w) => w.leagues).filter((l) => rsvp?.own.includes(l));
+  const only = single ?? (leagues.length === 1 ? leagues[0]! : null);
   const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
   const off = (text: string) => <button type="button" disabled className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-muted px-4 text-center text-base font-semibold text-muted-foreground">{text}</button>;
   const status = rsvp?.status ?? null;
@@ -207,7 +211,7 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
       : hasStarted(e) ? off(t.ev.started)
       : (
         <>
-          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : rsvp.error === "started" ? t.ev.startedNow : rsvp.error === "photos" ? t.ev.photosError : t.ev.saveError}</Notice>}
+          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : rsvp.error === "started" ? t.ev.startedNow : rsvp.error === "photos" ? t.ev.photosError : rsvp.error === "notMine" ? t.ev.notMine : t.ev.saveError}</Notice>}
           {status === "confirmed" ? (
             <div className={cn("grid gap-2", rsvp.open && !only && "grid-cols-2")}>
               {rsvp.open && !only && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => { setPick(rsvp.league); setOpen(true); }}>{t.ev.change}</PrimaryButton>}
@@ -215,6 +219,7 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
             </div>
           ) : !canConfirm || !rsvp.open ? off(t.ev.closed)
             : full ? off(t.ev.fullNow)
+            : leagues.length === 0 ? off(t.ev.noOwnStart)
             // With a single league the bar confirms at once, so the box is here; otherwise it is in the sheet, next to the league.
             : <>
                 {only && <PhotoConsent id="photos-bar" checked={photos} onChange={setPhotos} />}

@@ -60,12 +60,9 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - Interruttori «Risultati» e «Nuovi follower» valgono anche per le notifiche dentro l'app.
 - Una gara con risultati pubblicati non si ritira né si annulla.
 - Titoli delle pagine in italiano e inglese.
-- Crediti (gare gratis, sconti): nei Termini non scadono. Da confermare se serve una scadenza.
-
-## Ancora da decidere dal controllo
-
-- **Lega di partenza**: oggi un atleta può confermare una lega più bassa della sua (proposta: solo la sua o una più alta).
-- **Inviti finti**: premio solo per account creati da meno di 7 giorni dall'uso del link (proposta).
+- Crediti (gare gratis, sconti): scadono 12 mesi dopo averli ricevuti.
+- Si parte solo con la propria lega (tranne nelle gare con una sola partenza).
+- Invito valido solo per un account creato da meno di 7 giorni.
 
 ## Fuori dall'app ma con effetti sull'app
 

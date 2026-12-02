@@ -49,7 +49,7 @@ PEAQ non registra i tuoi allenamenti e non è un servizio medico.
 
 - La quota è indicata nella pagina della gara prima del pagamento, comprensiva delle imposte dovute.
 - Quando i pagamenti saranno attivi si pagherà nell'app con carta, Apple Pay o Google Pay tramite un fornitore specializzato, indicato al momento del pagamento. Non conserviamo i dati della tua carta. Oggi le gare nell'app sono gratuite.
-- Sconti, gare a metà prezzo e gare gratis (premi delle Tappe e degli inviti) sono **crediti** sul tuo account. Si usano solo per pagare iscrizioni a gare PEAQ, non si convertono in denaro, e non si cedono.
+- Sconti, gare a metà prezzo e gare gratis (premi delle Tappe e degli inviti) sono **crediti** sul tuo account. Si usano solo per pagare iscrizioni a gare PEAQ, non si convertono in denaro, non si cedono e scadono 12 mesi dopo averli ricevuti (la data di scadenza è scritta nell'app).
 
 ## 7. Annullamenti e rimborsi
 

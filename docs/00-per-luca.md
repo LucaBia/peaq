@@ -6,7 +6,7 @@ Branch `Giometto`, 2 dicembre 2026. Regole di prodotto in `docs/01`, decisioni d
 
 1. Portare il branch su `main`. La gara pilota (domenica 31 gennaio 2027, staffetta alle Chiuse) è già pubblicata: `main` non conosce `date_tbd` né `route_url`.
 2. Gara pilota: niente Android. Web app, al massimo App Store di Apple (deciso il 30 novembre).
-3. Allineare Lovable: i 19 script di `docs/sql/` (da 01 a 17) sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
+3. Allineare Lovable: i 20 script di `docs/sql/` (da 01 a 18) sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
 4. Rigenerare `types.ts`, poi togliere il cast `"athlete_stats" as DbFunction` (`lib/app/stats.ts`) e `route_url` aggiunta a mano (`lib/app/events.ts`, `lib/admin/extra.ts`).
 5. Cloudflare: `VITE_OAUTH_PROVIDERS=apple,google`.
 6. Lista d'attesa (non più usata): togliere a `anon` l'inserimento nella tabella `waitlist` e cancellare `src/lib/waitlist.functions.ts`, che manderebbe email a qualsiasi indirizzo se tornasse in uso. In `setup/README.md` togliere le parti sulla lista d'attesa, rimandare agli script di `docs/sql/` dopo lo schema e aggiungere `VITE_OAUTH_PROVIDERS`.
@@ -37,10 +37,11 @@ Progetto Supabase «Peaq» (`fojkkqefafmfkalyjabp`). Nessun backup. Per rifarlo:
 | `15` | Correzioni dopo il controllo del 2 dicembre: ognuno legge solo i propri `results`, tempo dichiarato agli admin, posti d'arrivo controllati, registro per documenti e ruoli admin, blocchi in classifica e ricerca |
 | `16` | `forget_my_documents` per «Elimina account» con documenti già controllati; i risultati propri si leggono solo pubblicati |
 | `17` | Decisioni del 2 dicembre: `accept_legal`, `set_photo_consent`, nazionalità facoltativa, `athlete_documents.consent_at`, documenti da cancellare, segnalazioni senza nome, `notification_preferences.new_followers`, gara con risultati pubblicati bloccata |
+| `18` | `confirm_presence`: solo la propria lega (tranne gare con una sola partenza); `accept_invite`: solo account creati da meno di 7 giorni |
 
 Toccato di tuo: `events` (17 colonne, trigger `events_log` e `events_guard`, policy pubblica), `athlete_ratings` (3 colonne, 1 trigger), `athlete_performance` (1 trigger). Tue funzioni riscritte nel blocco 15, stessa firma: `review_document` e `admin_set_admin` (ora scrivono nel registro); le policy di storage «Athletes upload own docs» e «Athletes delete own docs» (un file già controllato non si cambia più dall'app).
 
-Prove a secco in `docs/sql/prove/` per i blocchi 10–17: creano dati finti e annullano tutto. Usano l'account admin `giometto`; su un database nuovo cambia lo username in testa al file.
+Prove a secco in `docs/sql/prove/` per i blocchi 10–18: creano dati finti e annullano tutto. Usano l'account admin `giometto`; su un database nuovo cambia lo username in testa al file.
 
 ## Codice
 
