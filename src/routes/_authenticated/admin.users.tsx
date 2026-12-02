@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { adminService, type AdminAthlete } from "@/lib/admin/api";
+import { day } from "@/lib/admin/extra";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { AdminSearch, Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
 import { AthleteSheet } from "@/components/admin/AthleteSheet";
@@ -13,7 +14,7 @@ import { Notice } from "@/components/app/ui";
 export const Route = createFileRoute("/_authenticated/admin/users")({ component: UsersPage });
 
 function UsersPage() {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const tu = t.admin.users;
   const [q, setQ] = useState("");
   const [bibOf, setBibOf] = useState<AdminAthlete | null>(null);
@@ -79,7 +80,7 @@ function UsersPage() {
                   <td className={cellCls}>
                     {a.onboarding_completed_at ? <Badge tone="success">{tu.done}</Badge> : <Badge>{tu.pending}</Badge>}
                   </td>
-                  <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{new Date(a.created_at).toLocaleDateString()}</td>
+                  <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{day(a.created_at, lang)}</td>
                   <td className={`${cellCls} text-right`}>
                     <button type="button" onClick={() => setBibOf(a)} className={actionCls}>{tu.changeBib}</button>
                   </td>

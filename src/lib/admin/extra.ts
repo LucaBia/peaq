@@ -3,6 +3,7 @@ import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 import { EVENT_IMAGES, type EventRow } from "@/lib/app/events";
 import type { AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
+import { RACE_TZ } from "./time";
 
 /**
  * Admin pages added on the `Giometto` branch: overview, races with their athletes and starts, athlete card, moderation,
@@ -196,11 +197,11 @@ export function registrationsCsv(list: Registration[], text: { status: (s: strin
   return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}`;
 }
 
-/** Day and time in the admin's language, short. */
+/** Day and time in the admin's language, short, as on a clock in Italy (where the races are). */
 export function when(iso: string, lang: string) {
-  return new Date(iso).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: RACE_TZ });
 }
-/** Just the day. */
+/** Just the day (in Italy). */
 export function day(iso: string, lang: string) {
-  return new Date(iso).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ });
 }

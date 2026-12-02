@@ -20,6 +20,7 @@ function explain(e: unknown, t: Copy) {
     : /league_in_use/.test(c) ? tr.leagueInUse
     : /\blocked\b/.test(c) ? tr.locked
     : /not_onboarded/.test(c) ? tr.notOnboarded
+    : /\bstale\b/.test(c) ? tr.stale
     : /not_found/.test(c) ? t.events.notFound
     : t.saveError;
 }
@@ -202,7 +203,8 @@ export function EventRoster({ event }: { event: AdminEvent }) {
       )}
 
       <AddAthlete event={event} leagues={leagues} open={adding} taken={new Set(inside.map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
-      <ChangeLeague event={event} leagues={leagues} athlete={moving} onClose={() => setMoving(null)} onDone={refresh} />
+      {/* The row as the list has it now, not as it was when the sheet opened. */}
+      <ChangeLeague event={event} leagues={leagues} athlete={moving ? all.find((r) => r.user_id === moving.user_id) ?? moving : null} onClose={() => setMoving(null)} onDone={refresh} />
     </>
   );
 }
@@ -262,8 +264,13 @@ function ChangeLeague({ event, leagues, athlete, onClose, onDone }: { event: Adm
   const [league, setLeague] = useState<League | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const move = useMutation({
-    // Same status, another league: the database logs it as a change of start.
-    mutationFn: (v: { userId: string; status: RegistrationStatus; league: League }) => adminExtra.setRegistration(event.id, v.userId, v.status, v.league),
+    // Same status, another league: the database logs it as a change of start. The function writes the status it gets,
+    // so it is read again just before: someone else may have checked the athlete in, or removed them, meanwhile.
+    mutationFn: async (v: { userId: string; league: League }) => {
+      const now = (await adminExtra.registrations(event.id)).find((r) => r.user_id === v.userId);
+      if (!now || !canEdit(now.status)) throw new Error("stale");
+      await adminExtra.setRegistration(event.id, v.userId, now.status, v.league);
+    },
     onSuccess: () => { onDone(); close(); },
     onError: (e) => { setErr(explain(e, t.admin)); onDone(); },
   });
@@ -278,7 +285,7 @@ function ChangeLeague({ event, leagues, athlete, onClose, onDone }: { event: Adm
         <LeaguePicker label={tr.leagueNew} leagues={leagues} value={league} onChange={(l) => { setErr(null); setLeague(l); }} />
         {err && <Notice tone="error">{err}</Notice>}
         <button type="button" disabled={!!missing || move.isPending}
-          onClick={() => { if (!athlete || !league || !canEdit(athlete.status)) return; setErr(null); move.mutate({ userId: athlete.user_id, status: athlete.status, league }); }}
+          onClick={() => { if (!athlete || !league) return; setErr(null); move.mutate({ userId: athlete.user_id, league }); }}
           className={cn(btnPrimary, "w-full")}>
           {missing ?? fmt(tr.leagueCta, { u: name, l: league ? t.leagues[league] : "" })}
         </button>

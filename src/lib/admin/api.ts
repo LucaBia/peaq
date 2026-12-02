@@ -7,9 +7,6 @@ type Tbl = Database["public"]["Tables"];
 export type AdminAthlete = Fn["admin_list_athletes"]["Returns"][number];
 export type AdminUser = Fn["admin_list_admins"]["Returns"][number];
 export type AdminDocument = Fn["admin_list_documents"]["Returns"][number];
-export type EventRow = Tbl["events"]["Row"];
-export type EventInsert = Tbl["events"]["Insert"];
-export type EventStatus = "draft" | "published" | "cancelled";
 export type City = Tbl["cities"]["Row"];
 
 const ok = <D,>(r: { data: D; error: unknown }) => {
@@ -55,22 +52,8 @@ export const adminService = {
     return data.signedUrl;
   },
 
-  // Events
-  async listEvents() {
-    return (ok(await supabase.from("events").select("*").order("starts_at", { ascending: false })) ?? []) as EventRow[];
-  },
-  async createEvent(e: EventInsert) {
-    return ok(await supabase.from("events").insert(e).select().single());
-  },
-  async updateEvent(id: string, e: Partial<EventInsert>) {
-    ok(await supabase.from("events").update({ ...e, updated_at: new Date().toISOString() }).eq("id", id));
-  },
-  async setEventStatus(id: string, status: EventStatus) {
-    ok(await supabase.from("events").update({ status, updated_at: new Date().toISOString() }).eq("id", id));
-  },
-  async deleteEvent(id: string) {
-    ok(await supabase.from("events").delete().eq("id", id));
-  },
+  // Races are read and written only through adminExtra (lib/admin/extra.ts), which checks that a row was really
+  // touched and creates every race as a draft.
 
   // Cities (for the event form)
   async searchCities(q: string) {

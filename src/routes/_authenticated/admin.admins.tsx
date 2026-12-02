@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Shield, UserPlus, X } from "lucide-react";
@@ -7,7 +7,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
 import { askConfirm } from "@/components/admin/confirm";
-import { actionCls, btnPrimary, PickList } from "@/components/admin/extra";
+import { actionCls, btnOutline, btnPrimary, PickList } from "@/components/admin/extra";
 import { Notice, SearchBox, Sheet } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/admin/admins")({ component: AdminsPage });
@@ -22,8 +22,13 @@ function AdminsPage() {
   // Two places for errors: revoking happens on the page, granting inside the sheet (which covers the page).
   const [err, setErr] = useState<string | null>(null);
   const [pickErr, setPickErr] = useState<string | null>(null);
+  // The athlete tapped in the sheet, waiting for the admin to confirm (inside the sheet: a dialog drawn outside it
+  // can't be clicked while the sheet is open).
+  const [chosen, setChosen] = useState<{ value: string; name: string } | null>(null);
+  const question = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (chosen) question.current?.focus(); }, [chosen]);
   const athletes = useQuery({ queryKey: ["admin", "athletes"], queryFn: () => adminService.listAthletes(), enabled: picking });
-  const closePicker = () => { setPicking(false); setQ(""); setPickErr(null); };
+  const closePicker = () => { setPicking(false); setQ(""); setPickErr(null); setChosen(null); };
   // The athlete card shows who is an admin too.
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "admins"] }); qc.invalidateQueries({ queryKey: ["admin", "athlete"] }); };
 
@@ -55,7 +60,7 @@ function AdminsPage() {
     const who = options.find((o) => o.value === userId);
     if (!who || grant.isPending) return;
     setPickErr(null);
-    void askConfirm(fmt(ta.grantConfirm, { u: who.name })).then((ok) => { if (ok) grant.mutate(userId); });
+    setChosen({ value: who.value, name: who.name });
   }
 
   return (
@@ -112,9 +117,17 @@ function AdminsPage() {
       )}
 
       <Sheet open={picking} onOpenChange={(o) => { if (!o) closePicker(); }} title={ta.pickTitle}>
-        <SearchBox value={q} onChange={setQ} placeholder={ta.pickSearch} />
-        {pickErr && <div className="px-6 pb-3"><Notice tone="error">{pickErr}</Notice></div>}
-        {athletes.isError ? <div className="px-6 pb-4"><Notice tone="error">{t.admin.loadError}</Notice></div>
+        {chosen ? (
+          <div className="space-y-4 px-6 pb-2">
+            <p ref={question} tabIndex={-1} className="whitespace-pre-line text-base leading-relaxed outline-none">{fmt(ta.grantConfirm, { u: chosen.name })}</p>
+            {pickErr && <Notice tone="error">{pickErr}</Notice>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" disabled={grant.isPending} onClick={() => { setPickErr(null); setChosen(null); }} className={btnOutline}>{t.set.cancel}</button>
+              <button type="button" disabled={grant.isPending} onClick={() => grant.mutate(chosen.value)} className={btnPrimary}>{t.admin.confirm}</button>
+            </div>
+          </div>
+        ) : <SearchBox value={q} onChange={setQ} placeholder={ta.pickSearch} />}
+        {chosen ? null : athletes.isError ? <div className="px-6 pb-4"><Notice tone="error">{t.admin.loadError}</Notice></div>
           : athletes.isLoading ? <Spinner />
           : options.length === 0 ? <p className="px-6 py-4 text-sm text-muted-foreground">{t.common.noResults}</p>
           : <PickList label={ta.pickTitle} options={options} onSelect={pick} disabled={grant.isPending} />}
