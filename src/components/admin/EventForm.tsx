@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
 import { adminExtra, errorCode, type AdminEvent, type EventInput, type WaveInput } from "@/lib/admin/extra";
+import { romeToUtc, toRomeInput, toRomeTime } from "@/lib/admin/time";
 import { eventImageUrl, PILOT_STARTS } from "@/lib/app/events";
 import { komootEmbedUrl, komootTour, komootTourUrl, normalizeKomootLink } from "@/lib/app/komoot";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -21,9 +22,7 @@ type Draft = {
   waves: { leagues: League[]; time: string }[]; briefing: string; route: string;
 };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const localDate = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const localTime = (iso: string) => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+// Day and times are written and shown as in Italy, whatever the time zone of the admin's computer (lib/admin/time).
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 
 // Number fields are checked as text, so nothing is rounded or reread behind the admin's back ("1.000" is not 1, "1e3"
@@ -51,18 +50,18 @@ const emptyDraft = (): Draft => ({
   format: "classic", distanceKm: "", lapM: "", laps: "", capacity: "", minParticipants: "", inviteOnly: false, price: "0", signupMode: "none", waves: [], briefing: "", route: "",
 });
 const fromEvent = (e: AdminEvent): Draft => ({
-  title: e.title, description: e.description ?? "", discipline: e.discipline as Disc, imagePath: e.image_path, date: localDate(e.starts_at), dateTbd: e.date_tbd,
+  title: e.title, description: e.description ?? "", discipline: e.discipline as Disc, imagePath: e.image_path, date: toRomeInput(e.starts_at), dateTbd: e.date_tbd,
   cityId: e.city_id, location: e.location ?? "", meetingPoint: e.meeting_point ?? "", format: e.format === "elimination" ? "elimination" : "classic",
   distanceKm: e.distance_m ? String(e.distance_m / 1000) : "", lapM: str(e.lap_m), laps: str(e.laps), capacity: str(e.capacity), minParticipants: str(e.min_participants),
   inviteOnly: e.invite_only, price: String(e.price_cents / 100), signupMode: e.signup_mode === "choose_league" ? "choose_league" : "none",
-  waves: e.event_waves.map((w) => ({ leagues: w.leagues, time: w.starts_at ? localTime(w.starts_at) : "" })), briefing: e.briefing ?? "", route: e.route_url ?? "",
+  waves: e.event_waves.map((w) => ({ leagues: w.leagues, time: w.starts_at ? toRomeTime(w.starts_at) : "" })), briefing: e.briefing ?? "", route: e.route_url ?? "",
 });
 /** Only called on a draft the form has accepted, so every number is either empty or valid. */
 const toInput = (d: Draft): EventInput => {
   const n = numbers(d);
   return {
     title: d.title.trim(), description: d.description.trim() || null, discipline: d.discipline, image_path: d.imagePath,
-    starts_at: new Date(d.date).toISOString(), date_tbd: d.dateTbd, city_id: d.cityId, location: d.location.trim() || null, meeting_point: d.meetingPoint.trim() || null,
+    starts_at: romeToUtc(d.date)!, date_tbd: d.dateTbd, city_id: d.cityId, location: d.location.trim() || null, meeting_point: d.meetingPoint.trim() || null,
     format: d.format, distance_m: n.km.n === null ? null : Math.round(n.km.n * 1000), lap_m: n.lap.n, laps: n.laps.n, capacity: n.capacity.n, min_participants: n.min.n,
     invite_only: d.inviteOnly, price_cents: Math.round((n.price.n ?? 0) * 100), signup_mode: d.signupMode, briefing: d.briefing.trim() || null,
     route_url: normalizeKomootLink(d.route) || null,
@@ -70,7 +69,7 @@ const toInput = (d: Draft): EventInput => {
 };
 /** Each start gets the race's day with its own time. */
 const toWaves = (d: Draft): WaveInput[] =>
-  d.waves.map((w) => ({ leagues: w.leagues, starts_at: w.time && d.date ? new Date(`${d.date.slice(0, 10)}T${w.time}`).toISOString() : null }));
+  d.waves.map((w) => ({ leagues: w.leagues, starts_at: w.time && d.date ? romeToUtc(`${d.date.slice(0, 10)}T${w.time}`) : null }));
 /**
  * The starts are sent only when they really changed: another list, or the same list on another day (a start with a
  * time carries the race's day). Sending them for nothing would rewrite them and log a change that didn't happen.
@@ -116,7 +115,7 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
   const missing =
     uploading ? te.photoWait
     : d.title.trim().length < 3 ? te.errTitle
-    : !d.date || Number.isNaN(new Date(d.date).getTime()) ? (d.dateTbd ? te.errDateTbd : te.errDate)
+    : !d.date || romeToUtc(d.date) === null ? (d.dateTbd ? te.errDateTbd : te.errDate)
     : d.route.trim() && !komootTour(d.route) ? te.errRoute
     : numberError() ?? (
       d.waves.some((w) => w.leagues.length === 0) ? te.errWaveEmpty
@@ -178,7 +177,7 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
           </Section>
 
           <Section title={te.secWhen}>
-            <FormField id="ev-date" label={te.fDate}>
+            <FormField id="ev-date" label={te.fDate} note={te.fDateNote}>
               <Input id="ev-date" type="datetime-local" value={d.date} onChange={(e) => set({ date: e.target.value })} />
             </FormField>
             <Toggle id="ev-tbd" checked={d.dateTbd} onChange={(dateTbd) => set({ dateTbd })} label={te.fDateTbd} sub={te.fDateTbdHint} />

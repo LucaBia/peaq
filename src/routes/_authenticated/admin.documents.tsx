@@ -6,31 +6,42 @@ import { adminService } from "@/lib/admin/api";
 import { useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
+import { actionCls, Chips } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/admin/documents")({ component: DocsPage });
 
-const FILTERS = [null, "pending", "approved", "rejected"] as const;
+const FILTERS = ["all", "pending", "approved", "rejected"] as const;
+type Filter = (typeof FILTERS)[number];
 
 function DocsPage() {
   const { t } = useAppLang();
   const td = t.admin.documents;
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("pending");
-  const docs = useQuery({ queryKey: ["admin", "documents", filter], queryFn: () => adminService.listDocuments(filter ?? undefined) });
+  const [filter, setFilter] = useState<Filter>("pending");
+  const [err, setErr] = useState<string | null>(null);
+  const docs = useQuery({ queryKey: ["admin", "documents", filter], queryFn: () => adminService.listDocuments(filter === "all" ? undefined : filter) });
 
   const review = useMutation({
     mutationFn: ({ id, status }: { id: string; status: "approved" | "rejected" }) => adminService.reviewDocument(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "documents"] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin", "documents"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); },
+    onError: () => setErr(t.admin.saveError),
   });
 
+  // The tab is opened during the click, then pointed at the file: a tab opened after waiting for the link is blocked
+  // by Safari and iOS as a pop-up.
   async function openFile(path: string | null) {
     if (!path) return;
+    setErr(null);
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
     try {
       const url = await adminService.documentUrl(path);
-      window.open(url, "_blank", "noopener");
+      if (tab) tab.location.href = url;
+      else window.open(url, "_blank", "noopener");
     } catch {
-      /* ignore — the row still shows status */
+      tab?.close();
+      setErr(td.openError);
     }
   }
 
@@ -40,27 +51,23 @@ function DocsPage() {
     : s === "rejected" ? <Badge tone="danger">{td.stRejected}</Badge>
     : s === "expired" ? <Badge tone="danger">{td.stExpired}</Badge>
     : <Badge tone="warning">{td.stPending}</Badge>;
-  const filterLabel = (f: (typeof FILTERS)[number]) => (f === null ? td.all : f === "pending" ? td.pending : f === "approved" ? td.approved : td.rejected);
+  const filterLabel = (f: Filter) => (f === "all" ? td.all : f === "pending" ? td.pending : f === "approved" ? td.approved : td.rejected);
   const list = docs.data ?? [];
 
   return (
     <>
       <PageHead title={td.title} sub={td.sub} />
-      <div className="mb-4 flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <button key={String(f)} onClick={() => setFilter(f)} aria-pressed={filter === f}
-            className={cn("rounded-full border px-3 py-1.5 text-sm font-medium", filter === f ? "border-foreground bg-foreground text-background" : "text-muted-foreground hover:border-foreground")}>
-            {filterLabel(f)}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Chips label={td.filter} value={filter} onChange={(f) => { setErr(null); setFilter(f); }} options={FILTERS.map((f) => ({ value: f, label: filterLabel(f) }))} />
       </div>
+      {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
       {docs.isError ? (
         <Notice tone="error">{t.admin.loadError}</Notice>
       ) : docs.isLoading ? (
         <Spinner />
       ) : list.length === 0 ? (
         <Panel>
-          <EmptyState icon={<FileCheck className="size-8" />}>{td.empty}</EmptyState>
+          <EmptyState icon={<FileCheck className="size-8" aria-hidden />}>{td.empty}</EmptyState>
         </Panel>
       ) : (
         <Panel>
@@ -89,14 +96,14 @@ function DocsPage() {
                   <td className={cellCls}>{statusBadge(d.status)}</td>
                   <td className={cellCls}>
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => openFile(d.storage_path)} disabled={!d.storage_path} className="rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-40">
+                      <button type="button" onClick={() => openFile(d.storage_path)} disabled={!d.storage_path} className={cn(actionCls, "text-muted-foreground")}>
                         {d.storage_path ? td.view : td.noFile}
                       </button>
                       {d.status !== "approved" && (
-                        <button onClick={() => review.mutate({ id: d.id, status: "approved" })} className="rounded-lg px-2 py-1 text-xs font-medium text-success hover:bg-muted">{td.approve}</button>
+                        <button type="button" disabled={review.isPending} onClick={() => { setErr(null); review.mutate({ id: d.id, status: "approved" }); }} className={cn(actionCls, "text-success")}>{td.approve}</button>
                       )}
                       {d.status !== "rejected" && (
-                        <button onClick={() => review.mutate({ id: d.id, status: "rejected" })} className="rounded-lg px-2 py-1 text-xs font-medium text-destructive hover:bg-muted">{td.reject}</button>
+                        <button type="button" disabled={review.isPending} onClick={() => { setErr(null); review.mutate({ id: d.id, status: "rejected" }); }} className={cn(actionCls, "text-destructive")}>{td.reject}</button>
                       )}
                     </div>
                   </td>

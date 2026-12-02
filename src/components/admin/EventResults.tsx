@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
 import { adminResults, type Outcome, type ResultInput, type ResultRow } from "@/lib/admin/results";
 import { errorCode, type AdminEvent } from "@/lib/admin/extra";
+import { placeIssues } from "@/lib/admin/places";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Notice } from "@/components/app/ui";
@@ -64,6 +65,18 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const incomplete = rows.filter((r) => { const d = draftOf(r); return d.status === "finished" && whole(d.place) === null && (!elimination || whole(d.lap) === null); }).length;
   const entered = rows.filter((r) => draftOf(r).status).length;
   const saved = rows.filter((r) => r.status).length;
+  // Places typed twice or left out in a start: shown above the table and asked about before saving and publishing.
+  const issues = placeIssues(rows.map((r) => { const d = draftOf(r); return { group: r.wave_number, name: r.username ?? "—", place: d.status === "finished" ? whole(d.place) : null }; }));
+  const issueLines = issues.map((i) => {
+    const what = i.kind === "repeated" ? fmt(tr.placeRepeated, { p: i.place, u: i.names.join(", ") }) : fmt(tr.placeMissing, { p: i.place });
+    return new Set(rows.map((r) => r.wave_number)).size > 1 ? `${i.group == null ? tr.noStart : fmt(tr.start, { n: i.group })} · ${what}` : what;
+  });
+  const issueList = issueLines.map((l) => `• ${l}`).join("\n");
+  function trySave() {
+    setErr(null);
+    if (issues.length === 0) return save.mutate();
+    void askConfirm(fmt(tr.placesConfirm, { list: issueList })).then((ok) => { if (ok) save.mutate(); });
+  }
 
   function allFinished() {
     setErr(null);
@@ -95,9 +108,9 @@ export function EventResults({ event }: { event: AdminEvent }) {
           ) : (
             <>
               <button type="button" disabled={busy} onClick={allFinished} className={btnOutline}>{tr.allFinished}</button>
-              <button type="button" disabled={busy || !dirty} onClick={() => save.mutate()} className={btnOutline}>{save.isPending ? tr.saving : dirty ? tr.save : tr.saved}</button>
+              <button type="button" disabled={busy || !dirty} onClick={trySave} className={btnOutline}>{save.isPending ? tr.saving : dirty ? tr.save : tr.saved}</button>
               <button type="button" disabled={busy || dirty || saved === 0 || incomplete > 0}
-                onClick={() => { setErr(null); void askConfirm(fmt(tr.publishConfirm, { n: saved })).then((ok) => { if (ok) publish.mutate(); }); }} className={btnPrimary}>
+                onClick={() => { setErr(null); void askConfirm(fmt(tr.publishConfirm, { n: saved }) + (issues.length ? `\n\n${fmt(tr.placesCheck, { list: issueList })}` : "")).then((ok) => { if (ok) publish.mutate(); }); }} className={btnPrimary}>
                 {entered === 0 ? tr.needResults : incomplete > 0 ? fmt(tr.needPlaces, { n: incomplete }) : dirty ? tr.saveFirst : tr.publish}
               </button>
             </>
@@ -105,6 +118,12 @@ export function EventResults({ event }: { event: AdminEvent }) {
         </div>
       </div>
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
+      {!published && issues.length > 0 && (
+        <div role="status" className="mb-4 rounded-2xl bg-amber-500/15 p-4 text-sm text-amber-900">
+          <p>{tr.placesWarn}</p>
+          <ul className="mt-2 list-disc space-y-0.5 pl-5 font-medium">{issueLines.map((l) => <li key={l}>{l}</li>)}</ul>
+        </div>
+      )}
 
       <Panel>
         <table className="w-full border-collapse">
