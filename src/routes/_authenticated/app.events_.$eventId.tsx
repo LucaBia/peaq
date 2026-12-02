@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { EventDetail, type Rsvp } from "@/components/app/Events";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
-import { eventsService, signupIsFull } from "@/lib/app/events";
+import { eventsService, hasStarted, signupIsFull } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 
@@ -30,7 +30,10 @@ function Page() {
   // My place in the race is asked for every race (an admin can add athletes by hand to any of them); the bar that confirms
   // shows only where athletes pick their start league, and open or closed is the admin's switch on the race.
   const signup = useQuery({ queryKey: ["event-signup", eventId, user.id], queryFn: () => eventsService.signup(eventId), enabled: !!event });
-  const done = ["finished", "dnf", "dns"].includes(signup.data?.status ?? "");
+  // My result is asked for once the race is over for me, and also for anyone still "confirmed" or "checked in" after the start:
+  // publishing results leaves the registration of a disqualified athlete as it was (docs/sql/11), so only the result says it.
+  const status = signup.data?.status ?? "";
+  const done = ["finished", "dnf", "dns"].includes(status) || (!!event && hasStarted(event) && (status === "confirmed" || status === "checked_in"));
   const result = useQuery({ queryKey: ["event-result", eventId, user.id], queryFn: () => eventsService.myResult(eventId, user.id), enabled: done });
   const save = useMutation({
     mutationFn: (league: League | null) => (league ? eventsService.confirm(eventId, league) : eventsService.cancel(eventId)),
@@ -42,7 +45,8 @@ function Page() {
   const message = (save.error as { message?: string } | null)?.message ?? "";
   const rsvp: Rsvp | undefined = event && signup.data
     ? { name: athlete.data?.profile?.username ?? "", status: signup.data.status, league: signup.data.league, taken: signup.data.taken, open: event.signupOpen, saving: save.isPending,
-        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? "closed" : "generic"), onConfirm: (l) => save.mutate(l), onCancel: () => save.mutate(null) }
+        // "closed" is also the database's answer once the race has started: then say that, not "confirmations closed".
+        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? (hasStarted(event) ? "started" : "closed") : "generic"), onConfirm: (l) => save.mutate(l), onCancel: () => save.mutate(null) }
     : undefined;
 
   if (fromDb.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
@@ -54,6 +58,6 @@ function Page() {
   );
   return (
     <EventDetail event={event} bib={athlete.data?.profile?.bib_number} rsvp={rsvp} rsvpLoading={signup.isLoading}
-      onRsvpRetry={signup.isError ? () => signup.refetch() : undefined} result={result.data} />
+      onRsvpRetry={signup.isError ? () => signup.refetch() : undefined} onBibRetry={athlete.isError && !athlete.data ? () => athlete.refetch() : undefined} result={result.data} />
   );
 }

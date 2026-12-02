@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { dateParts, holdsSpot, isUpcoming, matchesSport, onlyLeague, PILOT_EVENT_ID, type AppEvent, type MyResult } from "@/lib/app/events";
+import { dateParts, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, PILOT_EVENT_ID, type AppEvent, type MyResult } from "@/lib/app/events";
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,8 @@ type Sport = "all" | "run" | "bike";
 
 const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 const photoShade = "absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/80";
+/** Small white text over a photo sits on its own dark chip: the shade alone does not reach 4.5:1 on a light photo. */
+const photoLabel = cn(label, "w-fit rounded-full bg-black/60 px-2.5 py-1 text-white");
 
 function Badge({ children }: { children: ReactNode }) {
   return <span className={cn(label, "rounded-full bg-white px-2.5 py-1 text-black")}>{children}</span>;
@@ -63,7 +65,7 @@ function EventPoster({ event: e, size }: { event: AppEvent; size: "lg" | "sm" })
             <span className={cn("font-display leading-[0.85]", lg ? "text-[5.5rem]" : "text-6xl")}>{d.day}</span>
             <span className="pt-1"><span className={cn("font-display block uppercase leading-none", lg ? "text-2xl" : "text-lg")}>{d.month}</span>{lg && <span className={cn(label, "mt-1.5 block")}>{d.weekday}</span>}</span>
           </div>
-        ) : <span className={cn(label, "pt-1.5")}>{t.ev.dateTbd}</span>}
+        ) : <span className={photoLabel}>{t.ev.dateTbd}</span>}
         {e.inviteOnly && <Badge>{t.ev.inviteOnly}</Badge>}
       </div>
       <div className="relative">
@@ -83,7 +85,7 @@ function Field({ name, children, className }: { name: string; children: ReactNod
  */
 export type Rsvp = {
   name: string; status: string | null; league: League | null; taken: number; open: boolean; saving: boolean;
-  error: false | "full" | "closed" | "generic"; onConfirm: (league: League) => void; onCancel: () => void;
+  error: false | "full" | "closed" | "started" | "generic"; onConfirm: (league: League) => void; onCancel: () => void;
 };
 /** What the page knows about my place: still asking, failed (with a way to retry), or the answer. Never guessed as "closed". */
 export type RsvpProps = { rsvp?: Rsvp | undefined; rsvpLoading?: boolean | undefined; onRsvpRetry?: (() => void) | undefined };
@@ -92,8 +94,13 @@ const km = (m: number, lang: "it" | "en") => `${(m / 1000).toLocaleString(lang =
 const euros = (cents: number, lang: "it" | "en") => (cents / 100).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { style: "currency", currency: "EUR" });
 const DONE = ["finished", "dnf", "dns", "dsq"];
 
-/** Event page: the ticket, then what the race has (format, starts by league, notes), my result once it is out, and the confirmation bar. */
-export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, result }: { event: AppEvent; bib: number | null | undefined; result?: MyResult | null | undefined } & RsvpProps) {
+/**
+ * Event page: the ticket, then what the race has (format, starts by league, notes), my result once it is out, and the confirmation bar.
+ * `onBibRetry` is set when my profile (bib and name) could not be loaded.
+ */
+export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onBibRetry, result }: {
+  event: AppEvent; bib: number | null | undefined; result?: MyResult | null | undefined; onBibRetry?: (() => void) | undefined;
+} & RsvpProps) {
   const { t, lang } = useAppLang();
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const sport = e.discipline === "both" ? `${t.ev.run} · ${t.ev.bike}` : t.ev[e.discipline];
@@ -121,7 +128,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, res
           <div className="relative flex h-36 flex-col justify-between bg-black p-5 text-white">
             <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
             <div className={photoShade} />
-            <p className={cn(label, "relative")}>{[d ? d.full : t.ev.dateTbd, sport].join(" · ")}</p>
+            <p className={cn(photoLabel, "relative")}>{[d ? d.full : t.ev.dateTbd, sport].join(" · ")}</p>
             <p className="font-display relative text-[2rem] uppercase leading-none">{e.title}</p>
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-5">
@@ -141,16 +148,18 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, res
             <Field name={t.ev.spots}>{e.capacity == null ? "—" : rsvp ? `${rsvp.taken}/${e.capacity}` : e.capacity}</Field>
           </dl>
         </section>
+        {onBibRetry && <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onBibRetry}>{t.common.retry}</PrimaryButton></div>}
 
         <EventSections event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} result={result} />
       </div>
 
-      {choose && <SignupBar event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} onRsvpRetry={onRsvpRetry} />}
+      {/* With my result out (a disqualification too, whose registration stays "checked in") there is nothing left to decide. */}
+      {choose && !result && <SignupBar event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} onRsvpRetry={onRsvpRetry} />}
     </main>
   );
 }
 
-/** Bottom bar of a race with confirmations: "confirm", or "change / cancel"; off (saying why) while closed, full or locked. */
+/** Bottom bar of a race with confirmations: "confirm", or "change / cancel"; off (saying why) while closed, full, started or locked. */
 function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEvent } & RsvpProps) {
   const { t } = useAppLang();
   const [open, setOpen] = useState(false);
@@ -173,9 +182,11 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
           ? <><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onRsvpRetry}>{t.common.retry}</PrimaryButton></>
           : off(t.ev.closed))
       : status === "cancelled_by_admin" ? off(t.ev.removed)
+      // From the start time on the database refuses both confirming and cancelling (docs/sql/12).
+      : hasStarted(e) ? off(t.ev.started)
       : (
         <>
-          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : t.ev.saveError}</Notice>}
+          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : rsvp.error === "started" ? t.ev.startedNow : t.ev.saveError}</Notice>}
           {status === "confirmed" ? (
             <div className={cn("grid gap-2", rsvp.open && !only && "grid-cols-2")}>
               {rsvp.open && !only && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => { setPick(rsvp.league); setOpen(true); }}>{t.ev.change}</PrimaryButton>}
@@ -191,7 +202,7 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
           {/* Cancelling frees the spot at once: ask first, and say so when there is no way back in. */}
           <Sheet open={leaving} onOpenChange={setLeaving} title={t.ev.cancelTitle}>
             <div className="space-y-3 px-6 pb-2">
-              <p className="text-muted-foreground">{!rsvp.open || full ? t.ev.cancelBodyClosed : t.ev.cancelBody}</p>
+              <p className="text-muted-foreground">{!rsvp.open ? t.ev.cancelBodyClosed : full ? t.ev.cancelBodyFull : t.ev.cancelBody}</p>
               <PrimaryButton variant="outline" disabled={rsvp.saving} onClick={() => { rsvp.onCancel(); setLeaving(false); }}>{t.ev.cancelYes}</PrimaryButton>
               <PrimaryButton onClick={() => setLeaving(false)}>{t.ev.cancelNo}</PrimaryButton>
             </div>
@@ -238,9 +249,9 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
       {result ? <ResultCard r={result} /> : mine ? (
         <div className="rounded-3xl bg-success/10 p-5">
           <p className={cn(label, "flex items-center gap-1.5")}><Check className="size-4 text-success" aria-hidden />{t.ev.confirmed}</p>
-          <p className="mt-1 text-2xl font-bold leading-tight">{fmt(t.ev.confirmedHi, { name: mine.name })}</p>
+          <p className="mt-1 text-2xl font-bold leading-tight">{mine.name ? fmt(t.ev.confirmedHi, { name: mine.name }) : t.ev.confirmedHiNoName}</p>
           {mine.league && <p className="mt-1 font-semibold">{fmt(t.ev.confirmedWith, { league: t.leagues[mine.league] })}</p>}
-          <p className="mt-2 text-sm text-foreground/80">{mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
+          <p className="mt-2 text-sm text-foreground/80">{hasStarted(e) ? t.ev.resultSoon : mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
         </div>
       ) : !rsvpLoading && (
         // Always shown: it is the only place where the price is written.

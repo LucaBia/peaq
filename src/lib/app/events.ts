@@ -137,13 +137,14 @@ export const eventsService = {
 /** True when a confirmation failed because every spot is taken. */
 export const signupIsFull = (e: unknown) => /\bfull\b/.test((e as { message?: string } | null)?.message ?? "");
 
-/** Races still to come (or with the date to be announced). A race stays "upcoming" until the end of its day. */
-export const isUpcoming = (e: AppEvent) => {
-  if (e.startsAt === null) return true;
-  const end = new Date(e.startsAt);
-  end.setHours(23, 59, 59, 999);
-  return end.getTime() > Date.now();
-};
+/** Races are in Italy: dates, times and "end of the race day" follow Italian time, whatever the zone of the phone (or of the server). */
+export const RACE_TZ = "Europe/Rome";
+const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: RACE_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** Races still to come (or with the date to be announced). A race stays "upcoming" until the end of its day, in Italian time. */
+export const isUpcoming = (e: AppEvent) => e.startsAt === null || dayKey(new Date(e.startsAt)) >= dayKey(new Date());
+/** True once the start time has passed (never for a race with the date to be announced): the database then refuses to confirm or cancel (docs/sql/12). */
+export const hasStarted = (e: AppEvent) => e.startsAt !== null && Date.parse(e.startsAt) <= Date.now();
 /** Upcoming races first (soonest on top), then the past ones (latest on top). */
 export const byRelevance = (list: AppEvent[]): AppEvent[] => {
   const past = list.filter((e) => !isUpcoming(e)).reverse();
@@ -177,14 +178,14 @@ export const PILOT_EVENT_ID = "431dd231-6d5a-4d22-99e7-b68c03f0eb5f";
 
 export const matchesSport = (e: AppEvent, sport: "all" | "run" | "bike") => sport === "all" || e.discipline === "both" || e.discipline === sport;
 
-/** Parts of the date for posters and tickets, in the app language. */
+/** Parts of the date for posters and tickets, in the app language and in Italian time (where the races are). */
 export function dateParts(iso: string, lang: "it" | "en") {
-  const d = new Date(iso), loc = lang === "it" ? "it-IT" : "en-GB";
+  const d = new Date(iso), loc = lang === "it" ? "it-IT" : "en-GB", timeZone = RACE_TZ;
   return {
-    day: d.toLocaleDateString(loc, { day: "numeric" }),
-    month: d.toLocaleDateString(loc, { month: "short" }).replace(".", ""),
-    weekday: d.toLocaleDateString(loc, { weekday: "long" }),
-    full: d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "long", year: "numeric" }),
-    time: d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }),
+    day: d.toLocaleDateString(loc, { timeZone, day: "numeric" }),
+    month: d.toLocaleDateString(loc, { timeZone, month: "short" }).replace(".", ""),
+    weekday: d.toLocaleDateString(loc, { timeZone, weekday: "long" }),
+    full: d.toLocaleDateString(loc, { timeZone, weekday: "short", day: "numeric", month: "long", year: "numeric" }),
+    time: d.toLocaleTimeString(loc, { timeZone, hour: "2-digit", minute: "2-digit" }),
   };
 }
