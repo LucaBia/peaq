@@ -1,7 +1,6 @@
 # Termini di servizio di PEAQ Race
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
-> Le parti tra [parentesi quadre] sono da completare. Le note «⚖️» sono domande per l'avvocato.
 
 Ultimo aggiornamento: 2 dicembre 2026
 
@@ -9,7 +8,7 @@ Questi termini regolano l'uso del sito peaqrace.com e dell'app PEAQ Race (insiem
 
 ## 1. Chi siamo
 
-PEAQ è gestito da **Giovanni Paolo Ometto**, [indirizzo], [codice fiscale / partita IVA], email [info@peaqrace.com] («PEAQ», «noi»).
+PEAQ è gestito da **Giovanni Paolo Ometto**, Via Salutati 2, 20144 Milano, email peaqrace@gmail.com («PEAQ», «noi»).
 
 > ⚖️ Oggi non esiste ancora un ente. Chi deve comparire come organizzatore delle gare e come controparte dei pagamenti finché non nasce l'associazione? Una persona fisica può incassare le quote di iscrizione? (domanda già prevista per il commercialista).
 
@@ -97,7 +96,7 @@ Se ti iscrivi e non vieni senza annullare, è un'assenza. Dopo la prima ti avvis
 - I contenuti che pubblichi (messaggi nella chat, post e nome del club, logo) restano tuoi. Ci dai il permesso, gratuito e valido finché restano pubblicati, di mostrarli nell'app agli utenti a cui sono destinati.
 - È vietato: insultare, minacciare, molestare o discriminare; pubblicare contenuti illegali, sessuali, violenti o che violano diritti altrui; spam e pubblicità; fingersi un'altra persona; imbrogliare (scorciatoie, aiuti esterni, risultati falsi, account multipli, tempi dichiarati falsi per partire in una lega più bassa).
 - **Non tolleriamo** contenuti offensivi né comportamenti abusivi. Puoi **segnalare** e **bloccare** utenti, messaggi, post e club. Esaminiamo le segnalazioni entro 24 ore e rimuoviamo i contenuti che violano questi termini.
-- Se violi questi termini possiamo rimuovere contenuti, squalificarti da una gara, sospendere o chiudere il tuo account. Nei casi meno gravi ti avvisiamo prima. Puoi chiederci di riesaminare la decisione scrivendo a [assistenza@peaqrace.com].
+- Se violi questi termini possiamo rimuovere contenuti, squalificarti da una gara, sospendere o chiudere il tuo account. Nei casi meno gravi ti avvisiamo prima. Puoi chiederci di riesaminare la decisione scrivendo a peaqrace@gmail.com.
 
 ## 13. Foto e video delle gare
 
@@ -133,7 +132,7 @@ Si applica la legge italiana. Per le controversie con i consumatori è competent
 
 ## 20. Contatti
 
-Assistenza: [assistenza@peaqrace.com]. Ti rispondiamo entro 2 giorni lavorativi. L'assistenza è solo via email.
+Assistenza: peaqrace@gmail.com. Ti rispondiamo entro 2 giorni lavorativi. L'assistenza è solo via email.
 
 ---
 

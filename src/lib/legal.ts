@@ -6,10 +6,10 @@ import cookieMd from "../../docs/legale/03-cookie-policy.md?raw";
  * Privacy, Terms and Cookie pages. Their text is read straight from the drafts in docs/legale/ (Italian, the
  * binding version): when the lawyer's final text replaces those files, the pages follow.
  *
- * OFF until the texts are final. In production the three pages send back to the home page and no link to them
- * is shown. In local development they are visible, with a "draft" banner, so they can be checked.
+ * ON since 2 Dec 2026 (Giovanni's decision, before the lawyer's review). Turned off, the three pages send back to the
+ * home page in production and no link to them is shown; in local development they stay visible with a "draft" banner.
  */
-export const LEGAL_PUBLISHED = false;
+export const LEGAL_PUBLISHED = true;
 export const legalVisible = LEGAL_PUBLISHED || import.meta.env.DEV;
 
 export type LegalDoc = "privacy" | "terms" | "cookie";

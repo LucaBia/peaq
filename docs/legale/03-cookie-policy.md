@@ -1,7 +1,6 @@
 # Cookie policy di PEAQ Race
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
-> Basata su quello che il sito usa oggi (controllato nel codice il 28 novembre 2026): nessuno strumento di statistica, pubblicità o profilazione.
 
 Ultimo aggiornamento: 2 dicembre 2026
 

@@ -1,7 +1,6 @@
 # Informativa sulla privacy di PEAQ Race
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
-> Le parti tra [parentesi quadre] sono da completare. Le note «⚖️» sono domande per l'avvocato.
 
 Ultimo aggiornamento: 2 dicembre 2026
 
@@ -9,9 +8,9 @@ Questa informativa spiega quali dati personali raccogliamo quando usi il sito pe
 
 ## 1. Chi è il titolare del trattamento
 
-Il titolare del trattamento è **Giovanni Paolo Ometto**, [indirizzo], email **[privacy@peaqrace.com]**.
+Il titolare del trattamento è **Giovanni Paolo Ometto**, Via Salutati 2, 20144 Milano, email **peaqrace@gmail.com**.
 
-Per qualsiasi domanda sui tuoi dati o per esercitare i tuoi diritti scrivi a [privacy@peaqrace.com].
+Per qualsiasi domanda sui tuoi dati o per esercitare i tuoi diritti scrivi a peaqrace@gmail.com.
 
 > ⚖️ Oggi PEAQ non è ancora una società o un'associazione: il titolare è Giovanni come persona fisica. Quando nascerà l'ente (ipotesi: associazione sportiva dilettantistica con sede a Padova), il titolare cambierà. Come gestire il passaggio (nuova informativa, comunicazione agli utenti)? Serve un indirizzo fisico pubblicato o basta un domicilio/recapito? Serve un Responsabile della protezione dei dati (DPO), visto che trattiamo certificati medici?
 
@@ -159,7 +158,7 @@ Puoi chiederci in ogni momento di:
 - **opporti** agli usi basati sul legittimo interesse (art. 21);
 - **revocare un consenso** in ogni momento, senza effetti su quanto fatto prima della revoca.
 
-Scrivi a [privacy@peaqrace.com]. Ti rispondiamo entro un mese.
+Scrivi a peaqrace@gmail.com. Ti rispondiamo entro un mese.
 
 Se pensi che trattiamo i tuoi dati in modo non corretto puoi fare reclamo al **Garante per la protezione dei dati personali** (www.garanteprivacy.it).
 
