@@ -2,9 +2,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { AuthScreen } from "@/components/app/AuthScreen";
-import { Body, BottomBar, Notice, PrimaryButton, Title } from "@/components/app/ui";
+import { Body, BottomBar, Field, Notice, PrimaryButton, TextInput, Title } from "@/components/app/ui";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { authService, mapAuthError } from "@/lib/app/auth";
+import { isEmail } from "@/lib/app/validation";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/verify-email")({
@@ -19,9 +20,12 @@ export const Route = createFileRoute("/verify-email")({
 
 function Verify() {
   const { t } = useAppLang();
-  const { email = "" } = Route.useSearch();
+  const search = Route.useSearch();
+  // Opened without an address (an expired link from /confirm): the athlete writes it, nothing has been sent yet.
+  const ask = !search.email;
+  const [email, setEmail] = useState(search.email ?? "");
   const nav = useNavigate();
-  const [wait, setWait] = useState(60);
+  const [wait, setWait] = useState(ask ? 0 : 60);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "success" | "error" | "muted"; text: string } | null>(null);
 
@@ -32,9 +36,11 @@ function Verify() {
     return () => data.subscription.unsubscribe();
   }, [nav]);
 
+  const [emailErr, setEmailErr] = useState(false);
   async function resend() {
-    setBusy(true); setMsg(null);
-    try { await authService.resendConfirmation(email); setMsg({ tone: "success", text: t.auth.resent }); setWait(60); }
+    if (!isEmail(email)) return setEmailErr(true);
+    setBusy(true); setMsg(null); setEmailErr(false);
+    try { await authService.resendConfirmation(email.trim()); setMsg({ tone: "success", text: t.auth.resent }); setWait(60); }
     catch (e) { const k = mapAuthError(e as never); setMsg({ tone: "error", text: k === "network" ? t.common.networkError : t.auth[k] }); }
     finally { setBusy(false); }
   }
@@ -53,13 +59,17 @@ function Verify() {
   return (
     <AuthScreen backTo="/signup">
       <Body>
-        <Title bars sub={<>{t.auth.verifySub} <strong className="text-foreground [overflow-wrap:anywhere]">{email}</strong>.</>}>{t.auth.verifyTitle}</Title>
-        <p className="text-muted-foreground">{t.auth.verifyHint}</p>
+        <Title bars sub={ask ? t.auth.verifyAsk : <>{t.auth.verifySub} <strong className="text-foreground [overflow-wrap:anywhere]">{email}</strong>.</>}>{t.auth.verifyTitle}</Title>
+        {ask ? (
+          <Field id="email" label={t.auth.email} error={emailErr ? t.auth.errEmail : null}>
+            <TextInput id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} invalid={emailErr} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+        ) : <p className="text-muted-foreground">{t.auth.verifyHint}</p>}
         {msg && <div className="mt-6"><Notice tone={msg.tone}>{msg.text}{msg.tone === "muted" && <> <Link to="/auth" className="font-semibold text-foreground underline">{t.auth.login}</Link></>}</Notice></div>}
       </Body>
       <BottomBar>
-        <PrimaryButton onClick={confirmed} loading={busy}>{t.auth.confirmed}</PrimaryButton>
-        <PrimaryButton variant="ghost" onClick={resend} disabled={!email || wait > 0 || busy}>{wait > 0 ? fmt(t.auth.resendWait, { s: wait }) : t.auth.resend}</PrimaryButton>
+        {!ask && <PrimaryButton onClick={confirmed} loading={busy}>{t.auth.confirmed}</PrimaryButton>}
+        <PrimaryButton variant={ask ? "primary" : "ghost"} onClick={resend} loading={ask && busy} disabled={wait > 0 || busy}>{wait > 0 ? fmt(t.auth.resendWait, { s: wait }) : t.auth.resend}</PrimaryButton>
         <Link to="/signup" search={{ email }} className="flex min-h-11 items-center justify-center text-sm text-muted-foreground hover:text-foreground">{t.auth.changeEmail}</Link>
       </BottomBar>
     </AuthScreen>

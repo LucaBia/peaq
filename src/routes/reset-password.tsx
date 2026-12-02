@@ -7,6 +7,7 @@ import { useAppLang } from "@/lib/app/i18n";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { isStrongPassword } from "@/lib/app/validation";
 import { supabase } from "@/integrations/supabase/client";
+import type { Session } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [
@@ -28,11 +29,15 @@ function Reset() {
   useEffect(() => {
     const hash = new URLSearchParams(window.location.hash.slice(1));
     if (hash.get("error_code")) { setState("invalid"); return; }
-    const { data } = supabase.auth.onAuthStateChange((ev, s) => { if (ev === "PASSWORD_RECOVERY" || s) setState("ready"); });
-    supabase.auth.getSession().then(({ data: d }) => { if (d.session) setState("ready"); });
+    // Only the link of the email opens the form. Read before the auth client is first used, which then clears the address.
+    // Someone already logged in who opens this page goes to Settings › Password, which asks for the current password.
+    let viaLink = hash.get("type") === "recovery" || new URLSearchParams(window.location.search).has("code");
+    const decide = (s: Session | null) => { if (!s) return; if (viaLink) setState("ready"); else nav({ to: "/app/password", replace: true }); };
+    const { data } = supabase.auth.onAuthStateChange((ev, s) => { if (ev === "PASSWORD_RECOVERY") { viaLink = true; setState("ready"); } else decide(s); });
+    supabase.auth.getSession().then(({ data: d }) => decide(d.session));
     const timer = setTimeout(() => setState((s) => (s === "checking" ? "invalid" : s)), 6000);
     return () => { data.subscription.unsubscribe(); clearTimeout(timer); };
-  }, []);
+  }, [nav]);
 
   const pwErr = submitted && !isStrongPassword(pw) ? t.auth.errPassword : null;
   const pw2Err = submitted && pw !== pw2 ? t.auth.errMatch : null;

@@ -2,13 +2,13 @@ import { Bib } from "../Bib";
 import { Body, BottomBar, PrimaryButton, Title } from "../ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { PROVISIONAL_BASELINE, type League } from "@/lib/app/rating";
-import { useOb } from "./context";
+import { ownRating, useOb } from "./context";
 
 export function BibStep() {
   const { t } = useAppLang();
   const { data, goTo } = useOb();
   const p = data.profile!;
-  const league = (data.ratings[0]?.league as League) ?? PROVISIONAL_BASELINE.league;
+  const league = (ownRating(data)?.league as League) ?? PROVISIONAL_BASELINE.league;
   return (
     <>
       <Body>

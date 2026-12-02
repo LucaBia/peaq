@@ -12,7 +12,7 @@ const big = "min-w-0 border-b-2 border-transparent bg-transparent pb-1 text-5xl 
 
 export function PerformanceStep() {
   const { t } = useAppLang();
-  const { data, draft, setDraft, goTo } = useOb();
+  const { data, draft, setDraft, goTo, refresh } = useOb();
   const d = data.profile?.discipline ?? "both";
   const showRun = d !== "bike", showBike = d !== "run";
   const km = draft.runKm ?? 5;
@@ -27,12 +27,23 @@ export function PerformanceStep() {
   const bikeEntered = showBike && wkg !== "";
   const bikeErr = bikeEntered && !isPlausibleWkg(wkgNum);
 
+  // A time or W/kg saved before (the athlete came back to this step) still sets the start rating until it is cleared.
+  const saved = !!data.perf && (data.perf.run_time_seconds != null || data.perf.bike_wkg != null);
+  // After saving, the database has moved rating and league: read them again, so the bib that follows has the right colour.
+  async function send(run: boolean, bike: boolean) {
+    setSaving(true); setErr(false);
+    try { await athleteService.savePerformance(run ? km : null, run ? totalSec : null, bike ? wkgNum : null); await refresh(); await goTo(5); }
+    catch { setErr(true); } finally { setSaving(false); }
+  }
   async function save() {
     if (runErr || bikeErr) return;
-    if (!runEntered && !bikeEntered) return goTo(5);
-    setSaving(true); setErr(false);
-    try { await athleteService.savePerformance(runEntered ? km : null, runEntered ? totalSec : null, bikeEntered ? wkgNum : null); await goTo(5); }
-    catch { setErr(true); } finally { setSaving(false); }
+    if (!runEntered && !bikeEntered) return saved ? send(false, false) : goTo(5);
+    await send(runEntered, bikeEntered);
+  }
+  // Skipping means starting from the baseline, as the step says: what was typed goes, and so does a time saved before.
+  async function skip() {
+    setDraft({ runMin: "", runSec: "", wkg: "" });
+    if (saved) await send(false, false); else await goTo(5);
   }
 
   const runBlock = showRun && (
@@ -79,7 +90,7 @@ export function PerformanceStep() {
       </Body>
       <BottomBar>
         <PrimaryButton onClick={save} loading={saving} disabled={runErr || bikeErr}>{runErr ? t.ob.perf.needRun : bikeErr ? t.ob.perf.needBike : t.common.continue}</PrimaryButton>
-        <PrimaryButton variant="ghost" onClick={() => goTo(5)}>{t.ob.skip}</PrimaryButton>
+        <PrimaryButton variant="ghost" onClick={skip} disabled={saving}>{t.ob.skip}</PrimaryButton>
       </BottomBar>
     </>
   );

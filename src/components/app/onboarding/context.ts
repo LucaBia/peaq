@@ -20,3 +20,7 @@ export type Ctx = {
 
 export const OnboardingCtx = createContext<Ctx | null>(null);
 export const useOb = () => useContext(OnboardingCtx)!;
+
+/** The rating row of the athlete's own sport (running for who does both): the one the bib and the tutorial show. */
+export const ownRating = (data: OnboardingData) =>
+  data.ratings.find((r) => r.discipline === (data.profile?.discipline === "bike" ? "bike" : "run")) ?? data.ratings[0];

@@ -1,19 +1,23 @@
 import { supabase } from "@/integrations/supabase/client";
+import { safeNext } from "@/lib/app/validation";
 
 const origin = () => window.location.origin;
 
 const lang = () => { try { return localStorage.getItem("peaq-lang") === "en" ? "en" : "it"; } catch { return "it"; } };
-export type AuthErrorKey = "errCredentials" | "errNotConfirmed" | "errExists" | "errRate" | "errWeak" | "network";
+export type AuthErrorKey = "errCredentials" | "errNotConfirmed" | "errExists" | "errRate" | "errWeak" | "errSamePassword" | "errUnexpected" | "network";
 
-export function mapAuthError(e: { message?: string; code?: string; status?: number } | null): AuthErrorKey {
+export function mapAuthError(e: { message?: string; code?: string; status?: number; name?: string } | null): AuthErrorKey {
   const m = `${e?.code ?? ""} ${e?.message ?? ""}`.toLowerCase();
   if (m.includes("not confirmed") || m.includes("email_not_confirmed")) return "errNotConfirmed";
   if (m.includes("invalid login") || m.includes("invalid_credentials")) return "errCredentials";
   // "email_exists" / "…has already been registered" is what a change of email answers when the address is taken.
   if (m.includes("already registered") || m.includes("already been registered") || m.includes("user_already_exists") || m.includes("email_exists")) return "errExists";
   if (m.includes("rate") || e?.status === 429) return "errRate";
+  if (m.includes("same_password") || m.includes("should be different")) return "errSamePassword";
   if (m.includes("weak") || m.includes("pwned")) return "errWeak";
-  return "network";
+  // Only a request that did not reach the server (or found it down) is a connection problem; any other refusal says so.
+  if (!e || e.name === "AuthRetryableFetchError" || e.status === 0 || e instanceof TypeError || m.includes("fetch")) return "network";
+  return "errUnexpected";
 }
 
 export type OAuthProvider = "apple" | "google";
@@ -25,14 +29,34 @@ export const oauthProviders: OAuthProvider[] = String(import.meta.env["VITE_OAUT
   .filter((s): s is OAuthProvider => s === "apple" || s === "google")
   .sort((a, b) => (a === "apple" ? -1 : b === "apple" ? 1 : 0));
 
+const NEXT_KEY = "peaq-next";
+const NEXT_HOURS = 24;
+
+/** The app page someone asked for before logging in (a race link, say): kept in this browser for a day. */
+export function rememberNext(path: string) {
+  if (!safeNext(path) || path === "/app") return;
+  try { localStorage.setItem(NEXT_KEY, JSON.stringify({ path, at: Date.now() })); } catch { /* no storage: the app opens on the profile */ }
+}
+/** The page waiting after login, once: null when there is none, it is older than a day or it is not an app page. */
+export function takeNext(): string | null {
+  try {
+    const raw = localStorage.getItem(NEXT_KEY);
+    if (!raw) return null;
+    localStorage.removeItem(NEXT_KEY);
+    const { path, at } = JSON.parse(raw) as { path?: unknown; at?: unknown };
+    return typeof at === "number" && Date.now() - at < NEXT_HOURS * 3_600_000 ? safeNext(path) : null;
+  } catch { return null; }
+}
+
 export const authService = {
   /** Sign up or log in with Apple/Google: same call for both. Leaves the page; comes back on /confirm. */
   async signInWithProvider(provider: OAuthProvider) {
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${origin()}/confirm?lang=${lang()}&via=oauth` } });
     if (error) throw error;
   },
-  async signUp(email: string, password: string) {
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${origin()}/confirm?lang=${lang()}` } });
+  /** `invite`: the code of the sign-up link, kept on the new account so it counts even if the email is opened in another browser. */
+  async signUp(email: string, password: string, invite?: string | null) {
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${origin()}/confirm?lang=${lang()}`, ...(invite ? { data: { invite_code: invite } } : {}) } });
     if (error) throw error;
     // Supabase hides existing accounts by returning a user with no identities.
     if (data.user && data.user.identities?.length === 0) throw { code: "user_already_exists" };
@@ -69,6 +93,7 @@ export const authService = {
    * device before asking anything. Never throws: who taps "Esci" is always out.
    */
   async signOut() {
+    try { localStorage.removeItem(NEXT_KEY); } catch { /* no storage: nothing kept */ }
     try { const { error } = await supabase.auth.signOut(); if (!error) return; } catch { /* same as an error: go local */ }
     try { await supabase.auth.signOut({ scope: "local" }); } catch { /* the session is removed before the request that can fail */ }
   },

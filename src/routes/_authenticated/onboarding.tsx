@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { AppFrame, LangSwitch, Notice, PrimaryButton, Progress, TopBar } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
+import { takeNext } from "@/lib/app/auth";
 import { useAppLang } from "@/lib/app/i18n";
 import { OnboardingCtx, type Draft } from "@/components/app/onboarding/context";
 import { PersonalStep } from "@/components/app/onboarding/PersonalStep";
@@ -34,6 +35,10 @@ function Onboarding() {
   const [step, setStep] = useState<number | null>(null);
   const [draft, setDraftState] = useState<Draft>({});
   const draftRef = useRef(draft); draftRef.current = draft;
+  const stepBox = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  // Done: the page asked for before logging in (a race link), or the profile.
+  const finish = useCallback(() => { const next = takeNext(); if (next) nav({ href: next, replace: true }); else nav({ to: "/app", replace: true }); }, [nav]);
 
   // Resume: never past what the stored profile supports.
   useEffect(() => {
@@ -41,7 +46,7 @@ function Onboarding() {
     const { profile, priv, progress } = q.data;
     const maxStep = !profile ? 1 : !profile.discipline ? 2 : !profile.bib_number ? 3 : 9;
     const s = Math.min(progress?.current_step ?? 1, maxStep);
-    if (s >= 9 && profile?.onboarding_completed_at) { nav({ to: "/app", replace: true }); return; }
+    if (s >= 9 && profile?.onboarding_completed_at) { finish(); return; }
     const saved = (progress?.draft ?? {}) as Draft;
     setDraftState({
       ...saved,
@@ -50,7 +55,7 @@ function Onboarding() {
     });
     if (!saved.cityLabel && profile?.city_id) athleteService.city(profile.city_id).then((c) => c && setDraftState((d) => ({ ...d, cityLabel: `${c.name}${c.region ? `, ${c.region}` : ""}` })));
     setStep(Math.max(1, s));
-  }, [q.data, step, nav]);
+  }, [q.data, step, finish]);
 
   // Debounced draft autosave so closing the app keeps entered values.
   useEffect(() => {
@@ -61,12 +66,23 @@ function Onboarding() {
 
   const setDraft = useCallback((p: Partial<Draft>) => setDraftState((d) => ({ ...d, ...p })), []);
   const goTo = useCallback(async (n: number) => {
-    await athleteService.saveProgress(user.id, Math.min(n, 9), draftRef.current);
-    if (n >= 9) { await q.refetch(); nav({ to: "/app", replace: true }); return; }
+    // Progress only says where to resume: a failed save (weak signal) must not stop the athlete; the autosave tries again.
+    await athleteService.saveProgress(user.id, Math.min(n, 9), draftRef.current).catch(() => {});
+    if (n >= 9) { await q.refetch(); finish(); return; }
+    moved.current = true;
     setStep(n);
     window.scrollTo({ top: 0 });
-  }, [user.id, nav, q]);
-  const back = useCallback(() => setStep((s) => Math.max(1, (s ?? 1) - 1)), []);
+  }, [user.id, finish, q]);
+  const back = useCallback(() => { moved.current = true; setStep((s) => Math.max(1, (s ?? 1) - 1)); }, []);
+
+  // The button pressed goes away with its step: focus moves to the new title, so a screen reader reads it and the keyboard starts there.
+  useEffect(() => {
+    if (!moved.current || !stepBox.current) return;
+    moved.current = false;
+    const h = stepBox.current.querySelector<HTMLElement>("h1, h2") ?? stepBox.current;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }, [step]);
 
   const ctx = useMemo(() => q.data && { userId: user.id, data: q.data, draft, setDraft, goTo, back, refresh: q.refetch }, [q.data, draft, setDraft, goTo, back, q.refetch, user.id]);
 
@@ -82,7 +98,7 @@ function Onboarding() {
         <TopBar onBack={showBack ? back : undefined} right={<LangSwitch />}>
           {step <= FORM_STEPS && <Progress step={step} total={FORM_STEPS} />}
         </TopBar>
-        <div key={step} className="flex flex-1 flex-col">
+        <div key={step} ref={stepBox} className="flex flex-1 flex-col outline-none [&_h1]:outline-none [&_h2]:outline-none">
           {step === 1 && <PersonalStep />}
           {step === 2 && <DisciplineStep />}
           {step === 3 && <NumberStep />}
