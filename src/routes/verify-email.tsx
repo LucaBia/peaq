@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { AuthScreen } from "@/components/app/AuthScreen";
 import { Body, BottomBar, Field, Notice, PrimaryButton, TextInput, Title } from "@/components/app/ui";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
+import { usePageTitle } from "@/lib/app/pageTitle";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { isEmail } from "@/lib/app/validation";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,14 +12,15 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/verify-email")({
   validateSearch: z.object({ email: z.string().optional() }),
   head: () => ({ meta: [
-    { title: "Controlla la tua email — PEAQ" }, { name: "description", content: "Conferma il tuo indirizzo email per attivare l'account PEAQ." },
-    { property: "og:title", content: "Controlla la tua email — PEAQ" }, { property: "og:description", content: "Conferma il tuo indirizzo email per attivare l'account PEAQ." },
+    { title: appDict.it.titles.verify }, { name: "description", content: "Conferma il tuo indirizzo email per attivare l'account PEAQ." },
+    { property: "og:title", content: appDict.it.titles.verify }, { property: "og:description", content: "Conferma il tuo indirizzo email per attivare l'account PEAQ." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: Verify,
 });
 
 function Verify() {
+  usePageTitle();
   const { t } = useAppLang();
   const search = Route.useSearch();
   // Opened without an address (an expired link from /confirm): the athlete writes it, nothing has been sent yet.

@@ -20,8 +20,15 @@ const TRAIL: CSSProperties = {
   backgroundPosition: "center top", backgroundRepeat: "repeat-y",
 };
 
-/** The athletes drawn in one league: the first four, or the ones around you in your own league. */
-function pick(list: RankEntry[], meId: string) {
+/**
+ * The athletes drawn in one league: the first four, or the ones around you in your own league.
+ * Not ranked yet (`wait` = your rating): you wait in your league among those with a similar rating, drawn as `null`.
+ */
+function pick(list: RankEntry[], meId: string, wait?: number): (RankEntry | null)[] {
+  if (wait !== undefined) {
+    const k = list.filter((e) => e.rating > wait).length;
+    return [...list.slice(Math.max(0, k - 2), k), null, ...list.slice(k, k + 2)];
+  }
   const k = list.findIndex((e) => e.userId === meId);
   return k < 0 ? list.slice(0, 4) : list.slice(Math.max(0, k - 2), Math.max(0, k - 2) + 5);
 }
@@ -49,12 +56,15 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
   const meRef = useRef<HTMLDivElement>(null);
   const empty = all.length === 0;
   const myRating = me.ratings[sport];
+  // Your league: from the rankings, or (not ranked yet) from your rating. The scale, the trail and "find me" all use it.
+  const myLeague = mine?.league ?? myRating?.league;
   const ahead = mine ? all.filter((e) => e.rank < mine.rank).at(-1) : undefined;
   const behind = mine ? all.find((e) => e.rank > mine.rank) : undefined;
   const target = mine ? nextLeague(mine.league) : null;
   const findMe = (smooth: boolean) => meRef.current?.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
-  // With a position, open on you (as in Figma); otherwise from the summit.
-  useEffect(() => { if (mine && !still) findMe(false); }, [mine, still]);
+  // Open on you (as in Figma), also when you wait in your league; on an empty mountain, from the summit.
+  const waiting = !mine && !!myRating && !empty;
+  useEffect(() => { if ((mine || waiting) && !still) findMe(false); }, [mine, waiting, still]);
 
   return (
     <div className="relative flex-1 overflow-x-clip" style={{ background: `linear-gradient(#b5d2ff, #eef5ff 430px, ${color("valle")} 430px)` }}>
@@ -75,7 +85,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
         <div className="absolute right-2 top-0 flex w-3.5 flex-col gap-0.5 rounded-full bg-white p-[3px] shadow-[0_3px_8px_rgba(0,0,0,0.2)]">
           {TOP_DOWN.map((l) => (
             <span key={l} className="relative h-6 rounded-full" style={{ background: color(l) }}>
-              {(mine ? mine.league === l : !!myRating && l === "valle") && <span className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ background: INK }} />}
+              {myLeague === l && <span className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ background: INK }} />}
             </span>
           ))}
         </div>
@@ -86,8 +96,8 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
       <div className="relative pb-24 pt-[250px]">
         {TOP_DOWN.map((l) => {
           const inLeague = all.filter((e) => e.league === l);
-          const rows = pick(inLeague, me.userId);
-          const unranked = !mine && !!myRating && l === "valle"; // not ranked yet: you wait at the foot
+          // Not ranked yet: you wait in the band of your own league, where the scale marks you.
+          const rows = pick(inLeague, me.userId, !mine && myRating && myRating.league === l ? myRating.rating : undefined);
           return (
             <section key={l} className="relative" style={{ background: l === "peaq" ? `linear-gradient(transparent 178px, ${color(l)} 178px)` : color(l) }}>
               {l !== "peaq" && (
@@ -105,7 +115,12 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
                 {mine && target === l && <span className="rounded-full px-3 py-1 text-[0.6875rem] font-medium text-white" style={{ background: INK }}>▲ {fmt(t.rank.missing, { n: Math.max(0, LEAGUE_FLOOR[l] - mine.rating) })}</span>}
               </div>
               <div className="mt-3 pb-20" style={{ ...TRAIL, minHeight: ROW * 3 + 80 }}>
-                {rows.map((e, k) => e.userId === me.userId ? (
+                {rows.map((e, k) => e === null ? (
+                  <Climber key="me" index={k} size={46} innerRef={meRef}
+                    avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-base font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
+                    <span className="flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold uppercase text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}>{t.rank.you}</span>
+                  </Climber>
+                ) : e.userId === me.userId ? (
                   <Climber key={e.userId} index={k} size={46} innerRef={meRef}
                     avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-base font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
                     <span className="flex h-10 min-w-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}><span className="shrink-0 uppercase">{t.rank.you}</span><span className="min-w-0 truncate">&nbsp;· {e.rank}° · {e.rating}</span></span>
@@ -125,12 +140,6 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
                     </AthleteLink>
                   </Climber>
                 ))}
-                {unranked && (
-                  <Climber index={0} size={46} innerRef={meRef}
-                    avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-base font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
-                    <span className="flex h-10 items-center rounded-full px-4 text-sm font-semibold uppercase text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}>{t.rank.you}</span>
-                  </Climber>
-                )}
               </div>
             </section>
           );
@@ -140,17 +149,17 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
       {/* Your card, floating just above the tab bar of the app layout (3.5rem + its bottom safe area + 1px border). */}
       <div className="sticky z-20 -mt-24 px-3 pb-3" style={{ bottom: "calc(3.5rem + max(env(safe-area-inset-bottom), 1rem) + 1px)" }}>
         <div className="flex items-center gap-3 rounded-3xl bg-background p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.2)]">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 text-lg font-semibold text-white" style={{ background: INK, borderColor: myRating ? color(mine?.league ?? myRating.league) : "white" }} aria-hidden>{initials(me.username)[0]}</span>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 text-lg font-semibold text-white" style={{ background: INK, borderColor: myLeague ? color(myLeague) : "white" }} aria-hidden>{initials(me.username)[0]}</span>
           <div className="min-w-0 flex-1">
             {mine ? <>
               <p className="flex items-baseline gap-1.5"><span className="font-display text-2xl leading-none" style={{ color: INK }}>{mine.rank}°</span>{me.city && <span className="truncate font-medium">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
               <p className="truncate text-[0.8125rem] text-muted-foreground">{ahead ? fmt(t.rank.toPass, { n: pointsToPass(ahead.rating, mine.rating), name: ahead.username }) : t.rank.first}</p>
             </> : <>
               <p className="truncate font-semibold">{t.rank.notRankedTitle}</p>
-              <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : t.rank.notRankedSub}</p>
+              <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : myLeague ? fmt(t.rank.notRankedWait, { league: t.leagues[myLeague] }) : t.rank.notRankedSub}</p>
             </>}
           </div>
-          {(mine || myRating) && <button type="button" onClick={() => findMe(true)} aria-label={t.rank.findMe} className="flex size-11 shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><LocateFixed className="size-5" /></button>}
+          {myLeague && <button type="button" onClick={() => findMe(true)} aria-label={t.rank.findMe} className="flex size-11 shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><LocateFixed className="size-5" /></button>}
         </div>
       </div>
     </div>

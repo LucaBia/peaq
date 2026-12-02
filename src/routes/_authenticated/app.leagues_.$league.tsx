@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { LeagueGuide } from "@/components/app/Guides";
 import { athleteService } from "@/lib/app/athlete";
 import { LEAGUES, type League } from "@/lib/app/rating";
+import { appDict } from "@/lib/app/i18n";
 
 // "leagues_" keeps this page a sibling of the leagues list instead of nesting it inside the list.
 export const Route = createFileRoute("/_authenticated/app/leagues_/$league")({
-  head: () => ({ meta: [{ title: "Lega — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.league }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

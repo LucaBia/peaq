@@ -4,14 +4,14 @@ import { Loader2 } from "lucide-react";
 import { AthleteScreen } from "@/components/app/AthleteProfile";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { statsService } from "@/lib/app/stats";
 
 // "athletes_" keeps this page a sibling of the athletes list instead of nesting it inside the list.
 export const Route = createFileRoute("/_authenticated/app/athletes_/$userId")({
   beforeLoad: () => { if (!SOCIAL_OPEN) throw redirect({ to: "/app" }); },
-  head: () => ({ meta: [{ title: "Atleta — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.athlete }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

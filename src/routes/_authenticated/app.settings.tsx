@@ -6,10 +6,10 @@ import { Notice, PrimaryButton } from "@/components/app/ui";
 import { currentUserIsAdmin } from "@/lib/admin/api";
 import { athleteService } from "@/lib/app/athlete";
 import { authService } from "@/lib/app/auth";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/settings")({
-  head: () => ({ meta: [{ title: "Impostazioni — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.settings }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

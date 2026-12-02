@@ -2,20 +2,22 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/app/AuthScreen";
 import { Body, BottomBar, Field, Notice, PrimaryButton, TextInput, Title } from "@/components/app/ui";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
+import { usePageTitle } from "@/lib/app/pageTitle";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { isEmail } from "@/lib/app/validation";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({ meta: [
-    { title: "Reimposta password — PEAQ" }, { name: "description", content: "Ricevi un link per reimpostare la password PEAQ." },
-    { property: "og:title", content: "Reimposta password — PEAQ" }, { property: "og:description", content: "Ricevi un link per reimpostare la password PEAQ." },
+    { title: appDict.it.titles.forgot }, { name: "description", content: "Ricevi un link per reimpostare la password PEAQ." },
+    { property: "og:title", content: appDict.it.titles.forgot }, { property: "og:description", content: "Ricevi un link per reimpostare la password PEAQ." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: Forgot,
 });
 
 function Forgot() {
+  usePageTitle();
   const { t } = useAppLang();
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);

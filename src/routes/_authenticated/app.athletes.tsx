@@ -4,11 +4,12 @@ import { useState } from "react";
 import { z } from "zod";
 import { AthletesScreen } from "@/components/app/Athletes";
 import { SOCIAL_OPEN, socialService, type AthleteRow } from "@/lib/app/social";
+import { appDict } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/athletes")({
   validateSearch: z.object({ tab: z.enum(["followers", "following"]).optional() }),
   beforeLoad: () => { if (!SOCIAL_OPEN) throw redirect({ to: "/app" }); },
-  head: () => ({ meta: [{ title: "Atleti — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.athletes }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

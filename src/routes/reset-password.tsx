@@ -3,7 +3,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AuthScreen } from "@/components/app/AuthScreen";
 import { Body, BottomBar, Field, Notice, PasswordInput, PrimaryButton, Title } from "@/components/app/ui";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
+import { usePageTitle } from "@/lib/app/pageTitle";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { isStrongPassword } from "@/lib/app/validation";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,14 +12,15 @@ import type { Session } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({ meta: [
-    { title: "Nuova password — PEAQ" }, { name: "description", content: "Imposta una nuova password per il tuo account PEAQ." },
-    { property: "og:title", content: "Nuova password — PEAQ" }, { property: "og:description", content: "Imposta una nuova password per il tuo account PEAQ." },
+    { title: appDict.it.titles.reset }, { name: "description", content: "Imposta una nuova password per il tuo account PEAQ." },
+    { property: "og:title", content: appDict.it.titles.reset }, { property: "og:description", content: "Imposta una nuova password per il tuo account PEAQ." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: Reset,
 });
 
 function Reset() {
+  usePageTitle();
   const { t } = useAppLang();
   const nav = useNavigate();
   const [state, setState] = useState<"checking" | "ready" | "invalid">("checking");

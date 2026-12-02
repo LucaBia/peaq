@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { AuthScreen } from "@/components/app/AuthScreen";
 import { Body, BottomBar, PrimaryButton, Title } from "@/components/app/ui";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
+import { usePageTitle } from "@/lib/app/pageTitle";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/confirm")({
   head: () => ({ meta: [
-    { title: "Verifica email — PEAQ" }, { name: "description", content: "Conferma dell'indirizzo email PEAQ." },
-    { property: "og:title", content: "Verifica email — PEAQ" }, { property: "og:description", content: "Conferma dell'indirizzo email PEAQ." },
+    { title: appDict.it.titles.confirm }, { name: "description", content: "Conferma dell'indirizzo email PEAQ." },
+    { property: "og:title", content: appDict.it.titles.confirm }, { property: "og:description", content: "Conferma dell'indirizzo email PEAQ." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: Confirm,
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/confirm")({
 
 /** Public landing for the email confirmation link. The auth client reads the token from the URL itself. */
 function Confirm() {
+  usePageTitle();
   const { t } = useAppLang();
   const nav = useNavigate();
   const [failed, setFailed] = useState(false);

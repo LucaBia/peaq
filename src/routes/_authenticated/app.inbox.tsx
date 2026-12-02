@@ -5,10 +5,10 @@ import { Loader2 } from "lucide-react";
 import { InboxScreen } from "@/components/app/Stats";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/inbox")({
-  head: () => ({ meta: [{ title: "Notifiche — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.notifications }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

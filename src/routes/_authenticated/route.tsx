@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { rememberNext } from "@/lib/app/auth";
+import { usePageTitle } from "@/lib/app/pageTitle";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -16,5 +17,11 @@ export const Route = createFileRoute("/_authenticated")({
     if (isAuthRetryableFetchError(error)) return { user: s.session.user };
     throw out();
   },
-  component: () => <Outlet />,
+  component: Layout,
 });
+
+/** Every page of the app and of the admin panel: tab title in the chosen language. */
+function Layout() {
+  usePageTitle();
+  return <Outlet />;
+}

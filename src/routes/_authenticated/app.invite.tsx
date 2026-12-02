@@ -4,10 +4,10 @@ import { Loader2 } from "lucide-react";
 import { InviteScreen } from "@/components/app/Account";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/invite")({
-  head: () => ({ meta: [{ title: "Invita un amico — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.invite }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

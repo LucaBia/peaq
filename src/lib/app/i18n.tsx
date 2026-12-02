@@ -252,8 +252,18 @@ const it = {
     seePilot: "Vedi gli eventi", nextToBeat: "Prossimo da battere", pointsAhead: "{n} punti avanti", sameRating: "stesso rating",
     leagueEmpty: "Nessun atleta in questa lega per ora.",
     viewMountain: "Vista montagna", viewList: "Vista elenco", mountainEmpty: "La montagna si riempie dopo la gara pilota",
-    notRankedTitle: "Non sei ancora in classifica", notRankedSub: "Corri la prima gara per entrare", findMe: "Torna a me",
+    notRankedTitle: "Non sei ancora in classifica", notRankedSub: "Corri la prima gara per entrare", notRankedWait: "Aspetti in {league}: corri la prima gara per entrare", findMe: "Torna a me",
     toBeat: "Da battere", chasing: "Ti insegue", missing: "ti mancano {n} punti", posIn: "a {city}", toPass: "{n} punti per superare {name}", first: "Sei in testa alla classifica",
+  },
+  /** Titoli della scheda del browser: usePageTitle (lib/app/pageTitle.ts) li cambia secondo la lingua. Le route li prendono da qui in head(). */
+  titles: {
+    welcome: "Benvenuto in PEAQ", login: "Accedi — PEAQ", signup: "Crea il tuo account — PEAQ", verify: "Controlla la tua email — PEAQ", confirm: "Verifica email — PEAQ",
+    forgot: "Reimposta password — PEAQ", reset: "Nuova password — PEAQ", onboarding: "Crea il tuo profilo atleta — PEAQ", how: "Come funziona PEAQ — PEAQ",
+    profile: "Il tuo profilo — PEAQ", events: "Eventi — PEAQ", event: "Gara — PEAQ", rankings: "Classifiche — PEAQ", athletes: "Atleti — PEAQ", athlete: "Atleta — PEAQ",
+    notifications: "Notifiche — PEAQ", settings: "Impostazioni — PEAQ", personal: "Dati personali — PEAQ", sports: "I miei sport — PEAQ", documents: "Documenti — PEAQ",
+    email: "Email — PEAQ", password: "Cambia password — PEAQ", privacy: "Privacy — PEAQ", language: "Lingua — PEAQ", invite: "Invita un amico — PEAQ",
+    help: "Aiuto — PEAQ", faq: "FAQ — PEAQ", rules: "Regolamento — PEAQ", races: "Le mie gare — PEAQ", stats: "I miei numeri — PEAQ", stage: "Tappa — PEAQ",
+    rating: "Come funziona il rating — PEAQ", leagues: "Le leghe — PEAQ", league: "Lega — PEAQ",
   },
   /** Gara pilota: la gara vera è una riga di `events`; qui restano il regolamento, il tutorial e l'esempio della landing. */
   pilot: {
@@ -670,8 +680,17 @@ const en: AppDict = {
     seePilot: "See the events", nextToBeat: "Next to beat", pointsAhead: "{n} points ahead", sameRating: "same rating",
     leagueEmpty: "No athletes in this league for now.",
     viewMountain: "Mountain view", viewList: "List view", mountainEmpty: "The mountain fills up after the pilot race",
-    notRankedTitle: "You're not ranked yet", notRankedSub: "Run your first race to get in", findMe: "Find me",
+    notRankedTitle: "You're not ranked yet", notRankedSub: "Run your first race to get in", notRankedWait: "You're waiting in {league}: run your first race to get in", findMe: "Find me",
     toBeat: "To beat", chasing: "Chasing you", missing: "{n} points to go", posIn: "in {city}", toPass: "{n} points to pass {name}", first: "You're leading the rankings",
+  },
+  titles: {
+    welcome: "Welcome to PEAQ", login: "Log in — PEAQ", signup: "Create your account — PEAQ", verify: "Check your email — PEAQ", confirm: "Email verification — PEAQ",
+    forgot: "Reset password — PEAQ", reset: "New password — PEAQ", onboarding: "Create your athlete profile — PEAQ", how: "How PEAQ works — PEAQ",
+    profile: "Your profile — PEAQ", events: "Events — PEAQ", event: "Race — PEAQ", rankings: "Rankings — PEAQ", athletes: "Athletes — PEAQ", athlete: "Athlete — PEAQ",
+    notifications: "Notifications — PEAQ", settings: "Settings — PEAQ", personal: "Personal details — PEAQ", sports: "My sports — PEAQ", documents: "Documents — PEAQ",
+    email: "Email — PEAQ", password: "Change password — PEAQ", privacy: "Privacy — PEAQ", language: "Language — PEAQ", invite: "Invite a friend — PEAQ",
+    help: "Help — PEAQ", faq: "FAQ — PEAQ", rules: "Rules — PEAQ", races: "My races — PEAQ", stats: "My numbers — PEAQ", stage: "Stage — PEAQ",
+    rating: "How the rating works — PEAQ", leagues: "The leagues — PEAQ", league: "League — PEAQ",
   },
   pilot: {
     title: "PEAQ pilot race", place: "Le Chiuse, Padua", when: "Sunday 31 January 2027",

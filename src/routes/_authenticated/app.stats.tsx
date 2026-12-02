@@ -4,11 +4,11 @@ import { Loader2 } from "lucide-react";
 import { StatsScreen } from "@/components/app/Stats";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 import { statsService } from "@/lib/app/stats";
 
 export const Route = createFileRoute("/_authenticated/app/stats")({
-  head: () => ({ meta: [{ title: "I miei numeri — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.stats }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 
