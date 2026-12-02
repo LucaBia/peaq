@@ -26,8 +26,13 @@ function Page() {
     mutationFn: (a: AthleteRow) => (a.following ? socialService.unfollow(a.userId) : socialService.follow(a.userId)),
     onSettled: () => qc.invalidateQueries({ queryKey: ["social"] }),
   });
+  // The list on screen: when it can't be read it says so and can be tried again (never "nobody yet").
+  const shown = q ? results : tab === "followers" ? followers : following;
+  // Who switched off new followers gets a clear answer: "try again" would never work.
+  const refused = String((toggle.error as { message?: unknown } | null)?.message ?? "").includes("not_accepting");
   return (
-    <AthletesScreen meId={user.id} followers={followers.data ?? []} following={following.data ?? []} tab={tab} onTab={(t) => nav({ to: "/app/athletes", search: { tab: t }, replace: true })}
-      query={query} onQuery={setQuery} results={results.data ?? []} busyId={toggle.isPending ? toggle.variables.userId : null} onToggle={(a) => toggle.mutate(a)} />
+    <AthletesScreen meId={user.id} followers={followers.data} following={following.data} tab={tab} onTab={(t) => nav({ to: "/app/athletes", search: { tab: t }, replace: true })}
+      query={query} onQuery={setQuery} results={results.data} retry={shown.isError && !shown.data ? { run: () => shown.refetch(), busy: shown.isFetching } : undefined}
+      busyId={toggle.isPending ? toggle.variables.userId : null} followError={toggle.isError ? (refused ? "refused" : "failed") : null} onToggle={(a) => toggle.mutate(a)} />
   );
 }

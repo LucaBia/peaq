@@ -83,12 +83,13 @@ function RankingsList({ me, sport, all, mine, athleteLinks }: { me: RankMe; spor
         <div className="mt-3 rounded-3xl border p-4">
           <ol className="grid grid-cols-3 items-end gap-2 text-center">
             {podium.map((e, i) => {
+              // The city position, as in the rows below and on your card: ties share it, the league filter keeps it.
               const place = [2, 1, 3][i]!;
               return (
-                <li key={place} className="flex min-w-0 flex-col items-center">
+                <li key={i} className="flex min-w-0 flex-col items-center">
                   <span className="relative">
                     <Avatar entry={e} className={place === 1 ? "size-[4.5rem] text-xl" : "size-14 text-base"} />
-                    <span className={cn("absolute -bottom-2 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full text-xs font-bold", e ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>{place}</span>
+                    <span className={cn("absolute -bottom-2 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full text-xs font-bold", e ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>{e ? e.rank : place}</span>
                   </span>
                   {e && <><p className="mt-3 w-full truncate text-sm font-semibold">{e.username}</p><p className="text-xs text-muted-foreground">{t.leagues[e.league]}</p><p className="text-lg font-bold tabular-nums">{e.rating}</p></>}
                 </li>
@@ -143,7 +144,7 @@ function MyCard({ me, sport, mine, total }: { me: RankMe; sport: RankSport; mine
         {mine && <span className="text-3xl font-bold tabular-nums leading-none">{rating}</span>}
       </div>
       <div className="mt-4 h-1.5 rounded-full bg-white/40"><div className="h-1.5 rounded-full bg-current" style={{ width: mine ? `${progress * 100}%` : 0 }} /></div>
-      <p className="mt-2 text-sm">{!mine ? t.rank.firstRace : next ? fmt(t.rank.toNext, { n: LEAGUE_FLOOR[next] - rating, league: t.leagues[next] }) : t.rank.topLeague}</p>
+      <p className="mt-2 text-sm">{!mine ? (me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : t.rank.firstRace) : next ? fmt(t.rank.toNext, { n: LEAGUE_FLOOR[next] - rating, league: t.leagues[next] }) : t.rank.topLeague}</p>
     </section>
   );
 }

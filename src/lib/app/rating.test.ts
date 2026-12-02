@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEAGUE_FLOOR, LEAGUES, leagueInk, leagueRange, nextLeague, xpForNextStage, xpInStage } from "./rating";
 import { byRelevance, isUpcoming, matchesSport, signupIsFull, type AppEvent } from "./events";
-import { initials } from "./rankings";
+import { initials, pointsToPass } from "./rankings";
 
 describe("leagues", () => {
   it("has the six leagues in order, with rising thresholds", () => {
@@ -51,6 +51,12 @@ describe("events and rankings helpers", () => {
     expect(initials("giometto")).toBe("GI");
     expect(initials("elena_b")).toBe("EL");
     expect(initials("")).toBe("?");
+  });
+  // The ranking uses rank(): the same rating is the same place, so passing needs one point more than the lead.
+  it("counts the points to pass the athlete above, one more than the lead", () => {
+    expect(pointsToPass(315, 310)).toBe(6);
+    expect(pointsToPass(262, 255)).toBe(8);
+    expect(pointsToPass(300, 299)).toBe(2);
   });
 });
 

@@ -56,13 +56,20 @@ export function RatingChart({ points }: { points: RatingPoint[] }) {
   const p = sel != null ? points[sel] : undefined;
   return (
     <div>
-      <svg viewBox="0 0 360 160" className="mt-3 w-full" role="img" aria-label={t.stats.chart}>
+      {/* A group, not an image: each point is a button that the keyboard reaches and a screen reader reads (race, date, rating). */}
+      <svg viewBox="0 0 360 160" className="mt-3 w-full" role="group" aria-label={t.stats.chart}>
         {LEAGUES.filter((l) => LEAGUE_FLOOR[l] > lo && LEAGUE_FLOOR[l] < hi).map((l) => (
-          <g key={l}><line x1="0" x2="360" y1={y(LEAGUE_FLOOR[l])} y2={y(LEAGUE_FLOOR[l])} stroke="#b9bdc7" strokeWidth="1.5" strokeDasharray="4 4" /><text x="358" y={y(LEAGUE_FLOOR[l]) - 4} textAnchor="end" fontSize="11" fill="#6b7080">{LEAGUE_FLOOR[l]}</text></g>
+          <g key={l} aria-hidden><line x1="0" x2="360" y1={y(LEAGUE_FLOOR[l])} y2={y(LEAGUE_FLOOR[l])} stroke="#b9bdc7" strokeWidth="1.5" strokeDasharray="4 4" /><text x="358" y={y(LEAGUE_FLOOR[l]) - 4} textAnchor="end" fontSize="11" fill="#6b7080">{LEAGUE_FLOOR[l]}</text></g>
         ))}
-        <polyline points={points.map((q, i) => `${x(i)},${y(q.rating)}`).join(" ")} fill="none" stroke="black" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        {points.map((q, i) => <circle key={i} cx={x(i)} cy={y(q.rating)} r={sel === i ? 6 : 4} fill={sel === i ? "var(--primary)" : "black"} />)}
-        {points.map((q, i) => <circle key={`t${i}`} cx={x(i)} cy={y(q.rating)} r="22" fill="transparent" onClick={() => setSel(i)} className="cursor-pointer" />)}
+        <polyline points={points.map((q, i) => `${x(i)},${y(q.rating)}`).join(" ")} fill="none" stroke="black" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden />
+        {points.map((q, i) => <circle key={i} cx={x(i)} cy={y(q.rating)} r={sel === i ? 6 : 4} fill={sel === i ? "var(--primary)" : "black"} aria-hidden />)}
+        {/* r 25 = 50 of 360: about 44px on a phone card. Focus selects the point, so Tab shows the same line as a tap. */}
+        {points.map((q, i) => (
+          <circle key={`t${i}`} cx={x(i)} cy={y(q.rating)} r="25" fill="transparent" role="button" tabIndex={0} aria-pressed={sel === i}
+            aria-label={fmt(t.stats.point, { race: q.eventTitle ?? "—", date: day(q.at), rating: q.rating, delta: `${q.delta > 0 ? "+" : ""}${q.delta}` })}
+            onClick={() => setSel(i)} onFocus={() => setSel(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(i); } }}
+            className="cursor-pointer outline-none focus-visible:stroke-primary focus-visible:[stroke-width:2]" />
+        ))}
       </svg>
       <div className="flex justify-between text-xs text-muted-foreground"><span>{day(points[0]!.at)}</span>{points.length > 1 && <span>{day(points.at(-1)!.at)}</span>}</div>
       <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">{p ? <span className="text-foreground">{p.eventTitle ?? "—"} · {day(p.at)} · <strong>{p.rating}</strong> ({p.delta > 0 ? "+" : ""}{p.delta})</span> : <>╌ {t.stats.threshold} · {t.stats.tap}</>}</p>
@@ -203,9 +210,9 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
         <h2 className="text-2xl font-bold">{t.inbox.emptyTitle}</h2>
         <p className="text-[0.9375rem] text-muted-foreground">{t.inbox.emptySub}</p>
       </div>
+      {/* No link to the notification switches here: they are for the phone app's push and don't change this list. */}
       <div className="pb-safe space-y-2 px-4">
         <Link to="/app/events" className="block"><PrimaryButton tabIndex={-1}>{t.inbox.find}</PrimaryButton></Link>
-        <Link to="/app/notifications" className="flex min-h-11 items-center justify-center text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.inbox.settings}</Link>
       </div>
     </main>
   );
