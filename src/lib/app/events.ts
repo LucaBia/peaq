@@ -47,8 +47,8 @@ export type AppEvent = {
   waves: EventWave[];
 };
 
-/** The pilot race: Saturday 30 January 2027, 19:30 in Padova (decided on 30 Nov 2026). Only for the landing example; the real race is a row of `events`. */
-export const PILOT_DATE = "2027-01-30T18:30:00Z";
+/** The pilot race: Sunday 31 January 2027, first leg at 16:05 in Padova (decided on 2 Dec 2026). Only for the landing example; the real race is a row of `events`. */
+export const PILOT_DATE = "2027-01-31T15:05:00Z";
 
 /** The three starts of a first race where athletes pick their own league (no rating yet). Also drawn in the tutorial. */
 export const PILOT_STARTS = ["valle", "collina", "passo"] as const;
@@ -157,11 +157,23 @@ export const byRelevance = (list: AppEvent[]): AppEvent[] => {
 export function sampleEvent(t: AppDict): AppEvent {
   return {
     id: "esempio", title: t.pilot.title, discipline: "run", startsAt: PILOT_DATE, location: t.pilot.place, description: t.pilot.info.join("\n\n"),
-    capacity: 40, image: pilotImg, inviteOnly: true, free: true, priceCents: 0, format: "elimination", lapM: 700, laps: null, distanceM: null,
+    capacity: 25, image: pilotImg, inviteOnly: true, free: true, priceCents: 0, format: "classic", lapM: 2370, laps: null, distanceM: null,
     meetingPoint: null, briefing: null, route: null, signup: "choose_league", signupOpen: false,
-    waves: PILOT_STARTS.map((l) => ({ leagues: [l], startsAt: null })),
+    waves: [{ leagues: ["collina"], startsAt: PILOT_DATE }],
   };
 }
+
+/** The league of a race that has a single one (nothing to choose when confirming), otherwise null. */
+export const onlyLeague = (e: AppEvent): League | null => {
+  const all = [...new Set(e.waves.flatMap((w) => w.leagues))];
+  return all.length === 1 ? all[0]! : null;
+};
+
+/**
+ * The pilot race, a row of `events` created from the admin panel. Only to link its rules page («Regolamento», texts in
+ * i18n `pilot.rules`) until the rules become a field of the race.
+ */
+export const PILOT_EVENT_ID = "431dd231-6d5a-4d22-99e7-b68c03f0eb5f";
 
 export const matchesSport = (e: AppEvent, sport: "all" | "run" | "bike") => sport === "all" || e.discipline === "both" || e.discipline === sport;
 

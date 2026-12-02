@@ -60,8 +60,8 @@ const it = {
     invite: { t: "Invita un amico", d: "Hai un link personale. Quando il tuo amico finisce la prima gara tu ricevi una gara gratis e 100 XP, lui ha la prima gara a metà prezzo.", you: "Tu", friend: "Amico", youGet: "Gara gratis · +100 XP", friendGets: "Prima gara a metà prezzo", note: "Fino a tre gare gratis all'anno." },
   },
   first: {
-    eyebrow: "Prima gara", title: "Gara pilota", place: "Prato della Valle, Padova", invite: "Su invito", date: "Sabato 30 gennaio 2027 · 19:30",
-    text: "Tre gironi decidono la lega, poi tre finali a eliminazione: a ogni giro escono gli ultimi tre, finché in tre si giocano il podio.",
+    eyebrow: "Prima gara", title: "Gara pilota", place: "Le Chiuse, Padova", invite: "Su invito", date: "Domenica 31 gennaio 2027 · 15:30",
+    text: "Una staffetta a squadre sull'argine: cinque squadre da cinque, un giro a testa, dai più veloci ai più lenti. Vince la squadra, e ognuno ha il suo tempo.",
     cities: "Poi le gare aperte a tutti, a partire da", city1: "Milano", city2: "Padova",
   },
   final: { title: "Il tuo pettorale\nti aspetta", sub: "Crea l'account, scegli il numero e sei pronto per la prima gara.", cta: "Crea il tuo pettorale", have: "Hai già un account?", login: "Accedi" },
@@ -125,8 +125,8 @@ const en: typeof it = {
     invite: { t: "Invite a friend", d: "You have a personal link. When your friend finishes their first race you get a free race and 100 XP, and they get their first race at half price.", you: "You", friend: "Friend", youGet: "Free race · +100 XP", friendGets: "First race at half price", note: "Up to three free races a year." },
   },
   first: {
-    eyebrow: "First race", title: "Pilot race", place: "Prato della Valle, Padua", invite: "Invite only", date: "Saturday 30 January 2027 · 7:30 pm",
-    text: "Three heats decide the league, then three elimination finals: every lap the last three are out, until three are left to fight for the podium.",
+    eyebrow: "First race", title: "Pilot race", place: "Le Chiuse, Padua", invite: "Invite only", date: "Sunday 31 January 2027 · 3:30 pm",
+    text: "A team relay on the riverbank: five teams of five, one lap each, from the fastest to the slowest. The team wins, and everyone gets their own time.",
     cities: "Then races open to everyone, starting from", city1: "Milan", city2: "Padua",
   },
   final: { title: "Your bib\nis waiting", sub: "Create your account, choose your number and you are ready for your first race.", cta: "Create your bib", have: "Already have an account?", login: "Log in" },

@@ -1,6 +1,6 @@
 # Decisioni aperte
 
-Aggiornato al 30 novembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 2 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
 ## Da confermare: scelte già applicate nel codice
 
@@ -8,7 +8,7 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 
 - **Regole del punteggio.** Sono in funzione le regole versione 2 di Notion e della guida «Motore rating» (K 60 e 120 nelle prime 3 gare, almeno 5 classificati, pavimento, +5 di benvenuto; XP: prima gara +100, promozione +150, ritirato 30). Vedi `docs/00-per-luca.md`, sezione «Punteggio». Il tutorial diceva «+250 XP dopo la prima gara»: è stato corretto in «Dopo la prima gara sei già alla Tappa 2».
 - **Chi salta la domanda sul passo parte da 250** (decisione del 18 novembre; prima il database dava 300).
-- **Gara pilota: rating di partenza dalla lega della finale** (Valle 150, Collina 250, Passo 350; la lega la decidono i gironi, `docs/05`). Nel pannello è un interruttore acceso in partenza, quando si pubblicano i risultati.
+- **Gara pilota: tutti partono da 250 e conta il tempo del giro** (staffetta del 31 gennaio, `docs/05`). È un'eccezione alla regola «ordine d'arrivo tra chi parte insieme», valida solo per questa gara.
 - **La gara pilota muove il rating** (piano del 27 novembre: «i risultati danno il primo rating»), anche se è una gara tra amici senza certificato.
 - **Numeri di pettorale.** L'atleta sceglie un numero libero da 101 a 999 (30 novembre: tre cifre, stampate sui pettorali della gara pilota, tutti uguali). Un admin può dare qualsiasi numero libero da 1 a 9999 da Admin › Utenti. L'atleta non può cambiarlo da solo.
 - **Chi può confermare una gara su invito**: chiunque abbia finito la registrazione, finché le conferme sono aperte e ci sono posti. «Su invito» oggi nasconde solo la gara a chi non ha fatto l'accesso.

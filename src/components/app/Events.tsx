@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { dateParts, holdsSpot, isUpcoming, matchesSport, type AppEvent, type MyResult } from "@/lib/app/events";
+import { dateParts, holdsSpot, isUpcoming, matchesSport, onlyLeague, PILOT_EVENT_ID, type AppEvent, type MyResult } from "@/lib/app/events";
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -98,6 +98,8 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, res
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const sport = e.discipline === "both" ? `${t.ev.run} · ${t.ev.bike}` : t.ev[e.discipline];
   const choose = e.signup === "choose_league";
+  // A race with a single league (the pilot: everyone starts from the same rating) has nothing to choose.
+  const only = onlyLeague(e);
   const mine = rsvp && (holdsSpot(rsvp.status) || DONE.includes(rsvp.status ?? "")) ? rsvp.league : null;
   const extras: [string, string][] = [
     ...(e.lapM ? [[t.ev.lap, fmt(t.ev.lapValue, { n: e.lapM })] as [string, string]] : []),
@@ -135,7 +137,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, res
           </div>
           <dl className="grid grid-cols-[auto_1fr_auto] gap-x-5 p-5">
             <Field name={t.ev.yourBib}><span className="font-display text-3xl leading-none">{bib ? `#${bib}` : "—"}</span></Field>
-            {choose || mine ? <Field name={t.ev.startWith}>{mine ? t.leagues[mine] : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
+            {choose || mine ? <Field name={t.ev.startWith}>{mine ? t.leagues[mine] : only ? t.leagues[only] : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
             <Field name={t.ev.spots}>{e.capacity == null ? "—" : rsvp ? `${rsvp.taken}/${e.capacity}` : e.capacity}</Field>
           </dl>
         </section>
@@ -155,6 +157,7 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
   const [leaving, setLeaving] = useState(false);
   const [pick, setPick] = useState<League | null>(null);
   const leagues = e.waves.flatMap((w) => w.leagues);
+  const only = onlyLeague(e);
   const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
   const off = (text: string) => <button type="button" disabled className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-muted px-4 text-center text-base font-semibold text-muted-foreground">{text}</button>;
   const status = rsvp?.status ?? null;
@@ -174,13 +177,13 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
         <>
           {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : t.ev.saveError}</Notice>}
           {status === "confirmed" ? (
-            <div className={cn("grid gap-2", rsvp.open && "grid-cols-2")}>
-              {rsvp.open && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => { setPick(rsvp.league); setOpen(true); }}>{t.ev.change}</PrimaryButton>}
+            <div className={cn("grid gap-2", rsvp.open && !only && "grid-cols-2")}>
+              {rsvp.open && !only && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => { setPick(rsvp.league); setOpen(true); }}>{t.ev.change}</PrimaryButton>}
               <PrimaryButton variant="outline" disabled={rsvp.saving} onClick={() => setLeaving(true)}>{t.ev.cancel}</PrimaryButton>
             </div>
           ) : !canConfirm || !rsvp.open ? off(t.ev.closed)
             : full ? off(t.ev.fullNow)
-            : <PrimaryButton loading={rsvp.saving} onClick={() => { setPick(null); setOpen(true); }}>{t.ev.confirm}</PrimaryButton>}
+            : <PrimaryButton loading={rsvp.saving} onClick={() => { if (only) rsvp.onConfirm(only); else { setPick(null); setOpen(true); } }}>{t.ev.confirm}</PrimaryButton>}
           <Sheet open={open} onOpenChange={setOpen} title={t.ev.chooseTitle}>
             <OptionList options={leagues.map((l) => ({ value: l, label: t.leagues[l], sub: hints[l] }))} value={pick} onSelect={setPick} />
             <div className="px-6 pt-4"><PrimaryButton disabled={!pick || rsvp.saving} onClick={() => { if (pick) { rsvp.onConfirm(pick); setOpen(false); } }}>{pick ? t.ev.confirmCta : t.ev.chooseFirst}</PrimaryButton></div>
@@ -261,7 +264,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
         </section>
       )}
 
-      {e.waves.length > 0 && (
+      {e.waves.length > 0 && !onlyLeague(e) && (
         <section>
           <h2 className={cn(h2, "px-1")}>{t.ev.startsTitle}</h2>
           {e.signup === "choose_league" && <p className="mt-1 px-1 text-sm text-muted-foreground">{t.ev.startsSub}</p>}
@@ -286,7 +289,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
           {e.description && <p className="mt-2 whitespace-pre-line text-muted-foreground">{e.description}</p>}
           {(e.meetingPoint ?? e.location) && <p className="mt-3 flex items-start gap-1.5 text-sm font-medium"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{e.meetingPoint ? `${t.ev.meeting}: ${e.meetingPoint}` : e.location}</span></p>}
           {/* The only rules page so far is the one of the lap-elimination race among friends (the pilot). */}
-          {e.format === "elimination" && e.inviteOnly && <Link to="/app/rules" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
+          {e.id === PILOT_EVENT_ID && <Link to="/app/rules" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
         </section>
       )}
 

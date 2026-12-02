@@ -4,7 +4,7 @@ Branch `Giometto`, 29 novembre 2026. Regole di prodotto in `docs/01`, decisioni 
 
 ## Da fare tu
 
-1. Portare il branch su `main`. La gara pilota (sabato 30 gennaio 2027, 19:30) è già pubblicata: `main` non conosce `date_tbd` e mostra la data come definitiva.
+1. Portare il branch su `main`. La gara pilota (domenica 31 gennaio 2027, staffetta alle Chiuse) è già pubblicata: `main` non conosce `date_tbd` né `route_url`.
 2. Gara pilota: niente Android. Web app, al massimo App Store di Apple (deciso il 30 novembre).
 3. Allineare Lovable: i 16 script di `docs/sql/` sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
 4. Rigenerare `types.ts`, poi togliere il cast `"athlete_stats" as DbFunction` (`lib/app/stats.ts`) e `route_url` aggiunta a mano (`lib/app/events.ts`, `lib/admin/extra.ts`).
