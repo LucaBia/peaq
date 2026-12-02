@@ -1,17 +1,18 @@
 # PEAQ Race · note per Luca
 
-Branch `Giometto`, 29 novembre 2026. Regole di prodotto in `docs/01`, decisioni da confermare in `docs/06`.
+Branch `Giometto`, 2 dicembre 2026. Regole di prodotto in `docs/01`, decisioni da confermare in `docs/06`.
 
 ## Da fare tu
 
 1. Portare il branch su `main`. La gara pilota (domenica 31 gennaio 2027, staffetta alle Chiuse) è già pubblicata: `main` non conosce `date_tbd` né `route_url`.
 2. Gara pilota: niente Android. Web app, al massimo App Store di Apple (deciso il 30 novembre).
-3. Allineare Lovable: i 16 script di `docs/sql/` sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
+3. Allineare Lovable: i 17 script di `docs/sql/` (da 01 a 15) sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
 4. Rigenerare `types.ts`, poi togliere il cast `"athlete_stats" as DbFunction` (`lib/app/stats.ts`) e `route_url` aggiunta a mano (`lib/app/events.ts`, `lib/admin/extra.ts`).
 5. Cloudflare: `VITE_OAUTH_PROVIDERS=apple,google`.
-6. `AGENTS.md`: togliere le righe sulla lista d'attesa e sul tema scuro della landing.
+6. Lista d'attesa (non più usata): togliere a `anon` l'inserimento nella tabella `waitlist` e cancellare `src/lib/waitlist.functions.ts`, che manderebbe email a qualsiasi indirizzo se tornasse in uso. In `setup/README.md` togliere le parti sulla lista d'attesa, rimandare agli script di `docs/sql/` dopo lo schema e aggiungere `VITE_OAUTH_PROVIDERS`.
 7. Rendere privato il repository.
 8. `claim_bib` e `random_available_bib` (tue) accettano ancora fino a 9999: l'app ora fa scegliere solo 101–999 (decisione del 30 novembre). Se vuoi la stessa regola nel database, abbassa il limite.
+9. Supabase › Authentication: attivare «Secure password change», così per cambiare password serve quella attuale anche fuori dall'app.
 
 ## Database
 
@@ -32,10 +33,11 @@ Progetto Supabase «Peaq» (`fojkkqefafmfkalyjabp`). Nessun backup. Per rifarlo:
 | `12` | Correzioni dopo la rilettura; trigger `events_guard` |
 | `13` | `athlete_stats`: statistiche pubbliche di un atleta |
 | `14` | `events.route_url`: percorso Komoot |
+| `15` | Correzioni dopo il controllo del 2 dicembre: ognuno legge solo i propri `results`, tempo dichiarato agli admin, posti d'arrivo controllati, registro per documenti e ruoli admin, blocchi in classifica e ricerca |
 
-Toccato di tuo: `events` (17 colonne, trigger `events_log` e `events_guard`, policy pubblica), `athlete_ratings` (3 colonne, 1 trigger), `athlete_performance` (1 trigger). Nessuna tua funzione modificata.
+Toccato di tuo: `events` (17 colonne, trigger `events_log` e `events_guard`, policy pubblica), `athlete_ratings` (3 colonne, 1 trigger), `athlete_performance` (1 trigger). Tue funzioni riscritte nel blocco 15, stessa firma: `review_document` e `admin_set_admin` (ora scrivono nel registro); le policy di storage «Athletes upload own docs» e «Athletes delete own docs» (un file già controllato non si cambia più dall'app).
 
-Test rieseguibili in `docs/sql/prove/` (creano dati finti e annullano tutto).
+Prove a secco in `docs/sql/prove/` per i blocchi 10–15: creano dati finti e annullano tutto. Usano l'account admin `giometto`; su un database nuovo cambia lo username in testa al file.
 
 ## Codice
 
@@ -53,7 +55,9 @@ Pagine in `src/routes/_authenticated/`, componenti in `src/components/app/` e `s
 | Admin: gara | `admin.events_.$eventId.tsx`, `EventForm.tsx`, `EventRoster.tsx`, `EventResults.tsx` |
 | Admin: resto | `admin.index.tsx`, `admin.events.tsx`, `admin.users.tsx`, `admin.moderation.tsx`, `admin.activity.tsx` |
 
-Tuoi file cambiati: `admin.events.tsx` (riscritto), `admin.index.tsx`, `admin.users.tsx`, `admin.admins.tsx`, `components/admin/ui.tsx`.
+Tuoi file cambiati: `admin.events.tsx` (riscritto), `admin.index.tsx`, `admin.users.tsx`, `admin.admins.tsx`, `admin.documents.tsx`, `components/admin/ui.tsx`, `lib/admin/api.ts`, `lib/app/i18n.tsx` (molto), `app.events.tsx`, `app.index.tsx`, `.env.example`.
+
+Nel browser l'app salva `peaq-lang`, `peaq-invite` (codice invito, 30 giorni) e `peaq-next` (pagina da riaprire dopo l'accesso, 24 ore). Il codice invito viaggia anche nei dati dell'account (`invite_code`), così vale se l'email di conferma si apre su un altro telefono. Gli orari di gare e statistiche sono sempre in ora italiana (`RACE_TZ`, anche nel pannello).
 
 ## Punteggio
 
@@ -77,10 +81,19 @@ Dal pannello: Eventi › gara › Risultati › «Salva e calcola» (anteprima) 
 - Domanda «Non lo so» nella registrazione.
 - +50 XP per mesi di fila, conteggio delle assenze, premi degli inviti automatici, rimborso per gara annullata.
 - Limiti di frequenza su segui, blocca e segnala.
+- Punteggio, casi rari: pubblicazioni di due gare nello stesso istante (serve un blocco unico), annullamento della pubblicazione (non torna il rating di prima con «rating dalla lega scelta», restano i km calcolati, si perde il +100 della prima gara se nel frattempo c'è una gara dell'altro sport).
+- Gare classiche con solo l'anello: i km valgono solo se è impostato anche il numero di giri.
+- Email di accesso: solo in italiano, ancora con i vecchi colori e i pulsanti in maiuscolo; il cambio email chiede conferma da entrambi gli indirizzi, l'app dice solo dal nuovo.
+- Lint: 4875 errori di sola formattazione (prettier), 1667 in `types.ts`.
+- Regole di gioco copiate anche nel codice dell'app (soglie, XP, premi delle Tappe): una nuova versione di `game_rules` non aggiorna l'interfaccia.
 
 ## Attenzione
 
 - Privacy e Termini non pubblicati (`LEGAL_PUBLISHED` spento), ma la registrazione chiede di accettarli.
 - Diritti delle foto `sport-run.jpg` e `sport-bike.jpg` non verificati.
 - `has_role` è eseguibile da `anon`.
-- Non provato dal vivo: accesso con Apple e Google, check-in, pubblicazione di una gara e dei risultati.
+- Tabelle del tuo schema con i permessi di scrittura predefiniti per `anon` e `authenticated` (le protegge solo RLS): conviene toglierli come in `02b`.
+- `athlete_documents`, `notification_preferences`, `onboarding_progress` senza chiave esterna sull'utente: se si cancella un utente da Supabase restano le righe.
+- `events.created_by` (id dell'admin) leggibile da chi non ha fatto l'accesso.
+- Preferenze di notifica scritte direttamente nella tabella, senza registro attività.
+- Non provato dal vivo: accesso con Apple e Google, check-in, pubblicazione dei risultati (la pubblicazione di una gara sì).
