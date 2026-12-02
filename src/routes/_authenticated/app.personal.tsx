@@ -32,6 +32,6 @@ function Page() {
   );
   // Not keyed on the saved values: the screen stays mounted through a save, so its "Salvato." stays visible.
   return <PersonalScreen details={d} username={p.username ?? ""} dob={priv?.date_of_birth ?? ""} gender={priv?.gender ?? ""}
-    nationality={p.nationality ?? ""} cityId={p.city_id ?? ""} cityLabel={c ? `${c.name}${c.region ? `, ${c.region}` : ""}` : ""}
+    cityId={p.city_id ?? ""} cityLabel={c ? `${c.name}${c.region ? `, ${c.region}` : ""}` : ""}
     onSettled={() => Promise.all([qc.invalidateQueries({ queryKey: ["athlete", user.id] }), qc.invalidateQueries({ queryKey: ["details", user.id] })])} />;
 }

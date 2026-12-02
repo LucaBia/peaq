@@ -1,9 +1,14 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
-import { Calendar, Trophy, User } from "lucide-react";
-import { AppFrame } from "@/components/app/ui";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Calendar, ChevronRight, Trophy, User } from "lucide-react";
+import { AppFrame, Body, BottomBar, Checkbox, Notice, PrimaryButton, Title } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { supabase } from "@/integrations/supabase/client";
+import { accountService } from "@/lib/app/account";
 import { rememberNext } from "@/lib/app/auth";
+import { LEGAL_VERSION } from "@/lib/app/legalVersion";
+import { LEGAL_PATH } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app")({
@@ -22,10 +27,17 @@ export const Route = createFileRoute("/_authenticated/app")({
 
 function AppLayout() {
   const { t } = useAppLang();
+  const { user } = Route.useRouteContext();
+  const qc = useQueryClient();
+  const legal = useQuery({ queryKey: ["legal", user.id], queryFn: () => accountService.legalVersion(user.id) });
   const tabs = [{ to: "/app", label: t.app.tabs.profile, Icon: User }, { to: "/app/events", label: t.app.tabs.events, Icon: Calendar }, { to: "/app/rankings", label: t.app.tabs.rankings, Icon: Trophy }] as const;
   // Pages opened from the Profile (settings, guides, athletes…) keep the Profile tab lit, as in Figma.
   const path = useLocation({ select: (l) => l.pathname });
   const current = path.startsWith("/app/events") ? "/app/events" : path.startsWith("/app/rankings") ? "/app/rankings" : "/app";
+  // Terms and Privacy never accepted, or accepted in an older version (versions are dates, so they sort as text): the
+  // app waits for the new yes. Asked only once the database has answered: while it reads, or when the read fails (no
+  // connection), the app stays as it is.
+  if (legal.isSuccess && (legal.data ?? "") < LEGAL_VERSION) return <AppFrame><LegalGate onAccepted={() => qc.setQueryData(["legal", user.id], LEGAL_VERSION)} /></AppFrame>;
   return (
     <AppFrame>
       <div className="flex flex-1 flex-col"><Outlet /></div>
@@ -37,5 +49,35 @@ function AppLayout() {
         ))}
       </nav>
     </AppFrame>
+  );
+}
+
+/** Blocks the app until the athlete accepts Terms and Privacy in the current version (accept_legal, docs/sql/17). */
+function LegalGate({ onAccepted }: { onAccepted: () => void }) {
+  const { t } = useAppLang();
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  async function accept() {
+    if (!on || busy) return;
+    setBusy(true); setErr(false);
+    try { await accountService.acceptLegal(LEGAL_VERSION); onAccepted(); } catch { setErr(true); setBusy(false); }
+  }
+  const row = "flex min-h-14 items-center justify-between gap-3 px-5 text-[1.0625rem] hover:bg-muted/50";
+  return (
+    <>
+      <Body>
+        <Title sub={t.legal.gateSub}>{t.legal.gateTitle}</Title>
+        <div className="space-y-5">
+          <div className="divide-y overflow-hidden rounded-3xl border">
+            <Link to={LEGAL_PATH.terms} className={row}>{t.acc.terms}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>
+            <Link to={LEGAL_PATH.privacy} className={row}>{t.acc.privacyPolicy}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>
+          </div>
+          <Checkbox id="legal-accept" checked={on} onChange={(v) => { setOn(v); setErr(false); }}>{t.legal.gateCheck}</Checkbox>
+          {err && <Notice tone="error">{t.common.networkError}</Notice>}
+        </div>
+      </Body>
+      <BottomBar><PrimaryButton onClick={accept} disabled={!on} loading={busy}>{on ? t.legal.gateCta : t.legal.gateNeed}</PrimaryButton></BottomBar>
+    </>
   );
 }

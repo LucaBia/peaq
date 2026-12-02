@@ -91,7 +91,8 @@ function Signup() {
               {submitted && errs.terms && <p role="alert" className="mt-2 text-sm text-destructive">{errs.terms}</p>}
             </div>
             {err && <Notice tone="error">{err}</Notice>}
-            <SocialAuth />
+            {/* The same box counts for Apple and Google: their buttons stay off until it is ticked. */}
+            <SocialAuth accepted={terms} />
           </div>
         </Body>
         <BottomBar>

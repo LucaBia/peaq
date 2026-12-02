@@ -41,6 +41,22 @@ export function isPlausibleRun(distanceKm: 5 | 10, totalSeconds: number) {
 }
 export const isPlausibleWkg = (v: number) => Number.isFinite(v) && v >= 0.5 && v <= 7.5;
 
+/** What the athlete types for the start rating: a recent time on 5 or 10 km, and the watts per kilo. */
+export type PerfInput = { runKm?: 5 | 10 | undefined; runMin?: string | undefined; runSec?: string | undefined; wkg?: string | undefined };
+
+/** Reads the typed values of the sports shown (sign-up, or a sport added later): what was entered, the numbers to save and what is wrong. */
+export function readPerf(v: PerfInput, showRun: boolean, showBike: boolean) {
+  const km = v.runKm ?? 5;
+  const min = v.runMin ?? "", sec = v.runSec ?? "", wkg = v.wkg ?? "";
+  const runEntered = showRun && (min !== "" || sec !== "");
+  const totalSec = Number(min || 0) * 60 + Number(sec || 0);
+  const runErr = runEntered && (Number(sec || 0) > 59 || !isPlausibleRun(km, totalSec));
+  const wkgNum = Number(wkg.replace(",", "."));
+  const bikeEntered = showBike && wkg !== "";
+  const bikeErr = bikeEntered && !isPlausibleWkg(wkgNum);
+  return { km, totalSec, wkgNum, runEntered, runErr, bikeEntered, bikeErr };
+}
+
 /**
  * A page to open after login, only if it is one of the app's own (/app or /admin, same site): never another address,
  * so a link can't send the athlete elsewhere. Anything else gives null.

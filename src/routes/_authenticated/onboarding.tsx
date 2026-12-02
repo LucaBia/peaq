@@ -51,7 +51,7 @@ function Onboarding() {
     setDraftState({
       ...saved,
       username: saved.username ?? profile?.username ?? undefined, dob: saved.dob ?? priv?.date_of_birth, gender: saved.gender ?? priv?.gender,
-      nationality: saved.nationality ?? profile?.nationality ?? undefined, cityId: saved.cityId ?? profile?.city_id ?? undefined,
+      cityId: saved.cityId ?? profile?.city_id ?? undefined,
     });
     if (!saved.cityLabel && profile?.city_id) athleteService.city(profile.city_id).then((c) => c && setDraftState((d) => ({ ...d, cityLabel: `${c.name}${c.region ? `, ${c.region}` : ""}` })));
     setStep(Math.max(1, s));
