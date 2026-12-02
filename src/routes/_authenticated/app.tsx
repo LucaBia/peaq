@@ -3,12 +3,19 @@ import { Calendar, Trophy, User } from "lucide-react";
 import { AppFrame } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { supabase } from "@/integrations/supabase/client";
+import { rememberNext } from "@/lib/app/auth";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app")({
-  beforeLoad: async ({ context }) => {
-    const { data } = await supabase.from("athlete_profiles").select("onboarding_completed_at").eq("user_id", context.user.id).maybeSingle();
-    if (!data?.onboarding_completed_at) throw redirect({ to: "/onboarding" });
+  beforeLoad: async ({ context, location, cause }) => {
+    const { data, error } = await supabase.from("athlete_profiles").select("onboarding_completed_at").eq("user_id", context.user.id).maybeSingle();
+    // Without connection the profile can't be read: stay in the app (each page shows its own error) instead of reopening the signup.
+    if (error) return;
+    if (!data?.onboarding_completed_at) {
+      // A race link opened before finishing the signup opens again at the end of it.
+      if (cause === "enter") rememberNext(location.href);
+      throw redirect({ to: "/onboarding" });
+    }
   },
   component: AppLayout,
 });

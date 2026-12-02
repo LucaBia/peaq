@@ -293,7 +293,7 @@ const it = {
       title: "Registro attività", sub: "Le ultime {n} azioni registrate dal database.", empty: "Ancora nessuna attività.", noMatch: "Nessuna azione con questa ricerca.",
       search: "Cerca per nome utente o azione", when: "Quando", who: "Chi", action: "Azione", target: "Su", details: "Dettagli", system: "Sistema",
       actions: {
-        "account.delete": "Account eliminato", "admin.grant": "Admin assegnato", "admin.set_bib": "Pettorale cambiato", "results.save": "Risultati salvati", "results.publish": "Risultati pubblicati", "results.unpublish": "Pubblicazione dei risultati annullata", "athlete.block": "Atleta bloccato", "athlete.unblock": "Atleta sbloccato",
+        "account.delete": "Account eliminato", "admin.grant": "Admin assegnato", "admin.revoke": "Admin tolto", "document.approved": "Documento approvato", "document.rejected": "Documento rifiutato", "document.expired": "Documento scaduto", "document.pending": "Documento da ricontrollare", "document.forget": "Documenti tolti (elimina account)", "admin.set_bib": "Pettorale cambiato", "results.save": "Risultati salvati", "results.publish": "Risultati pubblicati", "results.unpublish": "Pubblicazione dei risultati annullata", "athlete.block": "Atleta bloccato", "athlete.unblock": "Atleta sbloccato",
         "athlete.follow": "Ha iniziato a seguire", "athlete.unfollow": "Ha smesso di seguire", "athlete.report": "Profilo segnalato",
         "athlete.save_details": "Dati personali salvati", "athlete.save_privacy": "Privacy cambiata", "invite.accept": "Invito accettato",
         "presence.confirm": "Presenza confermata", "presence.change_start": "Partenza cambiata", "presence.cancel": "Presenza annullata",
@@ -710,7 +710,7 @@ const en: AppDict = {
       title: "Activity log", sub: "The last {n} actions recorded by the database.", empty: "No activity yet.", noMatch: "No action matches this search.",
       search: "Search by username or action", when: "When", who: "Who", action: "Action", target: "On", details: "Details", system: "System",
       actions: {
-        "account.delete": "Account deleted", "admin.grant": "Admin granted", "admin.set_bib": "Bib changed", "results.save": "Results saved", "results.publish": "Results published", "results.unpublish": "Results unpublished", "athlete.block": "Athlete blocked", "athlete.unblock": "Athlete unblocked",
+        "account.delete": "Account deleted", "admin.grant": "Admin granted", "admin.revoke": "Admin removed", "document.approved": "Document approved", "document.rejected": "Document rejected", "document.expired": "Document expired", "document.pending": "Document to check again", "document.forget": "Documents removed (account deletion)", "admin.set_bib": "Bib changed", "results.save": "Results saved", "results.publish": "Results published", "results.unpublish": "Results unpublished", "athlete.block": "Athlete blocked", "athlete.unblock": "Athlete unblocked",
         "athlete.follow": "Started following", "athlete.unfollow": "Stopped following", "athlete.report": "Profile reported",
         "athlete.save_details": "Personal details saved", "athlete.save_privacy": "Privacy changed", "invite.accept": "Invite accepted",
         "presence.confirm": "Presence confirmed", "presence.change_start": "Start changed", "presence.cancel": "Presence cancelled",

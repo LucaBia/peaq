@@ -101,6 +101,9 @@ export const athleteService = {
     const roles = await supabase.from("user_roles").select("role").eq("user_id", userId);
     if (roles.error) throw roles.error;
     if ((roles.data ?? []).some((r) => r.role === "admin")) throw new Error("admin_cannot_delete");
+    // A checked document's file can't be removed while its row exists (docs/sql/15): the rows go first (docs/sql/16).
+    const forget = await supabase.rpc("forget_my_documents" as never);
+    if (forget.error) throw forget.error;
     // The folder is listed instead of trusting the rows in cache: a file whose row was never saved must go too.
     // list() gives one page at a time and remove() can do nothing without an error (storage rules): the folder is read
     // again until it is empty, a few times at most.

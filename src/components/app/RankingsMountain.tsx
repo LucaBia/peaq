@@ -75,7 +75,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
         <div className="absolute right-2 top-0 flex w-3.5 flex-col gap-0.5 rounded-full bg-white p-[3px] shadow-[0_3px_8px_rgba(0,0,0,0.2)]">
           {TOP_DOWN.map((l) => (
             <span key={l} className="relative h-6 rounded-full" style={{ background: color(l) }}>
-              {(mine ? mine.league === l : myRating?.league === l) && <span className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ background: INK }} />}
+              {(mine ? mine.league === l : !!myRating && l === "valle") && <span className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ background: INK }} />}
             </span>
           ))}
         </div>

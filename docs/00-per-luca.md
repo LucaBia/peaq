@@ -6,7 +6,7 @@ Branch `Giometto`, 2 dicembre 2026. Regole di prodotto in `docs/01`, decisioni d
 
 1. Portare il branch su `main`. La gara pilota (domenica 31 gennaio 2027, staffetta alle Chiuse) è già pubblicata: `main` non conosce `date_tbd` né `route_url`.
 2. Gara pilota: niente Android. Web app, al massimo App Store di Apple (deciso il 30 novembre).
-3. Allineare Lovable: i 17 script di `docs/sql/` (da 01 a 15) sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
+3. Allineare Lovable: i 18 script di `docs/sql/` (da 01 a 16) sono stati eseguiti dall'editor SQL di Supabase e registrati tra le migrazioni, non in `supabase/`.
 4. Rigenerare `types.ts`, poi togliere il cast `"athlete_stats" as DbFunction` (`lib/app/stats.ts`) e `route_url` aggiunta a mano (`lib/app/events.ts`, `lib/admin/extra.ts`).
 5. Cloudflare: `VITE_OAUTH_PROVIDERS=apple,google`.
 6. Lista d'attesa (non più usata): togliere a `anon` l'inserimento nella tabella `waitlist` e cancellare `src/lib/waitlist.functions.ts`, che manderebbe email a qualsiasi indirizzo se tornasse in uso. In `setup/README.md` togliere le parti sulla lista d'attesa, rimandare agli script di `docs/sql/` dopo lo schema e aggiungere `VITE_OAUTH_PROVIDERS`.
@@ -34,10 +34,11 @@ Progetto Supabase «Peaq» (`fojkkqefafmfkalyjabp`). Nessun backup. Per rifarlo:
 | `13` | `athlete_stats`: statistiche pubbliche di un atleta |
 | `14` | `events.route_url`: percorso Komoot |
 | `15` | Correzioni dopo il controllo del 2 dicembre: ognuno legge solo i propri `results`, tempo dichiarato agli admin, posti d'arrivo controllati, registro per documenti e ruoli admin, blocchi in classifica e ricerca |
+| `16` | `forget_my_documents` per «Elimina account» con documenti già controllati; i risultati propri si leggono solo pubblicati |
 
 Toccato di tuo: `events` (17 colonne, trigger `events_log` e `events_guard`, policy pubblica), `athlete_ratings` (3 colonne, 1 trigger), `athlete_performance` (1 trigger). Tue funzioni riscritte nel blocco 15, stessa firma: `review_document` e `admin_set_admin` (ora scrivono nel registro); le policy di storage «Athletes upload own docs» e «Athletes delete own docs» (un file già controllato non si cambia più dall'app).
 
-Prove a secco in `docs/sql/prove/` per i blocchi 10–15: creano dati finti e annullano tutto. Usano l'account admin `giometto`; su un database nuovo cambia lo username in testa al file.
+Prove a secco in `docs/sql/prove/` per i blocchi 10–16: creano dati finti e annullano tutto. Usano l'account admin `giometto`; su un database nuovo cambia lo username in testa al file.
 
 ## Codice
 
@@ -57,7 +58,7 @@ Pagine in `src/routes/_authenticated/`, componenti in `src/components/app/` e `s
 
 Tuoi file cambiati: `admin.events.tsx` (riscritto), `admin.index.tsx`, `admin.users.tsx`, `admin.admins.tsx`, `admin.documents.tsx`, `components/admin/ui.tsx`, `lib/admin/api.ts`, `lib/app/i18n.tsx` (molto), `app.events.tsx`, `app.index.tsx`, `.env.example`.
 
-Nel browser l'app salva `peaq-lang`, `peaq-invite` (codice invito, 30 giorni) e `peaq-next` (pagina da riaprire dopo l'accesso, 24 ore). Il codice invito viaggia anche nei dati dell'account (`invite_code`), così vale se l'email di conferma si apre su un altro telefono. Gli orari di gare e statistiche sono sempre in ora italiana (`RACE_TZ`, anche nel pannello).
+Nel browser l'app salva `peaq-lang`, `peaq-invite` (codice invito, 30 giorni) e `peaq-next` (pagina da riaprire dopo l'accesso, 24 ore). Il codice invito viaggia anche nei dati dell'account (`invite_code`), così vale se l'email di conferma si apre su un altro telefono; quello salvato nel browser vale solo per un account creato dopo l'apertura del link. Gli orari di gare e statistiche sono sempre in ora italiana (`RACE_TZ`, anche nel pannello).
 
 ## Punteggio
 
