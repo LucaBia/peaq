@@ -1,7 +1,7 @@
 import { createContext, forwardRef, useContext, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
-import { Check, ChevronDown, ChevronLeft, Eye, EyeOff, Loader2, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, Eye, EyeOff, Loader2, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
 import { LEAGUES } from "@/lib/app/rating";
@@ -27,7 +27,7 @@ export function LangSwitch() {
     <div role="group" aria-label={t.common.language} className="flex rounded-full border p-0.5 text-xs font-medium">
       {(["it", "en"] as const).map((l) => (
         <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
-          className={cn("min-h-8 rounded-full px-3 uppercase transition-colors", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{l}</button>
+          className={cn("relative min-h-8 min-w-11 rounded-full px-3 uppercase transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{l}</button>
       ))}
     </div>
   );
@@ -102,6 +102,12 @@ PrimaryButton.displayName = "PrimaryButton";
 
 /** True inside a Field with the label in the box: its inputs are taller and leave room for the label. */
 const FieldInset = createContext(false);
+/** The id of the Field and of the text under it (error, else hint): its input points to it with aria-describedby. */
+const FieldDesc = createContext<{ id: string; desc?: string | undefined } | null>(null);
+const useDescribedBy = (id: string | undefined, invalid?: boolean) => {
+  const f = useContext(FieldDesc);
+  return f && id && f.id === id ? f.desc : invalid ? `${id}-err` : undefined;
+};
 
 /**
  * A form field. In the athlete app the label sits inside the box, small and upper-case, as in Figma. `labelAbove` keeps
@@ -109,22 +115,24 @@ const FieldInset = createContext(false);
  */
 export function Field({ label, error, hint, status, children, id, labelAbove }: { label: string; error?: string | null; hint?: ReactNode; status?: ReactNode; children: ReactNode; id: string; labelAbove?: boolean }) {
   const athlete = useContext(AthleteTheme);
+  const desc = { id, desc: error ? `${id}-err` : hint ? `${id}-hint` : undefined };
+  const live = <span aria-live="polite">{status}</span>;
   if (labelAbove || !athlete) return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between"><label htmlFor={id} className="text-sm font-medium">{label}</label>{status}</div>
-      {children}
-      {error ? <p id={`${id}-err`} role="alert" className="text-sm text-destructive">{error}</p> : hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
+      <div className="flex items-baseline justify-between"><label htmlFor={id} className="text-sm font-medium">{label}</label>{live}</div>
+      <FieldDesc.Provider value={desc}>{children}</FieldDesc.Provider>
+      {error ? <p id={`${id}-err`} role="alert" className="text-sm text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="text-sm text-muted-foreground">{hint}</p> : null}
     </div>
   );
   return (
     <div className="space-y-2">
       <div className="relative">
         <div className="pointer-events-none absolute inset-x-5 top-3 z-10 flex items-center justify-between gap-3 leading-none">
-          <label htmlFor={id} className={cn("text-[0.6875rem] font-medium uppercase tracking-[0.08em]", error ? "text-destructive" : "text-muted-foreground")}>{label}</label>{status}
+          <label htmlFor={id} className={cn("text-[0.6875rem] font-medium uppercase tracking-[0.08em]", error ? "text-destructive" : "text-muted-foreground")}>{label}</label>{live}
         </div>
-        <FieldInset.Provider value>{children}</FieldInset.Provider>
+        <FieldDesc.Provider value={desc}><FieldInset.Provider value>{children}</FieldInset.Provider></FieldDesc.Provider>
       </div>
-      {error ? <p id={`${id}-err`} role="alert" className="px-1 text-sm text-destructive">{error}</p> : hint ? <p className="px-1 text-sm text-muted-foreground">{hint}</p> : null}
+      {error ? <p id={`${id}-err`} role="alert" className="px-1 text-sm text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="px-1 text-sm text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -137,7 +145,8 @@ export const inputCls = (invalid?: boolean, ok?: boolean, inset?: boolean) =>
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; ok?: boolean }>(
   ({ invalid, ok, className, ...p }, ref) => {
     const inset = useContext(FieldInset);
-    return <input ref={ref} aria-invalid={invalid || undefined} aria-describedby={invalid ? `${p.id}-err` : undefined} className={cn(inputCls(invalid, ok, inset), className)} {...p} />;
+    const describedBy = useDescribedBy(p.id, invalid);
+    return <input ref={ref} aria-invalid={invalid || undefined} aria-describedby={describedBy} className={cn(inputCls(invalid, ok, inset), className)} {...p} />;
   },
 );
 TextInput.displayName = "TextInput";
@@ -158,8 +167,9 @@ export function PasswordInput(p: InputHTMLAttributes<HTMLInputElement> & { inval
 
 export function SelectButton({ id, value, placeholder, onClick, invalid }: { id: string; value?: ReactNode; placeholder: string; onClick: () => void; invalid?: boolean }) {
   const inset = useContext(FieldInset);
+  const describedBy = useDescribedBy(id);
   return (
-    <button id={id} type="button" onClick={onClick} className={cn(inputCls(invalid, false, inset), "flex items-center justify-between text-left")}>
+    <button id={id} type="button" onClick={onClick} aria-describedby={describedBy} className={cn(inputCls(invalid, false, inset), "flex items-center justify-between text-left")}>
       <span className={cn("truncate", !value && "text-muted-foreground")}>{value || placeholder}</span>
       <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground", inset && "-mt-4")} />
     </button>
@@ -169,13 +179,17 @@ export function SelectButton({ id, value, placeholder, onClick, invalid }: { id:
 /** Native-style bottom sheet. */
 export function Sheet({ open, onOpenChange, title, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode }) {
   const athlete = useContext(AthleteTheme);
+  const { t } = useAppLang();
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-foreground/40" />
         <Drawer.Content className={cn("theme-app fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-[430px] flex-col rounded-t-[1.75rem] bg-background outline-none", athlete && "theme-athlete")}>
           <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-border" />
-          <Drawer.Title className="px-6 pb-2 pt-4 text-lg font-semibold">{title}</Drawer.Title>
+          <div className="flex items-center justify-between gap-2 pb-1 pl-6 pr-3 pt-2">
+            <Drawer.Title className="text-lg font-semibold">{title}</Drawer.Title>
+            <Drawer.Close aria-label={t.common.close} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><X className="size-5" /></Drawer.Close>
+          </div>
           <Drawer.Description className="sr-only">{title}</Drawer.Description>
           <div className="pb-safe flex-1 overflow-y-auto">{children}</div>
         </Drawer.Content>
@@ -227,7 +241,7 @@ export function Checkbox({ checked, onChange, children, id }: { checked: boolean
 }
 
 export function Notice({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "error" | "success" }) {
-  return <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-2xl p-4 text-sm", tone === "muted" && "bg-muted text-muted-foreground", tone === "error" && "bg-destructive/10 text-destructive", tone === "success" && "bg-success/10 text-success")}>{children}</div>;
+  return <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-2xl p-4 text-sm", tone === "muted" && "bg-muted text-muted-foreground", tone === "error" && "bg-destructive/10 text-destructive", tone === "success" && "bg-success/10 text-[#166534]")}>{children}</div>;
 }
 
 /** Grey track with a black pill on the selected choice (Corsa/Bici, Tutte/Corsa/Bici): always the same look. */

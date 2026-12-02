@@ -3,7 +3,6 @@ import { ChevronLeft } from "lucide-react";
 import { Bib } from "./Bib";
 import { LeagueScale } from "./Guides";
 import { BottomBar, PrimaryButton } from "./ui";
-import { PILOT_STARTS } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { leagueColorVar, leagueInk, PROVISIONAL_BASELINE, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -91,10 +90,10 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
         <Slide title={s.s5.t} items={s.s5.items} visual={
           <div className="w-full space-y-2.5">
             <div className="rounded-2xl bg-background p-3.5 shadow-sm">
-              <div className="flex items-center justify-between gap-3"><span className={cn(cap, "uppercase tracking-[0.08em] text-muted-foreground")}>{t.ev.dateTbd}</span><span className={cn(cap, "rounded-full border px-2 py-0.5 uppercase tracking-[0.08em]")}>{t.ev.inviteOnly}</span></div>
+              <div className="flex items-center justify-between gap-3"><span className={cn(cap, "uppercase tracking-[0.08em] text-muted-foreground")}>{t.pilot.when}</span><span className={cn(cap, "rounded-full border px-2 py-0.5 uppercase tracking-[0.08em]")}>{t.ev.inviteOnly}</span></div>
               <p className="mt-1.5 font-semibold">{t.pilot.title}</p><p className="text-xs text-muted-foreground">{t.pilot.place}</p>
             </div>
-            <div className="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold">{PILOT_STARTS.map((l) => <span key={l} className="rounded-full py-1.5" style={{ background: leagueColorVar(l), color: leagueInk(l) }}>{t.leagues[l]}</span>)}</div>
+            <div className="rounded-full py-1.5 text-center text-xs font-semibold" style={{ background: leagueColorVar("collina"), color: leagueInk("collina") }}>{s.s5.start}</div>
             <div className="rounded-full bg-primary py-3 text-center text-sm font-semibold text-primary-foreground">{t.ev.confirm}</div>
           </div>} />
         <Slide title={s.s6.t} items={s.s6.items} visual={

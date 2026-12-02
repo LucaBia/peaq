@@ -8,8 +8,8 @@ import { LEAGUES } from "@/lib/app/rating";
 
 export const Route = createFileRoute("/welcome")({
   head: () => ({ meta: [
-    { title: "Benvenuto in PEAQ" }, { name: "description", content: "Gare per runner e ciclisti, divise per livello." },
-    { property: "og:title", content: "Benvenuto in PEAQ" }, { property: "og:description", content: "Gare per runner e ciclisti, divise per livello." },
+    { title: "Benvenuto in PEAQ" }, { name: "description", content: "Gare per runner e ciclisti, divise per lega." },
+    { property: "og:title", content: "Benvenuto in PEAQ" }, { property: "og:description", content: "Gare per runner e ciclisti, divise per lega." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: Welcome,
