@@ -81,7 +81,6 @@
   --graphite: oklch(0.21 0.005 160);
   --steel: oklch(0.45 0.01 220);
   --lime: oklch(0.93 0.22 125);
-  --gradient-metal: linear-gradient(135deg, oklch(0.28 0.006 200), oklch(0.18 0.004 160) 45%, oklch(0.3 0.008 220));
   --gradient-fade: linear-gradient(180deg, transparent, var(--background));
   --success: oklch(0.62 0.17 150);
   --warning: oklch(0.72 0.16 65);
@@ -92,7 +91,6 @@
   --league-vetta: oklch(0.75 0.12 230);
   --league-peaq: oklch(0.5 0.2 265);
   --gradient-peaq: linear-gradient(120deg, oklch(0.45 0.2 265), oklch(0.6 0.22 27));
-  --shadow-lime: 0 0 60px -10px color-mix(in oklab, var(--lime) 55%, transparent);
 }
 
 /* Athlete app: white, restrained, iOS-like surface. Applied on the app shell and on portalled sheets. */
@@ -123,7 +121,7 @@
 
 /* Athlete app with the Figma look ("App Finale"): Kanit, PEAQ blue and the league colours of the design.
    AppFrame and the sheets add this class next to .theme-app; the admin panel keeps .theme-app alone.
-   To go back to the previous look, delete this block (and the Kanit family in __root.tsx). */
+   To go back to the previous look, delete this block. */
 .theme-athlete {
   --foreground: #000000;
   --card-foreground: #000000;
@@ -169,54 +167,16 @@
   ::selection { background: var(--lime); color: var(--primary-foreground); }
 }
 
-@utility display {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  line-height: 0.86;
-  letter-spacing: -0.01em;
-}
 @utility eyebrow {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
-@utility text-outline {
-  color: transparent;
-  -webkit-text-stroke: 1px color-mix(in oklab, var(--foreground) 55%, transparent);
-}
-@utility surface-metal { background: var(--gradient-metal); }
-@utility glow-lime { box-shadow: var(--shadow-lime); }
-@utility grain {
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -50%;
-    pointer-events: none;
-    opacity: 0.09;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    animation: grain 1.2s steps(6) infinite;
-  }
-}
-@utility grid-lines {
-  background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px);
-  background-size: calc(100% / 12) 100%;
-}
 
-@keyframes grain {
-  0% { transform: translate(0, 0); }
-  33% { transform: translate(-3%, 2%); }
-  66% { transform: translate(2%, -3%); }
-  100% { transform: translate(0, 0); }
-}
 @keyframes marquee { to { transform: translateX(-50%); } }
-@keyframes scrollcue { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
-@keyframes blink { 50% { opacity: 0.2; } }
 
 @utility animate-marquee { animation: marquee 28s linear infinite; }
-@utility animate-scrollcue { animation: scrollcue 2s cubic-bezier(.7,0,.3,1) infinite; }
-@utility animate-blink { animation: blink 1.4s steps(2) infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -224,4 +184,3 @@
 
 @utility pt-safe { padding-top: max(env(safe-area-inset-top), 0.75rem); }
 @utility pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 1rem); }
-@utility bg-gradient-peaq { background: var(--gradient-peaq); }

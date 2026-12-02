@@ -57,7 +57,7 @@ export type Registration = {
   created_at: string; checked_in_at: string | null;
   /** True when the athlete agreed to race photos (docs/sql/12). */
   photo_consent: boolean | null;
-  /** Declared run time and bike W/kg (docs/sql/15); missing before that script. */
+  /** Declared run time and bike W/kg (docs/sql/15). */
   run_distance_km?: number | null; run_time_seconds?: number | null; bike_wkg?: number | null;
 };
 /** The declared run time brought to 5 km (a 10 km time divided by 2.085, as in the rules), in seconds, or null. */
@@ -96,8 +96,6 @@ export type AthleteDetail = {
   documents: { type: string; status: string; expires_on: string | null }[];
   registrations: { event_id: string; title: string; status: string; league: League | null }[];
   followers: number; following: number; reports: number;
-  /** Consent to race photos. `admin_athlete_detail` doesn't return it yet: the card shows the line once it does. */
-  photo_consent?: boolean | null;
 };
 
 /** A certificate or card rejected or expired more than 30 days ago (docs/sql/17): to delete, file and row. */

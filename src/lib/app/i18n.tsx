@@ -4,9 +4,9 @@ export type AppLang = "it" | "en";
 
 const it = {
   common: {
-    continue: "Avanti", back: "Indietro", skip: "Salta", save: "Salva", retry: "Riprova", loading: "Caricamento…",
-    close: "Chiudi", search: "Cerca", noResults: "Nessun risultato", networkError: "Connessione assente o errore del server. I tuoi dati sono al sicuro: riprova.",
-    language: "Lingua", optional: "Facoltativo", comingSoon: "In arrivo",
+    continue: "Avanti", back: "Indietro", skip: "Salta", retry: "Riprova", loading: "Caricamento…",
+    close: "Chiudi", noResults: "Nessun risultato", networkError: "Connessione assente o errore del server. I tuoi dati sono al sicuro: riprova.",
+    language: "Lingua", comingSoon: "In arrivo",
     notFound: "Pagina non trovata", notFoundSub: "Il link è sbagliato o la pagina non c'è più.", crash: "La pagina non si è caricata", crashSub: "Qualcosa è andato storto da parte nostra. Riprova o torna alla pagina iniziale.", home: "Torna alla pagina iniziale",
   },
   auth: {
@@ -102,11 +102,10 @@ const it = {
   disc: { run: "Corsa", bike: "Bici", both: "Corsa e bici" },
   app: {
     tabs: { profile: "Profilo", events: "Eventi", rankings: "Classifiche" },
-    rating: "Rating", runRating: "Rating corsa", bikeRating: "Rating bici", provisional: "Provvisorio", placement: "Gare di piazzamento {a}/{b}",
-    level: "Tappa", xp: "XP", events: "Gare completate", upcoming: "Prossima gara", noUpcoming: "Nessuna gara in programma. Gli eventi arriveranno presto.", noMyRaces: "Non sei iscritto a nessuna gara.", seeEvents: "Guarda gli eventi",
-    eventsTitle: "Eventi", eventsEmpty: "Le prime gare PEAQ sono in preparazione. Ti avviseremo quando apriranno le iscrizioni.",
-    rankTitle: "Classifiche", rankEmpty: "La classifica della tua città sarà disponibile al lancio dell'ecosistema competitivo.",
-    settings: "Impostazioni", city: "Città",
+    runRating: "Rating corsa", bikeRating: "Rating bici",
+    level: "Tappa", xp: "XP", noUpcoming: "Nessuna gara in programma. Gli eventi arriveranno presto.", noMyRaces: "Non sei iscritto a nessuna gara.", seeEvents: "Guarda gli eventi",
+    eventsTitle: "Eventi",
+    rankTitle: "Classifiche",
   },
   ev: {
     all: "Tutte", run: "Corsa", bike: "Bici", filter: "Filtra per sport",
@@ -136,7 +135,7 @@ const it = {
   },
   prof: {
     title: "Profilo", provisionalLeft: "Provvisorio · gare mancanti: {n}", nextPrize: "Prossimo premio: Tappa {n} · {prize}", allPrizes: "Hai sbloccato tutti i premi.",
-    nextRaces: "Prossime gare", howRating: "Come funziona", stats: "Statistiche", noRating: "Nessun rating per questo sport.",
+    nextRaces: "Prossime gare", stats: "Statistiche", noRating: "Nessun rating per questo sport.",
   },
   guide: {
     rating: {
@@ -233,7 +232,7 @@ const it = {
     deleteAdmin: "Sei admin: prima va tolto il ruolo, poi potrai eliminare l'account.",
     documents: "Documenti", documentsSub: "Alcune gare richiedono certificato medico e tessera sportiva.", docReviewed: "Questo documento è già stato controllato: non si può più rimuovere.",
     notifications: "Notifiche", notif: { newEvents: "Nuove gare", lobby: "Apertura della lobby", results: "Risultati disponibili", newFollowers: "Nuovi follower", inApp: "«Risultati disponibili» e «Nuovi follower» valgono già per le notifiche dentro l'app." },
-    password: "Cambia password", pwSub: "Ti mandiamo un link a {email} per scegliere una nuova password.", pwSent: "Email inviata. Apri il link per scegliere la nuova password.",
+    password: "Cambia password", pwSent: "Email inviata. Apri il link per scegliere la nuova password.",
   },
   help: { title: "Aiuto", how: "Come funziona PEAQ", faq: "FAQ", rating: "Come funziona il rating", leagues: "Le leghe", stage: "Tappa e premi", rules: "Regolamento della gara pilota" },
   faq: {
@@ -415,7 +414,7 @@ const it = {
       person: "Persona", name: "Nome e cognome", born: "Data di nascita", gender: "Genere", city: "Città", nationality: "Nazionalità", emergency: "Contatto di emergenza", none: "Non inserito",
       sport: "Rating", noRating: "Nessun rating: non ha ancora finito la registrazione.", provisional: "provvisorio", races: "gare: {n}", stage: "Tappa {n} · {xp} XP",
       documents: "Documenti", noDocs: "Nessun documento caricato.", expires: "scade il {d}", racesTitle: "Gare", noRaces: "Nessuna gara.",
-      social: "{a} follower · {b} seguiti", reports: "Segnalazioni ricevute: {n}", admin: "admin", changeBib: "Cambia pettorale", noBib: "Senza pettorale", photos: "Foto in gara", photosYes: "consenso dato", photosNo: "consenso negato",
+      social: "{a} follower · {b} seguiti", reports: "Segnalazioni ricevute: {n}", admin: "admin", changeBib: "Cambia pettorale", noBib: "Senza pettorale", 
       genders: { male: "Uomo", female: "Donna", non_binary: "Non binario", undisclosed: "Non indicato" },
     },
     admins: {
@@ -444,9 +443,9 @@ export type AppDict = typeof it;
 
 const en: AppDict = {
   common: {
-    continue: "Next", back: "Back", skip: "Skip", save: "Save", retry: "Retry", loading: "Loading…",
-    close: "Close", search: "Search", noResults: "No results", networkError: "No connection or server error. Your data is safe: try again.",
-    language: "Language", optional: "Optional", comingSoon: "Coming soon",
+    continue: "Next", back: "Back", skip: "Skip", retry: "Retry", loading: "Loading…",
+    close: "Close", noResults: "No results", networkError: "No connection or server error. Your data is safe: try again.",
+    language: "Language", comingSoon: "Coming soon",
     notFound: "Page not found", notFoundSub: "The link is wrong or the page no longer exists.", crash: "This page didn't load", crashSub: "Something went wrong on our end. Try again or go back to the home page.", home: "Go to the home page",
   },
   auth: {
@@ -542,11 +541,10 @@ const en: AppDict = {
   disc: { run: "Run", bike: "Bike", both: "Run and bike" },
   app: {
     tabs: { profile: "Profile", events: "Events", rankings: "Rankings" },
-    rating: "Rating", runRating: "Running rating", bikeRating: "Cycling rating", provisional: "Provisional", placement: "Placement races {a}/{b}",
-    level: "Stage", xp: "XP", events: "Races completed", upcoming: "Next race", noUpcoming: "No races scheduled. Events are coming soon.", noMyRaces: "You aren't signed up for any race.", seeEvents: "See the events",
-    eventsTitle: "Events", eventsEmpty: "The first PEAQ competitions are being prepared. We'll let you know when registration opens.",
-    rankTitle: "Rankings", rankEmpty: "Your city ranking will be available when the competitive ecosystem launches.",
-    settings: "Settings", city: "City",
+    runRating: "Running rating", bikeRating: "Cycling rating",
+    level: "Stage", xp: "XP", noUpcoming: "No races scheduled. Events are coming soon.", noMyRaces: "You aren't signed up for any race.", seeEvents: "See the events",
+    eventsTitle: "Events",
+    rankTitle: "Rankings",
   },
   ev: {
     all: "All", run: "Run", bike: "Bike", filter: "Filter by sport",
@@ -576,7 +574,7 @@ const en: AppDict = {
   },
   prof: {
     title: "Profile", provisionalLeft: "Provisional · races to go: {n}", nextPrize: "Next prize: Stage {n} · {prize}", allPrizes: "You've unlocked every prize.",
-    nextRaces: "Upcoming races", howRating: "How it works", stats: "Statistics", noRating: "No rating for this sport.",
+    nextRaces: "Upcoming races", stats: "Statistics", noRating: "No rating for this sport.",
   },
   guide: {
     rating: {
@@ -673,7 +671,7 @@ const en: AppDict = {
     deleteAdmin: "You are an admin: the role has to be removed first, then you can delete the account.",
     documents: "Documents", documentsSub: "Some races require a medical certificate and a sports membership card.", docReviewed: "This document has already been reviewed: it can no longer be removed.",
     notifications: "Notifications", notif: { newEvents: "New races", lobby: "Lobby opening", results: "Results available", newFollowers: "New followers", inApp: "«Results available» and «New followers» already apply to the notifications inside the app." },
-    password: "Change password", pwSub: "We'll send a link to {email} to choose a new password.", pwSent: "Email sent. Open the link to choose your new password.",
+    password: "Change password", pwSent: "Email sent. Open the link to choose your new password.",
   },
   help: { title: "Help", how: "How PEAQ works", faq: "FAQ", rating: "How the rating works", leagues: "The leagues", stage: "Stage and prizes", rules: "Pilot race rules" },
   faq: {
@@ -853,7 +851,7 @@ const en: AppDict = {
       person: "Person", name: "Full name", born: "Date of birth", gender: "Gender", city: "City", nationality: "Nationality", emergency: "Emergency contact", none: "Not provided",
       sport: "Rating", noRating: "No rating: sign-up not finished yet.", provisional: "provisional", races: "races: {n}", stage: "Stage {n} · {xp} XP",
       documents: "Documents", noDocs: "No documents uploaded.", expires: "expires {d}", racesTitle: "Races", noRaces: "No races.",
-      social: "{a} followers · {b} following", reports: "Reports received: {n}", admin: "admin", changeBib: "Change bib", noBib: "No bib", photos: "Race photos", photosYes: "consent given", photosNo: "consent denied",
+      social: "{a} followers · {b} following", reports: "Reports received: {n}", admin: "admin", changeBib: "Change bib", noBib: "No bib", 
       genders: { male: "Man", female: "Woman", non_binary: "Non-binary", undisclosed: "Not stated" },
     },
     admins: {

@@ -29,10 +29,10 @@ Aggiornate al 2 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 
 - **Backup**: piano Pro di Supabase (25 $ al mese) prima di aprire le conferme. Oggi non c'è nessun backup.
 - **Repository privato.**
-- **Lista d'attesa** (non più usata):
+- **Lista d'attesa della landing** (non più usata; tolti `src/lib/waitlist.functions.ts` e `RESEND_API_KEY` da `.env.example`):
   - togliere ad `anon` l'inserimento in `waitlist`;
-  - cancellare `src/lib/waitlist.functions.ts`, che manderebbe email a qualsiasi indirizzo se tornasse in uso;
-  - aggiornare `setup/README.md`: rimandare agli script `docs/sql/`, aggiungere `VITE_OAUTH_PROVIDERS`.
+  - aggiornare `setup/README.md`: niente lista d'attesa, rimandare agli script `docs/sql/`, aggiungere `VITE_OAUTH_PROVIDERS`.
+- **Account di prova** `…@peaqrace.test` (27 novembre, mai confermato, senza profilo): cancellalo se non serve.
 - **Pettorali**: `claim_bib` e `random_available_bib` accettano fino a 9999, ma l'app fa scegliere 101–999. Abbassa il limite se vuoi la stessa regola nel database.
 
 ## Database
@@ -67,7 +67,8 @@ Pagine in `src/routes/_authenticated/`, componenti in `src/components/app/` e `a
   - versione accettata in `lib/app/legalVersion.ts`: cambiandola, tutti riaccettano.
 - **Caratteri**: serviti dall'app con i pacchetti `@fontsource`, non da Google Fonts.
 - **Browser**: salva `peaq-lang`, `peaq-invite` (30 giorni) e `peaq-next` (pagina da riaprire dopo l'accesso, 24 ore). Il codice invito va anche nei metadati dell'account (`invite_code`).
-- **Tuoi file cambiati**: `admin.*.tsx`, `components/admin/ui.tsx`, `lib/admin/api.ts` (tolte le funzioni non usate), `lib/app/i18n.tsx`, `app.events.tsx`, `app.index.tsx`, `.env.example`.
+- **Tuoi file cambiati**: `admin.*.tsx`, `components/admin/ui.tsx`, `lib/admin/api.ts` (tolte le funzioni non usate), `lib/app/i18n.tsx`, `app.events.tsx`, `app.index.tsx`, `.env.example`, `README.md` (tolta una riga di prompt rimasta).
+- **Kit `src/components/ui/`** (shadcn di Lovable): si usano solo `switch` e `sonner`; gli altri file e le loro dipendenze si possono togliere se Lovable non li usa.
 
 ## Punteggio
 

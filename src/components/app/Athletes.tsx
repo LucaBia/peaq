@@ -1,12 +1,11 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { initials } from "@/lib/app/rankings";
-import { leagueColorVar, leagueInk } from "@/lib/app/rating";
 import type { AthleteRow } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
-import { BackHeader, Notice, PrimaryButton, SearchBox, Segmented, Sheet } from "./ui";
+import { BackHeader, Notice, PrimaryButton, SearchBox, Segmented } from "./ui";
 
 type Tab = "followers" | "following";
 

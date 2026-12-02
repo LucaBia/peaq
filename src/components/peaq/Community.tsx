@@ -7,7 +7,7 @@ import { Heading, useReveal, wrap } from "./core";
 /** Clubs and invitations, side by side. */
 export function Community() {
   const ref = useRef<HTMLElement>(null);
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const c = t.community;
   useReveal(ref);
   return (

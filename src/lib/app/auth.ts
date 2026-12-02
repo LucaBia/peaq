@@ -83,10 +83,6 @@ export const authService = {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
   },
-  async currentUser() {
-    const { data } = await supabase.auth.getUser();
-    return data.user;
-  },
   /**
    * Logs out. The normal sign-out also closes the sessions on the other devices, but needs the server: without network
    * it answers an error and leaves this device logged in. Then the local one runs, which removes the session from this

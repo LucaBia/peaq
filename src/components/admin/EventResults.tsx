@@ -14,7 +14,6 @@ import { Toggle } from "./form";
 
 /** What the admin is typing for one athlete (strings, as in the inputs). */
 type Draft = { status: Outcome | ""; place: string; lap: string };
-const blank: Draft = { status: "", place: "", lap: "" };
 const fromRow = (r: ResultRow): Draft => ({ status: r.status ?? "", place: r.entered_place != null ? String(r.entered_place) : "", lap: r.eliminated_lap != null ? String(r.eliminated_lap) : "" });
 const whole = (s: string) => (/^\d{1,3}$/.test(s.trim()) && Number(s) > 0 ? Number(s) : null);
 const control = "h-11 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-foreground disabled:opacity-60";

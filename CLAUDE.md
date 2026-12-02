@@ -12,8 +12,6 @@ PEAQ Race è un'app di gare brevi di **corsa e bici** organizzate da PEAQ in cit
 @docs/06-decisioni-aperte.md
 
 Da aprire quando servono (non importati per non riempire il contesto):
-- `docs/02-perimetro-v1.md`: cosa entra nella v1 e cosa dopo, funzione per funzione.
-- `docs/03-modello-dati-e-admin.md`: tabelle, stati, automazioni, pannello admin, ordine di costruzione.
 - `docs/04-design.md`: colori, caratteri, regole grafiche e mappa delle schermate Figma con i node id.
 - `docs/00-per-luca.md`: **l'unico file di note per Luca** (deciso da Giovanni il 29 novembre: un solo file, chiaro e sintetico). Dentro: cosa serve da lui, gli script eseguiti sul database, dove sta cosa nell'app e nel pannello admin, il sistema di punteggio, cosa manca e a cosa fare attenzione. Quando cambia qualcosa che Luca deve sapere si aggiorna questo file: non crearne altri.
 - `docs/legale/`: Privacy, Termini e Cookie. Pubblicati il 2 dicembre per decisione di Giovanni, ancora da far controllare all'avvocato (le note «⚖️» sono per lui e non compaiono nelle pagine).
@@ -56,10 +54,10 @@ Quando Figma o Notion e questi file non sono d'accordo, valgono Figma (schermate
 - **Attenzione al database.** L'app in locale può collegarsi allo stesso database online (Supabase) usato da Luca e dal sito pubblicato: i dati creati o cambiati in locale sarebbero visibili a tutti. Alla prima sessione verifica a quale database punta `.env` e dillo a Giovanni. Non creare utenti o dati di prova e non cambiare dati veri senza averlo avvisato; non mostrare mai le chiavi contenute in `.env`.
 - **Giovanni non è uno sviluppatore.** Spiega cosa stai per fare e cosa hai fatto in italiano semplice, senza dare per scontati termini tecnici (branch, commit, push, merge vanno spiegati la prima volta). Prima di comandi che cancellano o sovrascrivono qualcosa, chiedi conferma.
 - Il progetto è collegato a Lovable: rispettare le regole in `AGENTS.md` (niente riscrittura della cronologia già pubblicata, schema del database e migrazioni solo tramite Lovable). Eccezione concordata con Luca il 28 novembre: sul database vero Giovanni può eseguire script dall'editor SQL di Supabase, salvandoli in `docs/sql/` e provandoli prima a secco (vedi `docs/00-per-luca.md`).
-- `docs/03-modello-dati-e-admin.md` è una proposta di progetto: lo schema reale è `setup/supabase-schema.sql` (di Luca) più gli script di `docs/sql/` nell'ordine indicato in `docs/00-per-luca.md`. `supabase/config.toml` punta ancora al vecchio progetto di Lovable.
+- Lo schema reale del database è `setup/supabase-schema.sql` (di Luca) più gli script di `docs/sql/` nell'ordine indicato in `docs/00-per-luca.md`. Cosa entra nella v1: database Notion «Perimetro v1». `supabase/config.toml` punta ancora al vecchio progetto di Lovable.
 - Non inventare regole di gioco: se una regola manca, chiedi o segnala come domanda aperta in `docs/06-decisioni-aperte.md`.
 - Le regole di gioco (soglie, XP, rating, premi) stanno in un unico punto di configurazione con numero di versione: la tabella `game_rules` del database (oggi versione 2, vedi `docs/00-per-luca.md`, sezione «Punteggio»). Per cambiarle si aggiunge una versione, non si tocca il calcolo; ogni gara salva la versione usata.
-- Importi in centesimi, date in UTC, stati come elenchi chiusi sul server (vedi `docs/03-modello-dati-e-admin.md`).
+- Importi in centesimi, date in UTC, stati come elenchi chiusi sul server.
 - Pagamenti: il fornitore è la fonte di verità (webhook); nessun dato di carta nel nostro database.
 - Ogni modifica lato server scrive nel registro attività.
 - Accessibilità: testo minimo 11 pt, contrasto 4,5:1, zone da toccare almeno 44 × 44 pt, testo nero sulle leghe chiare (Valle, Collina, Passo, Vetta) e bianco su Cresta e PEAQ.

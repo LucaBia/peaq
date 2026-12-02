@@ -1,8 +1,8 @@
 # PEAQ Race · Note per l'avvocato
 
-28 novembre 2026 · Giovanni Paolo Ometto
+Aggiornata al 2 dicembre 2026 · Giovanni Paolo Ometto
 
-Gentile Avvocato, le mando le bozze di tre documenti per PEAQ Race, un'app (oggi sito web, poi app iPhone e Android) di gare brevi di corsa e di bici in città, a partire da Milano e Padova. Le bozze sono un punto di partenza scritto sulla base di come funziona davvero l'app: le chiedo di correggerle e di completare le parti che richiedono una valutazione legale. Le domande sono segnate nel testo con «⚖️» e riassunte qui sotto.
+Gentile Avvocato, le mando le bozze di tre documenti per PEAQ Race, un'app (oggi sito web, poi app per iPhone) di gare brevi di corsa e di bici in città, a partire da Milano e Padova. I testi sono scritti sulla base di come funziona davvero l'app e sono già pubblicati dal 2 dicembre, perché servivano prima degli inviti alla prima gara: le chiedo di correggerli e di completare le parti che richiedono una valutazione legale. Le domande sono segnate nel testo con «⚖️» e riassunte qui sotto.
 
 ## I documenti
 
@@ -10,20 +10,20 @@ Gentile Avvocato, le mando le bozze di tre documenti per PEAQ Race, un'app (oggi
 2. **Termini di servizio**, con il Regolamento delle gare e la Dichiarazione dell'atleta (`02-termini-di-servizio`)
 3. **Cookie policy** (`03-cookie-policy`)
 
-Saranno pubblicati su peaqrace.com (pagine `/privacy`, `/termini` e `/cookie`, già pronte e non ancora pubbliche) e nell'app, in italiano; la traduzione inglese verrà dopo (fa fede l'italiano). Servono anche per la pubblicazione su App Store e Google Play e per attivare l'accesso con Google e Apple.
+Saranno pubblicati su peaqrace.com (pagine `/privacy`, `/termini` e `/cookie`) e nell'app, in italiano; la traduzione inglese verrà dopo (fa fede l'italiano). Servono anche per l'App Store e per l'accesso con Google e Apple. Contatto indicato nei testi: peaqrace@gmail.com.
 
 ## PEAQ in breve
 
 - Ogni atleta ha un **pettorale** con un numero personale e permanente, un **rating** da 0 a 1000 per sport che sale o scende in base agli avversari battuti, una **lega** che dipende dal rating (Valle, Collina, Passo, Cresta, Vetta, PEAQ) e una **Tappa** che sale con la partecipazione e sblocca premi (sconti, gare gratis, iscrizione anticipata).
-- Si parte divisi per lega. Ci sono classifiche per città e per club, una chat tra gli iscritti a ogni gara, club con bacheca, inviti con premi.
-- Età minima 18 anni. Gare a pagamento (ipotesi 15 € l'una), con pagamento nell'app tramite un fornitore esterno (da scegliere).
-- La prima gara («gara pilota») sarà tra circa 25 invitati, a Padova, data da fissare.
+- Si parte divisi per lega, ognuno con la propria. Ci sono classifiche per città, profili da seguire, segnalazioni e blocchi, inviti con premi; più avanti chat della gara e club.
+- Età minima 18 anni. Oggi le gare sono gratuite; dalla primavera a pagamento (ipotesi 15–20 €) tramite un fornitore esterno.
+- La prima gara («gara pilota») è una staffetta tra 25 invitati a Padova, domenica 31 gennaio 2027, senza certificato né tessera.
 
 ## Situazione attuale
 
 - **PEAQ non è ancora una società né un'associazione.** Il titolare del trattamento e la controparte dei contratti oggi sono io come persona fisica. L'ipotesi più avanzata è un'associazione sportiva dilettantistica con sede a Padova, affiliata a UISP; ne sto parlando con il commercialista.
 - **Ente sportivo:** in contatto con UISP Padova e Milano, CSI e AICS. UISP ha indicato che il rating che sale o scende potrebbe rendere le gare «competitive», con obbligo di certificato agonistico.
-- **Fornitori tecnici:** Supabase (database, account, file), Cloudflare (sito), Resend (email), Apple e Google (accesso), poi un fornitore di pagamenti e uno per le notifiche push.
+- **Fornitori tecnici:** Supabase (database, account, file; server in Irlanda), Cloudflare (sito), Resend (email), Apple e Google (accesso), Komoot (mappa del percorso, caricata solo su richiesta), poi un fornitore di pagamenti e uno per le notifiche push. I caratteri del sito sono serviti da noi.
 - **Nessuno strumento di statistica o pubblicità** sul sito.
 
 ## Domande principali
@@ -44,10 +44,10 @@ Saranno pubblicati su peaqrace.com (pagine `/privacy`, `/termini` e `/cookie`, g
 
 Resto a disposizione per spiegare in dettaglio come funziona l'app.
 
-Giovanni Paolo Ometto · [telefono] · [email]
+Giovanni Paolo Ometto · peaqrace@gmail.com
 
 ---
 
 ## Nota tecnica (per chi aggiorna i testi)
 
-Le pagine del sito leggono direttamente i file `01`, `02` e `03` di questa cartella. Per pubblicare il testo definitivo: sostituire il contenuto dei tre file tenendo la stessa forma (titoli con `#`, elenchi, tabelle), togliere le parti tra parentesi quadre, poi mettere `LEGAL_PUBLISHED = true` in `src/lib/legal.ts`. Le righe che iniziano con `> ⚖️` o `> **BOZZA` non compaiono mai sul sito.
+Le pagine del sito leggono direttamente i file `01`, `02` e `03` di questa cartella. Per pubblicare il testo definitivo: sostituire il contenuto dei tre file tenendo la stessa forma (titoli con `#`, elenchi, tabelle) e cambiare `LEGAL_VERSION` in `src/lib/app/legalVersion.ts`, così tutti riaccettano la versione nuova. Le righe che iniziano con `> ⚖️` o `> **BOZZA` non compaiono mai sul sito.

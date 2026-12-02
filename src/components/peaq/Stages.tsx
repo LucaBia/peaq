@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { appDict } from "@/lib/app/i18n";
 import { useLang } from "@/lib/i18n";
-import { Heading, useReveal, wrap } from "./core";
+import { Heading, useReveal } from "./core";
 
 /** Stages and prizes on a dark card, like the Stage page of the app: the ten prizes, then how XP are earned. */
 export function Stages() {

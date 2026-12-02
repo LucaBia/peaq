@@ -61,7 +61,6 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
               <Line name={ta.city}>{a.city || ta.none}</Line>
               {/* Optional (docs/sql/17): no line when it is missing. */}
               {a.nationality && <Line name={ta.nationality}>{a.nationality}</Line>}
-              {a.photo_consent != null && <Line name={ta.photos}>{a.photo_consent ? ta.photosYes : ta.photosNo}</Line>}
             </dl>
           </Block>
 

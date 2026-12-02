@@ -22,8 +22,6 @@ export async function currentUserIsAdmin(): Promise<boolean> {
 }
 
 export const adminService = {
-  isAdmin: currentUserIsAdmin,
-
   // Users
   async listAthletes() {
     return (ok(await supabase.rpc("admin_list_athletes")) ?? []) as AdminAthlete[];

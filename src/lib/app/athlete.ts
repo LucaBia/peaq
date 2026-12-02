@@ -51,12 +51,8 @@ export const athleteService = {
   async usernameAvailable(u: string) {
     return ok(await supabase.rpc("username_available", { _username: u })) as boolean;
   },
-  async savePersonal(v: { username: string; dob: string; gender: string; nationality: string; cityId: string }) {
-    ok(await supabase.rpc("save_personal_info", { _username: v.username, _dob: v.dob, _gender: v.gender, _nationality: v.nationality, _city_id: v.cityId }));
-  },
   async setDiscipline(d: Discipline) { ok(await supabase.rpc("set_discipline", { _discipline: d })); },
   async bibStatus(n: number) { return ok(await supabase.rpc("bib_status", { _number: n })) as "available" | "taken" | "reserved" | "invalid"; },
-  async randomBib() { return ok(await supabase.rpc("random_available_bib")) as number; },
   async claimBib(n: number) { return ok(await supabase.rpc("claim_bib", { _number: n })) as number; },
   async savePerformance(runKm: number | null, runSec: number | null, wkg: number | null) {
     ok(await supabase.rpc("save_performance", { _run_distance_km: runKm as number, _run_time_seconds: runSec as number, _bike_wkg: wkg as number }));

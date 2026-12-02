@@ -13,7 +13,7 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - **Numeri di pettorale.** L'atleta sceglie un numero libero da 101 a 999 (30 novembre: tre cifre, stampate sui pettorali della gara pilota, tutti uguali). Un admin può dare qualsiasi numero libero da 1 a 9999 da Admin › Utenti. L'atleta non può cambiarlo da solo.
 - **Chi può confermare una gara su invito**: chiunque abbia finito la registrazione, finché le conferme sono aperte e ci sono posti. «Su invito» oggi nasconde solo la gara a chi non ha fatto l'accesso.
 - **Elenco di chi partecipa a una gara**: lo vedono solo gli admin; gli atleti vedono quanti posti sono presi e il proprio risultato.
-- **Percorso delle gare da Komoot** (29 novembre): link di un giro Komoot nel modulo della gara; la mappa si carica solo dopo il tocco su «Mostra la mappa», perché Komoot è un altro sito con i suoi cookie. **Da aggiungere a Privacy e Cookie policy** (Komoot come contenuto di terze parti caricato su richiesta) prima di pubblicare una gara con percorso.
+- **Percorso delle gare da Komoot** (29 novembre): link di un giro Komoot nel modulo della gara; la mappa si carica solo dopo il tocco su «Mostra la mappa», perché Komoot è un altro sito con i suoi cookie (già scritto in Privacy e Cookie).
 - **Cosa si vede di un altro atleta**: chi ha fatto l'accesso vede rating, posizione in città, gare, podi, km, andamento del rating e ultime gare con il piazzamento (come in Figma B9); mai i tempi, mai chi non è partito o è stato squalificato. Chi ha il profilo non pubblico o ha bloccato non mostra niente. La «Prossima gara» di Figma B9 non c'è, perché direbbe a tutti dove sarà una persona: da decidere.
 - **Contatto di emergenza**: facoltativo; la conferma gratuita non lo chiede. Se c'è, servono nome e telefono insieme.
 - **Nome e cognome**: facoltativi e visibili solo all'organizzazione. La regola scritta dice «obbligatori ma si possono nascondere».
@@ -41,7 +41,6 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - Premi degli inviti: chi li assegna e con quale strumento, finché non sono automatici.
 - Cambio di città «una volta ogni 6 mesi»: non è applicato.
 - Nessun limite di frequenza su segui, blocca e segnala.
-- **Privacy e Termini**: la registrazione chiede di accettarli, ma le pagine non sono pubblicate (`LEGAL_PUBLISHED` è spento). Vanno pubblicate prima di invitare gli atleti della gara pilota: l'app raccoglie già nomi, il telefono di un'altra persona (contatto di emergenza) e il consenso alle foto.
 - Stima dei tempi (Luca).
 
 ## Decise il 2 dicembre (dopo il controllo)

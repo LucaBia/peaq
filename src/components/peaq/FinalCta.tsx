@@ -8,7 +8,7 @@ import { useReveal } from "./core";
 /** Last block: the call to create the bib, over the league mountains. */
 export function FinalCta() {
   const ref = useRef<HTMLElement>(null);
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const signedIn = useSignedIn();
   useReveal(ref);
   return (

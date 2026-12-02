@@ -8,7 +8,7 @@ const ICONS = [MessagesSquare, QrCode, Flag, Trophy];
 /** Race day in four moments joined by a line that fills while scrolling, then the sign-up rules. */
 export function RaceDay() {
   const ref = useRef<HTMLElement>(null);
-  const { t, lang } = useLang();
+  const { t } = useLang();
   useReveal(ref);
   useGsap(ref, () => {
     gsap.fromTo("[data-line]", { scaleX: 0 }, { scaleX: 1, ease: "none", scrollTrigger: { trigger: "[data-steps]", start: "top 80%", end: "top 35%", scrub: true } });

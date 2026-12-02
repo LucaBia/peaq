@@ -78,8 +78,7 @@ export const accountService = {
     await run("save_personal_info", { _username: v.username, _dob: v.dob, _gender: v.gender, _nationality: null, _city_id: v.cityId });
   },
   /**
-   * The version of Terms and Privacy the athlete accepted last (docs/sql/17), or null if none. The column is named on
-   * purpose instead of "*": before the script runs the read fails, and a failed read never asks the athlete anything.
+   * The version of Terms and Privacy the athlete accepted last (docs/sql/17), or null if none. A failed read never asks the athlete anything.
    */
   async legalVersion(userId: string): Promise<string | null> {
     const { data, error } = await supabase.from("athlete_settings").select("legal_version").eq("user_id", userId).maybeSingle();

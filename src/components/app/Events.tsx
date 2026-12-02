@@ -332,7 +332,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
           <h2 className={h2}>{t.ev.info}</h2>
           {e.description && <p className="mt-2 whitespace-pre-line text-muted-foreground">{e.description}</p>}
           {(e.meetingPoint ?? e.location) && <p className="mt-3 flex items-start gap-1.5 text-sm font-medium"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{e.meetingPoint ? `${t.ev.meeting}: ${e.meetingPoint}` : e.location}</span></p>}
-          {/* The only rules page so far is the one of the lap-elimination race among friends (the pilot). */}
+          {/* The only rules page so far is the one of the pilot relay. */}
           {e.id === PILOT_EVENT_ID && <Link to="/app/rules" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
         </section>
       )}

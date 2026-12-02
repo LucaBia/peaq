@@ -10,7 +10,7 @@ const it = {
     eyebrow: "Corsa e bici · Milano e Padova", title: "Gareggia nella tua lega.\nPuntando alla vetta.",
     sub: "PEAQ organizza gare di corsa e bici divise per lega. Hai un pettorale tuo per sempre e un rating che sale quando batti chi è più forte.",
     cta: "Crea il tuo pettorale", cta2: "Come funziona",
-    maker: { title: "Prova il tuo pettorale", name: "Nome utente", namePh: "il tuo nome", number: "Numero", shuffle: "Cambia numero", league: "Lega", note: "È un'anteprima. Il numero vero lo scegli alla registrazione, da 101 a 999, ed è tuo per sempre." },
+    maker: { title: "Prova il tuo pettorale", name: "Nome utente", namePh: "il tuo nome", shuffle: "Cambia numero", league: "Lega", note: "È un'anteprima. Il numero vero lo scegli alla registrazione, da 101 a 999, ed è tuo per sempre." },
   },
   how: {
     eyebrow: "Come funziona", title: "Dal pettorale\nalla classifica",
@@ -76,7 +76,7 @@ const en: typeof it = {
     eyebrow: "Running and cycling · Milan and Padua", title: "Race in your league.\nAiming for the peak.",
     sub: "PEAQ organises running and cycling races split by league. You get a bib that is yours for good and a rating that goes up when you beat stronger athletes.",
     cta: "Create your bib", cta2: "How it works",
-    maker: { title: "Try your bib", name: "Username", namePh: "your name", number: "Number", shuffle: "Change number", league: "League", note: "This is a preview. You choose your real number when you sign up, from 101 to 999, and it is yours for good." },
+    maker: { title: "Try your bib", name: "Username", namePh: "your name", shuffle: "Change number", league: "League", note: "This is a preview. You choose your real number when you sign up, from 101 to 999, and it is yours for good." },
   },
   how: {
     eyebrow: "How it works", title: "From your bib\nto the rankings",
