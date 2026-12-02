@@ -33,9 +33,10 @@ export function detailsProblem(d: { first: string; last: string; emName: string;
 const INVITE_KEY = "peaq-invite";
 const INVITE_DAYS = 30;
 const CODE_RE = /^[a-z0-9]{6,12}$/;
+export const isInviteCode = (code: string) => CODE_RE.test(code);
 
-/** The invite code waiting in this browser, or null. Older than 30 days it no longer counts and is thrown away. */
-function waitingInvite(): string | null {
+/** The invite code waiting in this browser with the time it was saved, or null. Older than 30 days it no longer counts and is thrown away. */
+function waitingInvite(): { code: string; at: number } | null {
   const raw = localStorage.getItem(INVITE_KEY);
   if (!raw) return null;
   let saved: unknown = null;
@@ -43,11 +44,12 @@ function waitingInvite(): string | null {
   if (!saved || typeof saved !== "object") {
     // Saved before the date was added, so a few days ago at most: it gets today's date and counts from now.
     if (!CODE_RE.test(raw)) { localStorage.removeItem(INVITE_KEY); return null; }
-    localStorage.setItem(INVITE_KEY, JSON.stringify({ code: raw, at: Date.now() }));
-    return raw;
+    const at = Date.now();
+    localStorage.setItem(INVITE_KEY, JSON.stringify({ code: raw, at }));
+    return { code: raw, at };
   }
   const { code, at } = saved as { code?: unknown; at?: unknown };
-  if (typeof code === "string" && CODE_RE.test(code) && typeof at === "number" && Date.now() - at < INVITE_DAYS * 86_400_000) return code;
+  if (typeof code === "string" && CODE_RE.test(code) && typeof at === "number" && Date.now() - at < INVITE_DAYS * 86_400_000) return { code, at };
   localStorage.removeItem(INVITE_KEY);
   return null;
 }
@@ -89,12 +91,28 @@ export const accountService = {
       if (!data.session) localStorage.setItem(INVITE_KEY, JSON.stringify({ code, at: Date.now() }));
     } catch { /* no storage here (private mode): the invite is lost, the sign-up goes on */ }
   },
-  /** Links the new athlete to who invited them, once. Silent: an invite must never block the app. */
+  /**
+   * Links the new athlete to who invited them, once. Silent: an invite must never block the app.
+   * The code saved on the account at sign-up comes first: it also works when the confirmation email was opened in
+   * another browser. The code waiting in this browser counts only for an account created after the link was opened
+   * (ten minutes of margin for the phone's clock), so an older account that logs in here doesn't take a friend's invite.
+   */
   async redeemInvite() {
-    let code: string | null = null;
-    try { code = waitingInvite(); } catch { return; }
-    if (!code) return;
-    // No error means the database has decided, yes or no (it answers false to who has already raced): the code is done.
-    try { await run("accept_invite", { _code: code }); localStorage.removeItem(INVITE_KEY); } catch { /* try again next time */ }
+    try {
+      const { data } = await supabase.auth.getSession();
+      const user = data.session?.user;
+      if (!user) return;
+      const doneKey = `${INVITE_KEY}-done-${user.id}`;
+      const meta = user.user_metadata?.["invite_code"];
+      const waiting = waitingInvite();
+      const fromAccount = typeof meta === "string" && CODE_RE.test(meta) && !localStorage.getItem(doneKey) ? meta : null;
+      const fromBrowser = waiting && Date.parse(user.created_at) >= waiting.at - 10 * 60_000 ? waiting.code : null;
+      const code = fromAccount ?? fromBrowser;
+      if (!code) return;
+      // No error means the database has decided, yes or no (it answers false to who has already raced): the code is done.
+      await run("accept_invite", { _code: code });
+      localStorage.setItem(doneKey, "1");
+      if (waiting && (fromBrowser || waiting.code === code)) localStorage.removeItem(INVITE_KEY);
+    } catch { /* no storage or no connection: try again next time */ }
   },
 };

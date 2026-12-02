@@ -1,12 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { AuthScreen } from "@/components/app/AuthScreen";
 import { TermsLabel } from "@/components/app/Legal";
 import { SocialAuth } from "@/components/app/SocialAuth";
 import { Body, BottomBar, Checkbox, Field, Notice, PasswordInput, PrimaryButton, TextInput, Title } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
-import { accountService } from "@/lib/app/account";
+import { accountService, isInviteCode } from "@/lib/app/account";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { isEmail, isStrongPassword } from "@/lib/app/validation";
 
@@ -31,9 +31,12 @@ function Signup() {
   // An invite link (/signup?invite=code): the code waits in this browser until the profile exists. It is read from the
   // address as it is written there, not from the router's value, which for an old code made of digits is a number.
   // The quotes are how the router (and inviteLink) writes a text that looks like a number: they are taken off.
+  // The code also goes with the sign-up, so it stays on the new account even if the email is opened in another browser.
+  const invite = useRef<string | null>(null);
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get("invite")?.replace(/^"|"$/g, "") || String(search.invite ?? "");
-    if (code) void accountService.rememberInvite(code.toLowerCase());
+    const code = (new URLSearchParams(window.location.search).get("invite")?.replace(/^"|"$/g, "") || String(search.invite ?? "")).toLowerCase();
+    invite.current = isInviteCode(code) ? code : null;
+    if (code) void accountService.rememberInvite(code);
   }, [search.invite]);
   const [email, setEmail] = useState(String(search.email ?? ""));
   const [pw, setPw] = useState("");
@@ -59,7 +62,7 @@ function Signup() {
     if (!valid || loading) return;
     setLoading(true);
     try {
-      await authService.signUp(email, pw);
+      await authService.signUp(email, pw, invite.current);
       nav({ to: "/verify-email", search: { email: email.trim() } });
     } catch (e) {
       const k = mapAuthError(e as never);

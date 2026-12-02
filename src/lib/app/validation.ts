@@ -40,3 +40,12 @@ export function isPlausibleRun(distanceKm: 5 | 10, totalSeconds: number) {
   return totalSeconds >= distanceKm * 150 && totalSeconds <= distanceKm * 600;
 }
 export const isPlausibleWkg = (v: number) => Number.isFinite(v) && v >= 0.5 && v <= 7.5;
+
+/**
+ * A page to open after login, only if it is one of the app's own (/app or /admin, same site): never another address,
+ * so a link can't send the athlete elsewhere. Anything else gives null.
+ */
+export function safeNext(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 500 || /[\s\\]/.test(v)) return null;
+  return /^\/(app|admin)(?:[/?#]|$)/.test(v) ? v : null;
+}
