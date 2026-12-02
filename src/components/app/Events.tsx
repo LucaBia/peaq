@@ -82,10 +82,11 @@ function Field({ name, children, className }: { name: string; children: ReactNod
 
 /**
  * My place in a race (docs/sql/10 and 12). `open` is the admin switch; someone already confirmed can still cancel while it is closed.
+ * `photos` is my current choice on race photos (undefined while it is not known); confirming passes the box as ticked or not.
  */
 export type Rsvp = {
-  name: string; status: string | null; league: League | null; taken: number; open: boolean; saving: boolean;
-  error: false | "full" | "closed" | "started" | "generic"; onConfirm: (league: League) => void; onCancel: () => void;
+  name: string; status: string | null; league: League | null; taken: number; open: boolean; saving: boolean; photos: boolean | undefined;
+  error: false | "full" | "closed" | "started" | "photos" | "generic"; onConfirm: (league: League, photos: boolean) => void; onCancel: () => void;
 };
 /** What the page knows about my place: still asking, failed (with a way to retry), or the answer. Never guessed as "closed". */
 export type RsvpProps = { rsvp?: Rsvp | undefined; rsvpLoading?: boolean | undefined; onRsvpRetry?: (() => void) | undefined };
@@ -159,12 +160,32 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   );
 }
 
+/**
+ * The photo consent asked when confirming (GDPR: never ticked for the athlete, and the race is confirmed either way).
+ * Its own label instead of ui.tsx Checkbox: the whole line must be at least 44px tall to tap.
+ */
+function PhotoConsent({ id, checked, onChange }: { id: string; checked: boolean; onChange: (v: boolean) => void }) {
+  const { t } = useAppLang();
+  return (
+    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm">
+      <input id={id} type="checkbox" checked={checked} onChange={(ev) => onChange(ev.target.checked)} className="peer sr-only" />
+      <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-ring", checked && "border-primary bg-primary text-primary-foreground")}>
+        {checked && <Check className="size-4" />}
+      </span>
+      <span><span className="font-medium">{t.ev.photos}</span><span className="block text-xs text-muted-foreground">{t.ev.photosHint}</span></span>
+    </label>
+  );
+}
+
 /** Bottom bar of a race with confirmations: "confirm", or "change / cancel"; off (saying why) while closed, full, started or locked. */
 function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEvent } & RsvpProps) {
   const { t } = useAppLang();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [pick, setPick] = useState<League | null>(null);
+  // Untouched, the box shows my current choice (off when unknown); once touched, it is what I ticked.
+  const [photosPick, setPhotos] = useState<boolean | null>(null);
+  const photos = photosPick ?? rsvp?.photos ?? false;
   const leagues = e.waves.flatMap((w) => w.leagues);
   const only = onlyLeague(e);
   const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
@@ -186,7 +207,7 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
       : hasStarted(e) ? off(t.ev.started)
       : (
         <>
-          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : rsvp.error === "started" ? t.ev.startedNow : t.ev.saveError}</Notice>}
+          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : rsvp.error === "started" ? t.ev.startedNow : rsvp.error === "photos" ? t.ev.photosError : t.ev.saveError}</Notice>}
           {status === "confirmed" ? (
             <div className={cn("grid gap-2", rsvp.open && !only && "grid-cols-2")}>
               {rsvp.open && !only && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => { setPick(rsvp.league); setOpen(true); }}>{t.ev.change}</PrimaryButton>}
@@ -194,10 +215,17 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
             </div>
           ) : !canConfirm || !rsvp.open ? off(t.ev.closed)
             : full ? off(t.ev.fullNow)
-            : <PrimaryButton loading={rsvp.saving} onClick={() => { if (only) rsvp.onConfirm(only); else { setPick(null); setOpen(true); } }}>{t.ev.confirm}</PrimaryButton>}
+            // With a single league the bar confirms at once, so the box is here; otherwise it is in the sheet, next to the league.
+            : <>
+                {only && <PhotoConsent id="photos-bar" checked={photos} onChange={setPhotos} />}
+                <PrimaryButton loading={rsvp.saving} onClick={() => { if (only) rsvp.onConfirm(only, photos); else { setPick(null); setOpen(true); } }}>{t.ev.confirm}</PrimaryButton>
+              </>}
           <Sheet open={open} onOpenChange={setOpen} title={t.ev.chooseTitle}>
             <OptionList options={leagues.map((l) => ({ value: l, label: t.leagues[l], sub: hints[l] }))} value={pick} onSelect={setPick} />
-            <div className="px-6 pt-4"><PrimaryButton disabled={!pick || rsvp.saving} onClick={() => { if (pick) { rsvp.onConfirm(pick); setOpen(false); } }}>{pick ? t.ev.confirmCta : t.ev.chooseFirst}</PrimaryButton></div>
+            <div className="space-y-3 px-6 pt-4">
+              <PhotoConsent id="photos-sheet" checked={photos} onChange={setPhotos} />
+              <PrimaryButton disabled={!pick || rsvp.saving} onClick={() => { if (pick) { rsvp.onConfirm(pick, photos); setOpen(false); } }}>{pick ? t.ev.confirmCta : t.ev.chooseFirst}</PrimaryButton>
+            </div>
           </Sheet>
           {/* Cancelling frees the spot at once: ask first, and say so when there is no way back in. */}
           <Sheet open={leaving} onOpenChange={setLeaving} title={t.ev.cancelTitle}>

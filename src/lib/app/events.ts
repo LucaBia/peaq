@@ -85,11 +85,14 @@ export const holdsSpot = (status: string | null | undefined) => status === "conf
 const SELECT = "*, event_waves(number, leagues, starts_at)";
 
 export const eventsService = {
-  /** Published events from the database, soonest first. Races by invitation are returned only to signed-in athletes (docs/sql/05). */
+  /**
+   * Published events from the database, soonest first and those with the date to be announced last (their `starts_at` is
+   * only a placeholder). Races by invitation are returned only to signed-in athletes (docs/sql/05).
+   */
   async listPublished(): Promise<AppEvent[]> {
     const { data, error } = await supabase.from("events").select(SELECT).eq("status", "published").order("starts_at", { ascending: true });
     if (error) throw error;
-    return (data ?? []).map(toAppEvent);
+    return soonestFirst((data ?? []).map(toAppEvent));
   },
   async getPublished(id: string): Promise<AppEvent | null> {
     // An old or mistyped link (the pilot race used to be "/gara-pilota") is "not found", not a database error.
@@ -107,6 +110,11 @@ export const eventsService = {
   /** Confirms, or changes the start league if already confirmed. Fails with "full" when the spots are gone, "closed" when confirmations are closed. */
   async confirm(eventId: string, league: League): Promise<void> {
     const { error } = await rpc("confirm_presence", { _event_id: eventId, _league: league });
+    if (error) throw error;
+  },
+  /** My choice on race photos and videos (docs/sql/17), asked when confirming a race and also in Privacy. */
+  async setPhotoConsent(on: boolean): Promise<void> {
+    const { error } = await rpc("set_photo_consent" as DbFunction, { _on: on });
     if (error) throw error;
   },
   async cancel(eventId: string): Promise<void> {
@@ -145,10 +153,15 @@ const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: RACE_TZ, y
 export const isUpcoming = (e: AppEvent) => e.startsAt === null || dayKey(new Date(e.startsAt)) >= dayKey(new Date());
 /** True once the start time has passed (never for a race with the date to be announced): the database then refuses to confirm or cancel (docs/sql/12). */
 export const hasStarted = (e: AppEvent) => e.startsAt !== null && Date.parse(e.startsAt) <= Date.now();
-/** Upcoming races first (soonest on top), then the past ones (latest on top). */
+/** Races with a date, soonest first, then those with the date to be announced (in the order they came). */
+export const soonestFirst = (list: AppEvent[]): AppEvent[] => [
+  ...list.filter((e) => e.startsAt !== null).sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!)),
+  ...list.filter((e) => e.startsAt === null),
+];
+/** Upcoming races first (soonest on top, the date to be announced after them), then the past ones (latest on top). */
 export const byRelevance = (list: AppEvent[]): AppEvent[] => {
-  const past = list.filter((e) => !isUpcoming(e)).reverse();
-  return [...list.filter(isUpcoming), ...past];
+  const past = soonestFirst(list.filter((e) => !isUpcoming(e))).reverse();
+  return [...soonestFirst(list.filter(isUpcoming)), ...past];
 };
 
 /**

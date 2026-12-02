@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { EventDetail, type Rsvp } from "@/components/app/Events";
 import { Notice, PrimaryButton } from "@/components/app/ui";
+import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { eventsService, hasStarted, signupIsFull } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
@@ -35,18 +36,31 @@ function Page() {
   const status = signup.data?.status ?? "";
   const done = ["finished", "dnf", "dns"].includes(status) || (!!event && hasStarted(event) && (status === "confirmed" || status === "checked_in"));
   const result = useQuery({ queryKey: ["event-result", eventId, user.id], queryFn: () => eventsService.myResult(eventId, user.id), enabled: done });
+  // My current choice on race photos: the same query (and key) as the Privacy page, so the two always agree.
+  const privacy = useQuery({ queryKey: ["privacy", user.id], queryFn: () => accountService.privacy() });
   const save = useMutation({
-    mutationFn: (league: League | null) => (league ? eventsService.confirm(eventId, league) : eventsService.cancel(eventId)),
+    mutationFn: async (v: { league: League; photos: boolean } | null) => {
+      if (!v) return eventsService.cancel(eventId);
+      await eventsService.confirm(eventId, v.league);
+      // The photo choice is saved only when it changed (unknown: only a tick), after the race: a failure here never undoes the confirmation.
+      const before = privacy.data?.photo_consent;
+      if (before === undefined ? v.photos : v.photos !== before) {
+        try { await eventsService.setPhotoConsent(v.photos); } catch { throw new Error("photos"); }
+      }
+    },
     // Returned, so the buttons stay busy until the fresh state has arrived (no second tap on stale buttons).
     onSettled: () => Promise.all([
       qc.invalidateQueries({ queryKey: ["event-signup", eventId] }), qc.invalidateQueries({ queryKey: ["events"] }), qc.invalidateQueries({ queryKey: ["my-events"] }),
+      qc.invalidateQueries({ queryKey: ["privacy"] }),
     ]),
   });
   const message = (save.error as { message?: string } | null)?.message ?? "";
   const rsvp: Rsvp | undefined = event && signup.data
     ? { name: athlete.data?.profile?.username ?? "", status: signup.data.status, league: signup.data.league, taken: signup.data.taken, open: event.signupOpen, saving: save.isPending,
+        photos: privacy.data?.photo_consent,
         // "closed" is also the database's answer once the race has started: then say that, not "confirmations closed".
-        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? (hasStarted(event) ? "started" : "closed") : "generic"), onConfirm: (l) => save.mutate(l), onCancel: () => save.mutate(null) }
+        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? (hasStarted(event) ? "started" : "closed") : message === "photos" ? "photos" : "generic"),
+        onConfirm: (league, photos) => save.mutate({ league, photos }), onCancel: () => save.mutate(null) }
     : undefined;
 
   if (fromDb.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;

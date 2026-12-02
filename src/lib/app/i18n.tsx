@@ -127,6 +127,8 @@ const it = {
     confirm: "Conferma la presenza", chooseTitle: "Con quale lega parti?", chooseFirst: "Scegli una partenza", confirmCta: "Conferma",
     confirmed: "Presenza confermata", confirmedHi: "Ci sei, {name}!", confirmedHiNoName: "Ci sei!", confirmedWith: "Parti con {league}", confirmedTbd: "Ti avvisiamo appena c'è la data.", confirmedDated: "Ci vediamo {date} alle {time}.", checkedIn: "Check-in fatto. Buona gara!", resultSoon: "Il tuo risultato comparirà qui appena viene pubblicato.",
     change: "Cambia partenza", cancel: "Annulla la presenza", saveError: "Non siamo riusciti a salvare. Riprova.", full: "I posti sono finiti.",
+    photos: "Accetto di comparire nelle foto e nei video della gara", photosHint: "Facoltativo: puoi cambiarlo quando vuoi in Privacy.",
+    photosError: "Presenza confermata, ma la scelta sulle foto non è stata salvata. Puoi cambiarla in Privacy.",
   },
   prof: {
     title: "Profilo", provisionalLeft: "Provvisorio · gare mancanti: {n}", nextPrize: "Prossimo premio: Tappa {n} · {prize}", allPrizes: "Hai sbloccato tutti i premi.",
@@ -545,6 +547,8 @@ const en: AppDict = {
     confirm: "Confirm you're coming", chooseTitle: "Which league do you start with?", chooseFirst: "Pick a start", confirmCta: "Confirm",
     confirmed: "You're confirmed", confirmedHi: "You're in, {name}!", confirmedHiNoName: "You're in!", confirmedWith: "You start with {league}", confirmedTbd: "We'll let you know as soon as the date is set.", confirmedDated: "See you on {date} at {time}.", checkedIn: "Check-in done. Have a great race!", resultSoon: "Your result will show up here as soon as it is published.",
     change: "Change start", cancel: "Cancel my spot", saveError: "We couldn't save. Please try again.", full: "All spots are taken.",
+    photos: "I agree to appear in the race photos and videos", photosHint: "Optional: you can change it anytime in Privacy.",
+    photosError: "You're confirmed, but your choice on photos wasn't saved. You can change it in Privacy.",
   },
   prof: {
     title: "Profile", provisionalLeft: "Provisional · races to go: {n}", nextPrize: "Next prize: Stage {n} · {prize}", allPrizes: "You've unlocked every prize.",
