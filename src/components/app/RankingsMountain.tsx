@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, LocateFixed } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { initials, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
+import { initials, pointsToPass, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { LEAGUE_FLOOR, LEAGUES, leagueRange, nextLeague, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
@@ -26,14 +26,18 @@ function pick(list: RankEntry[], meId: string) {
   return k < 0 ? list.slice(0, 4) : list.slice(Math.max(0, k - 2), Math.max(0, k - 2) + 5);
 }
 
-/** One athlete on the trail: avatar on the bend, name pill on the outer side. Rows alternate left and right. */
+/**
+ * One athlete on the trail: avatar on the bend, name pill on the outer side. Rows alternate left and right.
+ * The row never goes past the screen edge (left) or under the league scale (right, 26px): a long name is cut with "…".
+ */
 function Climber({ index, size = 34, avatar, children, tag, innerRef }: { index: number; size?: number; avatar: React.ReactNode; children: React.ReactNode; tag?: React.ReactNode; innerRef?: RefObject<HTMLDivElement | null> }) {
-  const left = index % 2 === 0, edge = `calc(50% + ${30 - size / 2}px)`;
+  const left = index % 2 === 0, off = 30 - size / 2, edge = `calc(50% + ${off}px)`;
   return (
     <div ref={innerRef} className="relative" style={{ height: ROW }}>
-      <div className={cn("absolute top-1/2 flex -translate-y-1/2 items-center gap-2", left && "flex-row-reverse")} style={left ? { right: edge } : { left: edge }}>
+      <div className={cn("absolute top-1/2 flex -translate-y-1/2 items-center gap-2", left && "flex-row-reverse")}
+        style={left ? { right: edge, maxWidth: `calc(50% - ${off + 4}px)` } : { left: edge, maxWidth: `calc(50% - ${off + 26}px)` }}>
         <span className="relative flex shrink-0 items-center justify-center rounded-full" style={{ width: size, height: size }}>{avatar}</span>
-        <span className="relative">{tag}{children}</span>
+        <span className="relative min-w-0">{tag}{children}</span>
       </div>
     </div>
   );
@@ -71,7 +75,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
         <div className="absolute right-2 top-0 flex w-3.5 flex-col gap-0.5 rounded-full bg-white p-[3px] shadow-[0_3px_8px_rgba(0,0,0,0.2)]">
           {TOP_DOWN.map((l) => (
             <span key={l} className="relative h-6 rounded-full" style={{ background: color(l) }}>
-              {(mine ? mine.league === l : l === "valle" && !!myRating) && <span className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ background: INK }} />}
+              {(mine ? mine.league === l : myRating?.league === l) && <span className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ background: INK }} />}
             </span>
           ))}
         </div>
@@ -104,19 +108,20 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
                 {rows.map((e, k) => e.userId === me.userId ? (
                   <Climber key={e.userId} index={k} size={46} innerRef={meRef}
                     avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-base font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
-                    <span className="flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}><span className="uppercase">{t.rank.you}</span>&nbsp;· {e.rank}° · {e.rating}</span>
+                    <span className="flex h-10 min-w-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}><span className="shrink-0 uppercase">{t.rank.you}</span><span className="min-w-0 truncate">&nbsp;· {e.rank}° · {e.rating}</span></span>
                   </Climber>
                 ) : (
                   <Climber key={e.userId} index={k}
                     avatar={<>
                       <span className="flex size-full items-center justify-center rounded-full border-2 bg-white text-[0.6875rem] font-semibold" style={{ color: INK, borderColor: MEDAL[e.rank - 1] ?? "white" }}>{initials(e.username)}</span>
-                      {e.rank <= 3 && <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full text-[0.6875rem] font-bold leading-none text-white" style={{ background: MEDAL[e.rank - 1] }}>{e.rank}</span>}
+                      {e.rank <= 3 && <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full text-[0.6875rem] font-bold leading-none text-black" style={{ background: MEDAL[e.rank - 1] }}>{e.rank}</span>}
                     </>}
                     tag={e === ahead ? <span className={cn(label, "absolute -top-3 left-2 z-10 rounded px-1 leading-4 text-white")} style={{ background: BLUE }}>{t.rank.toBeat}</span>
                       : e === behind ? <span className={cn(label, "absolute -top-3 left-2 z-10 rounded bg-black px-1 leading-4 text-white")}>{t.rank.chasing}</span> : undefined}>
-                    <AthleteLink id={e.userId} on={athleteLinks} className={pill} style={e === ahead ? { boxShadow: `0 0 0 2px ${BLUE}` } : undefined}>
-                      {e.rank > 3 && <span className="text-muted-foreground">{e.rank}°</span>}
-                      <span className="max-w-24 truncate font-medium" style={{ color: INK }}>{e.username}</span><span className="tabular-nums text-muted-foreground">{e.rating}</span>
+                    {/* The pill stays 30px tall; the link reaches 46px with an invisible band above and below (44pt rule). */}
+                    <AthleteLink id={e.userId} on={athleteLinks} className={cn(pill, "relative before:absolute before:inset-x-0 before:-inset-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")} style={e === ahead ? { boxShadow: `0 0 0 2px ${BLUE}` } : undefined}>
+                      {e.rank > 3 && <span className="shrink-0 text-muted-foreground">{e.rank}°</span>}
+                      <span className="max-w-24 truncate font-medium" style={{ color: INK }}>{e.username}</span><span className="shrink-0 tabular-nums text-muted-foreground">{e.rating}</span>
                     </AthleteLink>
                   </Climber>
                 ))}
@@ -139,10 +144,10 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
           <div className="min-w-0 flex-1">
             {mine ? <>
               <p className="flex items-baseline gap-1.5"><span className="font-display text-2xl leading-none" style={{ color: INK }}>{mine.rank}°</span>{me.city && <span className="truncate font-medium">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
-              <p className="truncate text-[0.8125rem] text-muted-foreground">{ahead ? fmt(t.rank.toPass, { n: Math.max(1, ahead.rating - mine.rating), name: ahead.username }) : t.rank.first}</p>
+              <p className="truncate text-[0.8125rem] text-muted-foreground">{ahead ? fmt(t.rank.toPass, { n: pointsToPass(ahead.rating, mine.rating), name: ahead.username }) : t.rank.first}</p>
             </> : <>
               <p className="truncate font-semibold">{t.rank.notRankedTitle}</p>
-              <p className="truncate text-[0.8125rem] text-muted-foreground">{t.rank.notRankedSub}</p>
+              <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : t.rank.notRankedSub}</p>
             </>}
           </div>
           {(mine || myRating) && <button type="button" onClick={() => findMe(true)} aria-label={t.rank.findMe} className="flex size-11 shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><LocateFixed className="size-5" /></button>}

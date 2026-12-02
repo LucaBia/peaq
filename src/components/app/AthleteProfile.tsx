@@ -5,6 +5,7 @@ import { RatingChart, useStatCells } from "./Stats";
 import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
+import { pointsToPass } from "@/lib/app/rankings";
 import type { AthletePublic } from "@/lib/app/social";
 import { summarize, type AthleteStats, type StatSport } from "@/lib/app/stats";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,12 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
   const loc = lang === "it" ? "it-IT" : "en-GB";
   const [menu, setMenu] = useState(false);
   const [reported, setReported] = useState(false);
+  const [sending, setSending] = useState<"report" | "block" | null>(null);
+  const [sheetError, setSheetError] = useState(false);
+  const act = (what: "report" | "block", run: () => Promise<void>, done: () => void) => {
+    setSending(what); setSheetError(false);
+    run().then(done, () => setSheetError(true)).finally(() => setSending(null));
+  };
   // The page only says that following failed (`error`); why is in the failed request itself, the last one that went
   // wrong. Who switched off new followers gets a clear answer: "try again" would never work.
   const failure = useMutationState({ filters: { status: "error" }, select: (m) => m.state.error }).at(-1);
@@ -137,7 +144,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
               <p className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white/80 px-4 py-3 text-sm">
                 <span className="font-medium">
                   {diff > 0 ? fmt(t.soc.ahead, { p: points(diff), name: a.username }) : diff < 0 ? fmt(t.soc.behind, { p: points(-diff), name: a.username }) : t.soc.same}
-                  {diff < 0 && <span className="block font-normal text-black/65">{fmt(t.rank.toPass, { n: -diff + 1, name: a.username })}</span>}
+                  {diff < 0 && <span className="block font-normal text-black/65">{fmt(t.rank.toPass, { n: pointsToPass(them.rating, them.rating + diff), name: a.username })}</span>}
                 </span>
                 <span className="shrink-0 text-right text-black/65">{t.soc.you}<strong className="block text-base tabular-nums text-black">{me}</strong></span>
               </p>
@@ -216,11 +223,13 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
         </section>
       </div>
 
-      <Sheet open={menu} onOpenChange={setMenu} title={a.username}>
+      <Sheet open={menu} onOpenChange={(o) => { setMenu(o); if (!o) setSheetError(false); }} title={a.username}>
         <div className="space-y-3 px-6 pb-2">
           <p className="pb-3 text-muted-foreground">{t.soc.sheetBody}</p>
-          <PrimaryButton className="bg-destructive text-white" onClick={() => onReport().then(() => { setReported(true); setMenu(false); }, () => setMenu(false))}>{t.soc.report}</PrimaryButton>
-          <PrimaryButton variant="outline" onClick={() => onBlock().then(() => window.history.back(), () => setMenu(false))}>{fmt(t.soc.block, { name: a.username })}</PrimaryButton>
+          {/* A report or a block that fails keeps the sheet open and says so: the athlete must know it did not happen. */}
+          {sheetError && <Notice tone="error">{t.soc.actionError}</Notice>}
+          <PrimaryButton className="bg-destructive text-white" loading={sending === "report"} disabled={!!sending} onClick={() => act("report", onReport, () => { setReported(true); setMenu(false); })}>{t.soc.report}</PrimaryButton>
+          <PrimaryButton variant="outline" loading={sending === "block"} disabled={!!sending} onClick={() => act("block", onBlock, () => window.history.back())}>{fmt(t.soc.block, { name: a.username })}</PrimaryButton>
         </div>
       </Sheet>
     </main>

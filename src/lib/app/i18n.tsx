@@ -178,7 +178,7 @@ const it = {
   },
   stats: {
     title: "I miei numeri", bibNote: "Il numero è tuo per sempre. Il colore è quello della tua lega.", chart: "Rating", chartDelta: "{n} nelle ultime {k} gare", chartDelta1: "{n} nell'ultima gara",
-    last5: "Ultime 5", all: "Tutte", threshold: "soglia di lega", tap: "Tocca un punto per vedere la gara", chartEmpty: "Il grafico parte dalla tua prima gara.",
+    last5: "Ultime 5", all: "Tutte", threshold: "soglia di lega", tap: "Tocca un punto per vedere la gara", point: "{race}, {date}: rating {rating} ({delta})", chartEmpty: "Il grafico parte dalla tua prima gara.",
     racesTitle: "Gare e risultati", races: "Gare", racesRun: "di corsa", racesBike: "in bici", podiums: "Podi", ofN: "{a} di {n}", km: "Km in gara", kmAvg: "media {n} km",
     avgPlace: "Piazzamento medio", outOf: "su {n} gare", outOf1: "su 1 gara", maxRating: "Rating massimo", today: "oggi", best: "Gara migliore", none: "—",
     empty: "Dopo la tua prima gara qui trovi gare, podi e piazzamenti.", records: "Record personali", leagues: "Scopri le leghe", how: "Come funziona il rating?",
@@ -203,7 +203,7 @@ const it = {
     inviteNote: "Per ora i premi li assegniamo a mano dopo la gara.", inviteLink: "Il tuo link", copy: "Copia link", copied: "Copiato", share: "Condividi", inviteShare: "Gareggia con me su PEAQ",
   },
   races: { title: "Le mie gare", all: "Tutte le gare", next: "Prossime", done: "Fatte", noneDone: "Non hai ancora finito una gara.", status: { dnf: "Ritirato", dns: "Non partito", dsq: "Squalificato", finished: "Arrivato" } },
-  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", settings: "Scegli cosa ricevere", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", unread: "Non letta" },
+  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", unread: "Non letta" },
   soc: {
     title: "Atleti", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
     count1: "1 atleta", countN: "{n} atleti", noFollowers: "Nessuno ti segue ancora.", noFollowing: "Non segui ancora nessuno. Cerca un atleta per iniziare.",
@@ -242,6 +242,7 @@ const it = {
   rank: {
     sport: "Sport", filter: "Filtra per lega", all: "Tutte", you: "Tu",
     yourPosition: "La tua posizione", notRanked: "non ancora in classifica", firstRace: "Corri la prima gara per entrare in classifica",
+    hidden: "Hai scelto di non comparire in classifica: puoi cambiarlo in Privacy", unrated: "Entri in classifica dopo una gara con almeno 5 classificati nella tua partenza",
     of: "su {n} atleti", toNext: "{n} punti a {league}", topLeague: "Sei nella lega più alta",
     noRun: "Non hai un rating per la corsa.", noBike: "Non hai un rating per la bici.",
     podiumEmpty: "Il podio arriva dopo la gara pilota", podiumEmptyCity: "Il podio di {city} arriva dopo la gara pilota",
@@ -589,7 +590,7 @@ const en: AppDict = {
   },
   stats: {
     title: "My numbers", bibNote: "The number is yours for good. The colour is the one of your league.", chart: "Rating", chartDelta: "{n} in the last {k} races", chartDelta1: "{n} in the last race",
-    last5: "Last 5", all: "All", threshold: "league threshold", tap: "Tap a point to see the race", chartEmpty: "The chart starts with your first race.",
+    last5: "Last 5", all: "All", threshold: "league threshold", tap: "Tap a point to see the race", point: "{race}, {date}: rating {rating} ({delta})", chartEmpty: "The chart starts with your first race.",
     racesTitle: "Races and results", races: "Races", racesRun: "running", racesBike: "cycling", podiums: "Podiums", ofN: "{a} of {n}", km: "Race km", kmAvg: "average {n} km",
     avgPlace: "Average place", outOf: "over {n} races", outOf1: "over 1 race", maxRating: "Highest rating", today: "today", best: "Best race", none: "—",
     empty: "After your first race you'll find races, podiums and placings here.", records: "Personal records", leagues: "Discover the leagues", how: "How does the rating work?",
@@ -614,7 +615,7 @@ const en: AppDict = {
     inviteNote: "For now we assign the prizes by hand after the race.", inviteLink: "Your link", copy: "Copy link", copied: "Copied", share: "Share", inviteShare: "Race with me on PEAQ",
   },
   races: { title: "My races", all: "All races", next: "Upcoming", done: "Done", noneDone: "You haven't finished a race yet.", status: { dnf: "Did not finish", dns: "Did not start", dsq: "Disqualified", finished: "Finished" } },
-  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", settings: "Choose what to receive", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", unread: "Unread" },
+  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", unread: "Unread" },
   soc: {
     title: "Athletes", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",
     count1: "1 athlete", countN: "{n} athletes", noFollowers: "Nobody follows you yet.", noFollowing: "You don't follow anyone yet. Search for an athlete to start.",
@@ -653,6 +654,7 @@ const en: AppDict = {
   rank: {
     sport: "Sport", filter: "Filter by league", all: "All", you: "You",
     yourPosition: "Your position", notRanked: "not ranked yet", firstRace: "Run your first race to enter the rankings",
+    hidden: "You chose not to appear in the rankings: you can change it in Privacy", unrated: "You get in after a race with at least 5 classified athletes in your start",
     of: "of {n} athletes", toNext: "{n} points to {league}", topLeague: "You are in the top league",
     noRun: "You don't have a running rating.", noBike: "You don't have a cycling rating.",
     podiumEmpty: "The podium comes after the pilot race", podiumEmptyCity: "The {city} podium comes after the pilot race",

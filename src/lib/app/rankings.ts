@@ -7,7 +7,19 @@ export type RankSport = "run" | "bike";
 export type RankEntry = { userId: string; username: string; rating: number; league: League; rank: number };
 
 /** The signed-in athlete, as the Rankings screen needs them. */
-export type RankMe = { userId: string; username: string; city: string | null; ratings: Partial<Record<RankSport, { rating: number; league: League }>> };
+export type RankMe = {
+  userId: string; username: string; city: string | null; ratings: Partial<Record<RankSport, { rating: number; league: League }>>;
+  /** Switched off "show me in the city rankings" (Privacy): not in the list by choice. */
+  hidden?: boolean | undefined;
+  /** Has already finished a race: not in the list only because no race has moved the rating yet. */
+  raced?: boolean | undefined;
+};
+
+/**
+ * Points to gain to pass the athlete just above. The ranking uses rank(): equal ratings share a place, so matching the
+ * lead is only a tie and one more point is needed.
+ */
+export const pointsToPass = (theirs: number, mine: number) => Math.max(1, theirs - mine + 1);
 
 /** Two letters for an avatar without a photo. */
 export const initials = (name: string) => name.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "?";
