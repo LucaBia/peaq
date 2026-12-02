@@ -25,7 +25,7 @@ Da aprire quando servono (non importati per non riempire il contesto):
 | Schermate dell'app (v1) | Figma, file `7upVVj7BL6fikDjYCEcSpX`, pagina «App Finale» (`1:142`). Blocco italiano = frame con y ≥ 25000; blocco inglese identico sopra (y < 25000), stessi nomi dei frame |
 | Pannello admin + note tecniche per Luca | Figma, pagina «Admin» (`975:196`): note gialle sotto ogni schermata, tavole S0–S3 |
 | Colori, caratteri, regole | Figma, pagina «Componenti», tavola «Stili e regole per Luca · 27 novembre»; stili del file `PEAQ/…` |
-| Cose da fare e decisioni | Notion, hub «Peaq Race»: «Scaletta – cose da fare», «Controllo dell'app · 21 novembre» |
+| Cose da fare e decisioni | Notion, hub «Peaq Race»: «Scaletta – cose da fare» (solo cose da fare e scadenze), «Registro decisioni» (anche le decisioni aperte, vista «Da decidere»), «Regole di gioco», «Calendario gare» |
 | Perimetro v1 | Notion, database «Perimetro v1» (collection `d3ad0a3c-3add-48eb-9edb-b018134b25fa`) |
 | Gara pilota | Notion, «Gara pilota · piano dell'evento» |
 
