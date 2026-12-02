@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrivacyScreen } from "@/components/app/Account";
 import { accountService, type Privacy } from "@/lib/app/account";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
+import { appDict } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/privacy")({
-  head: () => ({ meta: [{ title: "Privacy — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.privacy }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

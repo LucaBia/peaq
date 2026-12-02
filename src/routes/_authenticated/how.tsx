@@ -2,13 +2,13 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Tutorial } from "@/components/app/Tutorial";
 import { AppFrame, Notice, PrimaryButton } from "@/components/app/ui";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 import { athleteService } from "@/lib/app/athlete";
 import type { League } from "@/lib/app/rating";
 
 // "How PEAQ works", opened from Help. Outside /app on purpose: full screen, without the tab bar.
 export const Route = createFileRoute("/_authenticated/how")({
-  head: () => ({ meta: [{ title: "Come funziona PEAQ — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.how }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

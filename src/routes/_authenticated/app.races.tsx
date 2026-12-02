@@ -5,10 +5,10 @@ import { RacesScreen } from "@/components/app/Stats";
 import { BackHeader, Notice, PrimaryButton } from "@/components/app/ui";
 import { eventsService, isUpcoming } from "@/lib/app/events";
 import { statsService } from "@/lib/app/stats";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/races")({
-  head: () => ({ meta: [{ title: "Le mie gare — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.races }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

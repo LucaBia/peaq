@@ -4,10 +4,10 @@ import { Loader2 } from "lucide-react";
 import { StageGuide } from "@/components/app/Guides";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/stage")({
-  head: () => ({ meta: [{ title: "Tappa — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.stage }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

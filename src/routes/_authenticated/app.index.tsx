@@ -9,12 +9,12 @@ import { athleteService } from "@/lib/app/athlete";
 import { currentUserIsAdmin } from "@/lib/admin/api";
 import { eventsService, isUpcoming } from "@/lib/app/events";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({ meta: [
-    { title: "Il tuo profilo — PEAQ" }, { name: "description", content: "Il tuo pettorale, rating e progressione su PEAQ." },
-    { property: "og:title", content: "Il tuo profilo — PEAQ" }, { property: "og:description", content: "Il tuo pettorale, rating e progressione su PEAQ." },
+    { title: appDict.it.titles.profile }, { name: "description", content: "Il tuo pettorale, rating e progressione su PEAQ." },
+    { property: "og:title", content: appDict.it.titles.profile }, { property: "og:description", content: "Il tuo pettorale, rating e progressione su PEAQ." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: Profile,

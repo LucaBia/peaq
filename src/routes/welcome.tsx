@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { AppFrame, LangSwitch, PrimaryButton } from "@/components/app/ui";
 import { Wordmark } from "@/components/peaq/core";
 import { supabase } from "@/integrations/supabase/client";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
+import { usePageTitle } from "@/lib/app/pageTitle";
 import { LEAGUES } from "@/lib/app/rating";
 
 export const Route = createFileRoute("/welcome")({
   head: () => ({ meta: [
-    { title: "Benvenuto in PEAQ" }, { name: "description", content: "Gare per runner e ciclisti, divise per lega." },
-    { property: "og:title", content: "Benvenuto in PEAQ" }, { property: "og:description", content: "Gare per runner e ciclisti, divise per lega." },
+    { title: appDict.it.titles.welcome }, { name: "description", content: "Gare per runner e ciclisti, divise per lega." },
+    { property: "og:title", content: appDict.it.titles.welcome }, { property: "og:description", content: "Gare per runner e ciclisti, divise per lega." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: Welcome,
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/welcome")({
 
 /** First screen for who isn't signed in (Figma A1–A3): a short splash, then Sign up / Log in. */
 function Welcome() {
+  usePageTitle();
   const { t } = useAppLang();
   const nav = useNavigate();
   const [splash, setSplash] = useState(true);

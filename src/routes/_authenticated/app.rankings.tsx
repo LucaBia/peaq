@@ -5,15 +5,15 @@ import { Rankings } from "@/components/app/Rankings";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 import { rankingsService, type RankMe, type RankSport } from "@/lib/app/rankings";
 import type { League } from "@/lib/app/rating";
 import { SOCIAL_OPEN } from "@/lib/app/social";
 
 export const Route = createFileRoute("/_authenticated/app/rankings")({
   head: () => ({ meta: [
-    { title: "Classifiche — PEAQ" }, { name: "description", content: "La classifica PEAQ della tua città." },
-    { property: "og:title", content: "Classifiche — PEAQ" }, { property: "og:description", content: "La classifica PEAQ della tua città." },
+    { title: appDict.it.titles.rankings }, { name: "description", content: "La classifica PEAQ della tua città." },
+    { property: "og:title", content: appDict.it.titles.rankings }, { property: "og:description", content: "La classifica PEAQ della tua città." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: Page,
