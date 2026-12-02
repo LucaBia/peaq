@@ -1,6 +1,6 @@
 # Decisioni aperte
 
-Aggiornato al 2 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 2 dicembre 2026 (anche dopo il controllo completo). Prima di implementare una di queste parti, chiedere a Giovanni.
 
 ## Da confermare: scelte già applicate nel codice
 
@@ -43,6 +43,15 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - Nessun limite di frequenza su segui, blocca e segnala.
 - **Privacy e Termini**: la registrazione chiede di accettarli, ma le pagine non sono pubblicate (`LEGAL_PUBLISHED` è spento). Vanno pubblicate prima di invitare gli atleti della gara pilota: l'app raccoglie già nomi, il telefono di un'altra persona (contatto di emergenza) e il consenso alle foto.
 - Stima dei tempi (Luca).
+
+## Dal controllo del 2 dicembre: da decidere
+
+- **Lega di partenza scelta dall'atleta**: oggi un atleta può confermare una lega diversa dalla sua, ed è quella a decidere contro chi corre e chi va sul podio. Per la gara pilota non conta (una sola partenza).
+- **Sport aggiunto dopo** (Impostazioni › Sport): parte sempre da 250, senza chiedere tempo o W/kg.
+- **Consensi**: le foto sono promesse «alla registrazione» ma si chiedono solo nelle Impostazioni (per la gara pilota tutti risultano «niente foto»); per i certificati medici non si chiede un consenso esplicito; l'accettazione di Termini e Privacy non viene salvata (con Apple e Google non c'è nemmeno la casella).
+- **Classifica della città**: oggi compare solo chi ha fatto almeno una gara con rating (5 classificati nel gruppo), non chi ha solo finito una gara.
+- **Dati personali**: la nazionalità è obbligatoria ma non serve a niente; il CSV del giorno di gara contiene email, nomi e contatti di emergenza anche se per i pettorali bastano numero e nome utente; certificati controllati e scaduti non si cancellano mai; segnalazioni cancellate quando l'atleta segnalato elimina l'account (la privacy dice 2 anni).
+- **Privacy e Cookie da aggiornare**: Google Fonts (l'app carica i caratteri da Google prima di ogni consenso), codice invito salvato nel browser per 30 giorni, Komoot.
 
 ## Fuori dall'app ma con effetti sull'app
 

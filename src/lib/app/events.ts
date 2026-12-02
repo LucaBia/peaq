@@ -50,7 +50,7 @@ export type AppEvent = {
 /** The pilot race: Sunday 31 January 2027, first leg at 16:05 in Padova (decided on 2 Dec 2026). Only for the landing example; the real race is a row of `events`. */
 export const PILOT_DATE = "2027-01-31T15:05:00Z";
 
-/** The three starts of a first race where athletes pick their own league (no rating yet). Also drawn in the tutorial. */
+/** Default starts proposed by the event form when athletes pick their own league. */
 export const PILOT_STARTS = ["valle", "collina", "passo"] as const;
 
 export const EVENT_IMAGES = "event-images";

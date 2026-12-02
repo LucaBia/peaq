@@ -96,7 +96,7 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
         tone === "neutral" && "bg-muted text-muted-foreground",
-        tone === "success" && "bg-success/12 text-success",
+        tone === "success" && "bg-success/12 text-[#166534]",
         tone === "warning" && "bg-amber-500/15 text-amber-700",
         tone === "danger" && "bg-destructive/12 text-destructive",
       )}

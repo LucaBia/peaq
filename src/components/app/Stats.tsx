@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RACE_TZ } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Flag } from "lucide-react";
 import { Bib } from "./Bib";
@@ -25,7 +26,7 @@ function bestTimes(results: RaceResult[]) {
 export function RacesScreen({ upcoming, results }: { upcoming: AppEvent[]; results: RaceResult[] }) {
   const { t, lang } = useAppLang();
   const [tab, setTab] = useState<"next" | "done">("next");
-  const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : t.ev.dateTbd);
+  const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ }) : t.ev.dateTbd);
   const row = "flex min-h-16 items-center justify-between gap-3 px-5 py-2.5";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
@@ -52,7 +53,7 @@ export function RatingChart({ points }: { points: RatingPoint[] }) {
   const [sel, setSel] = useState<number | null>(null);
   const vals = points.map((p) => p.rating), lo = Math.min(...vals) - 30, hi = Math.max(...vals) + 30;
   const x = (i: number) => (points.length === 1 ? 180 : 12 + (i * 336) / (points.length - 1)), y = (v: number) => 150 - ((v - lo) / (hi - lo)) * 140;
-  const day = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short" });
+  const day = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: RACE_TZ });
   const p = sel != null ? points[sel] : undefined;
   return (
     <div>
@@ -172,7 +173,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
  */
 export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   const { t, lang } = useAppLang();
-  const when = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short" });
+  const when = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: RACE_TZ });
   const known = items.filter((n) => n.kind === "new_follower" || n.kind === "race_result");
   const row = "flex min-h-16 items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
   if (known.length > 0) return (

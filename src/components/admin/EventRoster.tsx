@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CameraOff, Download, UserPlus, Users } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
-import { adminExtra, canEdit, day, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
+import { adminExtra, canEdit, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -170,7 +170,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                     <td className={cellCls}>
                       <span className="font-medium">{r.username ?? "—"}</span>
                       {r.photo_consent === false && <span title={tr.noPhotoHint} className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-xs font-semibold text-amber-900"><CameraOff className="size-3" aria-hidden />{tr.noPhoto}</span>}
-                      <span className="block text-xs text-muted-foreground">{[name || r.email, r.source === "admin" ? tr.byAdmin : null].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-xs text-muted-foreground">{[name || r.email, r.source === "admin" ? tr.byAdmin : null, declared5k(r) != null ? fmt(tr.time5k, { t: clock(declared5k(r)!) }) : null].filter(Boolean).join(" · ")}</span>
                     </td>
                     <td className={cellCls}>
                       {r.league ? <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip> : "—"}

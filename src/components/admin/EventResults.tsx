@@ -44,7 +44,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const explain = (e: unknown) => {
     const c = errorCode(e);
     setErr(/later_results/.test(c) ? tr.errLater : /incomplete/.test(c) ? tr.errIncomplete : /no_results/.test(c) ? tr.errNone
-      : /already_published/.test(c) ? tr.errPublished : /not_registered/.test(c) ? tr.errNotRegistered : /sport_required/.test(c) ? tr.needSport : tr.error);
+      : /already_published/.test(c) ? tr.errPublished : /not_registered/.test(c) ? tr.errNotRegistered : /invalid_places/.test(c) ? tr.errPlaces : /sport_required/.test(c) ? tr.needSport : tr.error);
   };
   const refresh = () => {
     setEdits({});

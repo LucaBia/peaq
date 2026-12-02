@@ -41,9 +41,9 @@ Poi le pagine di priorità 2 e 3.
 - **memberships** (tessere): user_id, type (peaq/other), number, valid_until, status, dati anagrafici solo per la tessera PEAQ.
 - **invites**: inviter_id, invited_user_id, status (signed_up/raced/credited), created_at.
 - **race_credits** (gare gratis e metà prezzo): user_id, source (invite / level_reward / invited_first_race), kind (free/half_price), used_registration_id, expires_at.
-- **reserved_numbers** (1–100): number, status (free/held/given), user_id, reason. I numeri da 101 a 9999 li sceglie l'atleta.
+- **reserved_numbers** (1–100): number, status (free/held/given), user_id, reason. I numeri da 101 a 999 li sceglie l'atleta; l'admin può dare qualsiasi numero libero da 1 a 9999.
 - **clubs**, **club_members** (un club per utente; ruoli captain/vice/og/member), **club_join_requests**, **club_posts**, **club_scores**.
-- Mancano ancora: follows, foto della gara (galleria per gara), consensi.
+- Mancano ancora: foto della gara (galleria per gara), consensi.
 
 Relazioni principali: users 1—N registrations N—1 events · events 1—N waves · registrations 1—1 payments · events 1—N results N—1 users · users 1—N rating_history · events 1—N lobby_messages · events 1—N event_jobs.
 

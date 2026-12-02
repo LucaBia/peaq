@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RACE_TZ } from "@/lib/app/events";
 import { useMutationState } from "@tanstack/react-query";
 import { Check, ChevronLeft, Flag, ListOrdered, MapPin, Medal, MoreHorizontal, Route, Star, TrendingUp } from "lucide-react";
 import { RatingChart, useStatCells } from "./Stats";
@@ -77,7 +78,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
   const cells = useStatCells(sport, st, them?.rating ?? null);
   const rank = stats?.cityRank[sport];
   const nextXp = xpForNextStage(a.level), stageXp = xpInStage(a.level, a.xp);
-  const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric" }) : "—");
+  const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ }) : "—");
   const km = (m: number) => `${(m / 1000).toLocaleString(loc, { maximumFractionDigits: 1, useGrouping: false })} km`;
 
   const round = "flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black shadow-[0_3px_8px_rgba(0,0,0,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -215,7 +216,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
         <section className={cn(card, "p-5")}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 className="text-xl font-bold">{t.app.level} {a.level}</h2>
-            {stats?.memberSince && <span className="text-[0.8125rem] text-muted-foreground">{fmt(t.soc.since, { d: new Date(stats.memberSince).toLocaleDateString(loc, { month: "long", year: "numeric" }) })}</span>}
+            {stats?.memberSince && <span className="text-[0.8125rem] text-muted-foreground">{fmt(t.soc.since, { d: new Date(stats.memberSince).toLocaleDateString(loc, { month: "long", year: "numeric", timeZone: RACE_TZ }) })}</span>}
           </div>
           <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={stageXp} aria-valuemax={nextXp} aria-label={t.app.xp}>
             <div className="h-2 min-w-1 rounded-full bg-foreground" style={{ width: `${Math.min(100, (stageXp / nextXp) * 100)}%` }} />

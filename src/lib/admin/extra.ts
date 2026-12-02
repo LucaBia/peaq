@@ -55,7 +55,13 @@ export type Registration = {
   created_at: string; checked_in_at: string | null;
   /** True when the athlete agreed to race photos (docs/sql/12). */
   photo_consent: boolean | null;
+  /** Declared run time and bike W/kg (docs/sql/15); missing before that script. */
+  run_distance_km?: number | null; run_time_seconds?: number | null; bike_wkg?: number | null;
 };
+/** The declared run time brought to 5 km (a 10 km time divided by 2.085, as in the rules), in seconds, or null. */
+export const declared5k = (r: Pick<Registration, "run_distance_km" | "run_time_seconds">) =>
+  r.run_time_seconds ? Math.round(r.run_distance_km === 10 ? r.run_time_seconds / 2.085 : r.run_time_seconds) : null;
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 export type Counts = { event_id: string; confirmed: number; checked_in: number };
 /** True for the statuses that hold a spot in the race. */
 export const inRace = (status: string) => status === "confirmed" || status === "checked_in" || status === "finished" || status === "dnf";
@@ -190,10 +196,10 @@ export function registrationsCsv(list: Registration[], text: { status: (s: strin
     const s = String(v ?? "");
     return `"${(/^[=+\-@\t\r]/.test(s) && !PHONE.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
   };
-  const head = ["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "consenso_foto", "iscritto_il"];
+  const head = ["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "consenso_foto", "tempo_5km_dichiarato", "iscritto_il"];
   const lines = list.filter((r) => inRace(r.status)).map((r) =>
     [r.bib_number, r.username, r.first_name, r.last_name, r.email, r.league ? text.league(r.league) : null, text.status(r.status),
-      r.emergency_contact_name, r.emergency_contact_phone, r.photo_consent == null ? null : r.photo_consent ? text.yes : text.no, r.created_at].map(cell).join(";"));
+      r.emergency_contact_name, r.emergency_contact_phone, r.photo_consent == null ? null : r.photo_consent ? text.yes : text.no, declared5k(r) == null ? null : clock(declared5k(r)!), r.created_at].map(cell).join(";"));
   return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}`;
 }
 

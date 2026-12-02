@@ -1,8 +1,10 @@
 # Perimetro v1
 
-Copia del database Notion «Perimetro v1» al 27 novembre 2026 (106 righe). La versione aggiornata e i motivi completi sono su Notion.
+Copia del database Notion «Perimetro v1» al 27 novembre 2026. La versione aggiornata e i motivi completi sono su Notion.
 
 > ⚠️ Il 25 novembre è stato deciso che **la v1 comprende corsa e bici**. Le righe che dicono «la v1 è solo corsa» (Bici, Scelta dello sport, filtri Run/Bike) sono superate: corsa e bici sono entrambe nella v1.
+>
+> Superate anche (controllo del 2 dicembre): la gara a eliminazione è già nella v1, con i suoi risultati; le regole di gioco stanno nella tabella `game_rules` del database, non in un file; app e landing hanno già l'inglese.
 
 Legenda lavoro: Poco / Medio / Molto (stima indicativa, da confermare con Luca).
 
