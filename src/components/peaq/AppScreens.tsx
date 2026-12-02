@@ -52,7 +52,7 @@ export function AppScreens() {
   }, []);
   const s = t.screens;
   const phones = [
-    <ProfileScreen key="p" bib={236} username="giometto" ratings={[rating("run", 612, false), rating("bike", 380, true)]} level={7} xp={360} racesDone={20} followers={9} following={5} upcoming={[pilot]} />,
+    <ProfileScreen key="p" bib={236} username="giometto" ratings={[rating("run", 612, false), rating("bike", 380, true)]} level={7} xp={2310} racesDone={20} followers={9} following={5} upcoming={[pilot]} />,
     <Rankings key="r" me={{ userId: "me", username: "giometto", city: t.first.city2, ratings: { run: { rating: 612, league: "cresta" } } }} entries={{ run: ENTRIES, bike: [] }} still />,
     <EventsList key="e" events={[pilot]} />,
   ];

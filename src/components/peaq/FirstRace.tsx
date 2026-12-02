@@ -1,7 +1,5 @@
 import { useRef } from "react";
 import raceImg from "@/assets/hero-runner.jpg";
-import { appDict } from "@/lib/app/i18n";
-import { PILOT_STARTS } from "@/lib/app/events";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useReveal, wrap } from "./core";
@@ -9,7 +7,7 @@ import { useReveal, wrap } from "./core";
 /** The first PEAQ race (the pilot, invite only) as a poster, and the first two cities. */
 export function FirstRace() {
   const ref = useRef<HTMLElement>(null);
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const f = t.first;
   useReveal(ref);
   const pillCls = "rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.08em]";
@@ -26,7 +24,7 @@ export function FirstRace() {
           <p data-reveal className="text-[0.8125rem] font-medium uppercase tracking-[0.12em] text-primary">{f.eyebrow}</p>
           <p data-reveal className="mt-4 text-2xl font-medium leading-snug md:text-[1.75rem]">{f.text}</p>
           <div data-reveal="0.1" className="mt-6 flex flex-wrap gap-2">
-            {PILOT_STARTS.map((l) => <span key={l} className="rounded-full px-5 py-2.5 font-semibold text-black" style={{ background: `var(--league-${l})` }}>{appDict[lang].leagues[l]}</span>)}
+            {f.facts.map((x) => <span key={x} className="rounded-full border border-border px-5 py-2.5 font-semibold">{x}</span>)}
           </div>
           <p data-reveal="0.15" className="mt-12 text-muted-foreground">{f.cities}</p>
           <p data-reveal="0.2" className="font-display mt-1 text-[clamp(2.75rem,8vw,5rem)] uppercase leading-[0.95]">{f.city1}<span className="block text-primary">{f.city2}</span></p>

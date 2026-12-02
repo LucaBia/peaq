@@ -15,7 +15,7 @@ const it = {
   how: {
     eyebrow: "Come funziona", title: "Dal pettorale\nalla classifica",
     steps: [
-      { t: "Crea il tuo pettorale", d: "Scegli un numero da 101 a 9999. È tuo per sempre e prende il colore della tua lega." },
+      { t: "Crea il tuo pettorale", d: "Scegli un numero da 101 a 999. È tuo per sempre e prende il colore della tua lega." },
       { t: "Iscriviti a una gara", d: "Gare brevi di corsa e bici nella tua città. Ti iscrivi e paghi nell'app." },
       { t: "Parti con la tua lega", d: "Al via sei con chi va come te. Nessuno resta solo in fondo, nessuno vince senza faticare." },
       { t: "Sali in classifica", d: "Dopo ogni gara cambiano il rating, la lega e la tua posizione in città." },
@@ -62,6 +62,7 @@ const it = {
   first: {
     eyebrow: "Prima gara", title: "Gara pilota", place: "Le Chiuse, Padova", invite: "Su invito", date: "Domenica 31 gennaio 2027 · 15:30",
     text: "Una staffetta a squadre sull'argine: cinque squadre da cinque, un giro a testa, dai più veloci ai più lenti. Vince la squadra, e ognuno ha il suo tempo.",
+    facts: ["5 squadre da 5", "Un giro da 2,4 km", "Via alle 16:05", "Tutti da 250"],
     cities: "Poi le gare aperte a tutti, a partire da", city1: "Milano", city2: "Padova",
   },
   final: { title: "Il tuo pettorale\nti aspetta", sub: "Crea l'account, scegli il numero e sei pronto per la prima gara.", cta: "Crea il tuo pettorale", have: "Hai già un account?", login: "Accedi" },
@@ -80,7 +81,7 @@ const en: typeof it = {
   how: {
     eyebrow: "How it works", title: "From your bib\nto the rankings",
     steps: [
-      { t: "Create your bib", d: "Choose a number from 101 to 9999. It is yours for good and takes the colour of your league." },
+      { t: "Create your bib", d: "Choose a number from 101 to 999. It is yours for good and takes the colour of your league." },
       { t: "Register for a race", d: "Short running and cycling races in your city. You register and pay in the app." },
       { t: "Start with your league", d: "At the start you are with people at your level. Nobody is left alone at the back, nobody wins without a fight." },
       { t: "Climb the rankings", d: "After every race your rating, your league and your position in the city change." },
@@ -127,6 +128,7 @@ const en: typeof it = {
   first: {
     eyebrow: "First race", title: "Pilot race", place: "Le Chiuse, Padua", invite: "Invite only", date: "Sunday 31 January 2027 · 3:30 pm",
     text: "A team relay on the riverbank: five teams of five, one lap each, from the fastest to the slowest. The team wins, and everyone gets their own time.",
+    facts: ["5 teams of 5", "One 2.4 km lap", "Start at 4:05 pm", "Everyone from 250"],
     cities: "Then races open to everyone, starting from", city1: "Milan", city2: "Padua",
   },
   final: { title: "Your bib\nis waiting", sub: "Create your account, choose your number and you are ready for your first race.", cta: "Create your bib", have: "Already have an account?", login: "Log in" },
