@@ -16,7 +16,7 @@ Da aprire quando servono (non importati per non riempire il contesto):
 - `docs/03-modello-dati-e-admin.md`: tabelle, stati, automazioni, pannello admin, ordine di costruzione.
 - `docs/04-design.md`: colori, caratteri, regole grafiche e mappa delle schermate Figma con i node id.
 - `docs/00-per-luca.md`: **l'unico file di note per Luca** (deciso da Giovanni il 29 novembre: un solo file, chiaro e sintetico). Dentro: cosa serve da lui, gli script eseguiti sul database, dove sta cosa nell'app e nel pannello admin, il sistema di punteggio, cosa manca e a cosa fare attenzione. Quando cambia qualcosa che Luca deve sapere si aggiorna questo file: non crearne altri.
-- `docs/legale/`: bozze di Privacy, Termini e Cookie per l'avvocato (non pubblicare).
+- `docs/legale/`: Privacy, Termini e Cookie. Pubblicati il 2 dicembre per decisione di Giovanni, ancora da far controllare all'avvocato (le note «⚖️» sono per lui e non compaiono nelle pagine).
 
 ## Fonti di verità
 

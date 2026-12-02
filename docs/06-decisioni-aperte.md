@@ -44,14 +44,28 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - **Privacy e Termini**: la registrazione chiede di accettarli, ma le pagine non sono pubblicate (`LEGAL_PUBLISHED` è spento). Vanno pubblicate prima di invitare gli atleti della gara pilota: l'app raccoglie già nomi, il telefono di un'altra persona (contatto di emergenza) e il consenso alle foto.
 - Stima dei tempi (Luca).
 
-## Dal controllo del 2 dicembre: da decidere
+## Decise il 2 dicembre (dopo il controllo)
 
-- **Lega di partenza scelta dall'atleta**: oggi un atleta può confermare una lega diversa dalla sua, ed è quella a decidere contro chi corre e chi va sul podio. Per la gara pilota non conta (una sola partenza).
-- **Sport aggiunto dopo** (Impostazioni › Sport): parte sempre da 250, senza chiedere tempo o W/kg.
-- **Consensi**: le foto sono promesse «alla registrazione» ma si chiedono solo nelle Impostazioni (per la gara pilota tutti risultano «niente foto»); per i certificati medici non si chiede un consenso esplicito; l'accettazione di Termini e Privacy non viene salvata (con Apple e Google non c'è nemmeno la casella).
-- **Classifica della città**: oggi compare solo chi ha fatto almeno una gara con rating (5 classificati nel gruppo), non chi ha solo finito una gara.
-- **Dati personali**: la nazionalità è obbligatoria ma non serve a niente; il CSV del giorno di gara contiene email, nomi e contatti di emergenza anche se per i pettorali bastano numero e nome utente; certificati controllati e scaduti non si cancellano mai; segnalazioni cancellate quando l'atleta segnalato elimina l'account (la privacy dice 2 anni).
-- **Privacy e Cookie da aggiornare**: Google Fonts (l'app carica i caratteri da Google prima di ogni consenso), codice invito salvato nel browser per 30 giorni, Komoot.
+- Consenso alle foto chiesto alla conferma della gara (casella mai già spuntata, la gara si conferma anche senza).
+- Privacy, Termini e Cookie pubblicati prima del controllo dell'avvocato; l'accettazione si salva con data e versione, anche con Apple e Google; chi non li ha accettati vede una schermata prima di entrare nell'app.
+- Niente segno «pilota» nel profilo; niente riga sui pettorali special edition nella guida.
+- Sport aggiunto dopo: si chiede tempo o W/kg come alla registrazione.
+- Classifica della città: si entra dopo una gara con rating; il profilo non pubblico non toglie dalla classifica (è l'interruttore «Mostrami nelle classifiche»).
+- Montagna: chi non è ancora in classifica aspetta nella fascia della sua lega.
+- Gare con data da definire dopo quelle con la data.
+- Nazionalità tolta. CSV del giorno di gara in due file: pettorali (numero, nome utente, tempo dichiarato, lega) e completo solo per lo staff.
+- Certificati: consenso esplicito al caricamento; cancellati 30 giorni dopo la scadenza o il rifiuto (dal pannello, Admin › Documenti › Da cancellare).
+- Segnalazioni conservate 2 anni, senza nome se l'account viene eliminato.
+- Caratteri serviti dall'app, niente Google Fonts.
+- Interruttori «Risultati» e «Nuovi follower» valgono anche per le notifiche dentro l'app.
+- Una gara con risultati pubblicati non si ritira né si annulla.
+- Titoli delle pagine in italiano e inglese.
+- Crediti (gare gratis, sconti): nei Termini non scadono. Da confermare se serve una scadenza.
+
+## Ancora da decidere dal controllo
+
+- **Lega di partenza**: oggi un atleta può confermare una lega più bassa della sua (proposta: solo la sua o una più alta).
+- **Inviti finti**: premio solo per account creati da meno di 7 giorni dall'uso del link (proposta).
 
 ## Fuori dall'app ma con effetti sull'app
 
