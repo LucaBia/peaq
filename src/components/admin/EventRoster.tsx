@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CameraOff, Download, UserPlus, Users } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
-import { adminExtra, canEdit, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
+import { adminExtra, bibsCsv, canEdit, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -63,11 +63,13 @@ export function EventRoster({ event }: { event: AdminEvent }) {
     return all.filter((r) => [r.username, r.first_name, r.last_name, r.email, r.bib_number != null ? String(r.bib_number) : ""].some((v) => (v ?? "").toLowerCase().includes(s)));
   }, [all, q]);
 
-  function download() {
-    const csv = registrationsCsv(all, { status: (s) => registrationStatus(s, tr), league: (l) => t.leagues[l], yes: tr.csvYes, no: tr.csvNo });
+  /** «bibs»: only what goes on a bib, for whoever prints them; «all»: the full list with contacts, for the race staff. */
+  function download(kind: "bibs" | "all") {
+    const csv = kind === "bibs" ? bibsCsv(all, { league: (l) => t.leagues[l] })
+      : registrationsCsv(all, { status: (s) => registrationStatus(s, tr), league: (l) => t.leagues[l], yes: tr.csvYes, no: tr.csvNo });
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const slug = event.title.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const a = Object.assign(document.createElement("a"), { href: url, download: `iscritti-${slug || "gara"}.csv` });
+    const a = Object.assign(document.createElement("a"), { href: url, download: `${kind === "bibs" ? "pettorali" : "iscritti"}-${slug || "gara"}.csv` });
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -131,13 +133,17 @@ export function EventRoster({ event }: { event: AdminEvent }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <AdminSearch value={q} onChange={setQ} placeholder={tr.search} />
         <div className="flex flex-wrap gap-2">
-          {inside.length > 0 && <button type="button" onClick={download} className={btnOutline}><Download className="size-4" aria-hidden />{tr.csv}</button>}
+          {inside.length > 0 && <>
+            <button type="button" onClick={() => download("bibs")} className={btnOutline}><Download className="size-4" aria-hidden />{tr.csvBibs}</button>
+            <button type="button" onClick={() => download("all")} className={btnOutline}><Download className="size-4" aria-hidden />{tr.csv}</button>
+          </>}
           {/* Without the list the sheet can't tell who is already in the race. */}
           <button type="button" disabled={!list.isSuccess} onClick={() => { setErr(null); setAdding(true); }} className={btnPrimary}>
             <UserPlus className="size-4" aria-hidden />{list.isSuccess ? tr.add : list.isError ? tr.addNoList : t.common.loading}
           </button>
         </div>
       </div>
+      {inside.length > 0 && <p className="-mt-2 mb-4 max-w-3xl text-xs text-muted-foreground">{tr.csvHint}</p>}
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
 
       {list.isError ? (

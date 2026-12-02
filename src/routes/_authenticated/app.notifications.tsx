@@ -26,7 +26,11 @@ function Page() {
     const before = q.data;
     if (!before || saving) return;
     qc.setQueryData(key, next); setSaving(true); setError(false);
-    try { await athleteService.saveNotifications(user.id, next); } catch { qc.setQueryData(key, before); setError(true); } finally { setSaving(false); }
+    try {
+      await athleteService.saveNotifications(user.id, next);
+      // The inbox follows «results» and «new followers» (docs/sql/17): read it again with the new choices.
+      void qc.invalidateQueries({ queryKey: ["inbox", user.id] }); void qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] });
+    } catch { qc.setQueryData(key, before); setError(true); } finally { setSaving(false); }
   }
   if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
   // Without the saved choices there are no switches: one tap would overwrite them with guesses.

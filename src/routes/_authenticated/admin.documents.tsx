@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileCheck } from "lucide-react";
+import { FileCheck, Trash2 } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
-import { useAppLang } from "@/lib/app/i18n";
+import { adminExtra, day, type DocumentToDelete } from "@/lib/admin/extra";
+import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
 import { actionCls, Chips } from "@/components/admin/extra";
+import { askConfirm } from "@/components/admin/confirm";
 import { Notice } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/admin/documents")({ component: DocsPage });
@@ -113,6 +115,70 @@ function DocsPage() {
           </table>
         </Panel>
       )}
+      <ToDelete />
     </>
+  );
+}
+
+/**
+ * Certificates and cards rejected or expired more than 30 days ago (docs/sql/17): the admin deletes them, file first
+ * and then the row (adminExtra.deleteDocument). Nothing is deleted on its own.
+ */
+function ToDelete() {
+  const { t, lang } = useAppLang();
+  const td = t.admin.documents;
+  const qc = useQueryClient();
+  const [err, setErr] = useState<string | null>(null);
+  const list = useQuery({ queryKey: ["admin", "documents", "to-delete"], queryFn: adminExtra.documentsToDelete });
+  const del = useMutation({
+    mutationFn: (d: DocumentToDelete) => adminExtra.deleteDocument(d),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin", "documents"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); },
+    // The file may be gone and the row not: the list is read again, and the button tries once more.
+    onError: () => { setErr(td.delError); qc.invalidateQueries({ queryKey: ["admin", "documents", "to-delete"] }); },
+  });
+  const typeLabel = (x: string) => (x === "medical_certificate" ? td.tMedical : td.tMembership);
+  const why = (d: DocumentToDelete) =>
+    d.status === "rejected" && d.reviewed_at ? fmt(td.delRejected, { d: day(d.reviewed_at, lang) }) : d.expires_on ? fmt(td.delExpired, { d: day(d.expires_on, lang) }) : null;
+  const rows = list.data ?? [];
+
+  return (
+    <section className="mt-10" aria-labelledby="docs-to-delete">
+      <h2 id="docs-to-delete" className="text-lg font-bold tracking-tight">{td.delTitle}</h2>
+      <p className="mb-4 text-sm text-muted-foreground">{td.delSub}</p>
+      {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
+      {list.isError ? <Notice tone="error">{t.admin.loadError}</Notice>
+        : list.isLoading ? <Spinner />
+        : rows.length === 0 ? <Panel><EmptyState icon={<Trash2 className="size-8" aria-hidden />}>{td.delEmpty}</EmptyState></Panel>
+        : (
+          <Panel>
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="border-b">
+                  <th className={headCls}>{td.user}</th>
+                  <th className={headCls}>{td.type}</th>
+                  <th className={headCls}>{td.status}</th>
+                  <th className={`${headCls} text-right`}>{td.actions}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((d) => (
+                  <tr key={d.id} className="border-b last:border-0">
+                    <td className={`${cellCls} font-medium`}>{d.username ? `@${d.username}` : "—"}</td>
+                    <td className={cellCls}>{typeLabel(d.doc_type)}{!d.storage_path && <span className="block text-xs text-muted-foreground">{td.noFile}</span>}</td>
+                    <td className={cellCls}>{why(d) ?? "—"}</td>
+                    <td className={cellCls}>
+                      <div className="flex justify-end">
+                        <button type="button" disabled={del.isPending}
+                          onClick={() => { setErr(null); void askConfirm(fmt(td.delConfirm, { doc: typeLabel(d.doc_type), u: d.username ?? "—" }), { danger: true }).then((ok) => { if (ok) del.mutate(d); }); }}
+                          className={cn(actionCls, "text-destructive")}>{td.delCta}</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Panel>
+        )}
+    </section>
   );
 }

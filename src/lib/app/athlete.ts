@@ -10,6 +10,8 @@ export type PrivateInfo = T["athlete_private"]["Row"];
 export type DocumentRow = T["athlete_documents"]["Row"];
 export type City = T["cities"]["Row"];
 export type Discipline = "run" | "bike" | "both";
+/** The notification switches. `new_followers` (docs/sql/17) is not in the generated types yet. */
+export type NotifChoices = { new_events: boolean; lobby_opening: boolean; results: boolean; new_followers: boolean };
 
 /** Error codes raised by our database functions. */
 export function errorCode(e: unknown): string {
@@ -63,6 +65,7 @@ export const athleteService = {
   async saveProgress(userId: string, step: number, draft: Record<string, unknown>) {
     ok(await supabase.from("onboarding_progress").upsert({ user_id: userId, current_step: step, draft: draft as never, updated_at: new Date().toISOString() }));
   },
+  /** Called only once the athlete has ticked the consent box: the moment is saved with the document. */
   async uploadDocument(userId: string, v: { type: "medical_certificate" | "membership_card"; file?: File | null; expiresOn?: string; organization?: string; cardNumber?: string }) {
     let path: string | null = null;
     if (v.file) {
@@ -71,10 +74,11 @@ export const athleteService = {
       const up = await supabase.storage.from("athlete-documents").upload(path, v.file, { contentType: v.file.type });
       if (up.error) throw up.error;
     }
+    // consent_at (docs/sql/17): the athlete ticked the consent box to send it. Not in the generated types yet.
     const r = await supabase.from("athlete_documents").insert({
       user_id: userId, doc_type: v.type, storage_path: path, expires_on: v.expiresOn || null,
-      organization: v.organization || null, card_number: v.cardNumber?.trim() || null,
-    }).select().single();
+      organization: v.organization || null, card_number: v.cardNumber?.trim() || null, consent_at: new Date().toISOString(),
+    } as never).select().single();
     if (r.error) { if (path) await supabase.storage.from("athlete-documents").remove([path]); throw r.error; }
     return r.data;
   },
@@ -119,11 +123,14 @@ export const athleteService = {
     const { error } = await supabase.rpc("delete_my_account");
     if (error) throw error;
   },
-  async loadNotifications(userId: string) {
-    const p = ok(await supabase.from("notification_preferences").select("new_events, lobby_opening, results").eq("user_id", userId).maybeSingle());
-    return p ?? { new_events: false, lobby_opening: false, results: false };
+  /** `new_followers` (docs/sql/17) is on when nothing was saved yet, as in the database. */
+  async loadNotifications(userId: string): Promise<NotifChoices> {
+    const p = ok(await supabase.from("notification_preferences").select("*").eq("user_id", userId).maybeSingle()) as (Omit<NotifChoices, "new_followers"> & { new_followers?: boolean | null }) | null;
+    if (!p) return { new_events: false, lobby_opening: false, results: false, new_followers: true };
+    return { new_events: p.new_events, lobby_opening: p.lobby_opening, results: p.results, new_followers: p.new_followers ?? true };
   },
-  async saveNotifications(userId: string, p: { new_events: boolean; lobby_opening: boolean; results: boolean }) {
-    ok(await supabase.from("notification_preferences").upsert({ user_id: userId, ...p, decided_at: new Date().toISOString() }));
+  /** Without `new_followers` (the sign-up step) the saved value stays as it is. */
+  async saveNotifications(userId: string, p: Omit<NotifChoices, "new_followers"> & { new_followers?: boolean }) {
+    ok(await supabase.from("notification_preferences").upsert({ user_id: userId, ...p, decided_at: new Date().toISOString() } as never));
   },
 };

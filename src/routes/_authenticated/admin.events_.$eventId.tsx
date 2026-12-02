@@ -59,7 +59,14 @@ function EventScreen({ eventId }: { eventId: string }) {
   const [formKey, setFormKey] = useState(stamp);
   useEffect(() => { if (stamp && !dirtyRef.current) setFormKey(stamp); }, [stamp]);
 
-  const fail = (x: unknown, text = t.admin.saveError) => { setErr(/not_found/.test(errorCode(x)) ? te.notFound : text); void refresh(); };
+  // Results published: the race can't be withdrawn or cancelled (docs/sql/17). Read only for a published race; while
+  // unknown the buttons stay on and the database still refuses, with the same message.
+  const locked = useQuery({ queryKey: ["admin", "results", eventId, "published"], queryFn: () => adminExtra.hasPublishedResults(eventId), enabled: !isNew && event.data?.status === "published" });
+  const fail = (x: unknown, text = t.admin.saveError) => {
+    const c = errorCode(x);
+    setErr(/not_found/.test(c) ? te.notFound : /has_published_results/.test(c) ? te.errPublishedResults : text);
+    void refresh(); void locked.refetch();
+  };
   const setStatus = useMutation({ mutationFn: (status: EventStatus) => adminExtra.patchEvent(eventId, { status }), onSuccess: refresh, onError: (x) => fail(x) });
   const del = useMutation({
     mutationFn: () => adminExtra.deleteEvent(eventId),
@@ -92,6 +99,7 @@ function EventScreen({ eventId }: { eventId: string }) {
   const busy = setStatus.isPending || del.isPending;
   // A change of status with edits still in the form would publish (or withdraw) the race as it was saved last.
   const held = busy || dirty;
+  const hasResults = e.status === "published" && locked.data === true;
   const choose = e.signup_mode === "choose_league";
   return (
     <>
@@ -107,8 +115,8 @@ function EventScreen({ eventId }: { eventId: string }) {
         <div className="flex flex-wrap items-center justify-end gap-2">
           {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-primary hover:bg-[#ebf0ff]"><ExternalLink className="size-4" aria-hidden />{te.viewInApp}</Link>}
           {e.status !== "published" && <button type="button" disabled={busy} onClick={() => ask(te.delConfirm, () => del.mutate(), true)} className={ghostDanger}>{te.del}</button>}
-          {e.status === "published" && <button type="button" disabled={held} onClick={() => ask(te.cancelConfirm, () => setStatus.mutate("cancelled"), true)} className={ghostDanger}>{te.cancel}</button>}
-          {e.status === "published" && <button type="button" disabled={held} onClick={() => ask(te.unpublishConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.unpublish}</button>}
+          {e.status === "published" && <button type="button" disabled={held || hasResults} onClick={() => ask(te.cancelConfirm, () => setStatus.mutate("cancelled"), true)} className={ghostDanger}>{te.cancel}</button>}
+          {e.status === "published" && <button type="button" disabled={held || hasResults} onClick={() => ask(te.unpublishConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.unpublish}</button>}
           {e.status === "cancelled" && <button type="button" disabled={held} onClick={() => { setErr(null); setStatus.mutate("draft"); }} className={btnOutline}>{te.restore}</button>}
           {e.status === "draft" && (
             <button type="button" disabled={held} onClick={() => ask(choose ? `${te.publishConfirm} ${te.publishConfirmSignup}` : te.publishConfirm, () => setStatus.mutate("published"))} className={btnPrimary}>
@@ -117,6 +125,8 @@ function EventScreen({ eventId }: { eventId: string }) {
           )}
           {/* On a draft the button itself says what is missing; the other buttons keep their name, so this line says it. */}
           {dirty && (e.status !== "draft" || tab !== "details") && <p role="status" className="w-full text-right text-xs text-muted-foreground">{te.unsavedNote}</p>}
+          {/* The two buttons are off and keep their name: this line says why. */}
+          {hasResults && <p role="status" className="w-full text-right text-xs text-muted-foreground">{te.errPublishedResults}</p>}
         </div>
       </div>
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}

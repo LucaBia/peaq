@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, ChevronRight, Minus, Plus } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { fmt, useAppLang } from "@/lib/app/i18n";
+import type { NotifChoices } from "@/lib/app/athlete";
 import { cn } from "@/lib/utils";
 import { BackHeader, Notice, PrimaryButton, Sheet } from "./ui";
 
@@ -88,12 +89,12 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
   );
 }
 
-export type NotifPrefs = { new_events: boolean; lobby_opening: boolean; results: boolean };
+export type NotifPrefs = NotifChoices;
 
-/** Notifications: the three choices of the sign-up, one switch each; every tap is saved at once. */
+/** Notifications: the three choices of the sign-up and «new followers» (inbox only), one switch each; every tap is saved at once. */
 export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs: NotifPrefs; error: boolean; saving?: boolean; onChange: (p: NotifPrefs) => void }) {
   const { t } = useAppLang();
-  const rows = [["new_events", t.set.notif.newEvents], ["lobby_opening", t.set.notif.lobby], ["results", t.set.notif.results]] as const;
+  const rows = [["new_events", t.set.notif.newEvents], ["lobby_opening", t.set.notif.lobby], ["results", t.set.notif.results], ["new_followers", t.set.notif.newFollowers]] as const;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.set.notifications} to="/app/settings" />
@@ -105,7 +106,7 @@ export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs:
             </label>
           ))}
         </div>
-        <p className="px-4 text-sm text-muted-foreground">{t.ob.notif.note}</p>
+        <p className="px-4 text-sm text-muted-foreground">{t.ob.notif.note} {t.set.notif.inApp}</p>
         {error && <Notice tone="error">{t.common.networkError}</Notice>}
       </div>
     </main>

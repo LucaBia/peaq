@@ -29,8 +29,10 @@ export type Overview = {
 };
 export type ReportStatus = "open" | "reviewed" | "dismissed";
 export type Report = {
-  id: string; created_at: string; status: ReportStatus; reporter_username: string | null;
-  reported_id: string; reported_username: string | null; reported_bib: number | null; reports_on_athlete: number;
+  id: string; created_at: string; status: ReportStatus;
+  /** Null once that account was deleted (docs/sql/17): the report stays, without a name. */
+  reporter_username: string | null;
+  reported_id: string | null; reported_username: string | null; reported_bib: number | null; reports_on_athlete: number;
 };
 export type Activity = {
   id: number; created_at: string; actor_username: string | null; action: string;
@@ -98,6 +100,13 @@ export type AthleteDetail = {
   photo_consent?: boolean | null;
 };
 
+/** A certificate or card rejected or expired more than 30 days ago (docs/sql/17): to delete, file and row. */
+export type DocumentToDelete = {
+  id: string; user_id: string; username: string | null; doc_type: string; status: string;
+  storage_path: string | null; expires_on: string | null; reviewed_at: string | null;
+};
+const DOCS = "athlete-documents";
+
 const EVENT_SELECT = "*, event_waves(number, leagues, starts_at)";
 const sortWaves = (e: AdminEvent): AdminEvent => ({ ...e, event_waves: [...(e.event_waves ?? [])].sort((a, b) => a.number - b.number) });
 
@@ -138,6 +147,12 @@ export const adminExtra = {
   async deleteEvent(id: string): Promise<void> {
     touched(await supabase.from("events").delete().eq("id", id).select("id"));
   },
+  /** True when the race has published results: then it can't be withdrawn or cancelled (docs/sql/17, "has_published_results"). */
+  async hasPublishedResults(eventId: string): Promise<boolean> {
+    const { data, error } = await supabase.from("results").select("id").eq("event_id", eventId).eq("state", "published").limit(1);
+    if (error) throw error;
+    return (data ?? []).length > 0;
+  },
   /** Replaces the starts of a race, in order. Throws "league_in_use" (a league with athletes was removed) or "has_results". */
   async setWaves(eventId: string, waves: WaveInput[]): Promise<void> {
     await run("admin_set_event_waves", { _event_id: eventId, _waves: waves });
@@ -177,6 +192,29 @@ export const adminExtra = {
     await run("admin_review_report", { _id: id, _status: status });
   },
 
+  // Documents to delete (docs/sql/17). Not in the generated types yet.
+  documentsToDelete: () => rows<DocumentToDelete>("admin_documents_to_delete" as DbFunction),
+  /**
+   * The file first, then the row: a row without its file is harmless, a file without its row would stay forever.
+   * remove() answers without an error even when it removed nothing (file already gone, or the storage rule for admins
+   * missing): then the folder is read, and a file still there stops everything.
+   */
+  async deleteDocument(d: Pick<DocumentToDelete, "id" | "storage_path">): Promise<void> {
+    if (d.storage_path) {
+      const bucket = supabase.storage.from(DOCS);
+      const { data, error } = await bucket.remove([d.storage_path]);
+      if (error) throw error;
+      if (!data?.length) {
+        const cut = d.storage_path.lastIndexOf("/");
+        const dir = d.storage_path.slice(0, Math.max(cut, 0)), name = d.storage_path.slice(cut + 1);
+        const left = await bucket.list(dir, { search: name });
+        if (left.error) throw left.error;
+        if ((left.data ?? []).some((f) => f.name === name)) throw new Error("file_not_removed");
+      }
+    }
+    await run("admin_delete_document" as DbFunction, { _id: d.id });
+  },
+
   // Activity log
   activity: (limit = 200) => rows<Activity>(fn("admin_list_activity"), { _limit: limit }),
 };
@@ -186,20 +224,33 @@ export const errorCode = (e: unknown) => (e as { message?: string } | null)?.mes
 
 /** A phone number as athletes write it: a leading "+" or "-" there is not a formula. */
 const PHONE = /^\+?[\d ()./-]+$/;
+/** A leading =, +, -, @, tab or carriage return would be read as a formula by a spreadsheet: keep it as text. */
+const cell = (v: string | number | null) => {
+  const s = String(v ?? "");
+  return `"${(/^[=+\-@\t\r]/.test(s) && !PHONE.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+};
 /**
  * One line per athlete who is in the race, ready for the race-day sheet. Made for Excel in Italian: ";" between the
  * columns and a BOM in front, or accented names come out broken. `text` gives the words in the admin's language.
  */
 export function registrationsCsv(list: Registration[], text: { status: (s: string) => string; league: (l: League) => string; yes: string; no: string }): string {
-  // A leading =, +, -, @, tab or carriage return would be read as a formula by a spreadsheet: keep it as text.
-  const cell = (v: string | number | null) => {
-    const s = String(v ?? "");
-    return `"${(/^[=+\-@\t\r]/.test(s) && !PHONE.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
-  };
   const head = ["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "consenso_foto", "tempo_5km_dichiarato", "iscritto_il"];
   const lines = list.filter((r) => inRace(r.status)).map((r) =>
     [r.bib_number, r.username, r.first_name, r.last_name, r.email, r.league ? text.league(r.league) : null, text.status(r.status),
       r.emergency_contact_name, r.emergency_contact_phone, r.photo_consent == null ? null : r.photo_consent ? text.yes : text.no, declared5k(r) == null ? null : clock(declared5k(r)!), r.created_at].map(cell).join(";"));
+  return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}`;
+}
+
+/**
+ * The list for printing the bibs: only bib, username, declared 5 km time and league, nothing private. Fastest declared
+ * time first, who didn't declare one at the end (then by bib). Same format as `registrationsCsv`.
+ */
+export function bibsCsv(list: Registration[], text: { league: (l: League) => string }): string {
+  const head = ["pettorale", "nome_utente", "tempo_5km_dichiarato", "lega"];
+  const order = (r: Registration) => declared5k(r) ?? Number.POSITIVE_INFINITY;
+  const lines = list.filter((r) => inRace(r.status))
+    .sort((a, b) => order(a) - order(b) || (a.bib_number ?? Number.MAX_SAFE_INTEGER) - (b.bib_number ?? Number.MAX_SAFE_INTEGER))
+    .map((r) => { const s = declared5k(r); return [r.bib_number, r.username, s == null ? null : clock(s), r.league ? text.league(r.league) : null].map(cell).join(";"); });
   return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}`;
 }
 
