@@ -42,6 +42,7 @@ function Profile() {
   return (
     <ProfileScreen bib={p.bib_number} username={p.username ?? ""} ratings={ratings} level={progression?.level ?? 1} xp={progression?.xp ?? 0}
       racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN} upcoming={(events.data ?? []).filter(isUpcoming).slice(0, 3)}
+      onUpcomingRetry={events.isError && !events.data ? () => events.refetch() : undefined}
       actions={<>
         {isAdmin.data && <Link to="/admin" aria-label={t.set.admin} className={icon}><Shield className="size-5" /></Link>}
         {SOCIAL_OPEN && <Link to="/app/athletes" search={{ tab: "following" }} aria-label={t.soc.search} className={icon}><Search className="size-6" /></Link>}

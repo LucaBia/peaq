@@ -15,5 +15,6 @@ export const Route = createFileRoute("/_authenticated/app/events")({
 function Page() {
   // Everything here is published from the admin panel, the pilot race included.
   const published = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
-  return <EventsList events={byRelevance(published.data ?? [])} loading={published.isLoading} onRetry={published.isError ? () => published.refetch() : undefined} />;
+  // The error box only when there is nothing to show: a failed refresh in the background keeps the races already on screen.
+  return <EventsList events={byRelevance(published.data ?? [])} loading={published.isLoading} onRetry={published.isError && !published.data ? () => published.refetch() : undefined} />;
 }

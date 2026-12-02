@@ -6,7 +6,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { Counters } from "./Athletes";
-import { Segmented } from "./ui";
+import { Notice, PrimaryButton, Segmented } from "./ui";
 
 type Sport = "run" | "bike";
 export type ProfileRating = { discipline: string; rating: number; league: string; provisional: boolean; placement_races_completed: number; placement_races_required: number };
@@ -15,8 +15,10 @@ const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 const card = "block rounded-3xl border p-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** Profile tab: league-coloured top with the bib number, the counters right under it, then rating, Stage and upcoming races. */
-export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, followers = 0, following = 0, socialLinks = false, upcoming, actions }: {
+export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, followers = 0, following = 0, socialLinks = false, upcoming, onUpcomingRetry, actions }: {
   bib: number | null; username: string; ratings: ProfileRating[]; level: number; xp: number; racesDone: number; upcoming: AppEvent[]; actions?: ReactNode;
+  /** Set when the races could not be loaded: an error with "try again" instead of "no races scheduled". */
+  onUpcomingRetry?: (() => void) | undefined;
   followers?: number; following?: number;
   /** Followers and Following open their lists: only once following is switched on (see lib/app/social.ts). */
   socialLinks?: boolean;
@@ -84,7 +86,8 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
 
         <section className="pt-3">
           <h2 className="px-1 text-xl font-bold tracking-tight">{t.prof.nextRaces}</h2>
-          {upcoming.length === 0 ? <p className="mt-2 px-1 text-sm text-muted-foreground">{t.app.noUpcoming}</p> : (
+          {onUpcomingRetry ? <div className="mt-3 space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onUpcomingRetry}>{t.common.retry}</PrimaryButton></div>
+          : upcoming.length === 0 ? <p className="mt-2 px-1 text-sm text-muted-foreground">{t.app.noUpcoming}</p> : (
             <ul className="mt-3 space-y-3">
               {upcoming.map((e) => (
                 <li key={e.id}>
@@ -92,7 +95,8 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
                     <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/20 to-black/80" />
                     <div className="relative flex items-start justify-between gap-2">
-                      <span className={cn(label, "pt-1")}>{e.startsAt ? dateParts(e.startsAt, lang).full : t.ev.dateTbd}</span>
+                      {/* On its own dark chip: over a light photo the shade alone does not reach 4.5:1. */}
+                      <span className={cn(label, "rounded-full bg-black/60 px-2.5 py-1")}>{e.startsAt ? dateParts(e.startsAt, lang).full : t.ev.dateTbd}</span>
                       {e.inviteOnly && <span className={cn(label, "rounded-full bg-white px-2.5 py-1 text-black")}>{t.ev.inviteOnly}</span>}
                     </div>
                     <div className="relative"><p className="font-display text-2xl uppercase leading-none">{e.title}</p><p className="mt-1 text-xs text-white/90">{e.location}</p></div>
