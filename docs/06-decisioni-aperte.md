@@ -27,7 +27,6 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - Pettorale da riusare tra una gara e l'altra o nuovo a ogni cambio di lega (dipende dal materiale).
 - A chi dare i numeri da 1 a 100 (amici e famiglia, futuri organizzatori nelle città, premi della Tappa 20).
 - Gara pilota: segno di «pilota» nel profilo di chi c'era.
-- Rating di partenza con «Non lo so» (km a settimana: 150 / 250 / 350 / 450, mai sopra Passo): la domanda non è ancora nella registrazione.
 - +50 XP per ogni mese di fila con una gara: non è nel calcolo; va definito con precisione.
 - Tabelle di conversione tempo → rating e W/kg → rating: prima stima, da rivedere dopo le prime gare vere.
 - Correzione di un risultato: ricalcolare solo quella gara (proposta) o anche le successive. Oggi si può solo annullare la pubblicazione dell'ultima gara.
