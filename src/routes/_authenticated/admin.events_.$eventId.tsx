@@ -9,7 +9,9 @@ import { btnOutline, btnPrimary, Chips, EventStatusBadge } from "@/components/ad
 import { askConfirm } from "@/components/admin/confirm";
 import { EventForm } from "@/components/admin/EventForm";
 import { EventResults } from "@/components/admin/EventResults";
+import { EventLobby } from "@/components/admin/EventLobby";
 import { EventRoster } from "@/components/admin/EventRoster";
+import { RaceDay } from "@/components/admin/RaceDay";
 import { PaymentsPanel } from "@/components/admin/Payments";
 import { Notice } from "@/components/app/ui";
 
@@ -17,7 +19,7 @@ import { Notice } from "@/components/app/ui";
 export const Route = createFileRoute("/_authenticated/admin/events_/$eventId")({ component: EventPage });
 
 /** The sections of a race page. To add one: a value here, an option in the chips, a line where the sections are drawn. */
-type Tab = "details" | "athletes" | "results" | "payments";
+type Tab = "details" | "athletes" | "lobby" | "raceday" | "results" | "payments";
 
 const ghostDanger = "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-destructive hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent";
 
@@ -133,7 +135,7 @@ function EventScreen({ eventId }: { eventId: string }) {
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
 
       <div className="mb-6">
-        <Chips label={te.tabs} value={tab} onChange={(v) => { setTab(v); setSaved(false); if (v === "results") setResultsOpened(true); }} options={[{ value: "details" as Tab, label: te.tabDetails }, { value: "athletes" as Tab, label: te.tabAthletes }, { value: "results" as Tab, label: te.tabResults }, ...(register ? [{ value: "payments" as Tab, label: te.tabPayments }] : [])]} />
+        <Chips label={te.tabs} value={tab} onChange={(v) => { setTab(v); setSaved(false); if (v === "results") setResultsOpened(true); }} options={[{ value: "details" as Tab, label: te.tabDetails }, { value: "athletes" as Tab, label: te.tabAthletes }, { value: "lobby" as Tab, label: t.lobby.admin.tabLobby }, { value: "raceday" as Tab, label: t.lobby.admin.tabRaceDay }, { value: "results" as Tab, label: te.tabResults }, ...(register ? [{ value: "payments" as Tab, label: te.tabPayments }] : [])]} />
       </div>
       {/* The form stays mounted, only hidden, while another section is open: unmounting it would lose what the admin typed. */}
       <div hidden={tab !== "details"}>
@@ -141,6 +143,8 @@ function EventScreen({ eventId }: { eventId: string }) {
         <EventForm key={formKey ?? stamp} event={e} saved={saved} onDirtyChange={setDirty} onSaved={async () => { setSaved(true); await refresh(); }} />
       </div>
       {tab === "athletes" && <EventRoster event={e} />}
+      {tab === "lobby" && <EventLobby event={e} />}
+      {tab === "raceday" && <RaceDay event={e} />}
       {/* Only a race with full signup has payments: the same list as «Pagamenti», of this race alone. */}
       {tab === "payments" && register && <PaymentsPanel eventId={e.id} />}
       {resultsOpened && <div hidden={tab !== "results"}><EventResults event={e} /></div>}

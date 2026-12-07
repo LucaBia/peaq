@@ -6,6 +6,7 @@ import { adminExtra, errorCode, type ReportStatus, when } from "@/lib/admin/extr
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
 import { actionCls, Chips } from "@/components/admin/extra";
+import { LobbyReported } from "@/components/admin/EventLobby";
 import { Notice } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/admin/moderation")({ component: ModerationPage });
@@ -92,6 +93,7 @@ function ModerationPage() {
         </Panel>
       )}
       <p className="mt-4 max-w-2xl text-xs text-muted-foreground">{tm.note}</p>
+      <div className="mt-8"><LobbyReported /></div>
     </>
   );
 }

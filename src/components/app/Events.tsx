@@ -6,6 +6,7 @@ import { dateParts, hasRules, hasStarted, holdsSpot, isUpcoming, matchesSport, o
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
 import { euros } from "@/lib/app/registration";
+import { LobbyEntry } from "./Lobby";
 import { cn } from "@/lib/utils";
 import { Notice, OptionList, PrimaryButton, Segmented, Sheet } from "./ui";
 
@@ -248,7 +249,7 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
 }
 
 /** My published result: place among those I started with, rating before and after, XP. */
-function ResultCard({ r }: { r: MyResult }) {
+function ResultCard({ r, eventId }: { r: MyResult; eventId: string }) {
   const { t } = useAppLang();
   const delta = r.ratingBefore != null && r.ratingAfter != null ? r.ratingAfter - r.ratingBefore : null;
   const headline = r.status === "finished" ? (r.place ? fmt(t.ev.resultPlace, { n: r.place }) : t.ev.resultTitle) : r.status === "dnf" ? t.ev.resultDnf : r.status === "dns" ? t.ev.resultDns : t.ev.resultDsq;
@@ -266,6 +267,10 @@ function ResultCard({ r }: { r: MyResult }) {
       )}
       {r.promoted && r.leagueAfter && <p className="mt-3 font-semibold">{fmt(t.ev.resultPromoted, { league: t.leagues[r.leagueAfter] })}</p>}
       {raced && !r.rated && <p className="mt-3 text-sm text-muted-foreground">{t.ev.resultNoRating}</p>}
+      <div className="mt-4 space-y-2">
+        <Link to="/app/events/$eventId/result" params={{ eventId }} className="block"><PrimaryButton tabIndex={-1}>{t.res.open}</PrimaryButton></Link>
+        {raced && <Link to="/app/events/$eventId/ranking" params={{ eventId }} className="block"><PrimaryButton variant="outline" tabIndex={-1}>{t.res.ranking}</PrimaryButton></Link>}
+      </div>
     </section>
   );
 }
@@ -280,7 +285,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
   const cost = [e.free ? t.ev.freeLong : fmt(t.ev.price, { p: euros(e.priceCents, lang) }), e.inviteOnly && !d && !e.signupOpen ? t.ev.inviteWhenDate : null].filter(Boolean).join(" ");
   return (
     <>
-      {result ? <ResultCard r={result} /> : mine ? (
+      {result ? <ResultCard r={result} eventId={e.id} /> : mine ? (
         <div className="rounded-3xl bg-success/10 p-5">
           <p className={cn(label, "flex items-center gap-1.5")}><Check className="size-4 text-success" aria-hidden />{e.signup === "register" ? t.reg.registeredTag : t.ev.confirmed}</p>
           <p className="mt-1 text-2xl font-bold leading-tight">{mine.name ? fmt(t.ev.confirmedHi, { name: mine.name }) : t.ev.confirmedHiNoName}</p>
@@ -294,6 +299,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
           <p className={cn("text-sm text-muted-foreground", access && "mt-1")}>{cost}</p>
         </div>
       )}
+      {rsvp && <LobbyEntry eventId={e.id} startsAt={e.startsAt} status={rsvp.status} />}
 
       {e.format === "elimination" && (
         <section className="px-1">
