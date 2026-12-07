@@ -33,7 +33,8 @@ function AppLayout() {
   const tabs = [{ to: "/app", label: t.app.tabs.profile, Icon: User }, { to: "/app/events", label: t.app.tabs.events, Icon: Calendar }, { to: "/app/rankings", label: t.app.tabs.rankings, Icon: Trophy }] as const;
   // Pages opened from the Profile (settings, guides, athletes…) keep the Profile tab lit, as in Figma.
   const path = useLocation({ select: (l) => l.pathname });
-  const current = path.startsWith("/app/events") ? "/app/events" : path.startsWith("/app/rankings") ? "/app/rankings" : "/app";
+  // The clubs are the second half of Rankings (Atleti | Club), so their pages keep that tab lit.
+  const current = path.startsWith("/app/events") ? "/app/events" : path.startsWith("/app/rankings") || path.startsWith("/app/clubs") ? "/app/rankings" : "/app";
   // Terms and Privacy never accepted, or accepted in an older version (versions are dates, so they sort as text): the
   // app waits for the new yes. Asked only once the database has answered: while it reads, or when the read fails (no
   // connection), the app stays as it is.

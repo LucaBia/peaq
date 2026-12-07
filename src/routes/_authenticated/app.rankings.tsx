@@ -5,6 +5,7 @@ import { Rankings } from "@/components/app/Rankings";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
+import { CLUBS_OPEN } from "@/lib/app/clubs";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { rankingsService, type RankMe, type RankSport } from "@/lib/app/rankings";
 import type { League } from "@/lib/app/rating";
@@ -50,5 +51,5 @@ function Page() {
     // Why you are not in the list: hidden by choice, or raced without a race that moved the rating (fewer than 5 classified).
     hidden: privacy.data?.show_in_rankings === false, raced: (athlete.data?.progression?.events_completed ?? 0) > 0,
   };
-  return <Rankings me={me} entries={{ run: run.data, bike: bike.data }} athleteLinks={SOCIAL_OPEN} />;
+  return <Rankings me={me} entries={{ run: run.data, bike: bike.data }} athleteLinks={SOCIAL_OPEN} clubsTab={CLUBS_OPEN} />;
 }

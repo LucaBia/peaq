@@ -6,6 +6,7 @@ import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type Leag
 import { initials, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
+import { ScopeTabs } from "./Clubs";
 import { RankingsMountain } from "./RankingsMountain";
 import { PrimaryButton, Segmented } from "./ui";
 
@@ -21,7 +22,7 @@ function Avatar({ entry, className }: { entry?: RankEntry | undefined; className
 }
 
 /** Rankings tab: the mountain (default, as in Figma) or the list, for the athlete's city and one sport. */
-export function Rankings({ me, entries, athleteLinks = false, still }: { me: RankMe; entries: Record<RankSport, RankEntry[]>; /** Names open the athlete's profile (only once following is switched on). */ athleteLinks?: boolean; /** Shown as a picture (landing): the mountain doesn't scroll to the athlete. */ still?: boolean }) {
+export function Rankings({ me, entries, athleteLinks = false, still, clubsTab = false }: { me: RankMe; entries: Record<RankSport, RankEntry[]>; /** Names open the athlete's profile (only once following is switched on). */ athleteLinks?: boolean; /** Shown as a picture (landing): the mountain doesn't scroll to the athlete. */ still?: boolean; /** Atleti | Club next to the sport (Figma G1): Club opens /app/clubs. */ clubsTab?: boolean }) {
   const { t } = useAppLang();
   const [sport, setSport] = useState<RankSport>(me.ratings.run || !me.ratings.bike ? "run" : "bike");
   const [view, setView] = useState<"mountain" | "list">("mountain");
@@ -39,7 +40,10 @@ export function Rankings({ me, entries, athleteLinks = false, still }: { me: Ran
           <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} aria-label={t.rank.viewList} className={cn(toggle, view === "list" && on)}><List className="size-5" /></button>
           {me.city && <span className="max-w-28 truncate rounded-full border px-3 py-1.5 text-sm font-medium">{me.city}</span>}
         </div>
-        <div className="mt-3"><Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
+        <div className={cn("mt-3", clubsTab && "grid grid-cols-2 gap-2")}>
+          <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} />
+          {clubsTab && <ScopeTabs value="athletes" />}
+        </div>
       </div>
       {view === "mountain" ? <RankingsMountain key={sport} me={me} sport={sport} all={all} mine={mine} athleteLinks={athleteLinks} still={still} /> : <RankingsList key={sport} me={me} sport={sport} all={all} mine={mine} athleteLinks={athleteLinks} />}
     </main>

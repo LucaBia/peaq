@@ -1,0 +1,61 @@
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { z } from "zod";
+import { ClubScreen, ClubStopped, type ClubActions } from "@/components/app/ClubPage";
+import { Notice, PrimaryButton } from "@/components/app/ui";
+import { CLUBS_OPEN, clubsService, roleAfter } from "@/lib/app/clubs";
+import { appDict, useAppLang } from "@/lib/app/i18n";
+import { SOCIAL_OPEN } from "@/lib/app/social";
+
+/** The page of a club (Figma G3, G3b, G4, G5b, G6, G6b, G10, G12). "clubs_" keeps it a sibling of the list. */
+export const Route = createFileRoute("/_authenticated/app/clubs_/$clubId")({
+  validateSearch: z.object({ tab: z.enum(["board", "ranking"]).optional(), sport: z.enum(["run", "bike"]).optional() }),
+  beforeLoad: () => { if (!CLUBS_OPEN) throw redirect({ to: "/app/rankings" }); },
+  head: () => ({ meta: [{ title: appDict.it.club.titles.club }, { name: "robots", content: "noindex" }] }),
+  component: Page,
+});
+
+function Page() {
+  const { clubId } = Route.useParams();
+  const { tab = "board", sport } = Route.useSearch();
+  const { user } = Route.useRouteContext();
+  const { t } = useAppLang();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const club = useQuery({ queryKey: ["clubs", "detail", clubId, sport ?? null], queryFn: () => clubsService.detail(clubId, sport) });
+  const mine = useQuery({ queryKey: ["clubs", "mine", user.id], queryFn: clubsService.mine });
+  const active = club.data?.status === "active";
+  const discipline = club.data?.discipline;
+  const members = useQuery({ queryKey: ["clubs", "members", clubId, discipline ?? null], queryFn: () => clubsService.members(clubId, discipline), enabled: active });
+  const posts = useQuery({ queryKey: ["clubs", "board", clubId], queryFn: () => clubsService.board(clubId), enabled: active && !!club.data?.boardOpen });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["clubs"] });
+  const go = (next: { tab?: "board" | "ranking"; sport?: "run" | "bike" }) => nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab, ...(sport ? { sport } : {}), ...next }, replace: true });
+
+  if (club.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (!club.data) return (
+    <div className="space-y-4 p-6 pt-10">
+      <Notice tone={club.isError ? "error" : "muted"}>{club.isError ? t.common.networkError : t.club.notFound}</Notice>
+      {club.isError ? <PrimaryButton onClick={() => club.refetch()}>{t.common.retry}</PrimaryButton> : <Link to="/app/clubs" className="block rounded-full"><PrimaryButton tabIndex={-1}>{t.club.backToClubs}</PrimaryButton></Link>}
+    </div>
+  );
+  const c = club.data;
+  // Every action refreshes what the page shows, also when it was refused (a refusal often means the page was stale).
+  const after = <T,>(p: Promise<T>) => p.finally(refresh);
+  const leave = () => after(clubsService.leave()).then(() => nav({ to: "/app/clubs" }));
+  if (c.status !== "active") return <ClubStopped club={c} onLeave={leave} />;
+  const actions: ClubActions = {
+    join: () => after(clubsService.join(clubId)),
+    cancelRequest: () => after(clubsService.cancelRequest(clubId)),
+    leave,
+    member: (m, a) => { const role = roleAfter(a); return after(role ? clubsService.setRole(m.userId, role) : a === "make_captain" ? clubsService.transferCaptain(m.userId) : clubsService.removeMember(m.userId)); },
+    post: (p, a) => after(a === "delete" ? clubsService.deletePost(p.id) : a === "hide" ? clubsService.hide("club_post", p.id) : clubsService.pinPost(p.id, a === "pin")),
+    hideClub: (hidden) => after(clubsService.hide("club", clubId, hidden)).then(() => { if (hidden) nav({ to: "/app/clubs" }); }),
+  };
+  return (
+    <ClubScreen club={c} meId={user.id} inOtherClub={!!mine.data && mine.data.id !== c.id} athleteLinks={SOCIAL_OPEN}
+      members={members.data} onMembersRetry={members.isError && !members.data ? () => members.refetch() : undefined}
+      posts={posts.data} onPostsRetry={posts.isError && !posts.data ? () => posts.refetch() : undefined}
+      tab={tab} onTab={(v) => go({ tab: v })} onSport={(s) => go({ sport: s })} actions={actions} />
+  );
+}
