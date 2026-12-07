@@ -1,5 +1,5 @@
 import type { League } from "@/lib/app/rating";
-import { rows } from "@/lib/app/rpc";
+import { rows, type DbFunction } from "@/lib/app/rpc";
 
 export type RankSport = "run" | "bike";
 
@@ -28,10 +28,26 @@ export const initials = (name: string) => name.replace(/[^a-zA-Z0-9]/g, "").slic
 export type RankingRow = { user_id: string; username: string; rating: number; league: string; rank: number | string };
 export const toRankEntry = (r: RankingRow): RankEntry => ({ userId: r.user_id, username: r.username, rating: r.rating, league: r.league as League, rank: Number(r.rank) });
 
+/** One line of the «Seguiti» ranking (docs/sql/23): you and the athletes you follow, from every city. `rank` is the place among them. */
+export type FollowEntry = RankEntry & { city: string | null };
+export const toFollowEntry = (r: RankingRow & { city: string | null }): FollowEntry => ({ ...toRankEntry(r), city: r.city });
+
+/** How far another athlete is from your rating: "ahead" by n points, "behind" by n, or "level". */
+export function ratingGap(theirs: number, mine: number): { side: "ahead" | "behind" | "level"; n: number } {
+  return theirs > mine ? { side: "ahead", n: theirs - mine } : theirs < mine ? { side: "behind", n: mine - theirs } : { side: "level", n: 0 };
+}
+
 export const rankingsService = {
   /** City ranking for one sport, best rating first: only athletes who have run at least one race, 200 at most. */
   async city(sport: RankSport, cityId: string | null): Promise<RankEntry[]> {
     if (!cityId) return [];
     return (await rows<RankingRow>("city_ranking", { _discipline: sport, _city_id: cityId })).map(toRankEntry);
+  },
+  /**
+   * You and the athletes you follow who are in a ranking, best rating first, with their city. Same rules as the city
+   * ranking (one race at least, not hidden, not blocked). The function is newer than the generated types (script 23).
+   */
+  async following(sport: RankSport): Promise<FollowEntry[]> {
+    return (await rows<RankingRow & { city: string | null }>("following_ranking" as DbFunction, { _discipline: sport })).map(toFollowEntry);
   },
 };

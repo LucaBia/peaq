@@ -1,17 +1,21 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { rpc, type DbFunction } from "@/lib/app/rpc";
 
 type T = Database["public"]["Tables"];
 export type Profile = T["athlete_profiles"]["Row"];
 export type Rating = T["athlete_ratings"]["Row"];
 export type Progression = T["athlete_progression"]["Row"];
-export type Performance = T["athlete_performance"]["Row"];
+/** The weekly bands of «Non lo so» (docs/sql/23) are not in the generated types yet. */
+export type Performance = T["athlete_performance"]["Row"] & { run_weekly_band?: number | null; bike_weekly_band?: number | null };
 export type PrivateInfo = T["athlete_private"]["Row"];
 export type DocumentRow = T["athlete_documents"]["Row"];
 export type City = T["cities"]["Row"];
 export type Discipline = "run" | "bike" | "both";
-/** The notification switches. `new_followers` (docs/sql/17) is not in the generated types yet. */
-export type NotifChoices = { new_events: boolean; lobby_opening: boolean; results: boolean; new_followers: boolean };
+/** The four switches added by docs/sql/23 (Figma B4.6): off until the athlete turns them on. */
+export const NOTIF_EXTRA = ["rank_passes", "friends_signup", "weekly_summary", "news_offers"] as const;
+/** The notification switches. `new_followers` (docs/sql/17) and the four of docs/sql/23 are not in the generated types yet. */
+export type NotifChoices = { new_events: boolean; lobby_opening: boolean; results: boolean; new_followers: boolean } & Record<(typeof NOTIF_EXTRA)[number], boolean>;
 
 /** Error codes raised by our database functions. */
 export function errorCode(e: unknown): string {
@@ -19,7 +23,7 @@ export function errorCode(e: unknown): string {
   const m = msg.match(/[a-z_]+/g)?.find((x) => KNOWN.has(x));
   return m ?? "network";
 }
-const KNOWN = new Set(["username_taken", "invalid_username", "underage", "username_locked", "taken", "reserved", "invalid_number", "already_assigned", "implausible_run", "implausible_bike", "invalid_run", "incomplete_profile", "profile_missing", "invalid_name", "invalid_contact", "invalid_phone"]);
+const KNOWN = new Set(["invalid_band", "username_taken", "invalid_username", "underage", "username_locked", "taken", "reserved", "invalid_number", "already_assigned", "implausible_run", "implausible_bike", "invalid_run", "incomplete_profile", "profile_missing", "invalid_name", "invalid_contact", "invalid_phone"]);
 
 const ok = <D,>(r: { data: D; error: unknown }) => { if (r.error) throw r.error; return r.data; };
 
@@ -35,7 +39,7 @@ export const athleteService = {
       supabase.from("athlete_documents").select("*").eq("user_id", userId).order("created_at"),
     ]);
     return {
-      profile: ok(profile), priv: ok(priv), perf: ok(perf), ratings: ok(ratings) ?? [], progression: ok(prog),
+      profile: ok(profile), priv: ok(priv), perf: ok(perf) as Performance | null, ratings: ok(ratings) ?? [], progression: ok(prog),
       progress: ok(progress), documents: ok(docs) ?? [],
     };
   },
@@ -56,6 +60,14 @@ export const athleteService = {
   async claimBib(n: number) { return ok(await supabase.rpc("claim_bib", { _number: n })) as number; },
   async savePerformance(runKm: number | null, runSec: number | null, wkg: number | null) {
     ok(await supabase.rpc("save_performance", { _run_distance_km: runKm as number, _run_time_seconds: runSec as number, _bike_wkg: wkg as number }));
+  },
+  /**
+   * «Non lo so» (docs/sql/23): the km done in a week, as a band from 1 to 4 for each sport; null takes the answer away.
+   * A time or W/kg saved with `savePerformance` counts more than the band.
+   */
+  async saveWeeklyVolume(runBand: number | null, bikeBand: number | null) {
+    const { error } = await rpc("save_weekly_volume" as DbFunction, { _run_band: runBand, _bike_band: bikeBand });
+    if (error) throw error;
   },
   async completeOnboarding() { ok(await supabase.rpc("complete_onboarding")); },
   async saveProgress(userId: string, step: number, draft: Record<string, unknown>) {
@@ -119,14 +131,24 @@ export const athleteService = {
     const { error } = await supabase.rpc("delete_my_account");
     if (error) throw error;
   },
-  /** `new_followers` (docs/sql/17) is on when nothing was saved yet, as in the database. */
+  /** `new_followers` (docs/sql/17) is on when nothing was saved yet, as in the database; the four of docs/sql/23 are off. */
   async loadNotifications(userId: string): Promise<NotifChoices> {
-    const p = ok(await supabase.from("notification_preferences").select("*").eq("user_id", userId).maybeSingle()) as (Omit<NotifChoices, "new_followers"> & { new_followers?: boolean | null }) | null;
-    if (!p) return { new_events: false, lobby_opening: false, results: false, new_followers: true };
-    return { new_events: p.new_events, lobby_opening: p.lobby_opening, results: p.results, new_followers: p.new_followers ?? true };
+    const p = ok(await supabase.from("notification_preferences").select("*").eq("user_id", userId).maybeSingle()) as Partial<Record<keyof NotifChoices, boolean | null>> | null;
+    const extra = Object.fromEntries(NOTIF_EXTRA.map((k) => [k, p?.[k] ?? false])) as Record<(typeof NOTIF_EXTRA)[number], boolean>;
+    if (!p) return { new_events: false, lobby_opening: false, results: false, new_followers: true, ...extra };
+    return { new_events: !!p.new_events, lobby_opening: !!p.lobby_opening, results: !!p.results, new_followers: p.new_followers ?? true, ...extra };
   },
-  /** Without `new_followers` (the sign-up step) the saved value stays as it is. */
-  async saveNotifications(userId: string, p: Omit<NotifChoices, "new_followers"> & { new_followers?: boolean }) {
-    ok(await supabase.from("notification_preferences").upsert({ user_id: userId, ...p, decided_at: new Date().toISOString() } as never));
+  /**
+   * Without `new_followers` (the sign-up step) the saved value stays as it is. Until docs/sql/23 is in the database the
+   * four new switches can't be saved: the others are saved without them, and turning a new one on is an error.
+   */
+  async saveNotifications(userId: string, p: Pick<NotifChoices, "new_events" | "lobby_opening" | "results"> & Partial<NotifChoices>) {
+    const row = (v: object) => ({ user_id: userId, ...v, decided_at: new Date().toISOString() }) as never;
+    const first = await supabase.from("notification_preferences").upsert(row(p));
+    if (!first.error) return;
+    if (!NOTIF_EXTRA.some((k) => k in p) || !/column|schema cache/i.test(first.error.message)) throw first.error;
+    const { rank_passes, friends_signup, weekly_summary, news_offers, ...old } = p;
+    ok(await supabase.from("notification_preferences").upsert(row(old)));
+    if (rank_passes || friends_signup || weekly_summary || news_offers) throw first.error;
   },
 };

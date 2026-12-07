@@ -10,10 +10,11 @@ export type Details = { first_name: string | null; last_name: string | null; eme
 export type Privacy = { public_profile: boolean; show_in_rankings: boolean; accept_followers: boolean; photo_consent: boolean };
 /**
  * A row of the bell. `kind` decides which columns are filled: "new_follower" has the actor (one row per follower),
- * "race_result" has the event (its results were published). Other kinds can arrive before the app knows them.
+ * "race_result" has the event (its results were published), "new_stage" has nothing more (a new Stage was reached,
+ * docs/sql/23). Other kinds can arrive before the app knows them.
  */
 export type AppNotification = {
-  id: string; kind: "new_follower" | "race_result" | (string & {}); actor_id: string | null; actor_username: string | null;
+  id: string; kind: "new_follower" | "race_result" | "new_stage" | (string & {}); actor_id: string | null; actor_username: string | null;
   event_id: string | null; event_title: string | null; unread: boolean; created_at: string;
 };
 
@@ -95,6 +96,17 @@ export const accountService = {
   async savePrivacy(p: Privacy) { await run("save_privacy", { _public_profile: p.public_profile, _show_in_rankings: p.show_in_rankings, _accept_followers: p.accept_followers, _photo_consent: p.photo_consent }); },
   async notifications(): Promise<AppNotification[]> { return rows<AppNotification>(fn("my_notifications")); },
   async markNotificationsRead() { await run("mark_notifications_read"); },
+  /**
+   * The newest «Nuova Tappa» notice not read yet (docs/sql/23), or null. Read from the athlete's own notifications,
+   * because the Stage reached is a column `my_notifications` doesn't give. Never an error: without it the Profile opens as usual.
+   */
+  async stageNotice(userId: string): Promise<{ id: string; stage: number } | null> {
+    const { data, error } = await (supabase.from("notifications").select("id, stage" as "id").eq("user_id", userId).eq("kind", "new_stage").is("read_at", null).order("created_at", { ascending: false }).limit(1) as unknown as PromiseLike<{ data: { id: string; stage: number | null }[] | null; error: unknown }>);
+    const n = error ? null : data?.[0];
+    return n && n.stage ? { id: n.id, stage: n.stage } : null;
+  },
+  /** Marks one notification as read (docs/sql/23); the others stay as they are. */
+  async markNotificationRead(id: string) { await run("mark_notification_read" as DbFunction, { _id: id }); },
   /** The athlete's personal invite code, created the first time it is asked for. */
   async inviteCode(): Promise<string> { return (await run("my_invite_code")) as string; },
   /**

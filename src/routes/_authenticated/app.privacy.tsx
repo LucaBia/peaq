@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PrivacyScreen } from "@/components/app/Account";
 import { accountService, type Privacy } from "@/lib/app/account";
+import { exportFileName, exportService } from "@/lib/app/export";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { appDict } from "@/lib/app/i18n";
 
@@ -28,10 +29,18 @@ function Page() {
     qc.setQueryData(key, next); setSaving(true); setError(false);
     try { await accountService.savePrivacy(next); } catch { qc.setQueryData(key, before); setError(true); } finally { setSaving(false); }
   }
+  // «Scarica i miei dati»: read now and saved as a file on this device. With nothing read at all (no connection) it is an error, not an empty file.
+  async function download() {
+    const file = await exportService.collect(user.id, user.email ?? null);
+    if (Object.keys(file.data).length === 0) throw new Error("nothing_read");
+    const profile = file.data["athlete_profiles"] as { username?: string | null }[] | undefined;
+    exportService.download(file, exportFileName(profile?.[0]?.username));
+    return file.not_read.length > 0;
+  }
   // A part that could not be read (the choices, the blocked athletes) says so and can be tried again; the rest of the
   // page stays. A failed unblock shows too: the athlete is still in the list.
   return <PrivacyScreen privacy={privacy.data} saving={saving} error={error} onPrivacy={change}
     retry={privacy.isError && !privacy.data ? { run: () => privacy.refetch(), busy: privacy.isFetching } : undefined}
     blocked={blocked.data ?? []} blockedRetry={blocked.isError && !blocked.data ? { run: () => blocked.refetch(), busy: blocked.isFetching } : undefined}
-    unblockError={unblock.isError} unblockingId={unblock.isPending ? unblock.variables : null} onUnblock={(id) => unblock.mutate(id)} />;
+    unblockError={unblock.isError} unblockingId={unblock.isPending ? unblock.variables : null} onUnblock={(id) => unblock.mutate(id)} onDownload={download} />;
 }

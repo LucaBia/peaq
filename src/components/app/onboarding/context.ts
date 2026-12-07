@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { athleteService } from "@/lib/app/athlete";
+import type { WeeklyBand } from "@/lib/app/rating";
 
 export type OnboardingData = Awaited<ReturnType<typeof athleteService.loadAll>>;
 export type Draft = {
@@ -7,6 +8,8 @@ export type Draft = {
   /** The version of Terms and Privacy already saved with accept_legal during the sign-up. */
   legal?: string | undefined;
   runKm?: 5 | 10 | undefined; runMin?: string | undefined; runSec?: string | undefined; wkg?: string | undefined; bibInput?: string | undefined;
+  /** «Non lo so» on the pace question: the km done in a week instead of a time or W/kg (see PerfInput). */
+  runUnknown?: boolean | undefined; runBand?: WeeklyBand | undefined; bikeUnknown?: boolean | undefined; bikeBand?: WeeklyBand | undefined;
 };
 
 export type Ctx = {

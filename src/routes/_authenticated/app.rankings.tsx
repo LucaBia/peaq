@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { Rankings } from "@/components/app/Rankings";
+import { RankingCitySheet, type RankCity } from "@/components/app/RankingCity";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
@@ -23,10 +25,19 @@ function Page() {
   const { user } = Route.useRouteContext();
   const { t } = useAppLang();
   const athlete = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
-  const cityId = athlete.data?.profile?.city_id ?? null;
-  const city = useQuery({ queryKey: ["city", cityId], queryFn: () => athleteService.city(cityId), enabled: !!cityId });
-  const ranking = (sport: RankSport) => ({ queryKey: ["ranking", sport, cityId], queryFn: () => rankingsService.city(sport, cityId), enabled: !!athlete.data });
+  const homeId = athlete.data?.profile?.city_id ?? null;
+  const city = useQuery({ queryKey: ["city", homeId], queryFn: () => athleteService.city(homeId), enabled: !!homeId });
+  // Another city picked from the sheet (Figma E4 · Scelta città): only what is looked at changes, for this visit.
+  const [away, setAway] = useState<RankCity | null>(null);
+  const [picking, setPicking] = useState(false);
+  const cityId = away?.id ?? homeId;
+  const ranking = (sport: RankSport) => ({ queryKey: ["ranking", sport, cityId], queryFn: () => rankingsService.city(sport, cityId), enabled: !!athlete.data, placeholderData: keepPreviousData });
   const run = useQuery(ranking("run")), bike = useQuery(ranking("bike"));
+  // While the ranking of the city just picked is being read the one on screen stays, dimmed: the page keeps view and sport.
+  const switching = run.isPlaceholderData || bike.isPlaceholderData;
+  // «Seguiti»: you and who you follow, from every city (docs/sql/23). If it can't be read only that filter says so.
+  const followed = (sport: RankSport) => ({ queryKey: ["ranking", "following", sport, user.id], queryFn: () => rankingsService.following(sport), enabled: SOCIAL_OPEN && !!athlete.data });
+  const runF = useQuery(followed("run")), bikeF = useQuery(followed("bike"));
   // Same key as the Privacy page. Only to say why you are not in the list: if it can't be read the page still opens.
   const privacy = useQuery({ queryKey: ["privacy", user.id], queryFn: () => accountService.privacy() });
 
@@ -40,6 +51,7 @@ function Page() {
     <div className="flex flex-1 flex-col justify-center gap-4 p-6">
       <Notice tone="error">{t.common.networkError}</Notice>
       <PrimaryButton loading={run.isFetching || bike.isFetching} onClick={() => { if (!run.data) run.refetch(); if (!bike.data) bike.refetch(); }}>{t.common.retry}</PrimaryButton>
+      {away && <PrimaryButton variant="outline" onClick={() => setAway(null)}>{t.rank.awayBack}</PrimaryButton>}
     </div>
   );
 
@@ -50,5 +62,15 @@ function Page() {
     // Why you are not in the list: hidden by choice, or raced without a race that moved the rating (fewer than 5 classified).
     hidden: privacy.data?.show_in_rankings === false, raced: (athlete.data?.progression?.events_completed ?? 0) > 0,
   };
-  return <Rankings me={me} entries={{ run: run.data, bike: bike.data }} athleteLinks={SOCIAL_OPEN} />;
+  const home = homeId && city.data ? { id: homeId, name: city.data.name } : null;
+  return (
+    <>
+      <div className={switching ? "flex flex-1 flex-col opacity-50 transition-opacity" : "flex flex-1 flex-col"} aria-busy={switching || undefined}>
+      <Rankings me={me} entries={{ run: run.data, bike: bike.data }} athleteLinks={SOCIAL_OPEN} onCity={() => setPicking(true)}
+        away={away ? { city: away.name, onHome: () => setAway(null) } : undefined}
+        following={SOCIAL_OPEN ? { entries: runF.data && bikeF.data ? { run: runF.data, bike: bikeF.data } : undefined, error: runF.isError || bikeF.isError, onRetry: () => { if (!runF.data) runF.refetch(); if (!bikeF.data) bikeF.refetch(); } } : undefined} />
+      </div>
+      <RankingCitySheet open={picking} onOpenChange={setPicking} home={home} value={cityId} onSelect={(c) => setAway(c.id === homeId ? null : c)} />
+    </>
+  );
 }

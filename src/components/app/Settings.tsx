@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronRight, Minus, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import type { NotifChoices } from "@/lib/app/athlete";
@@ -13,11 +14,15 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
   return <section>{title && <h2 className="px-4 pb-2 text-sm text-muted-foreground">{title}</h2>}<div className="divide-y overflow-hidden rounded-3xl border">{children}</div></section>;
 }
 
-/** One line of a settings list: a link when it has `to`, a button when it has `onClick`, plain information otherwise. */
-function Row({ label, value, to, onClick }: { label: string; value?: ReactNode; to?: string; onClick?: () => void }) {
+/** The address of «Scrivici una email» and «Segnala un problema» (Figma B4.12): in the v1 help is by email only. */
+export const SUPPORT_EMAIL = "hello@peaqrace.com";
+
+/** One line of a settings list: a link when it has `to`, an outside link (email) when it has `href`, a button when it has `onClick`, plain information otherwise. */
+function Row({ label, value, to, href, onClick }: { label: string; value?: ReactNode; to?: string; href?: string; onClick?: () => void }) {
   const cls = "flex min-h-14 w-full items-center gap-3 px-5 py-2 text-left";
   const tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
-  const inner = <><span className="flex-1 text-[1.0625rem]">{label}</span>{value != null && <span className="max-w-[55%] truncate text-sm text-muted-foreground">{value}</span>}{(to || onClick) && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}</>;
+  const inner = <><span className="flex-1 text-[1.0625rem]">{label}</span>{value != null && <span className="max-w-[55%] truncate text-sm text-muted-foreground">{value}</span>}{(to || href || onClick) && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}</>;
+  if (href) return <a href={href} onClick={onClick} className={cn(cls, tap)}>{inner}</a>;
   return to ? <Link to={to} className={cn(cls, tap)}>{inner}</Link> : onClick ? <button type="button" onClick={onClick} className={cn(cls, tap)}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
 
@@ -91,10 +96,14 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
 
 export type NotifPrefs = NotifChoices;
 
-/** Notifications: the three choices of the sign-up and «new followers» (inbox only), one switch each; every tap is saved at once. */
+/**
+ * Notifications (Figma B4.6): the three choices of the sign-up, «new followers» (inbox only) and the four of
+ * docs/sql/23, one switch each; every tap is saved at once. Chat and club are not here: they arrive with lobby and clubs.
+ */
 export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs: NotifPrefs; error: boolean; saving?: boolean; onChange: (p: NotifPrefs) => void }) {
   const { t } = useAppLang();
-  const rows = [["new_events", t.set.notif.newEvents], ["lobby_opening", t.set.notif.lobby], ["results", t.set.notif.results], ["new_followers", t.set.notif.newFollowers]] as const;
+  const rows = [["new_events", t.set.notif.newEvents], ["lobby_opening", t.set.notif.lobby], ["results", t.set.notif.results], ["new_followers", t.set.notif.newFollowers],
+    ["rank_passes", t.set.notif.rankPasses], ["friends_signup", t.set.notif.friends], ["weekly_summary", t.set.notif.weekly], ["news_offers", t.set.notif.news]] as const;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.set.notifications} to="/app/settings" />
@@ -133,16 +142,27 @@ export function LanguageScreen() {
   );
 }
 
-/** Help (Figma B4.12): the tutorial, the FAQ and the explanation pages. */
+/**
+ * Help (Figma B4.12): the tutorial and the FAQ, how to write to PEAQ, the invite, then the explanation pages.
+ * «Vota PEAQ» is not here: it needs the app in a store.
+ */
 export function HelpScreen() {
   const { t } = useAppLang();
+  // The phone opens its mail app; where there is none nothing happens, so the address is also said out loud (Figma «Toast – Email»).
+  const mail = () => { toast(fmt(t.help.mailToast, { email: SUPPORT_EMAIL })); };
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.help.title} to="/app/settings" />
-      <div className="px-4 pb-8 pt-2">
+      <div className="space-y-6 px-4 pb-8 pt-2">
         <Group>
           <Row label={t.help.how} to="/how" />
           <Row label={t.help.faq} to="/app/faq" />
+          <Row label={t.help.email} value={SUPPORT_EMAIL} href={`mailto:${SUPPORT_EMAIL}`} onClick={mail} />
+          <Row label={t.help.replyTime} value={t.help.replyTimeValue} />
+          <Row label={t.help.report} href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t.help.reportSubject)}`} onClick={mail} />
+          <Row label={t.acc.invite} value={t.help.inviteValue} to="/app/invite" />
+        </Group>
+        <Group title={t.help.guides}>
           <Row label={t.help.rating} to="/app/rating" />
           <Row label={t.help.leagues} to="/app/leagues" />
           <Row label={t.help.stage} to="/app/stage" />

@@ -15,6 +15,7 @@ import { DocumentsStep } from "@/components/app/onboarding/DocumentsStep";
 import { BibStep } from "@/components/app/onboarding/BibStep";
 import { IntroStep } from "@/components/app/onboarding/IntroStep";
 import { NotificationsStep } from "@/components/app/onboarding/NotificationsStep";
+import { ClosingStep } from "@/components/app/onboarding/ClosingStep";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [
@@ -54,7 +55,8 @@ function Onboarding() {
       cityId: saved.cityId ?? profile?.city_id ?? undefined,
     });
     if (!saved.cityLabel && profile?.city_id) athleteService.city(profile.city_id).then((c) => c && setDraftState((d) => ({ ...d, cityLabel: `${c.name}${c.region ? `, ${c.region}` : ""}` })));
-    setStep(Math.max(1, s));
+    // Step 9 is the closing screen, shown only right after the notifications: an unfinished sign-up never resumes there.
+    setStep(Math.max(1, s >= 9 ? 5 : s));
   }, [q.data, step, finish]);
 
   // Debounced draft autosave so closing the app keeps entered values.
@@ -68,11 +70,12 @@ function Onboarding() {
   const goTo = useCallback(async (n: number) => {
     // Progress only says where to resume: a failed save (weak signal) must not stop the athlete; the autosave tries again.
     await athleteService.saveProgress(user.id, Math.min(n, 9), draftRef.current).catch(() => {});
-    if (n >= 9) { await q.refetch(); finish(); return; }
+    // 9 = done: the closing screen (Figma A14) shows for a moment, then `finish` opens the app.
+    if (n >= 9) await q.refetch();
     moved.current = true;
-    setStep(n);
+    setStep(Math.min(n, 9));
     window.scrollTo({ top: 0 });
-  }, [user.id, finish, q]);
+  }, [user.id, q]);
   const back = useCallback(() => { moved.current = true; setStep((s) => Math.max(1, (s ?? 1) - 1)); }, []);
 
   // The button pressed goes away with its step: focus moves to the new title, so a screen reader reads it and the keyboard starts there.
@@ -95,9 +98,11 @@ function Onboarding() {
   return (
     <OnboardingCtx.Provider value={ctx}>
       <AppFrame>
-        <TopBar onBack={showBack ? back : undefined} right={<LangSwitch />}>
-          {step <= FORM_STEPS && <Progress step={step} total={FORM_STEPS} />}
-        </TopBar>
+        {step < 9 && (
+          <TopBar onBack={showBack ? back : undefined} right={<LangSwitch />}>
+            {step <= FORM_STEPS && <Progress step={step} total={FORM_STEPS} />}
+          </TopBar>
+        )}
         <div key={step} ref={stepBox} className="flex flex-1 flex-col outline-none [&_h1]:outline-none [&_h2]:outline-none">
           {step === 1 && <PersonalStep />}
           {step === 2 && <DisciplineStep />}
@@ -107,6 +112,7 @@ function Onboarding() {
           {step === 6 && <BibStep />}
           {step === 7 && <IntroStep />}
           {step === 8 && <NotificationsStep />}
+          {step === 9 && <ClosingStep onDone={finish} />}
         </div>
       </AppFrame>
     </OnboardingCtx.Provider>

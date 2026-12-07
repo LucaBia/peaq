@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Loader2, Search, Settings, Shield } from "lucide-react";
-import { ProfileScreen } from "@/components/app/Profile";
+import { OfflineBar, ProfileScreen } from "@/components/app/Profile";
+import { StageNoticeScreen } from "@/components/app/StageNotice";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
@@ -20,26 +21,52 @@ export const Route = createFileRoute("/_authenticated/app/")({
   component: Profile,
 });
 
+/** Whether the device says it has a connection; true where that can't be known (first render on the server). */
+const onlineStore = (cb: () => void) => { window.addEventListener("online", cb); window.addEventListener("offline", cb); return () => { window.removeEventListener("online", cb); window.removeEventListener("offline", cb); }; };
+const useOnline = () => useSyncExternalStore(onlineStore, () => navigator.onLine, () => true);
+
 function Profile() {
   const { user } = Route.useRouteContext();
   const { t } = useAppLang();
+  const qc = useQueryClient();
+  const online = useOnline();
   const q = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
   const isAdmin = useQuery({ queryKey: ["is-admin", user.id], queryFn: () => currentUserIsAdmin() });
   // Only the count of unread notifications, for the number on the bell; refreshed every minute and when the app comes back.
   const inbox = useQuery({ queryKey: ["inbox-unread", user.id], queryFn: () => accountService.notifications(), refetchInterval: 60_000 });
   const social = useQuery({ queryKey: ["social", "counts", user.id], queryFn: () => socialService.counts(user.id), enabled: SOCIAL_OPEN });
   const events = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
+  // «Nuova Tappa» (docs/sql/23): shown once, in place of the Profile, until «Grande!» marks it read.
+  const stage = useQuery({ queryKey: ["stage-notice", user.id], queryFn: () => accountService.stageNotice(user.id) });
+  const [closing, setClosing] = useState(false);
 
   // Who arrived from an invite link gets linked to who invited them, once.
   useEffect(() => { accountService.redeemInvite(); }, []);
 
   if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
-  if (q.isError || !q.data?.profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
+  // Without anything read there is only the error. With data read before (the app was open, then the connection went)
+  // the Profile stays, with «Sei offline» and the time of the data (Figma B1 · Offline).
+  if (!q.data?.profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
 
   const { profile: p, ratings, progression } = q.data;
   const icon = "flex size-11 items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-current";
   const unread = (inbox.data ?? []).filter((n) => n.unread).length;
+  const offline = !online || q.isError || q.fetchStatus === "paused";
+  const retry = () => { void q.refetch(); void events.refetch(); void inbox.refetch(); if (SOCIAL_OPEN) void social.refetch(); };
+  if (stage.data) {
+    const notice = stage.data;
+    // If marking it read fails the notice closes all the same, and comes back at the next visit.
+    const done = async () => {
+      setClosing(true);
+      await accountService.markNotificationRead(notice.id).catch(() => {});
+      qc.setQueryData(["stage-notice", user.id], null);
+      void qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] }); void qc.invalidateQueries({ queryKey: ["inbox", user.id] });
+      setClosing(false);
+    };
+    return <StageNoticeScreen stage={notice.stage} level={progression?.level ?? 1} xp={progression?.xp ?? 0} busy={closing} onDone={done} />;
+  }
   return (
+    <>
     <ProfileScreen bib={p.bib_number} username={p.username ?? ""} ratings={ratings} level={progression?.level ?? 1} xp={progression?.xp ?? 0}
       racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN} upcoming={(events.data ?? []).filter(isUpcoming).slice(0, 3)}
       onUpcomingRetry={events.isError && !events.data ? () => events.refetch() : undefined}
@@ -53,5 +80,7 @@ function Profile() {
         </Link>
         <Link to="/app/settings" aria-label={t.set.title} className={icon}><Settings className="size-6" /></Link>
       </>} />
+    {offline && <OfflineBar at={q.dataUpdatedAt} busy={q.isFetching && online} onRetry={retry} />}
+    </>
   );
 }

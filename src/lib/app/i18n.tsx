@@ -67,6 +67,8 @@ const it = {
       min: "Min", sec: "Sec", errRun: "Inserisci un tempo plausibile.", errBike: "Valore tra 0,5 e 7,5.", needRun: "Correggi il tempo", needBike: "Correggi i W/kg",
       provisional: "Se salti parti in Collina. Il rating trova il tuo livello nelle prime gare.",
       integrity: "Con un tempo più lento parti in una lega più facile, ma in tre gare il rating ti rimette al tuo posto.",
+      runLabelAny: "Corsa · tempo recente", weeklyRun: "Quanto corri di solito in una settimana?", weeklyBike: "Quanto vai in bici di solito in una settimana?",
+      startFrom: "Parti da", startNote: "È una stima: cambia dopo ogni gara.",
     },
     doc: {
       title: "Pronto\na gareggiare?", sub: "Alcune gare richiedono certificato medico e tessera. Aggiungili ora, o dopo in Impostazioni.",
@@ -97,6 +99,7 @@ const it = {
       title: "Non perdere\nuna gara!", sub: "Ti avvisiamo quando:", items: ["aprono nuove gare", "apre la lobby della tua gara", "escono i risultati"],
       note: "Le notifiche arriveranno con l'app per telefono.", save: "Attiva le notifiche", notNow: "Non ora",
     },
+    closing: { title: "Che la salita\nabbia inizio!" },
   },
   leagues: { valle: "Valle", collina: "Collina", passo: "Passo", cresta: "Cresta", vetta: "Vetta", peaq: "PEAQ" },
   disc: { run: "Corsa", bike: "Bici", both: "Corsa e bici" },
@@ -136,6 +139,8 @@ const it = {
   prof: {
     title: "Profilo", provisionalLeft: "Provvisorio · gare mancanti: {n}", nextPrize: "Prossimo premio: Tappa {n} · {prize}", allPrizes: "Hai sbloccato tutti i premi.",
     nextRaces: "Prossime gare", stats: "Statistiche", noRating: "Nessun rating per questo sport.",
+    stageNew: "Nuova Tappa", stageToNext: "{xp} / {need} XP alla Tappa {s}", stageUnlocked: "Sbloccato", stageCta: "Grande!",
+    offline: "Sei offline · dati delle {time}",
   },
   guide: {
     rating: {
@@ -193,7 +198,7 @@ const it = {
   acc: {
     personal: "Dati personali", personalValue: "Nascita, genere, città", locked: "Bloccato", cityNote: "La città decide in quale classifica sei.", save: "Salva", saved: "Salvato.", noChanges: "Nessuna modifica da salvare",
     sports: "I miei sport", sportsNote: "Se smetti uno sport il rating resta: lo ritrovi quando torni.",
-    levelTitle: "Quanto sei veloce?", levelNote: "Per il nuovo sport: così parti con persone del tuo livello. Se non lo sai parti da 250 punti, in Collina, e il rating trova il tuo livello nelle prime gare.", dontKnow: "Non lo so",
+    levelTitle: "Quanto sei veloce?", levelNote: "Per il nuovo sport: così parti con persone del tuo livello. Se non hai un tempo tocca «Non lo so» e dicci quanti km fai a settimana. Se salti parti da 250 punti, in Collina, e il rating trova il tuo livello nelle prime gare.", dontKnow: "Non lo so",
     email: "Email", emailNow: "Email attuale", emailNew: "Nuova email", emailPh: "Scrivi la nuova email", emailNote: "Mandiamo un link al nuovo indirizzo per confermarlo.", emailCta: "Invia link di conferma",
     emailSent: "Link inviato. Aprilo dal nuovo indirizzo per confermare: fino ad allora resta l'email di prima.", emailSame: "È già la tua email",
     password: "Cambia password", pwNow: "Password attuale", pwNew: "Nuova password", pwRepeat: "Ripeti la nuova password", pwNeedNow: "Scrivi la password attuale",
@@ -209,9 +214,11 @@ const it = {
     pFollow: "Accetta nuovi follower", pPhoto: "Foto e video delle gare", pPhotoHint: "Possiamo pubblicare le foto in cui compari",
     invite: "Invita un amico", inviteBody: "Quando il tuo amico finisce la prima gara tu ricevi una gara gratis e 100 XP, lui ha la prima gara a metà prezzo. Fino a tre gare gratis all'anno.",
     inviteNote: "Per ora i premi li assegniamo a mano dopo la gara.", inviteLink: "Il tuo link", copy: "Copia link", copied: "Copiato", share: "Condividi", inviteShare: "Gareggia con me su PEAQ",
+    download: "Scarica i miei dati", downloadDone: "File salvato su questo dispositivo: dentro ci sono i dati che PEAQ ha su di te. I file dei documenti non sono inclusi.",
+    downloadPartial: "File salvato, ma alcune parti non si sono potute leggere: nel file sono elencate. Riprova tra poco per averle tutte.",
   },
   races: { title: "Le mie gare", all: "Tutte le gare", next: "Prossime", done: "Fatte", noneDone: "Non hai ancora finito una gara.", status: { dnf: "Ritirato", dns: "Non partito", dsq: "Squalificato", finished: "Arrivato" } },
-  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", unread: "Non letta" },
+  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", unread: "Non letta", stage: "Hai raggiunto una nuova Tappa" },
   soc: {
     title: "Atleti", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
     count1: "1 atleta", countN: "{n} atleti", noFollowers: "Nessuno ti segue ancora.", noFollowing: "Non segui ancora nessuno. Cerca un atleta per iniziare.",
@@ -231,10 +238,14 @@ const it = {
     delete: "Elimina account", deleteTitle: "Eliminare l'account?", deleteBody: "Profilo, pettorale e rating saranno eliminati per sempre. I risultati delle gare restano, senza il tuo nome. Non si può annullare.", deleteKeep: "Tieni il mio account",
     deleteAdmin: "Sei admin: prima va tolto il ruolo, poi potrai eliminare l'account.",
     documents: "Documenti", documentsSub: "Alcune gare richiedono certificato medico e tessera sportiva.", docReviewed: "Questo documento è già stato controllato: non si può più rimuovere.",
-    notifications: "Notifiche", notif: { newEvents: "Nuove gare", lobby: "Apertura della lobby", results: "Risultati disponibili", newFollowers: "Nuovi follower", inApp: "«Risultati disponibili» e «Nuovi follower» valgono già per le notifiche dentro l'app." },
+    notifications: "Notifiche", notif: { newEvents: "Nuove gare", lobby: "Apertura della lobby", results: "Risultati disponibili", newFollowers: "Nuovi follower", rankPasses: "Sorpassi in classifica", friends: "Amici iscritti a una gara", weekly: "Riepilogo del lunedì", news: "Novità e offerte PEAQ", inApp: "«Risultati disponibili» e «Nuovi follower» valgono già per le notifiche dentro l'app." },
     password: "Cambia password", pwSent: "Email inviata. Apri il link per scegliere la nuova password.",
   },
-  help: { title: "Aiuto", how: "Come funziona PEAQ", faq: "FAQ", rating: "Come funziona il rating", leagues: "Le leghe", stage: "Tappa e premi", rules: "Regolamento della gara pilota" },
+  help: {
+    title: "Aiuto e feedback", how: "Come funziona PEAQ", faq: "FAQ", rating: "Come funziona il rating", leagues: "Le leghe", stage: "Tappa e premi", rules: "Regolamento della gara pilota",
+    email: "Scrivici una email", replyTime: "Tempi di risposta", replyTimeValue: "Entro 24 h", report: "Segnala un problema", reportSubject: "Segnalazione di un problema nell'app PEAQ",
+    inviteValue: "Gara gratis", guides: "Guide", mailToast: "Si apre la tua app di posta · {email}",
+  },
   faq: {
     title: "FAQ", more: "Leggi di più",
     items: [
@@ -259,6 +270,10 @@ const it = {
     leagueEmpty: "Nessun atleta in questa lega per ora.",
     viewMountain: "Vista montagna", viewList: "Vista elenco", mountainEmpty: "La montagna si riempie dopo la gara pilota",
     notRankedTitle: "Non sei ancora in classifica", notRankedSub: "Corri la prima gara per entrare", notRankedWait: "Aspetti in {league}: corri la prima gara per entrare", findMe: "Torna a me",
+    followingHint: "Tu e gli atleti che segui, da ogni città.", ahead: "{n} avanti", behind: "{n} dietro", findAthletes: "Trova atleti da seguire",
+    followingEmpty: "Nessuno degli atleti che segui è ancora in classifica in questo sport.", followingEmptyShort: "Nessun seguito in classifica", amongFollowed: "tra chi segui",
+    cityTitle: "Città della classifica", cityMine: "La tua città", cityNote: "Qui scegli solo quale classifica guardare: la tua città si cambia in Impostazioni. Le classifiche di regione e d'Italia arrivano presto.",
+    awayTitle: "Classifica di {city}", awaySub: "Stai guardando un'altra città: la tua posizione è nella classifica della tua.", awayBack: "Torna alla tua città", awayEmpty: "A {city} nessuno ha ancora corso una gara PEAQ.",
     toBeat: "Da battere", chasing: "Ti insegue", missing: "ti mancano {n} punti", posIn: "a {city}", toPass: "{n} punti per superare {name}", first: "Sei in testa alla classifica",
   },
   /** Titoli della scheda del browser: usePageTitle (lib/app/pageTitle.ts) li cambia secondo la lingua. Le route li prendono da qui in head(). */
@@ -506,6 +521,8 @@ const en: AppDict = {
       min: "Min", sec: "Sec", errRun: "Enter a plausible time.", errBike: "Value between 0.5 and 7.5.", needRun: "Fix the time", needBike: "Fix the W/kg",
       provisional: "If you skip you start in Collina. Your rating finds your level in the first races.",
       integrity: "A slower time puts you in an easier league, but within three races your rating puts you back where you belong.",
+      runLabelAny: "Run · recent time", weeklyRun: "How much do you usually run in a week?", weeklyBike: "How much do you usually ride in a week?",
+      startFrom: "You start from", startNote: "It's an estimate: it changes after every race.",
     },
     doc: {
       title: "Ready\nto race?", sub: "Some races require a medical certificate and a membership card. Add them now, or later in Settings.",
@@ -536,6 +553,7 @@ const en: AppDict = {
       title: "Don't miss\na race!", sub: "We'll let you know when:", items: ["new races open", "the lobby of your race opens", "results are out"],
       note: "Notifications will arrive with the mobile app.", save: "Turn on notifications", notNow: "Not now",
     },
+    closing: { title: "Let your climb\nbegin!" },
   },
   leagues: { valle: "Valle", collina: "Collina", passo: "Passo", cresta: "Cresta", vetta: "Vetta", peaq: "PEAQ" },
   disc: { run: "Run", bike: "Bike", both: "Run and bike" },
@@ -575,6 +593,8 @@ const en: AppDict = {
   prof: {
     title: "Profile", provisionalLeft: "Provisional · races to go: {n}", nextPrize: "Next prize: Stage {n} · {prize}", allPrizes: "You've unlocked every prize.",
     nextRaces: "Upcoming races", stats: "Statistics", noRating: "No rating for this sport.",
+    stageNew: "New Stage", stageToNext: "{xp} / {need} XP to Stage {s}", stageUnlocked: "Unlocked", stageCta: "Great!",
+    offline: "You're offline · data from {time}",
   },
   guide: {
     rating: {
@@ -632,7 +652,7 @@ const en: AppDict = {
   acc: {
     personal: "Personal details", personalValue: "Birth, gender, city", locked: "Locked", cityNote: "Your city decides which rankings you are in.", save: "Save", saved: "Saved.", noChanges: "No changes to save",
     sports: "My sports", sportsNote: "If you stop a sport its rating stays: you'll find it when you come back.",
-    levelTitle: "How fast are you?", levelNote: "For your new sport: so you start with people of your level. If you don't know, you start from 250 points, in Collina, and the rating finds your level in the first races.", dontKnow: "I don't know",
+    levelTitle: "How fast are you?", levelNote: "For your new sport: so you start with people of your level. If you have no time, tap “I don't know” and tell us how many km you do in a week. If you skip, you start from 250 points, in Collina, and the rating finds your level in the first races.", dontKnow: "I don't know",
     email: "Email", emailNow: "Current email", emailNew: "New email", emailPh: "Enter the new email", emailNote: "We send a link to the new address to confirm it.", emailCta: "Send confirmation link",
     emailSent: "Link sent. Open it from the new address to confirm: until then your email stays the same.", emailSame: "That's already your email",
     password: "Change password", pwNow: "Current password", pwNew: "New password", pwRepeat: "Repeat the new password", pwNeedNow: "Enter your current password",
@@ -648,9 +668,11 @@ const en: AppDict = {
     pFollow: "Accept new followers", pPhoto: "Race photos and videos", pPhotoHint: "We can publish photos you appear in",
     invite: "Invite a friend", inviteBody: "When your friend finishes their first race you get a free race and 100 XP, and they get their first race at half price. Up to three free races a year.",
     inviteNote: "For now we assign the prizes by hand after the race.", inviteLink: "Your link", copy: "Copy link", copied: "Copied", share: "Share", inviteShare: "Race with me on PEAQ",
+    download: "Download my data", downloadDone: "File saved on this device: it holds the data PEAQ has about you. The files of your documents are not included.",
+    downloadPartial: "File saved, but some parts could not be read: the file lists them. Try again in a moment to get them all.",
   },
   races: { title: "My races", all: "All races", next: "Upcoming", done: "Done", noneDone: "You haven't finished a race yet.", status: { dnf: "Did not finish", dns: "Did not start", dsq: "Disqualified", finished: "Finished" } },
-  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", unread: "Unread" },
+  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", unread: "Unread", stage: "You reached a new Stage" },
   soc: {
     title: "Athletes", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",
     count1: "1 athlete", countN: "{n} athletes", noFollowers: "Nobody follows you yet.", noFollowing: "You don't follow anyone yet. Search for an athlete to start.",
@@ -670,10 +692,14 @@ const en: AppDict = {
     delete: "Delete account", deleteTitle: "Delete your account?", deleteBody: "Your profile, bib and rating will be deleted for good. Your race results stay, without your name. This can't be undone.", deleteKeep: "Keep my account",
     deleteAdmin: "You are an admin: the role has to be removed first, then you can delete the account.",
     documents: "Documents", documentsSub: "Some races require a medical certificate and a sports membership card.", docReviewed: "This document has already been reviewed: it can no longer be removed.",
-    notifications: "Notifications", notif: { newEvents: "New races", lobby: "Lobby opening", results: "Results available", newFollowers: "New followers", inApp: "«Results available» and «New followers» already apply to the notifications inside the app." },
+    notifications: "Notifications", notif: { newEvents: "New races", lobby: "Lobby opening", results: "Results available", newFollowers: "New followers", rankPasses: "Overtakes in the rankings", friends: "Friends signed up for a race", weekly: "Monday summary", news: "PEAQ news and offers", inApp: "«Results available» and «New followers» already apply to the notifications inside the app." },
     password: "Change password", pwSent: "Email sent. Open the link to choose your new password.",
   },
-  help: { title: "Help", how: "How PEAQ works", faq: "FAQ", rating: "How the rating works", leagues: "The leagues", stage: "Stage and prizes", rules: "Pilot race rules" },
+  help: {
+    title: "Help and feedback", how: "How PEAQ works", faq: "FAQ", rating: "How the rating works", leagues: "The leagues", stage: "Stage and prizes", rules: "Pilot race rules",
+    email: "Email us", replyTime: "Reply time", replyTimeValue: "Within 24 h", report: "Report a problem", reportSubject: "A problem in the PEAQ app",
+    inviteValue: "Free race", guides: "Guides", mailToast: "Your mail app opens · {email}",
+  },
   faq: {
     title: "FAQ", more: "Read more",
     items: [
@@ -698,6 +724,10 @@ const en: AppDict = {
     leagueEmpty: "No athletes in this league for now.",
     viewMountain: "Mountain view", viewList: "List view", mountainEmpty: "The mountain fills up after the pilot race",
     notRankedTitle: "You're not ranked yet", notRankedSub: "Run your first race to get in", notRankedWait: "You're waiting in {league}: run your first race to get in", findMe: "Find me",
+    followingHint: "You and the athletes you follow, from every city.", ahead: "{n} ahead", behind: "{n} behind", findAthletes: "Find athletes to follow",
+    followingEmpty: "None of the athletes you follow is ranked in this sport yet.", followingEmptyShort: "Nobody you follow is ranked", amongFollowed: "among who you follow",
+    cityTitle: "Ranking city", cityMine: "Your city", cityNote: "Here you only choose which ranking to look at: your city is changed in Settings. Regional and national rankings are coming soon.",
+    awayTitle: "{city} ranking", awaySub: "You're looking at another city: your position is in your own city's ranking.", awayBack: "Back to your city", awayEmpty: "Nobody has run a PEAQ race in {city} yet.",
     toBeat: "To beat", chasing: "Chasing you", missing: "{n} points to go", posIn: "in {city}", toPass: "{n} points to pass {name}", first: "You're leading the rankings",
   },
   titles: {

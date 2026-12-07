@@ -27,3 +27,29 @@ export const xpInStage = (stage: number, totalXp: number) => {
 
 /** "0–199", "800+": the rating range of a league, for labels. */
 export const leagueRange = (l: League) => { const n = nextLeague(l); return n ? `${LEAGUE_FLOOR[l]}–${LEAGUE_FLOOR[n] - 1}` : `${LEAGUE_FLOOR[l]}+`; };
+
+/** The league of a rating, from the thresholds above. */
+export const leagueFor = (rating: number): League => [...LEAGUES].reverse().find((l) => rating >= LEAGUE_FLOOR[l]) ?? "valle";
+
+/**
+ * «Non lo so» (Figma A9b, docs/sql/23): who has no time or W/kg says how many km a week, in four bands. The km are the
+ * edges of the bands (run: under 10, 10–25, 25–50, over 50), the start rating is 150 / 250 / 350 / 450 (never above Passo).
+ * Mirror of `start.weekly` in `game_rules`: the database decides, this is the estimate shown before saving.
+ */
+export const WEEKLY_KM = { run: [10, 25, 50], bike: [50, 150, 300] } as const;
+export const WEEKLY_START = [150, 250, 350, 450] as const;
+export const WEEKLY_BANDS = [1, 2, 3, 4] as const;
+export type WeeklyBand = (typeof WEEKLY_BANDS)[number];
+export const isWeeklyBand = (v: unknown): v is WeeklyBand => v === 1 || v === 2 || v === 3 || v === 4;
+export const weeklyStart = (band: WeeklyBand) => WEEKLY_START[band - 1]!;
+/** "< 10 km", "10–25 km", "> 50 km". */
+export function weeklyLabel(sport: "run" | "bike", band: WeeklyBand) {
+  const km = WEEKLY_KM[sport];
+  return band === 1 ? `< ${km[0]} km` : band === 4 ? `> ${km[2]} km` : `${km[band - 2]}–${km[band - 1]} km`;
+}
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.floor(v + 0.5)));
+/** Start rating from a time on 5 or 10 km: 10 km in 35' = 600, 15 less for each minute more, between 150 and 600 (rules version 2, `start.run`). */
+export const startFromRun = (km: 5 | 10, seconds: number) => clamp(600 - 15 * ((seconds / 60) * (km === 5 ? 2.085 : 1) - 35), 150, 600);
+/** Start rating from the watts per kilo: 2.0 W/kg = 150, 180 more for each W/kg, between 150 and 600 (`start.bike`). */
+export const startFromWkg = (wkg: number) => clamp(150 + 180 * (wkg - 2), 150, 600);
