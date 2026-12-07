@@ -6,6 +6,7 @@ import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type Leag
 import { initials, ratingGap, type FollowEntry, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
+import { ScopeTabs } from "./Clubs";
 import { RankingsMountain } from "./RankingsMountain";
 import { Notice, PrimaryButton, Segmented } from "./ui";
 
@@ -29,12 +30,14 @@ function Avatar({ entry, className }: { entry?: RankEntry | undefined; className
 }
 
 /** Rankings tab: the mountain (default, as in Figma) or the list, for one city (the athlete's, or one picked with `onCity`) and one sport. */
-export function Rankings({ me, entries, athleteLinks = false, still, following, onCity, away }: {
+export function Rankings({ me, entries, athleteLinks = false, still, following, onCity, away, clubsTab = false }: {
   me: RankMe; entries: Record<RankSport, RankEntry[]>; /** Names open the athlete's profile (only once following is switched on). */ athleteLinks?: boolean; /** Shown as a picture (landing): the mountain doesn't scroll to the athlete. */ still?: boolean;
   /** Given once following is switched on: adds the «Seguiti» filter. */
   following?: RankFollowing | undefined;
   /** Opens the city picker: the city name becomes a button. */
   onCity?: (() => void) | undefined; away?: RankAway | undefined;
+  /** Adds the «Atleti / Club» switch under the sport (clubs open). */
+  clubsTab?: boolean;
 }) {
   const { t } = useAppLang();
   const [sport, setSport] = useState<RankSport>(me.ratings.run || !me.ratings.bike ? "run" : "bike");
@@ -65,6 +68,7 @@ export function Rankings({ me, entries, athleteLinks = false, still, following, 
           {/* On the mountain the list's chips are not there: «Seguiti» sits next to the sport (Figma E4 · Montagna · Seguiti). */}
           {view === "mountain" && following && <button type="button" onClick={() => setFilter(followOn ? "all" : "following")} aria-pressed={followOn} className={cn(chip, followOn && on)}>{t.soc.following}</button>}
         </div>
+        {clubsTab && <div className="mt-2"><ScopeTabs value="athletes" /></div>}
       </div>
       {view === "list" ? <RankingsList key={sport} me={me} sport={sport} all={all} mine={mine} athleteLinks={athleteLinks} filter={followOn || filter !== "following" ? filter : "all"} onFilter={setFilter} following={following} followed={followed} away={away} />
         : followOn && !followed ? <div className="px-4 pt-3"><FollowingWait following={following} /></div>

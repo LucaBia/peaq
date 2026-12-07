@@ -7,6 +7,7 @@ import { RankingCitySheet, type RankCity } from "@/components/app/RankingCity";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
+import { CLUBS_OPEN } from "@/lib/app/clubs";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { rankingsService, type RankMe, type RankSport } from "@/lib/app/rankings";
 import type { League } from "@/lib/app/rating";
@@ -66,7 +67,7 @@ function Page() {
   return (
     <>
       <div className={switching ? "flex flex-1 flex-col opacity-50 transition-opacity" : "flex flex-1 flex-col"} aria-busy={switching || undefined}>
-      <Rankings me={me} entries={{ run: run.data, bike: bike.data }} athleteLinks={SOCIAL_OPEN} onCity={() => setPicking(true)}
+      <Rankings me={me} entries={{ run: run.data, bike: bike.data }} athleteLinks={SOCIAL_OPEN} clubsTab={CLUBS_OPEN} onCity={() => setPicking(true)}
         away={away ? { city: away.name, onHome: () => setAway(null) } : undefined}
         following={SOCIAL_OPEN ? { entries: runF.data && bikeF.data ? { run: runF.data, bike: bikeF.data } : undefined, error: runF.isError || bikeF.isError, onRetry: () => { if (!runF.data) runF.refetch(); if (!bikeF.data) bikeF.refetch(); } } : undefined} />
       </div>

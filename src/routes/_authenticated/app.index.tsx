@@ -8,6 +8,7 @@ import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { currentUserIsAdmin } from "@/lib/admin/api";
+import { CLUBS_OPEN, clubsService } from "@/lib/app/clubs";
 import { eventsService, isUpcoming } from "@/lib/app/events";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
@@ -39,6 +40,8 @@ function Profile() {
   // «Nuova Tappa» (docs/sql/23): shown once, in place of the Profile, until «Grande!» marks it read.
   const stage = useQuery({ queryKey: ["stage-notice", user.id], queryFn: () => accountService.stageNotice(user.id) });
   const [closing, setClosing] = useState(false);
+  // The line «Club» under the counters. If it can't be read the Profile simply has no such line.
+  const club = useQuery({ queryKey: ["clubs", "mine", user.id], queryFn: clubsService.mine, enabled: CLUBS_OPEN, retry: false });
 
   // Who arrived from an invite link gets linked to who invited them, once.
   useEffect(() => { accountService.redeemInvite(); }, []);
@@ -70,6 +73,7 @@ function Profile() {
     <ProfileScreen bib={p.bib_number} username={p.username ?? ""} ratings={ratings} level={progression?.level ?? 1} xp={progression?.xp ?? 0}
       racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN} upcoming={(events.data ?? []).filter(isUpcoming).slice(0, 3)}
       onUpcomingRetry={events.isError && !events.data ? () => events.refetch() : undefined}
+      club={club.isSuccess ? club.data : undefined}
       actions={<>
         {isAdmin.data && <Link to="/admin" aria-label={t.set.admin} className={icon}><Shield className="size-5" /></Link>}
         {SOCIAL_OPEN && <Link to="/app/athletes" search={{ tab: "following" }} aria-label={t.soc.search} className={icon}><Search className="size-6" /></Link>}
