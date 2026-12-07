@@ -2,9 +2,10 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { dateParts, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, PILOT_EVENT_ID, type AppEvent, type MyResult } from "@/lib/app/events";
+import { dateParts, hasRules, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, startLeagues, type AppEvent, type MyResult } from "@/lib/app/events";
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
+import { euros } from "@/lib/app/registration";
 import { cn } from "@/lib/utils";
 import { Notice, OptionList, PrimaryButton, Segmented, Sheet } from "./ui";
 
@@ -94,20 +95,20 @@ export type Rsvp = {
 export type RsvpProps = { rsvp?: Rsvp | undefined; rsvpLoading?: boolean | undefined; onRsvpRetry?: (() => void) | undefined };
 
 const km = (m: number, lang: "it" | "en") => `${(m / 1000).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1 })} km`;
-const euros = (cents: number, lang: "it" | "en") => (cents / 100).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { style: "currency", currency: "EUR" });
 const DONE = ["finished", "dnf", "dns", "dsq"];
 
 /**
  * Event page: the ticket, then what the race has (format, starts by league, notes), my result once it is out, and the confirmation bar.
- * `onBibRetry` is set when my profile (bib and name) could not be loaded.
+ * `onBibRetry` is set when my profile (bib and name) could not be loaded. `bar` replaces the confirmation bar: a race with
+ * full signup brings its own (EventSignup.tsx), and null leaves the page without one.
  */
-export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onBibRetry, result }: {
-  event: AppEvent; bib: number | null | undefined; result?: MyResult | null | undefined; onBibRetry?: (() => void) | undefined;
+export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onBibRetry, result, bar }: {
+  event: AppEvent; bib: number | null | undefined; result?: MyResult | null | undefined; onBibRetry?: (() => void) | undefined; bar?: ReactNode;
 } & RsvpProps) {
   const { t, lang } = useAppLang();
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const sport = e.discipline === "both" ? `${t.ev.run} · ${t.ev.bike}` : t.ev[e.discipline];
-  const choose = e.signup === "choose_league";
+  const choose = e.signup === "choose_league", register = e.signup === "register";
   // A race with a single league (the pilot: everyone starts from the same rating) has nothing to choose.
   const only = onlyLeague(e);
   const mine = rsvp && (holdsSpot(rsvp.status) || DONE.includes(rsvp.status ?? "")) ? rsvp.league : null;
@@ -147,7 +148,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
           </div>
           <dl className="grid grid-cols-[auto_1fr_auto] gap-x-5 p-5">
             <Field name={t.ev.yourBib}><span className="font-display text-3xl leading-none">{bib ? `#${bib}` : "—"}</span></Field>
-            {choose || mine ? <Field name={t.ev.startWith}>{mine ? t.leagues[mine] : only ? t.leagues[only] : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
+            {choose || register || mine ? <Field name={t.ev.startWith}>{mine ? t.leagues[mine] : only ? t.leagues[only] : register ? t.reg.yourLeague : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
             <Field name={t.ev.spots}>{e.capacity == null ? "—" : rsvp ? `${rsvp.taken}/${e.capacity}` : e.capacity}</Field>
           </dl>
         </section>
@@ -157,7 +158,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
       </div>
 
       {/* With my result out (a disqualification too, whose registration stays "checked in") there is nothing left to decide. */}
-      {choose && !result && <SignupBar event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} onRsvpRetry={onRsvpRetry} />}
+      {bar !== undefined ? bar : choose && !result && <SignupBar event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} onRsvpRetry={onRsvpRetry} />}
     </main>
   );
 }
@@ -166,7 +167,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
  * The photo consent asked when confirming (GDPR: never ticked for the athlete, and the race is confirmed either way).
  * Its own label instead of ui.tsx Checkbox: the whole line must be at least 44px tall to tap.
  */
-function PhotoConsent({ id, checked, onChange }: { id: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function PhotoConsent({ id, checked, onChange }: { id: string; checked: boolean; onChange: (v: boolean) => void }) {
   const { t } = useAppLang();
   return (
     <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm">
@@ -190,7 +191,7 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEve
   const photos = photosPick ?? rsvp?.photos ?? false;
   // Only my own league can be chosen; a race with a single start takes everyone (the pilot).
   const single = onlyLeague(e);
-  const leagues = single ? [single] : e.waves.flatMap((w) => w.leagues).filter((l) => rsvp?.own.includes(l));
+  const leagues = startLeagues(e, rsvp?.own ?? []);
   const only = single ?? (leagues.length === 1 ? leagues[0]! : null);
   const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
   const off = (text: string) => <button type="button" disabled className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-muted px-4 text-center text-base font-semibold text-muted-foreground">{text}</button>;
@@ -281,7 +282,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
     <>
       {result ? <ResultCard r={result} /> : mine ? (
         <div className="rounded-3xl bg-success/10 p-5">
-          <p className={cn(label, "flex items-center gap-1.5")}><Check className="size-4 text-success" aria-hidden />{t.ev.confirmed}</p>
+          <p className={cn(label, "flex items-center gap-1.5")}><Check className="size-4 text-success" aria-hidden />{e.signup === "register" ? t.reg.registeredTag : t.ev.confirmed}</p>
           <p className="mt-1 text-2xl font-bold leading-tight">{mine.name ? fmt(t.ev.confirmedHi, { name: mine.name }) : t.ev.confirmedHiNoName}</p>
           {mine.league && <p className="mt-1 font-semibold">{fmt(t.ev.confirmedWith, { league: t.leagues[mine.league] })}</p>}
           <p className="mt-2 text-sm text-foreground/80">{hasStarted(e) ? t.ev.resultSoon : mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
@@ -311,7 +312,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
       {e.waves.length > 0 && !onlyLeague(e) && (
         <section>
           <h2 className={cn(h2, "px-1")}>{t.ev.startsTitle}</h2>
-          {e.signup === "choose_league" && <p className="mt-1 px-1 text-sm text-muted-foreground">{t.ev.startsSub}</p>}
+          {e.signup !== "none" && <p className="mt-1 px-1 text-sm text-muted-foreground">{t.ev.startsSub}</p>}
           <ul className="mt-3 divide-y rounded-3xl border">
             {e.waves.flatMap((w) => w.leagues.map((l) => (
               <li key={l} className="flex items-start gap-3 p-4">
@@ -333,7 +334,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
           {e.description && <p className="mt-2 whitespace-pre-line text-muted-foreground">{e.description}</p>}
           {(e.meetingPoint ?? e.location) && <p className="mt-3 flex items-start gap-1.5 text-sm font-medium"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{e.meetingPoint ? `${t.ev.meeting}: ${e.meetingPoint}` : e.location}</span></p>}
           {/* The only rules page so far is the one of the pilot relay. */}
-          {e.id === PILOT_EVENT_ID && <Link to="/app/rules" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
+          {hasRules(e) && <Link to="/app/rules" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
         </section>
       )}
 

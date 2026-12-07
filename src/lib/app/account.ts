@@ -10,10 +10,11 @@ export type Details = { first_name: string | null; last_name: string | null; eme
 export type Privacy = { public_profile: boolean; show_in_rankings: boolean; accept_followers: boolean; photo_consent: boolean };
 /**
  * A row of the bell. `kind` decides which columns are filled: "new_follower" has the actor (one row per follower),
- * "race_result" has the event (its results were published). Other kinds can arrive before the app knows them.
+ * "race_result" has the event (its results were published), "waitlist_offer" has the event where a spot was offered
+ * to me for 12 hours (docs/sql/19). Other kinds can arrive before the app knows them.
  */
 export type AppNotification = {
-  id: string; kind: "new_follower" | "race_result" | (string & {}); actor_id: string | null; actor_username: string | null;
+  id: string; kind: "new_follower" | "race_result" | "waitlist_offer" | (string & {}); actor_id: string | null; actor_username: string | null;
   event_id: string | null; event_title: string | null; unread: boolean; created_at: string;
 };
 

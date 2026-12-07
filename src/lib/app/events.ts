@@ -9,15 +9,18 @@ import runImg from "@/assets/sport-run.jpg";
 import bikeImg from "@/assets/sport-bike.jpg";
 
 /**
- * A row of `events` (date_tbd, signup_mode and signup_open come from docs/sql/10). `route_url` (docs/sql/14) is newer
- * than the generated types: it is added here by hand until they are regenerated.
+ * A row of `events` (date_tbd, signup_mode and signup_open come from docs/sql/10). `route_url` (docs/sql/14) and
+ * `payment_url` (docs/sql/19) are newer than the generated types: they are added here by hand until they are regenerated.
  */
-export type EventRow = Database["public"]["Tables"]["events"]["Row"] & { route_url?: string | null };
+export type EventRow = Database["public"]["Tables"]["events"]["Row"] & { route_url?: string | null; payment_url?: string | null };
 type WaveRow = { number: number; leagues: string[]; starts_at: string | null };
 export type EventDiscipline = "run" | "bike" | "both";
 export type EventFormat = "classic" | "elimination";
-/** How athletes get in from the app: not at all yet, or a free confirmation where they pick their start league. */
-export type SignupMode = "none" | "choose_league";
+/**
+ * How athletes get in from the app: not at all yet, a free confirmation where they pick their start league, or the
+ * full signup of docs/sql/19 (price, credits, waiting list: lib/app/registration.ts).
+ */
+export type SignupMode = "none" | "choose_league" | "register";
 export type EventWave = { leagues: League[]; startsAt: string | null };
 
 /** What the Events screens render: a published row of `events` with its starts. */
@@ -68,7 +71,7 @@ export const toAppEvent = (r: EventRow & { event_waves?: WaveRow[] | null }): Ap
   inviteOnly: r.invite_only, free: r.price_cents === 0, priceCents: r.price_cents,
   format: r.format === "elimination" ? "elimination" : "classic", lapM: r.lap_m, laps: r.laps, distanceM: r.distance_m,
   meetingPoint: r.meeting_point, briefing: r.briefing, route: komootTour(r.route_url) ? normalizeKomootLink(r.route_url!) : null,
-  signup: r.signup_mode === "choose_league" ? "choose_league" : "none", signupOpen: r.signup_open, waves: toWaves(r.event_waves),
+  signup: r.signup_mode === "choose_league" || r.signup_mode === "register" ? r.signup_mode : "none", signupOpen: r.signup_open, waves: toWaves(r.event_waves),
 });
 
 /** My place in a race: the registration status, the league I start with, and how many spots are taken. */
@@ -81,6 +84,12 @@ export type MyResult = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Statuses that hold a spot. */
 export const holdsSpot = (status: string | null | undefined) => status === "confirmed" || status === "checked_in" || status === "finished" || status === "dnf";
+/**
+ * Statuses that put a race in «Le mie gare»: a spot held, a payment still to make, the waiting list, or an offer of a
+ * spot that has not run out (docs/sql/19).
+ */
+export const isMine = (status: string | null | undefined, offeredUntil?: string | null, now = Date.now()) =>
+  holdsSpot(status) || status === "pending_payment" || status === "waiting" || (status === "offered" && (!offeredUntil || Date.parse(offeredUntil) > now));
 
 const SELECT = "*, event_waves(number, leagues, starts_at)";
 
@@ -135,11 +144,11 @@ export const eventsService = {
       xp: r.xp_earned ?? 0, rated: details.rated === true, promoted: details.promoted === true,
     };
   },
-  /** Ids of the races where I hold a spot. (The filter matters for admins, who can read everyone's rows.) */
-  async myEventIds(userId: string): Promise<string[]> {
-    const { data, error } = await supabase.from("registrations").select("event_id, status").eq("user_id", userId);
+  /** The races that are mine (see `isMine`), each with the status of my registration. (The filter matters for admins, who can read everyone's rows.) */
+  async myEvents(userId: string): Promise<Record<string, string>> {
+    const { data, error } = await supabase.from("registrations").select("event_id, status, offered_until").eq("user_id", userId);
     if (error) throw error;
-    return (data ?? []).filter((r) => holdsSpot(r.status)).map((r) => r.event_id);
+    return Object.fromEntries((data ?? []).filter((r) => isMine(r.status, r.offered_until)).map((r) => [r.event_id, r.status]));
   },
 };
 /** True when a confirmation failed because every spot is taken. */
@@ -182,12 +191,22 @@ export const onlyLeague = (e: AppEvent): League | null => {
   const all = [...new Set(e.waves.flatMap((w) => w.leagues))];
   return all.length === 1 ? all[0]! : null;
 };
+/**
+ * The leagues I can start with: only my own among the starts of the race (docs/sql/18), except in a race with a
+ * single start, which takes everyone (the pilot). Empty when the race has no start for my league.
+ */
+export const startLeagues = (e: AppEvent, own: League[]): League[] => {
+  const single = onlyLeague(e);
+  return single ? [single] : [...new Set(e.waves.flatMap((w) => w.leagues))].filter((l) => own.includes(l));
+};
 
 /**
  * The pilot race, a row of `events` created from the admin panel. Only to link its rules page («Regolamento», texts in
  * i18n `pilot.rules`) until the rules become a field of the race.
  */
 export const PILOT_EVENT_ID = "431dd231-6d5a-4d22-99e7-b68c03f0eb5f";
+/** True when the race has a rules page to read and accept: today only the pilot relay (`/app/rules`). */
+export const hasRules = (e: Pick<AppEvent, "id">) => e.id === PILOT_EVENT_ID;
 
 export const matchesSport = (e: AppEvent, sport: "all" | "run" | "bike") => sport === "all" || e.discipline === "both" || e.discipline === sport;
 
