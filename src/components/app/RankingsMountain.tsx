@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, LocateFixed } from "lucide-react";
+import { ChevronRight, Home, LocateFixed } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { initials, pointsToPass, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { LEAGUE_FLOOR, LEAGUES, leagueRange, nextLeague, type League } from "@/lib/app/rating";
@@ -51,11 +51,17 @@ function Climber({ index, size = 34, avatar, children, tag, innerRef }: { index:
 }
 
 /** Mountain view (Figma E4 · Montagna): scroll up to climb the leagues, down to descend. */
-export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: { me: RankMe; sport: RankSport; all: RankEntry[]; mine: RankEntry | undefined; athleteLinks: boolean; /** Shown as a picture (landing): don't scroll to the athlete. */ still?: boolean | undefined }) {
+export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, amongFollowed, away }: {
+  me: RankMe; sport: RankSport; all: RankEntry[]; mine: RankEntry | undefined; athleteLinks: boolean; /** Shown as a picture (landing): don't scroll to the athlete. */ still?: boolean | undefined;
+  /** `all` is you and the athletes you follow, from every city («Seguiti»), not a city. */
+  amongFollowed?: boolean | undefined;
+  /** `all` is another city: the athlete is not on this mountain. */
+  away?: { city: string; onHome: () => void } | undefined;
+}) {
   const { t } = useAppLang();
   const meRef = useRef<HTMLDivElement>(null);
   const empty = all.length === 0;
-  const myRating = me.ratings[sport];
+  const myRating = away ? undefined : me.ratings[sport];
   // Your league: from the rankings, or (not ranked yet) from your rating. The scale, the trail and "find me" all use it.
   const myLeague = mine?.league ?? myRating?.league;
   const ahead = mine ? all.filter((e) => e.rank < mine.rank).at(-1) : undefined;
@@ -91,7 +97,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
         </div>
       </div>
 
-      {empty && <p className={cn(pill, "absolute left-1/2 top-14 -translate-x-1/2 font-semibold")} style={{ color: INK }}>{t.rank.mountainEmpty}</p>}
+      {empty && <p className={cn(pill, "absolute left-1/2 top-14 -translate-x-1/2 font-semibold")} style={{ color: INK }}>{away ? fmt(t.rank.awayEmpty, { city: away.city }) : amongFollowed ? t.rank.followingEmptyShort : t.rank.mountainEmpty}</p>}
 
       <div className="relative pb-24 pt-[250px]">
         {TOP_DOWN.map((l) => {
@@ -151,15 +157,19 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still }: 
         <div className="flex items-center gap-3 rounded-3xl bg-background p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.2)]">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 text-lg font-semibold text-white" style={{ background: INK, borderColor: myLeague ? color(myLeague) : "white" }} aria-hidden>{initials(me.username)[0]}</span>
           <div className="min-w-0 flex-1">
-            {mine ? <>
-              <p className="flex items-baseline gap-1.5"><span className="font-display text-2xl leading-none" style={{ color: INK }}>{mine.rank}°</span>{me.city && <span className="truncate font-medium">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
+            {away ? <>
+              <p className="truncate font-semibold">{fmt(t.rank.awayTitle, { city: away.city })}</p>
+              <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{t.rank.awaySub}</p>
+            </> : mine ? <>
+              <p className="flex items-baseline gap-1.5"><span className="font-display text-2xl leading-none" style={{ color: INK }}>{mine.rank}°</span>{amongFollowed ? <span className="truncate font-medium">{t.rank.amongFollowed}</span> : me.city && <span className="truncate font-medium">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
               <p className="truncate text-[0.8125rem] text-muted-foreground">{ahead ? fmt(t.rank.toPass, { n: pointsToPass(ahead.rating, mine.rating), name: ahead.username }) : t.rank.first}</p>
             </> : <>
               <p className="truncate font-semibold">{t.rank.notRankedTitle}</p>
               <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : myLeague ? fmt(t.rank.notRankedWait, { league: t.leagues[myLeague] }) : t.rank.notRankedSub}</p>
             </>}
           </div>
-          {myLeague && <button type="button" onClick={() => findMe(true)} aria-label={t.rank.findMe} className="flex size-11 shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><LocateFixed className="size-5" /></button>}
+          {away ? <button type="button" onClick={away.onHome} aria-label={t.rank.awayBack} className="flex size-11 shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><Home className="size-5" /></button>
+            : myLeague && <button type="button" onClick={() => findMe(true)} aria-label={t.rank.findMe} className="flex size-11 shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><LocateFixed className="size-5" /></button>}
         </div>
       </div>
     </div>

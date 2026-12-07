@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { List, Mountain } from "lucide-react";
+import { ChevronDown, ChevronRight, List, Loader2, Mountain } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
-import { initials, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
+import { initials, ratingGap, type FollowEntry, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { RankingsMountain } from "./RankingsMountain";
-import { PrimaryButton, Segmented } from "./ui";
+import { Notice, PrimaryButton, Segmented } from "./ui";
+
+/** What the list shows: everyone in the city, one league, or «Seguiti» (you and who you follow, from every city). */
+type Filter = League | "all" | "following";
+/** The «Seguiti» ranking of each sport; `entries` is missing while it is read or when reading failed (`error`). */
+export type RankFollowing = { entries?: Record<RankSport, FollowEntry[]> | undefined; error?: boolean | undefined; onRetry?: (() => void) | undefined };
+/** Set while the athlete looks at the ranking of another city (Figma E4 · Scelta città): they are not in it. */
+export type RankAway = { city: string; onHome: () => void };
+const chip = "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 
@@ -20,13 +28,24 @@ function Avatar({ entry, className }: { entry?: RankEntry | undefined; className
   );
 }
 
-/** Rankings tab: the mountain (default, as in Figma) or the list, for the athlete's city and one sport. */
-export function Rankings({ me, entries, athleteLinks = false, still }: { me: RankMe; entries: Record<RankSport, RankEntry[]>; /** Names open the athlete's profile (only once following is switched on). */ athleteLinks?: boolean; /** Shown as a picture (landing): the mountain doesn't scroll to the athlete. */ still?: boolean }) {
+/** Rankings tab: the mountain (default, as in Figma) or the list, for one city (the athlete's, or one picked with `onCity`) and one sport. */
+export function Rankings({ me, entries, athleteLinks = false, still, following, onCity, away }: {
+  me: RankMe; entries: Record<RankSport, RankEntry[]>; /** Names open the athlete's profile (only once following is switched on). */ athleteLinks?: boolean; /** Shown as a picture (landing): the mountain doesn't scroll to the athlete. */ still?: boolean;
+  /** Given once following is switched on: adds the «Seguiti» filter. */
+  following?: RankFollowing | undefined;
+  /** Opens the city picker: the city name becomes a button. */
+  onCity?: (() => void) | undefined; away?: RankAway | undefined;
+}) {
   const { t } = useAppLang();
   const [sport, setSport] = useState<RankSport>(me.ratings.run || !me.ratings.bike ? "run" : "bike");
   const [view, setView] = useState<"mountain" | "list">("mountain");
+  const [filter, setFilter] = useState<Filter>("all");
+  const followOn = filter === "following" && !!following;
+  const followed = followOn ? following?.entries?.[sport] : undefined;
   const all = entries[sport];
-  const mine = all.find((e) => e.userId === me.userId);
+  // In another city the athlete is a visitor: no position of their own.
+  const mine = away ? undefined : all.find((e) => e.userId === me.userId);
+  const city = away?.city ?? me.city;
   const toggle = "flex size-11 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   const on = "border-foreground bg-foreground text-background";
 
@@ -37,26 +56,50 @@ export function Rankings({ me, entries, athleteLinks = false, still }: { me: Ran
           <h1 className="flex-1 text-[1.75rem] font-bold tracking-tight">{t.app.rankTitle}</h1>
           <button type="button" onClick={() => setView("mountain")} aria-pressed={view === "mountain"} aria-label={t.rank.viewMountain} className={cn(toggle, view === "mountain" && on)}><Mountain className="size-5" /></button>
           <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} aria-label={t.rank.viewList} className={cn(toggle, view === "list" && on)}><List className="size-5" /></button>
-          {me.city && <span className="max-w-28 truncate rounded-full border px-3 py-1.5 text-sm font-medium">{me.city}</span>}
+          {city && (onCity
+            ? <button type="button" onClick={onCity} aria-label={`${t.rank.cityTitle}: ${city}`} className="flex min-h-11 max-w-32 items-center gap-1 rounded-full border pl-3 pr-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><span className="truncate">{city}</span><ChevronDown className="size-4 shrink-0" aria-hidden /></button>
+            : <span className="max-w-28 truncate rounded-full border px-3 py-1.5 text-sm font-medium">{city}</span>)}
         </div>
-        <div className="mt-3"><Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
+        <div className="mt-3 flex items-center gap-2">
+          <div className="flex-1"><Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
+          {/* On the mountain the list's chips are not there: «Seguiti» sits next to the sport (Figma E4 · Montagna · Seguiti). */}
+          {view === "mountain" && following && <button type="button" onClick={() => setFilter(followOn ? "all" : "following")} aria-pressed={followOn} className={cn(chip, followOn && on)}>{t.soc.following}</button>}
+        </div>
       </div>
-      {view === "mountain" ? <RankingsMountain key={sport} me={me} sport={sport} all={all} mine={mine} athleteLinks={athleteLinks} still={still} /> : <RankingsList key={sport} me={me} sport={sport} all={all} mine={mine} athleteLinks={athleteLinks} />}
+      {view === "list" ? <RankingsList key={sport} me={me} sport={sport} all={all} mine={mine} athleteLinks={athleteLinks} filter={followOn || filter !== "following" ? filter : "all"} onFilter={setFilter} following={following} followed={followed} away={away} />
+        : followOn && !followed ? <div className="px-4 pt-3"><FollowingWait following={following} /></div>
+        : <RankingsMountain key={sport + (followOn ? "-following" : "")} me={me} sport={sport} all={followed ?? all} mine={followed ? followed.find((e) => e.userId === me.userId) : mine} athleteLinks={athleteLinks} still={still} amongFollowed={!!followed} away={followed ? undefined : away} />}
     </main>
   );
 }
 
-/** List view: your card, next to beat, league filter, podium and the list. Empty until the first race is run. */
-function RankingsList({ me, sport, all, mine, athleteLinks }: { me: RankMe; sport: RankSport; all: RankEntry[]; mine: RankEntry | undefined; athleteLinks: boolean }) {
+/** «Seguiti» while it is being read, or when it could not be read: never an empty list in its place. */
+function FollowingWait({ following }: { following: RankFollowing | undefined }) {
   const { t } = useAppLang();
-  const [league, setLeague] = useState<League | "all">("all");
-  const shown = league === "all" ? all : all.filter((e) => e.league === league);
+  if (!following?.error) return <div className="flex justify-center py-10"><Loader2 className="size-7 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
+  return <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice>{following.onRetry && <PrimaryButton variant="outline" onClick={following.onRetry}>{t.common.retry}</PrimaryButton>}</div>;
+}
+
+/** List view: your card, next to beat, the filters, then the podium and the list of the city, or «Seguiti». Empty until the first race is run. */
+function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, following, followed, away }: {
+  me: RankMe; sport: RankSport; all: RankEntry[]; mine: RankEntry | undefined; athleteLinks: boolean; filter: Filter; onFilter: (f: Filter) => void;
+  following: RankFollowing | undefined; followed: FollowEntry[] | undefined; away: RankAway | undefined;
+}) {
+  const { t } = useAppLang();
+  const shown = filter === "all" || filter === "following" ? all : all.filter((e) => e.league === filter);
   const ahead = mine ? all.filter((e) => e.rank < mine.rank).at(-1) : undefined;
   const podium = [shown[1], shown[0], shown[2]] as const;
+  const filters = ["all", ...(following ? (["following"] as const) : []), ...[...LEAGUES].reverse()] as const;
 
   return (
     <div className="px-4 pb-8">
-      <MyCard me={me} sport={sport} mine={mine} total={all.length} />
+      {away ? (
+        <section className="mt-3 rounded-3xl border p-5">
+          <p className={cn(label, "text-muted-foreground")}>{fmt(t.rank.awayTitle, { city: away.city })}</p>
+          <p className="mt-1 text-[0.9375rem]">{t.rank.awaySub}</p>
+          <button type="button" onClick={away.onHome} className="mt-1 flex min-h-11 items-center gap-1 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.rank.awayBack}<ChevronRight className="size-4" aria-hidden /></button>
+        </section>
+      ) : <MyCard me={me} sport={sport} mine={mine} total={all.length} />}
 
       {mine && ahead && (
         <div className="mt-3 flex items-center gap-3 rounded-3xl border p-4">
@@ -66,20 +109,26 @@ function RankingsList({ me, sport, all, mine, athleteLinks }: { me: RankMe; spor
         </div>
       )}
 
-      {all.length > 0 && (
+      {(all.length > 0 || following) && (
         <div role="group" aria-label={t.rank.filter} className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-          {(["all", ...[...LEAGUES].reverse()] as const).map((l) => (
-            <button key={l} type="button" onClick={() => setLeague(l)} aria-pressed={league === l}
-              className={cn("min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", league === l && "border-foreground bg-foreground text-background")}>
-              {l === "all" ? t.rank.all : t.leagues[l]}
+          {filters.map((l) => (
+            <button key={l} type="button" onClick={() => onFilter(l)} aria-pressed={filter === l} className={cn(chip, filter === l && "border-foreground bg-foreground text-background")}>
+              {l === "all" ? t.rank.all : l === "following" ? t.soc.following : t.leagues[l]}
             </button>
           ))}
         </div>
       )}
 
+      {filter === "following" ? (
+        <div className="mt-3 space-y-3">
+          <p className="px-2 text-[0.8125rem] text-muted-foreground">{t.rank.followingHint}</p>
+          {followed ? <FollowingRows me={me} sport={sport} rows={followed} athleteLinks={athleteLinks} /> : <FollowingWait following={following} />}
+          <Link to="/app/athletes" search={{ tab: "following" }} className="flex min-h-[3.25rem] items-center justify-center gap-1 rounded-full border font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.rank.findAthletes}<ChevronRight className="size-4" aria-hidden /></Link>
+        </div>
+      ) : <>
       {all.length > 0 && shown.length === 0 ? (
         <p className="mt-10 px-6 text-center text-muted-foreground">{t.rank.leagueEmpty}</p>
-      ) : (
+      ) : !(away && all.length === 0) && (
         <div className="mt-3 rounded-3xl border p-4">
           <ol className="grid grid-cols-3 items-end gap-2 text-center">
             {podium.map((e, i) => {
@@ -100,7 +149,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks }: { me: RankMe; spor
         </div>
       )}
 
-      {all.length === 0 ? (
+      {all.length === 0 ? (away ? <p className="mt-10 px-6 text-center text-muted-foreground">{fmt(t.rank.awayEmpty, { city: away.city })}</p> : (
         <div className="mt-3 rounded-3xl border p-2">
           <MyRow me={me} sport={sport} />
           <div className="px-4 pb-4 pt-6 text-center">
@@ -109,7 +158,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks }: { me: RankMe; spor
             <Link to="/app/events" className="mt-5 block"><PrimaryButton tabIndex={-1}>{t.rank.seePilot}</PrimaryButton></Link>
           </div>
         </div>
-      ) : shown.length > 3 && (
+      )) : shown.length > 3 && (
         <ol className="mt-3 divide-y rounded-3xl border px-4">
           {shown.slice(3).map((e) => (
             <li key={e.userId} className={cn("flex items-center gap-3 py-3", e.userId === me.userId && "-mx-2 rounded-2xl bg-muted px-2")}>
@@ -121,7 +170,37 @@ function RankingsList({ me, sport, all, mine, athleteLinks }: { me: RankMe; spor
           ))}
         </ol>
       )}
+      </>}
     </div>
+  );
+}
+
+/** «Seguiti» (Figma E4 · Seguiti): you and the athletes you follow, with league, city, rating and how far they are from you. */
+function FollowingRows({ me, sport, rows, athleteLinks }: { me: RankMe; sport: RankSport; rows: FollowEntry[]; athleteLinks: boolean }) {
+  const { t } = useAppLang();
+  const myRating = rows.find((e) => e.userId === me.userId)?.rating ?? me.ratings[sport]?.rating;
+  if (!rows.some((e) => e.userId !== me.userId)) return <p className="rounded-3xl bg-muted p-5 text-[0.9375rem] text-muted-foreground">{t.rank.followingEmpty}</p>;
+  return (
+    <ol className="rounded-3xl border p-2">
+      {rows.map((e) => {
+        const sub = [t.leagues[e.league], e.city].filter(Boolean).join(" · ");
+        if (e.userId === me.userId) return (
+          <li key={e.userId} className="flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2" style={{ background: leagueColorVar(e.league), color: leagueInk(e.league) }}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-black" aria-hidden>{initials(e.username)}</span>
+            <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{t.rank.you} · {e.username}</span><span className="block truncate text-xs">{sub}</span></span>
+            <span className="text-lg font-semibold tabular-nums">{e.rating}</span>
+          </li>
+        );
+        const gap = myRating != null ? ratingGap(e.rating, myRating) : null;
+        return (
+          <li key={e.userId} className="flex min-h-14 items-center gap-3 px-3 py-2">
+            <Avatar entry={e} className="size-9 text-xs" />
+            <AthleteLink id={e.userId} on={athleteLinks} className="block min-w-0 flex-1"><span className="block truncate font-medium">{e.username}</span><span className="block truncate text-xs text-muted-foreground">{sub}</span></AthleteLink>
+            <span className="text-right"><span className="block text-lg font-semibold tabular-nums leading-tight">{e.rating}</span>{gap && <span className="block text-xs text-muted-foreground">{gap.side === "level" ? t.rank.sameRating : fmt(gap.side === "ahead" ? t.rank.ahead : t.rank.behind, { n: gap.n })}</span>}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

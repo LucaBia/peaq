@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Copy, Loader2, Share2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { accountService, detailsProblem, inviteLink, type Details, type Privacy } from "@/lib/app/account";
-import { PerfFields } from "./onboarding/PerformanceStep";
+import { PerfFields, StartEstimate } from "./onboarding/PerformanceStep";
 import { BackHeader, Field, Notice, OptionList, PasswordInput, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput } from "./ui";
 import { athleteService, errorCode, type Discipline, type Performance } from "@/lib/app/athlete";
 import { authService, mapAuthError } from "@/lib/app/auth";
@@ -108,22 +108,22 @@ export function SportsScreen({ discipline, rated, perf, onSettled }: {
   discipline: Discipline | null;
   /** The sports that already have a rating (also one left before: it is kept and found again). */
   rated: string[];
-  /** The time and W/kg declared so far: the sport not being added keeps them. */
-  perf: Pick<Performance, "run_distance_km" | "run_time_seconds" | "bike_wkg"> | null;
+  /** The time, W/kg and weekly bands declared so far: the sport not being added keeps them. */
+  perf: Pick<Performance, "run_distance_km" | "run_time_seconds" | "bike_wkg" | "run_weekly_band" | "bike_weekly_band"> | null;
   onSettled: () => Promise<unknown>;
 }) {
   const { t } = useAppLang();
   const [sel, setSel] = useState<Discipline | null>(discipline);
   const [input, setInput] = useState<PerfInput>({});
   const [saving, setSaving] = useState<null | "save" | "skip">(null); const [msg, setMsg] = useState<Msg>(null);
-  // A sport that never had a rating asks for the level, as in the sign-up; without it the rating starts from 250.
+  // A sport that never had a rating asks for the level, as in the sign-up (time, W/kg or «Non lo so» with the km a week); without it the rating starts from 250.
   const added = sel ? SPORTS[sel].filter((s) => !rated.includes(s)) : [];
   const addRun = added.includes("run"), addBike = added.includes("bike");
   const p = readPerf(input, addRun, addBike);
   const same = sel === discipline;
   const missing = !sel ? t.ob.d.need : same ? t.acc.noChanges : p.runErr ? t.ob.perf.needRun : p.bikeErr ? t.ob.perf.needBike : null;
 
-  /** `skip`: «Non lo so», the new sport starts from the baseline whatever was typed. */
+  /** `skip`: «Salta per ora», the new sport starts from the baseline whatever was typed or chosen. */
   async function save(skip = false) {
     if (!sel || same || saving || (!skip && missing)) return;
     setSaving(skip ? "skip" : "save"); setMsg(null);
@@ -134,6 +134,9 @@ export function SportsScreen({ discipline, rated, perf, onSettled }: {
       const runSec = addRun ? (!skip && p.runEntered ? p.totalSec : null) : perf?.run_time_seconds ?? null;
       const wkg = addBike ? (!skip && p.bikeEntered ? p.wkgNum : null) : perf?.bike_wkg ?? null;
       if (runKm !== (perf?.run_distance_km ?? null) || runSec !== (perf?.run_time_seconds ?? null) || wkg !== (perf?.bike_wkg ?? null)) await athleteService.savePerformance(runKm, runSec, wkg);
+      // «Non lo so»: the km a week of the new sport (docs/sql/23), sent only when they change.
+      const runBand = addRun ? (skip ? null : p.runBand) : perf?.run_weekly_band ?? null, bikeBand = addBike ? (skip ? null : p.bikeBand) : perf?.bike_weekly_band ?? null;
+      if (runBand !== (perf?.run_weekly_band ?? null) || bikeBand !== (perf?.bike_weekly_band ?? null)) await athleteService.saveWeeklyVolume(runBand, bikeBand);
       await athleteService.setDiscipline(sel);
       setInput({}); setMsg({ tone: "success", text: t.acc.saved });
     } catch { setMsg({ tone: "error", text: t.common.networkError }); }
@@ -142,7 +145,7 @@ export function SportsScreen({ discipline, rated, perf, onSettled }: {
   const action = (
     <div className="space-y-2">
       <PrimaryButton type="submit" disabled={!!missing || saving === "skip"} loading={saving === "save"}>{missing ?? t.acc.save}</PrimaryButton>
-      {added.length > 0 && <PrimaryButton type="button" variant="ghost" onClick={() => save(true)} disabled={saving === "save"} loading={saving === "skip"}>{t.acc.dontKnow}</PrimaryButton>}
+      {added.length > 0 && <PrimaryButton type="button" variant="ghost" onClick={() => save(true)} disabled={saving === "save"} loading={saving === "skip"}>{t.ob.skip}</PrimaryButton>}
     </div>
   );
   return (
@@ -162,6 +165,7 @@ export function SportsScreen({ discipline, rated, perf, onSettled }: {
           <h2 className="px-1 pt-3 text-xl font-medium">{t.acc.levelTitle}</h2>
           <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.acc.levelNote}</p>
           <PerfFields value={input} onChange={(x) => { setInput((v) => ({ ...v, ...x })); setMsg(null); }} showRun={addRun} showBike={addBike} />
+          <StartEstimate value={input} showRun={addRun} showBike={addBike} />
         </>
       )}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
@@ -223,8 +227,10 @@ export function PasswordScreen({ email }: { email: string }) {
   );
 }
 
-/** Privacy (Figma B4.11): who sees what, the legal texts and the blocked athletes. A part that could not be read says so and offers to try again. */
-export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocked = [], blockedRetry, unblockError, unblockingId, onUnblock }: {
+/** Privacy (Figma B4.11): who sees what, the athlete's own data to download, the legal texts and the blocked athletes. A part that could not be read says so and offers to try again. */
+export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocked = [], blockedRetry, unblockError, unblockingId, onUnblock, onDownload }: {
+  /** «Scarica i miei dati»: saves the file on the device; `true` when a part could not be read and is missing from it. Rejects when nothing could be saved. */
+  onDownload?: (() => Promise<boolean>) | undefined;
   /** Undefined while it is not read: no switches then, because one tap would save guesses over the real choices. */
   privacy?: Privacy | undefined; saving?: boolean; error?: boolean; onPrivacy?: ((p: Privacy) => void) | undefined;
   /** Given when reading the choices failed: how to try again, and whether it is trying now. The same for the blocked list. */
@@ -236,6 +242,12 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
   const switches = [["public_profile", t.acc.pPublic, t.acc.pPublicHint], ["show_in_rankings", t.acc.pRank, t.acc.pRankHint], ["accept_followers", t.acc.pFollow, ""], ["photo_consent", t.acc.pPhoto, t.acc.pPhotoHint]] as const;
   const row = "flex min-h-14 items-center justify-between gap-3 px-5 text-[1.0625rem] hover:bg-muted/50";
   const again = (r: Retry) => <PrimaryButton type="button" variant="outline" loading={r.busy} onClick={r.run}>{t.common.retry}</PrimaryButton>;
+  const [dl, setDl] = useState<null | "busy" | "done" | "partial" | "error">(null);
+  async function download() {
+    if (!onDownload || dl === "busy") return;
+    setDl("busy");
+    try { setDl((await onDownload()) ? "partial" : "done"); } catch { setDl("error"); }
+  }
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.acc.privacy} to="/app/settings" />
@@ -252,12 +264,16 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
         )}
         {(error || retry) && <Notice tone="error">{t.common.networkError}</Notice>}
         {retry && again(retry)}
-        {legalVisible && (
+        {(onDownload || legalVisible) && (
           <div className="divide-y overflow-hidden rounded-3xl border">
-            <Link to={LEGAL_PATH.privacy} className={row}>{t.acc.privacyPolicy}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>
-            <Link to={LEGAL_PATH.terms} className={row}>{t.acc.terms}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>
+            {onDownload && <button type="button" onClick={download} disabled={dl === "busy"} aria-busy={dl === "busy"} className={cn(row, "w-full text-left disabled:opacity-60")}>{t.acc.download}{dl === "busy" ? <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden /> : <ChevronRight className="size-5 text-muted-foreground" aria-hidden />}</button>}
+            {legalVisible && <Link to={LEGAL_PATH.privacy} className={row}>{t.acc.privacyPolicy}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>}
+            {legalVisible && <Link to={LEGAL_PATH.terms} className={row}>{t.acc.terms}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>}
           </div>
         )}
+        {dl === "done" && <Notice tone="success">{t.acc.downloadDone}</Notice>}
+        {dl === "partial" && <Notice>{t.acc.downloadPartial}</Notice>}
+        {dl === "error" && <Notice tone="error">{t.common.networkError}</Notice>}
         <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.acc.privacyNow}</p>
         {(blocked.length > 0 || blockedRetry) && (
           <section>

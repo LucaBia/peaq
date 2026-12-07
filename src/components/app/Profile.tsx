@@ -111,6 +111,23 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
   );
 }
 
+/**
+ * «Sei offline» (Figma B1 · Offline): the Profile keeps showing what was read last, with the time, and offers to try
+ * again. Sits just above the tab bar of the app layout (3.5rem + its bottom safe area + 1px border).
+ */
+export function OfflineBar({ at, busy, onRetry }: { /** When the data on screen was read. */ at: number; busy?: boolean; onRetry: () => void }) {
+  const { t, lang } = useAppLang();
+  const time = new Date(at).toLocaleTimeString(lang === "it" ? "it-IT" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="sticky z-20 px-4 pb-2" style={{ bottom: "calc(3.5rem + max(env(safe-area-inset-bottom), 1rem) + 1px)" }}>
+      <div role="status" className="flex min-h-11 items-center justify-between gap-3 rounded-full bg-black pl-5 pr-1 text-sm text-white shadow-[0_6px_16px_rgba(0,0,0,0.25)]">
+        <span className="truncate">{fmt(t.prof.offline, { time })}</span>
+        <button type="button" onClick={onRetry} disabled={busy} className="min-h-11 shrink-0 rounded-full px-4 font-medium text-[#8cb2ff] disabled:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white">{t.common.retry}</button>
+      </div>
+    </div>
+  );
+}
+
 /** Six segments, one per league; the athlete's one is full colour with a marker at their rating. */
 function LeagueBar({ league, rating }: { league: League; rating: number }) {
   const next = nextLeague(league);
