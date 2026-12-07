@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CameraOff, Download, UserPlus, Users } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
-import { adminExtra, bibsCsv, canEdit, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
+import { adminExtra, bibsCsv, canEdit, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, when, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
+import { adminPayments, rosterCounts, signupWindow } from "@/lib/admin/payments";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -34,8 +35,11 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<Registration | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const choose = event.signup_mode === "choose_league", register = event.signup_mode === "register";
   const list = useQuery({ queryKey: ["admin", "registrations", event.id], queryFn: () => adminExtra.registrations(event.id) });
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "registrations", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "counts"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); };
+  // Full signup: the payments of the race say how many have paid (same key as the «Pagamenti» section, so the two agree).
+  const payments = useQuery({ queryKey: ["admin", "payments", event.id], queryFn: () => adminPayments.list(event.id), enabled: register });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "registrations", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "payments"] }); qc.invalidateQueries({ queryKey: ["admin", "counts"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); };
 
   const setOpen = useMutation({
     mutationFn: (open: boolean) => adminExtra.patchEvent(event.id, { signup_open: open }),
@@ -79,48 +83,69 @@ export function EventRoster({ event }: { event: AdminEvent }) {
 
   const badge = (r: Registration) => {
     const s = r.status;
-    const tone = s === "checked_in" || s === "finished" ? "success" : s === "cancelled_by_admin" ? "danger" : s === "cancelled_by_user" || s === "dnf" ? "warning" : "neutral";
+    const tone = s === "checked_in" || s === "finished" ? "success" : s === "cancelled_by_admin" || s === "cancelled_event" ? "danger"
+      : s === "cancelled_by_user" || s === "dnf" || s === "pending_payment" || s === "offered" ? "warning" : "neutral";
     return <Badge tone={tone}>{registrationStatus(s, tr)}</Badge>;
   };
-  const choose = event.signup_mode === "choose_league";
   const published = event.status === "published";
   const open = signupIsOpen(event);
+  // The switch says "conferme" for the free confirmation and "iscrizioni" for the full signup.
+  const sw = register
+    ? { open: tr.regOpen, closed: tr.regClosed, openSub: tr.regOpenSub, closedSub: tr.regClosedSub, draftSub: tr.regClosedDraftSub, doOpen: tr.regDoOpen, doClose: tr.regDoClose, need: tr.regNeedPublished, openConfirm: tr.regOpenConfirm, closeConfirm: tr.regCloseConfirm }
+    : { open: tr.open, closed: tr.closed, openSub: tr.openSub, closedSub: tr.closedSub, draftSub: tr.closedDraftSub, doOpen: tr.doOpen, doClose: tr.doClose, need: tr.needPublished, openConfirm: tr.openConfirm, closeConfirm: tr.closeConfirm };
+  const win = signupWindow(event), counts = rosterCounts(all);
+  const paid = (payments.data ?? []).filter((p) => p.status === "paid" && inRace(p.registration_status ?? "")).length;
+  const cell = (label: string, value: ReactNode, sub?: string) => (
+    <div>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-1 text-4xl font-bold tabular-nums leading-none">{value}</p>
+      {sub && <p className="mt-2 text-xs text-muted-foreground">{sub}</p>}
+    </div>
+  );
 
   return (
     <>
       <div className="mb-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] border bg-background p-5">
-          {!choose ? (
+          {!choose && !register ? (
             <p className="text-sm text-muted-foreground">{tr.noSignup}</p>
           ) : (
             <>
               <div className="min-w-0">
-                <Badge tone={open ? "success" : "neutral"}>{open ? tr.open : tr.closed}</Badge>
-                <p className="mt-2 max-w-md text-sm text-muted-foreground">{open ? tr.openSub : published ? tr.closedSub : tr.closedDraftSub}</p>
+                <Badge tone={open ? "success" : "neutral"}>{open ? sw.open : sw.closed}</Badge>
+                <p className="mt-2 max-w-md text-sm text-muted-foreground">{open ? sw.openSub : published ? sw.closedSub : sw.draftSub}</p>
+                {register && !event.date_tbd && <p className="mt-1 max-w-md text-sm text-muted-foreground">{fmt(tr.regWindow, { a: when(win.opens, lang), b: when(win.closes, lang) })}</p>}
               </div>
               <button
                 type="button"
                 disabled={setOpen.isPending || (!open && !published)}
-                onClick={() => { setErr(null); void askConfirm(open ? tr.closeConfirm : tr.openConfirm).then((ok) => { if (ok) setOpen.mutate(!open); }); }}
+                onClick={() => { setErr(null); void askConfirm(open ? sw.closeConfirm : sw.openConfirm).then((ok) => { if (ok) setOpen.mutate(!open); }); }}
                 className={open ? btnOutline : btnPrimary}
               >
-                {open ? tr.doClose : published ? tr.doOpen : tr.needPublished}
+                {open ? sw.doClose : published ? sw.doOpen : sw.need}
               </button>
             </>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-4 rounded-[14px] border bg-background p-5">
+        <div className={cn("grid gap-4 rounded-[14px] border bg-background p-5", register ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
           <div>
             <p className="text-sm text-muted-foreground">{tr.confirmed}</p>
             <p className="mt-1 text-4xl font-bold tabular-nums leading-none">{inside.length}{event.capacity != null && <span className="text-lg text-muted-foreground"> / {event.capacity}</span>}</p>
             <p className="mt-2 text-xs text-muted-foreground">{event.capacity != null ? fmt(tr.spots, { n: event.capacity }) : tr.noLimit}</p>
           </div>
+          {/* Full signup: who has paid, who still has to, who waits for a spot; a spot is taken also by who has to pay or holds an offer. */}
+          {register && <>
+            {cell(tr.paid, payments.isSuccess ? paid : "—", payments.isError ? tr.paymentsError : undefined)}
+            {cell(tr.toPay, counts.toPay)}
+            {cell(tr.waiting, counts.waiting, counts.offered > 0 ? fmt(tr.offeredN, { n: counts.offered }) : undefined)}
+            {cell(tr.taken, <>{counts.taken}{event.capacity != null && <span className="text-lg text-muted-foreground"> / {event.capacity}</span>}</>, tr.takenSub)}
+          </>}
           <div>
             <p className="text-sm text-muted-foreground">{tr.present}</p>
             <p className="mt-1 text-4xl font-bold tabular-nums leading-none">{present}</p>
           </div>
           {leagues.length > 0 && (
-            <div className="col-span-2 flex flex-wrap gap-2" aria-label={tr.byLeague}>
+            <div className="col-span-full flex flex-wrap gap-2" aria-label={tr.byLeague}>
               {leagues.map((l) => <LeagueChip key={l} league={l}>{t.leagues[l]} · {inside.filter((r) => r.league === l).length}</LeagueChip>)}
               {adrift > 0 && <Badge tone="warning">{tr.noStart} · {adrift}</Badge>}
             </div>
@@ -171,7 +196,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                 const name = [r.first_name, r.last_name].filter(Boolean).join(" ");
                 const editable = canEdit(r.status);
                 return (
-                  <tr key={r.user_id} className={cn("border-b last:border-0", !inRace(r.status) && "text-muted-foreground")}>
+                  <tr key={r.user_id} className={cn("border-b last:border-0", !inRace(r.status) && r.status !== "pending_payment" && r.status !== "offered" && "text-muted-foreground")}>
                     <td className={`${cellCls} font-medium tabular-nums`}>{r.bib_number ?? "—"}</td>
                     <td className={cellCls}>
                       <span className="font-medium">{r.username ?? "—"}</span>
@@ -197,6 +222,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                         {editable && (
                           <button type="button" disabled={setStatus.isPending} onClick={() => { void askConfirm(fmt(tr.removeConfirm, { u: r.username ?? "—" }), { danger: true }).then((ok) => { if (ok) act(r.user_id, "cancelled_by_admin"); }); }} className={cn(actionCls, "text-destructive")}>{tr.remove}</button>
                         )}
+                        {r.status === "pending_payment" && <span className="inline-flex min-h-11 items-center px-3 text-xs text-muted-foreground">{tr.toPayHint}</span>}
                         {(r.status === "cancelled_by_admin" || r.status === "cancelled_by_user") && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "confirmed")} className={actionCls}>{tr.restore}</button>}
                       </div>
                     </td>
@@ -208,7 +234,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
         </Panel>
       )}
 
-      <AddAthlete event={event} leagues={leagues} open={adding} taken={new Set(inside.map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
+      <AddAthlete event={event} leagues={leagues} open={adding} taken={new Set(all.filter((r) => inRace(r.status) || r.status === "pending_payment").map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
       {/* The row as the list has it now, not as it was when the sheet opened. */}
       <ChangeLeague event={event} leagues={leagues} athlete={moving ? all.find((r) => r.user_id === moving.user_id) ?? moving : null} onClose={() => setMoving(null)} onDone={refresh} />
     </>
