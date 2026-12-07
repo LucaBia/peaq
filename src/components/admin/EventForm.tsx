@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
 import { adminExtra, errorCode, type AdminEvent, type EventInput, type WaveInput } from "@/lib/admin/extra";
+import { isPaymentLink } from "@/lib/admin/payments";
 import { romeToUtc, toRomeInput, toRomeTime } from "@/lib/admin/time";
 import { eventImageUrl, PILOT_STARTS } from "@/lib/app/events";
 import { komootEmbedUrl, komootTour, komootTourUrl, normalizeKomootLink } from "@/lib/app/komoot";
@@ -18,8 +19,10 @@ type Draft = {
   title: string; description: string; discipline: Disc; imagePath: string | null;
   date: string; dateTbd: boolean; cityId: string | null; location: string; meetingPoint: string;
   format: "classic" | "elimination"; distanceKm: string; lapM: string; laps: string;
-  capacity: string; minParticipants: string; inviteOnly: boolean; price: string; signupMode: "none" | "choose_league";
+  capacity: string; minParticipants: string; inviteOnly: boolean; price: string; signupMode: "none" | "choose_league" | "register";
   waves: { leagues: League[]; time: string }[]; briefing: string; route: string;
+  /** Full signup only (docs/sql/19): the external payment page, and when registrations open and close (empty = the usual dates). */
+  payLink: string; regOpens: string; regCloses: string;
 };
 
 // Day and times are written and shown as in Italy, whatever the time zone of the admin's computer (lib/admin/time).
@@ -47,14 +50,15 @@ const numbers = (d: Draft) => ({
 
 const emptyDraft = (): Draft => ({
   title: "", description: "", discipline: "run", imagePath: null, date: "", dateTbd: false, cityId: null, location: "", meetingPoint: "",
-  format: "classic", distanceKm: "", lapM: "", laps: "", capacity: "", minParticipants: "", inviteOnly: false, price: "0", signupMode: "none", waves: [], briefing: "", route: "",
+  format: "classic", distanceKm: "", lapM: "", laps: "", capacity: "", minParticipants: "", inviteOnly: false, price: "0", signupMode: "none", waves: [], briefing: "", route: "", payLink: "", regOpens: "", regCloses: "",
 });
 const fromEvent = (e: AdminEvent): Draft => ({
   title: e.title, description: e.description ?? "", discipline: e.discipline as Disc, imagePath: e.image_path, date: toRomeInput(e.starts_at), dateTbd: e.date_tbd,
   cityId: e.city_id, location: e.location ?? "", meetingPoint: e.meeting_point ?? "", format: e.format === "elimination" ? "elimination" : "classic",
   distanceKm: e.distance_m ? String(e.distance_m / 1000) : "", lapM: str(e.lap_m), laps: str(e.laps), capacity: str(e.capacity), minParticipants: str(e.min_participants),
-  inviteOnly: e.invite_only, price: String(e.price_cents / 100), signupMode: e.signup_mode === "choose_league" ? "choose_league" : "none",
+  inviteOnly: e.invite_only, price: String(e.price_cents / 100), signupMode: e.signup_mode === "choose_league" || e.signup_mode === "register" ? e.signup_mode : "none",
   waves: e.event_waves.map((w) => ({ leagues: w.leagues, time: w.starts_at ? toRomeTime(w.starts_at) : "" })), briefing: e.briefing ?? "", route: e.route_url ?? "",
+  payLink: e.payment_url ?? "", regOpens: e.registration_opens_at ? toRomeInput(e.registration_opens_at) : "", regCloses: e.registration_closes_at ? toRomeInput(e.registration_closes_at) : "",
 });
 /** Only called on a draft the form has accepted, so every number is either empty or valid. */
 const toInput = (d: Draft): EventInput => {
@@ -65,6 +69,11 @@ const toInput = (d: Draft): EventInput => {
     format: d.format, distance_m: n.km.n === null ? null : Math.round(n.km.n * 1000), lap_m: n.lap.n, laps: n.laps.n, capacity: n.capacity.n, min_participants: n.min.n,
     invite_only: d.inviteOnly, price_cents: Math.round((n.price.n ?? 0) * 100), signup_mode: d.signupMode, briefing: d.briefing.trim() || null,
     route_url: normalizeKomootLink(d.route) || null,
+    // Only for a race with full signup: the other races keep what the database has (nothing is wiped by a change of mode).
+    ...(d.signupMode === "register" && {
+      payment_url: d.payLink.trim() || null,
+      registration_opens_at: d.regOpens ? romeToUtc(d.regOpens) : null, registration_closes_at: d.regCloses ? romeToUtc(d.regCloses) : null,
+    }),
   };
 };
 /** Each start gets the race's day with its own time. */
@@ -112,6 +121,17 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
     if (n.price.err || n.price.n === null) return te.errPriceValue;
     return minOverCap ? te.errMinCap : null;
   };
+  // Full signup: a price needs the page where to pay it; the two dates, when written, must be real and in order.
+  const register = d.signupMode === "register", payLink = d.payLink.trim();
+  const opens = d.regOpens ? romeToUtc(d.regOpens) : null, closes = d.regCloses ? romeToUtc(d.regCloses) : null;
+  const registerError = () =>
+    !register ? null
+    : payLink && !isPaymentLink(payLink) ? te.errPayLinkFormat
+    : !payLink && (n.price.n ?? 0) > 0 ? te.errPayLink
+    : d.regOpens && !opens ? te.errRegOpens
+    : d.regCloses && !closes ? te.errRegCloses
+    : opens && closes && opens >= closes ? te.errRegDates
+    : null;
   const missing =
     uploading ? te.photoWait
     : d.title.trim().length < 3 ? te.errTitle
@@ -121,7 +141,7 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
       d.waves.some((w) => w.leagues.length === 0) ? te.errWaveEmpty
       : d.signupMode === "choose_league" && (n.price.n ?? 0) > 0 ? te.errPrice
       : d.signupMode === "choose_league" && d.waves.length === 0 ? te.errWaves
-      : null);
+      : registerError());
 
   const save = useMutation({
     mutationFn: async ({ snap, id }: { snap: Draft; id: string | null }) => {
@@ -220,8 +240,22 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
             <Toggle id="ev-invite" checked={d.inviteOnly} onChange={(inviteOnly) => set({ inviteOnly })} label={te.fInvite} sub={te.fInviteHint} />
             <FormField id="ev-signup" label={te.fSignup} group>
               <ChoiceCards labelledBy="ev-signup" value={d.signupMode} onChange={(signupMode) => set({ signupMode })}
-                options={[{ value: "none", label: te.signupNone, sub: te.signupNoneHint }, { value: "choose_league", label: te.signupChoose, sub: te.signupChooseHint }]} />
+                options={[{ value: "none", label: te.signupNone, sub: te.signupNoneHint }, { value: "choose_league", label: te.signupChoose, sub: te.signupChooseHint }, { value: "register", label: te.signupRegister, sub: te.signupRegisterHint }]} />
             </FormField>
+            {register && <>
+              <FormField id="ev-pay" label={te.fPayLink} note={(n.price.n ?? 0) > 0 ? te.fPayLinkNote : te.optional} hint={payLink && !isPaymentLink(payLink) ? <span className="text-destructive">{te.errPayLinkFormat}</span> : te.fPayLinkHint}>
+                <Input id="ev-pay" type="url" inputMode="url" placeholder="https://…" aria-invalid={(!!payLink && !isPaymentLink(payLink)) || (!payLink && (n.price.n ?? 0) > 0)} value={d.payLink} onChange={(e) => set({ payLink: e.target.value })} maxLength={500} />
+              </FormField>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField id="ev-reg-opens" label={te.fRegOpens} note={te.fDateNote}>
+                  <Input id="ev-reg-opens" type="datetime-local" aria-invalid={(!!d.regOpens && !opens) || (!!opens && !!closes && opens >= closes)} value={d.regOpens} onChange={(e) => set({ regOpens: e.target.value })} />
+                </FormField>
+                <FormField id="ev-reg-closes" label={te.fRegCloses} note={te.fDateNote}>
+                  <Input id="ev-reg-closes" type="datetime-local" aria-invalid={(!!d.regCloses && !closes) || (!!opens && !!closes && opens >= closes)} value={d.regCloses} onChange={(e) => set({ regCloses: e.target.value })} />
+                </FormField>
+              </div>
+              <p className="-mt-2 text-xs text-muted-foreground">{te.regDatesHint}</p>
+            </>}
           </Section>
 
           <Section title={te.secWaves} sub={te.wavesHint}>

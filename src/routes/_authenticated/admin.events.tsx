@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, ChevronRight, ImageOff, Plus } from "lucide-react";
-import { adminExtra, signupIsOpen, when, type AdminEvent } from "@/lib/admin/extra";
+import { adminExtra, signupFromApp, signupIsOpen, when, type AdminEvent } from "@/lib/admin/extra";
 import { eventImageUrl } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
 import { AdminSearch, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
@@ -30,8 +30,12 @@ function EventsPage() {
       .filter((e) => filter === "all" || e.status === filter)
       .filter((e) => !s || e.title.toLowerCase().includes(s) || (e.location ?? "").toLowerCase().includes(s));
   }, [events.data, filter, q]);
-  // Open or closed is said only where it means something: a published race athletes confirm from the app.
-  const signup = (e: AdminEvent) => (e.status !== "published" || e.signup_mode !== "choose_league" ? null : signupIsOpen(e) ? t.admin.roster.open : t.admin.roster.closed);
+  // Open or closed is said only where it means something: a published race athletes confirm (or sign up to) from the app.
+  const signup = (e: AdminEvent) => {
+    const tr = t.admin.roster;
+    if (e.status !== "published" || !signupFromApp(e)) return null;
+    return e.signup_mode === "register" ? (signupIsOpen(e) ? tr.regOpen : tr.regClosed) : signupIsOpen(e) ? tr.open : tr.closed;
+  };
   const tags = (e: AdminEvent) => [e.invite_only ? te.inviteOnly : null, e.price_cents === 0 ? te.free : null, signup(e)].filter(Boolean).join(" · ");
 
   return (

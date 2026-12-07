@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { RACE_TZ } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
+import type { Credit } from "@/lib/app/registration";
 import { LEAGUES, leagueColorVar, leagueInk, leagueRange, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
-import { BackHeader } from "./ui";
+import { BackHeader, Notice } from "./ui";
 
 const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 
@@ -147,9 +149,13 @@ export function LeagueGuide({ league, current }: { league: League; current?: Lea
   );
 }
 
-/** "Stage" (Figma B7): the athlete's Stage and XP on a dark card, the prizes along the way and how XP are earned. */
-export function StageGuide({ level, xp }: { level: number; xp: number }) {
-  const { t } = useAppLang();
+/**
+ * "Stage" (Figma B7): the athlete's Stage and XP on a dark card, the prizes along the way and how XP are earned.
+ * `credits` are the free and half-price races still to use (docs/sql/19), listed under the prizes that give them;
+ * `creditsError` when they could not be read (not the same as having none).
+ */
+export function StageGuide({ level, xp, credits = [], creditsError = false }: { level: number; xp: number; credits?: Credit[] | undefined; creditsError?: boolean | undefined }) {
+  const { t, lang } = useAppLang();
   const g = t.guide.stage;
   const next = xpForNextStage(level), mine = xpInStage(level, xp);
   const left = Math.max(0, next - mine);
@@ -189,6 +195,26 @@ export function StageGuide({ level, xp }: { level: number; xp: number }) {
             })}
           </ol>
         </section>
+
+        {(credits.length > 0 || creditsError) && (
+          <section>
+            <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{g.credits.title}</h2>
+            {creditsError ? <div className="mt-3"><Notice tone="error">{g.credits.error}</Notice></div> : <>
+              <ul className="mt-3 divide-y overflow-hidden rounded-3xl border">
+                {credits.map((c) => (
+                  <li key={c.id} className="flex min-h-16 items-center justify-between gap-3 px-5 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block font-medium">{c.kind === "free" ? g.credits.free : g.credits.half}</span>
+                      <span className="block text-sm text-muted-foreground">{c.source === "stage_reward" ? (c.stage ? fmt(g.credits.fromStage, { n: c.stage }) : g.credits.fromStageAny) : g.credits.fromInvite}</span>
+                    </span>
+                    <span className="shrink-0 text-right text-[0.8125rem] text-muted-foreground">{c.expiresAt ? fmt(g.credits.until, { d: new Date(c.expiresAt).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ }) }) : g.credits.noExpiry}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 px-1 text-sm text-muted-foreground">{g.credits.note}</p>
+            </>}
+          </section>
+        )}
 
         <section>
           <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{g.earnTitle}</h2>

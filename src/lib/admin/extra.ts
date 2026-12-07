@@ -42,10 +42,14 @@ export type Activity = {
 /** A race as the admin sees it: the row plus its starts, in order. */
 export type WaveRow = { number: number; leagues: League[]; starts_at: string | null };
 export type AdminEvent = EventRow & { event_waves: WaveRow[] };
-/** The columns the race form writes. */
+/**
+ * The columns the race form writes. The payment link and the two dates of the registrations (docs/sql/19) are sent
+ * only for a race with full signup: for the other races they are left as they are in the database.
+ */
 export type EventInput = Pick<EventRow,
   "title" | "description" | "discipline" | "starts_at" | "date_tbd" | "city_id" | "location" | "meeting_point" | "capacity" | "min_participants" |
-  "invite_only" | "price_cents" | "format" | "distance_m" | "lap_m" | "laps" | "briefing" | "image_path" | "signup_mode"> & { route_url: string | null };
+  "invite_only" | "price_cents" | "format" | "distance_m" | "lap_m" | "laps" | "briefing" | "image_path" | "signup_mode"> & { route_url: string | null }
+  & Partial<{ payment_url: string | null; registration_opens_at: string | null; registration_closes_at: string | null }>;
 export type EventStatus = "draft" | "published" | "cancelled";
 export type WaveInput = { leagues: League[]; starts_at: string | null };
 
@@ -69,16 +73,21 @@ export type Counts = { event_id: string; confirmed: number; checked_in: number }
 export const inRace = (status: string) => status === "confirmed" || status === "checked_in" || status === "finished" || status === "dnf";
 /** True while an admin can still check in, move or remove the athlete: once a result is in, the registration is locked. */
 export const canEdit = (status: string): status is "confirmed" | "checked_in" => status === "confirmed" || status === "checked_in";
+/** True when athletes get in from the app: the free confirmation, or the full signup of docs/sql/19. */
+export const signupFromApp = (e: Pick<EventRow, "signup_mode">) => e.signup_mode === "choose_league" || e.signup_mode === "register";
 /**
- * Confirmations are really open only on a published race with confirmation from the app. The database forces the
- * column off in the other cases (docs/sql/12); checking here too keeps rows saved before that trigger honest.
+ * Confirmations (or registrations) are really open only on a published race athletes get into from the app. The
+ * database forces the column off in the other cases (docs/sql/12); checking here too keeps rows saved before that
+ * trigger honest. A race with full signup also has its own dates of opening and closing (lib/admin/payments.ts).
  */
 export const signupIsOpen = (e: Pick<EventRow, "status" | "signup_mode" | "signup_open">) =>
-  e.status === "published" && e.signup_mode === "choose_league" && e.signup_open;
+  e.status === "published" && signupFromApp(e) && e.signup_open;
 
 const STATUS_KEY = {
   confirmed: "stConfirmed", checked_in: "stCheckedIn", cancelled_by_user: "stCancelledUser", cancelled_by_admin: "stCancelledAdmin",
   finished: "stFinished", dnf: "stDnf", dns: "stDns",
+  // Full signup (docs/sql/19): payment awaited, waiting list, a spot offered for 12 hours, an offer or a payment that ran out, race cancelled.
+  pending_payment: "stToPay", waiting: "stWaiting", offered: "stOffered", expired: "stExpired", cancelled_event: "stCancelledEvent",
 } as const;
 /** A registration status in the admin's language; one the panel doesn't know yet shows as it is. */
 export const registrationStatus = (status: string, tr: AppDict["admin"]["roster"]) => {

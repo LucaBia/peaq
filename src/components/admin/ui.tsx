@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Calendar, FileCheck, LayoutDashboard, LogOut, ScrollText, Shield, ShieldAlert, Users } from "lucide-react";
+import { ArrowLeft, Calendar, CreditCard, FileCheck, LayoutDashboard, LogOut, ScrollText, Shield, ShieldAlert, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
 import { AthleteTheme, LangSwitch } from "@/components/app/ui";
 import { authService } from "@/lib/app/auth";
+import { PAYMENTS_PATH } from "@/lib/admin/payments";
 import { ConfirmHost } from "./confirm";
 
 /**
@@ -19,6 +20,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
     { label: null, items: [{ to: "/admin", label: n.overview, Icon: LayoutDashboard, exact: true }] },
     { label: g.races, items: [{ to: "/admin/events", label: n.events, Icon: Calendar }] },
     { label: g.people, items: [{ to: "/admin/users", label: n.users, Icon: Users }, { to: "/admin/documents", label: n.documents, Icon: FileCheck }, { to: "/admin/moderation", label: n.moderation, Icon: ShieldAlert }] },
+    { label: g.money, items: [{ to: PAYMENTS_PATH, label: n.payments, Icon: CreditCard }] },
     { label: g.system, items: [{ to: "/admin/admins", label: n.admins, Icon: Shield }, { to: "/admin/activity", label: n.activity, Icon: ScrollText }] },
   ] as const;
   const linkCls =

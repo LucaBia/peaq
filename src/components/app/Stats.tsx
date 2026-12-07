@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { RACE_TZ } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Flag, Trophy } from "lucide-react";
+import { ChevronRight, Flag, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
 import { BackHeader, PrimaryButton, Segmented } from "./ui";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import type { AppNotification } from "@/lib/app/account";
 import type { AppEvent } from "@/lib/app/events";
+import { mineLabel } from "@/lib/app/registration";
 import { summarize, type RaceResult, type RatingPoint, type SportStats, type StatSport } from "@/lib/app/stats";
 import { cn } from "@/lib/utils";
 
@@ -22,8 +23,11 @@ function bestTimes(results: RaceResult[]) {
   return [...best.values()].sort((a, b) => a.km - b.km);
 }
 
-/** "Le mie gare" (Figma B3): what is coming up and what has been raced. */
-export function RacesScreen({ upcoming, results }: { upcoming: AppEvent[]; results: RaceResult[] }) {
+/**
+ * "Le mie gare" (Figma B3): what is coming up and what has been raced. `mine` is the status of my registration to each
+ * upcoming race: one that is not a confirmed spot yet (to pay, waiting list, spot offered) says so under its name.
+ */
+export function RacesScreen({ upcoming, results, mine = {} }: { upcoming: AppEvent[]; results: RaceResult[]; mine?: Record<string, string> | undefined }) {
   const { t, lang } = useAppLang();
   const [tab, setTab] = useState<"next" | "done">("next");
   const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ }) : t.ev.dateTbd);
@@ -35,7 +39,7 @@ export function RacesScreen({ upcoming, results }: { upcoming: AppEvent[]; resul
         <Segmented label={t.races.title} value={tab} onChange={setTab} options={[{ value: "next", label: t.races.next }, { value: "done", label: t.races.done }]} />
         {tab === "next" ? (upcoming.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></p> : (
           <ul className="divide-y overflow-hidden rounded-3xl border">
-            {upcoming.map((e) => <li key={e.id}><Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "hover:bg-muted/50")}><span className="min-w-0"><span className="block truncate font-medium">{e.title}</span><span className="block text-sm text-muted-foreground">{day(e.startsAt)} · {e.location}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link></li>)}
+            {upcoming.map((e) => <li key={e.id}><Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "hover:bg-muted/50")}><span className="min-w-0"><span className="block truncate font-medium">{e.title}</span><span className="block text-sm text-muted-foreground">{day(e.startsAt)} · {e.location}</span>{mineLabel(mine[e.id]) && <span className="mt-1 inline-block rounded-full bg-[#ebf0ff] px-2.5 py-0.5 text-xs font-semibold text-primary">{t.races.mine[mineLabel(mine[e.id])!]}</span>}</span><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link></li>)}
           </ul>
         )) : results.length === 0 ? <p className="px-1 text-muted-foreground">{t.races.noneDone}</p> : (
           <ul className="divide-y overflow-hidden rounded-3xl border">
@@ -168,25 +172,25 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
 }
 
 /**
- * Notifications opened from the bell (Figma B5): who started following, the races whose results were published and
- * the new Stages reached (docs/sql/23).
+ * Notifications opened from the bell (Figma B5): who started following, the races whose results were published,
+ * a spot offered from the waiting list of a race (12 hours to take it: docs/sql/19) and the new Stages reached (docs/sql/23).
  * A kind this version doesn't know is skipped, so a new one in the database never shows as something else.
  */
 export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   const { t, lang } = useAppLang();
   const when = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: RACE_TZ });
-  const known = items.filter((n) => n.kind === "new_follower" || n.kind === "race_result" || n.kind === "new_stage");
+  const known = items.filter((n) => n.kind === "new_follower" || n.kind === "race_result" || n.kind === "waitlist_offer" || n.kind === "new_stage");
   const row = "flex min-h-16 items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
   if (known.length > 0) return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
       <ul className="mx-4 mb-8 mt-2 divide-y overflow-hidden rounded-3xl border">
         {known.map((n) => {
-          const result = n.kind === "race_result", stage = n.kind === "new_stage";
+          const result = n.kind === "race_result", offer = n.kind === "waitlist_offer", stage = n.kind === "new_stage";
           const inner = <>
-            <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || stage ? "bg-muted" : "bg-primary text-white")} aria-hidden>{result ? <Flag className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
+            <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || offer || stage ? "bg-muted" : "bg-primary text-white")} aria-hidden>{result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
-              <span className="block">{stage ? t.inbox.stage : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
+              <span className="block">{stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
               <span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span>
             </span>
             {/* The dot is only a colour: screen readers get the word, read as part of the row. */}
@@ -194,8 +198,10 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
           </>;
           return (
             <li key={n.id}>
-              {/* The race page shows "Il tuo risultato"; without the race (deleted) fall back to the list of my races. */}
-              {stage ? <Link to="/app/stage" className={cn(row, tap)}>{inner}</Link> : result ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
+              {/* A result opens its own page, an offered spot the race page; without the race (deleted) fall back to the list of my races. */}
+              {stage ? <Link to="/app/stage" className={cn(row, tap)}>{inner}</Link>
+                : result ? (n.event_id ? <Link to="/app/events/$eventId/result" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
+                : offer ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
                 : n.actor_id ? <Link to="/app/athletes/$userId" params={{ userId: n.actor_id }} className={cn(row, tap)}>{inner}</Link>
                 : <div className={row}>{inner}</div>}
             </li>
