@@ -671,7 +671,7 @@ begin
     'created_by', (select p.username from public.athlete_profiles p where p.user_id = c.created_by),
     'instagram_url', c.instagram_url, 'strava_url', c.strava_url,
     'whatsapp_url', (select p.whatsapp_url from public.club_private p where p.club_id = c.id),
-    'min_members', (public.peaq_club_rules()->>'min_members')::int,
+    'min_members', (public.peaq_club_rules()->>'min_members')::int, 'finish_points', (public.peaq_club_rules()->>'finish_points')::int,
     'pending_requests', (select count(*)::int from public.club_join_requests q where q.club_id = c.id and q.status = 'pending'),
     'members', coalesce((select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'username', p.username, 'bib', p.bib_number, 'role', m.role, 'joined_at', m.joined_at,
         'run', (select a.rating from public.athlete_ratings a where a.user_id = m.user_id and a.discipline = 'run'),
