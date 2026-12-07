@@ -19,7 +19,7 @@ import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
 /** The sections of the lobby, as in Figma D1: «Gara» is race day, with the code for the check-in. */
 export type LobbyTab = "chat" | "briefing" | "grids" | "race";
-export const LOBBY_TABS: readonly LobbyTab[] = ["chat", "briefing", "grids", "race"];
+const LOBBY_TABS: readonly LobbyTab[] = ["chat", "briefing", "grids", "race"];
 /** What the lobby needs to know about me to draw my bib. */
 export type LobbyMe = { userId: string; username: string; bib: number | null; discipline: EventDiscipline };
 
