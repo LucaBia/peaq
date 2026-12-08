@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InviteScreen } from "@/components/app/Account";
 import { Route as RottaPrivacy } from "@/routes/_authenticated/app.privacy";
 import { Route as RottaImpostazioni } from "@/routes/_authenticated/app.settings";
 import { mostraPagina } from "@/test/aiuti";
@@ -9,6 +11,7 @@ import { azzeraRotta, rotta } from "@/test/routerFinto";
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
 vi.mock("@tanstack/react-router", async (vero) => (await import("@/test/routerFinto")).routerFinto(await vero()));
+vi.mock("sonner", async (vero) => ({ ...(await vero<typeof import("sonner")>()), toast: vi.fn() }));
 
 /**
  * Impostazioni: «Elimina account» (routes/_authenticated/app.settings.tsx) e «Scarica i miei dati» in Privacy
@@ -147,11 +150,46 @@ describe("privacy · scarica i miei dati", () => {
     expect(screen.getByRole("switch", { name: /Foto e video delle gare/ }).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("il consenso alle foto sta da solo, dopo i dati e i testi legali (Figma B4.11)", async () => {
+    mostraPagina(<Privacy />);
+    const foto = await screen.findByRole("switch", { name: /Foto e video delle gare/ });
+    const scarica = screen.getByRole("button", { name: "Scarica i miei dati" });
+    expect(scarica.compareDocumentPosition(foto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole("switch").at(-1)).toBe(foto);
+  });
+
   it("se il salvataggio fallisce l'interruttore torna com'era e compare l'errore", async () => {
     quandoRpc("save_privacy", erroreDb("Failed to fetch"));
     mostraPagina(<Privacy />);
     fireEvent.click(await screen.findByRole("switch", { name: /Profilo pubblico/ }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("switch", { name: /Profilo pubblico/ }).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("invita un amico (Figma B7b)", () => {
+  const scrivi = vi.fn(() => Promise.resolve());
+  beforeEach(() => {
+    vi.mocked(toast).mockClear(); scrivi.mockClear();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: scrivi }, configurable: true });
+  });
+  afterEach(() => { Reflect.deleteProperty(navigator, "share"); });
+
+  it("dove il browser non condivide, il pulsante grande copia il link e un avviso lo dice", async () => {
+    mostraPagina(<InviteScreen code="abc123" />);
+    expect(screen.getByText(/^Chi entra dal tuo link ha la prima gara a metà prezzo/)).toBeTruthy();
+    const copia = screen.getAllByRole("button", { name: "Copia link" });
+    expect(copia).toHaveLength(1);
+    fireEvent.click(copia[0]!);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Link di invito copiato"));
+    expect(scrivi).toHaveBeenCalledWith(expect.stringMatching(/\/signup\?invite=abc123$/));
+  });
+
+  it("sul telefono: «Copia» accanto al link e «Condividi il link» in basso", () => {
+    Object.defineProperty(navigator, "share", { value: vi.fn(() => Promise.resolve()), configurable: true });
+    mostraPagina(<InviteScreen code="abc123" />);
+    expect(screen.getByRole("button", { name: "Copia link" }).textContent).toBe("Copia");
+    fireEvent.click(screen.getByRole("button", { name: "Condividi il link" }));
+    expect(navigator.share).toHaveBeenCalledWith({ url: expect.stringMatching(/invite=abc123$/), text: "Gareggia con me su PEAQ" });
   });
 });

@@ -149,7 +149,7 @@ describe("impostazioni", () => {
     await screen.findByText("Dati personali");
     expect(screen.getByText("Puoi cambiarla dal 1 giugno 2027")).toBeTruthy();
     expect((screen.getByDisplayValue("Padova, Veneto") as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByText("La città decide in quale classifica sei. Si cambia al massimo una volta ogni 6 mesi.")).toBeTruthy();
+    expect(screen.getByText("La città decide in quale classifica sei. Puoi cambiarla una volta ogni 6 mesi.")).toBeTruthy();
   });
   it("Privacy: l'interruttore «Mostra la mia prossima gara»", async () => {
     const cambia = vi.fn();
