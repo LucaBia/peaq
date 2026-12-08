@@ -118,7 +118,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
                   <span className="font-semibold uppercase tracking-[0.06em]" style={{ color: INK }}>{t.leagues[l]}</span>
                   <span className="text-muted-foreground">{leagueRange(l)}</span><ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
                 </Link>
-                {mine && target === l && <span className="rounded-full px-3 py-1 text-[0.6875rem] font-medium text-white" style={{ background: INK }}>▲ {fmt(t.rank.missing, { n: Math.max(0, LEAGUE_FLOOR[l] - mine.rating) })}</span>}
+                {mine && target === l && <span className="rounded-full px-3 py-1 text-[0.6875rem] font-medium text-white" style={{ background: INK }}>▲ {LEAGUE_FLOOR[l] - mine.rating === 1 ? t.rank.missing1 : fmt(t.rank.missing, { n: Math.max(0, LEAGUE_FLOOR[l] - mine.rating) })}</span>}
               </div>
               <div className="mt-3 pb-20" style={{ ...TRAIL, minHeight: ROW * 3 + 80 }}>
                 {rows.map((e, k) => e === null ? (
@@ -162,7 +162,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
               <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{t.rank.awaySub}</p>
             </> : mine ? <>
               <p className="flex items-baseline gap-1.5"><span className="font-display text-[1.625rem] leading-none" style={{ color: INK }}>{mine.rank}°</span>{amongFollowed ? <span className="truncate text-[0.9375rem] font-semibold">{t.rank.amongFollowed}</span> : me.city && <span className="truncate text-[0.9375rem] font-semibold">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
-              <p className="truncate text-[0.8125rem] text-muted-foreground">{ahead ? fmt(t.rank.toPass, { n: pointsToPass(ahead.rating, mine.rating), name: ahead.username }) : t.rank.first}</p>
+              <p className="truncate text-[0.8125rem] text-muted-foreground">{ahead ? fmt(pointsToPass(ahead.rating, mine.rating) === 1 ? t.rank.toPass1 : t.rank.toPass, { n: pointsToPass(ahead.rating, mine.rating), name: ahead.username }) : t.rank.first}</p>
             </> : <>
               <p className="truncate font-semibold">{t.rank.notRankedTitle}</p>
               <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : myLeague ? fmt(t.rank.notRankedWait, { league: t.leagues[myLeague] }) : t.rank.notRankedSub}</p>

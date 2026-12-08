@@ -334,6 +334,8 @@ const it = {
     cityTitle: "Città della classifica", cityMine: "La tua città", cityNote: "Qui scegli solo quale classifica guardare: la tua città si cambia in Impostazioni. Le classifiche di regione e d'Italia arrivano presto.",
     awayTitle: "Classifica di {city}", awaySub: "Stai guardando un'altra città: la tua posizione è nella classifica della tua.", awayBack: "Torna alla tua città", awayEmpty: "A {city} nessuno ha ancora corso una gara PEAQ.",
     toBeat: "Da battere", chasing: "Ti insegue", missing: "ti mancano {n} punti", posIn: "a {city}", toPass: "{n} punti per superare {name}", first: "Sei in testa alla classifica",
+    // Al singolare quando il numero è 1 (solo nelle classifiche: toNext, toPass e pointsAhead li usano anche altre pagine).
+    pointsAhead1: "1 punto avanti", toNext1: "1 punto a {league}", toPass1: "1 punto per superare {name}", missing1: "ti manca 1 punto", ofRun1: "su 1 runner", ofBike1: "su 1 ciclista",
   },
   /** Risultati dell'atleta (Figma E1–E5): il mio risultato, promozione e retrocessione, classifica della gara, nuova posizione in città, immagine da condividere. */
   res: {
@@ -451,6 +453,7 @@ const it = {
     title: "Club", tabAthletes: "Atleti", tabClubs: "Club", scope: "Atleti o club",
     yourClub: "Il tuo club", members1: "1 membro", membersN: "{n} membri", youAre: "tu sei {n}°", ofClubs1: "su 1 club", ofClubsN: "su {n} club", pts: "{n} pt",
     toPass: "{n} per superare {name}", toReach: "{n} punti al #{rank} · {name}", lead: "Primo a {city} · {n} punti di vantaggio", leadNoCity: "Primo · {n} punti di vantaggio", first: "Primo in classifica",
+    toReach1: "1 punto al #{rank} · {name}", lead1: "Primo a {city} · 1 punto di vantaggio", leadNoCity1: "Primo · 1 punto di vantaggio",
     notRanked: "non in classifica", need1: "Invita 1 altro membro per entrare in classifica", needN: "Invita altri {n} membri per entrare in classifica",
     need1Other: "Manca 1 membro per entrare in classifica", needNOther: "Mancano {n} membri per entrare in classifica",
     rankCaption: "Classifica degli ultimi 6 mesi", rule: "Punteggio club = migliori {best} rating + {pts} punti per ogni gara finita da un membro.",
@@ -517,7 +520,7 @@ const it = {
     invitedIn: "Sei stato invitato in", inviteBy: "invito di {name}", inviteOne: "Un club alla volta. Puoi uscire quando vuoi.", inviteNext: "Dalla prossima gara i tuoi risultati contano per il club.", notNow: "Non ora",
     inviteGone: "Questo invito non vale più", inviteGoneSub: "Chiedi al capitano un link nuovo.", inviteAlready: "Sei già in questo club.", inviteOther: "Sei già in un altro club: per entrare qui, esci prima dal tuo.",
     web: {
-      tagline: "Gare brevi di corsa e bici, in città.", rankIn: "a {city}", rank: "in classifica", points: "punti club", races: "gare in 6 mesi", notRanked: "Entra in classifica da {n} membri.",
+      tagline: "Gare brevi di corsa e bici, in città.", rankIn: "a {city}", rank: "in classifica", points: "punti club", races: "gare in 6 mesi", races1: "gara in 6 mesi", notRanked: "Entra in classifica da {n} membri.",
       enter: "Entra su PEAQ", invitedIn: "Sei stato invitato in", how: "Come funziona", how1: "Entra su PEAQ e crea il tuo pettorale", how2: "Entri in {name} con un tocco", how3: "Ogni gara che finisci dà punti al club",
       joinCta: "Entra nel club", linkNote: "Il link resta valido: dopo la registrazione entri nel club.",
       notFound: "Questo club non esiste", notFoundSub: "Il link è sbagliato o il club non c'è più.", home: "Vai a PEAQ Race", run: "Corsa", bike: "Bici",
@@ -1455,6 +1458,8 @@ const en: AppDict = {
     cityTitle: "Ranking city", cityMine: "Your city", cityNote: "Here you only choose which ranking to look at: your city is changed in Settings. Regional and national rankings are coming soon.",
     awayTitle: "{city} ranking", awaySub: "You're looking at another city: your position is in your own city's ranking.", awayBack: "Back to your city", awayEmpty: "Nobody has run a PEAQ race in {city} yet.",
     toBeat: "To beat", chasing: "Chasing you", missing: "{n} points to go", posIn: "in {city}", toPass: "{n} points to pass {name}", first: "You're leading the rankings",
+    // Singular when the number is 1 (only in the rankings: toNext, toPass and pointsAhead are used by other pages too).
+    pointsAhead1: "1 point ahead", toNext1: "1 point to {league}", toPass1: "1 point to pass {name}", missing1: "1 point to go", ofRun1: "of 1 runner", ofBike1: "of 1 rider",
   },
   res: {
     title: "Race result", backToRace: "Back to the race", notOut: "Your result hasn't been published yet.",
@@ -1567,6 +1572,7 @@ const en: AppDict = {
     title: "Club", tabAthletes: "Athletes", tabClubs: "Clubs", scope: "Athletes or clubs",
     yourClub: "Your club", members1: "1 member", membersN: "{n} members", youAre: "you are {n}°", ofClubs1: "of 1 club", ofClubsN: "of {n} clubs", pts: "{n} pts",
     toPass: "{n} to pass {name}", toReach: "{n} points to #{rank} · {name}", lead: "First in {city} · {n} points ahead", leadNoCity: "First · {n} points ahead", first: "First in the ranking",
+    toReach1: "1 point to #{rank} · {name}", lead1: "First in {city} · 1 point ahead", leadNoCity1: "First · 1 point ahead",
     notRanked: "not ranked yet", need1: "Invite 1 more member to enter the rankings", needN: "Invite {n} more members to enter the rankings",
     need1Other: "1 more member to enter the rankings", needNOther: "{n} more members to enter the rankings",
     rankCaption: "Ranking of the last 6 months", rule: "Club score = best {best} ratings + {pts} points for every race a member finishes.",
@@ -1633,7 +1639,7 @@ const en: AppDict = {
     invitedIn: "You've been invited to", inviteBy: "invited by {name}", inviteOne: "One club at a time. You can leave whenever you want.", inviteNext: "From your next race your results count for the club.", notNow: "Not now",
     inviteGone: "This invite is no longer valid", inviteGoneSub: "Ask the captain for a new link.", inviteAlready: "You're already in this club.", inviteOther: "You're already in another club: leave yours first to join this one.",
     web: {
-      tagline: "Short running and cycling races, in the city.", rankIn: "in {city}", rank: "in the ranking", points: "club points", races: "races in 6 months", notRanked: "Enters the ranking from {n} members.",
+      tagline: "Short running and cycling races, in the city.", rankIn: "in {city}", rank: "in the ranking", points: "club points", races: "races in 6 months", races1: "race in 6 months", notRanked: "Enters the ranking from {n} members.",
       enter: "Join on PEAQ", invitedIn: "You've been invited to", how: "How it works", how1: "Join PEAQ and create your bib", how2: "You join {name} with one tap", how3: "Every race you finish adds points to the club",
       joinCta: "Join club", linkNote: "The link stays valid: after sign up you land in the club.",
       notFound: "This club doesn't exist", notFoundSub: "The link is wrong or the club is gone.", home: "Go to PEAQ Race", run: "Running", bike: "Cycling",

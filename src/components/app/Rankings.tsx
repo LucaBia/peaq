@@ -122,7 +122,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
         <div className="mt-3 flex items-center gap-3 rounded-3xl border p-4">
           <Avatar entry={ahead} className="size-9 text-sm" />
           <div className="min-w-0 flex-1"><p className={cn(label, "text-muted-foreground")}>{t.rank.nextToBeat}</p><p className="truncate font-medium">{ahead.username} · {ahead.rank}°</p></div>
-          <p className="text-[0.9375rem] font-medium">{ahead.rating > mine.rating ? fmt(t.rank.pointsAhead, { n: ahead.rating - mine.rating }) : t.rank.sameRating}</p>
+          <p className="text-[0.9375rem] font-medium">{ahead.rating - mine.rating === 1 ? t.rank.pointsAhead1 : ahead.rating > mine.rating ? fmt(t.rank.pointsAhead, { n: ahead.rating - mine.rating }) : t.rank.sameRating}</p>
         </div>
       )}
 
@@ -244,11 +244,11 @@ function MyCard({ me, sport, mine, total }: { me: RankMe; sport: RankSport; mine
         <span className="rounded-full bg-white px-3 py-1 text-sm font-medium" style={{ color: LEAGUE_TEXT[league] }}>{t.leagues[league]}</span>
       </div>
       <div className="mt-1 flex items-end justify-between gap-3">
-        <p className="flex items-baseline gap-2"><span className="text-[2.5rem] font-medium leading-none tabular-nums">#{mine ? mine.rank : "—"}</span><span className="text-sm">{mine ? fmt(sport === "run" ? t.rank.ofRun : t.rank.ofBike, { n: total }) : t.rank.notRanked}</span></p>
+        <p className="flex items-baseline gap-2"><span className="text-[2.5rem] font-medium leading-none tabular-nums">#{mine ? mine.rank : "—"}</span><span className="text-sm">{!mine ? t.rank.notRanked : total === 1 ? (sport === "run" ? t.rank.ofRun1 : t.rank.ofBike1) : fmt(sport === "run" ? t.rank.ofRun : t.rank.ofBike, { n: total })}</span></p>
         {mine && <span className="text-[1.75rem] font-medium tabular-nums leading-none">{rating}</span>}
       </div>
       <div className="mt-4 h-1.5 rounded-full bg-white/40"><div className="h-1.5 rounded-full bg-current" style={{ width: mine ? `${progress * 100}%` : 0 }} /></div>
-      <p className="mt-2 text-[0.8125rem]">{!mine ? (me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : t.rank.firstRace) : next ? fmt(t.rank.toNext, { n: LEAGUE_FLOOR[next] - rating, league: t.leagues[next] }) : t.rank.topLeague}</p>
+      <p className="mt-2 text-[0.8125rem]">{!mine ? (me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : t.rank.firstRace) : next ? fmt(LEAGUE_FLOOR[next] - rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: LEAGUE_FLOOR[next] - rating, league: t.leagues[next] }) : t.rank.topLeague}</p>
     </section>
   );
 }

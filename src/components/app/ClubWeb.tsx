@@ -50,7 +50,7 @@ export function ClubWebPage({ slug, code }: { slug: string; code?: string | null
             {c.scores.length > 1 && <p className={cn(clubLabel, "mb-3 text-muted-foreground")}>{tw[s.discipline]}</p>}
             {s.rank != null ? (
               <dl className="grid grid-cols-3 gap-2 text-center">
-                {[[`#${s.rank}`, c.city ? fmt(tw.rankIn, { city: c.city }) : tw.rank], [thousands(s.score ?? 0, lang), tw.points], [String(s.finishes), tw.races]].map(([n, label]) => (
+                {[[`#${s.rank}`, c.city ? fmt(tw.rankIn, { city: c.city }) : tw.rank], [thousands(s.score ?? 0, lang), tw.points], [String(s.finishes), s.finishes === 1 ? tw.races1 : tw.races]].map(([n, label]) => (
                   <div key={label} className="flex flex-col-reverse"><dt className="text-[0.8125rem] text-muted-foreground">{label}</dt><dd className="text-[1.625rem] font-medium tabular-nums">{n}</dd></div>
                 ))}
               </dl>

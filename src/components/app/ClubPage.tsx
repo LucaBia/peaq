@@ -71,8 +71,8 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
     if (r === "copied") setTimeout(() => setShared(null), 2500);
   };
   const strip = club.rank == null ? (isMember ? (missing === 1 ? tc.need1 : fmt(tc.needN, { n: missing })) : missing === 1 ? tc.need1Other : fmt(tc.needNOther, { n: missing }))
-    : club.above ? fmt(tc.toReach, { n: club.above.gap, rank: club.rank - 1, name: club.above.name })
-    : club.lead != null ? (club.city ? fmt(tc.lead, { city: club.city, n: club.lead }) : fmt(tc.leadNoCity, { n: club.lead })) : tc.first;
+    : club.above ? fmt(club.above.gap === 1 ? tc.toReach1 : tc.toReach, { n: club.above.gap, rank: club.rank - 1, name: club.above.name })
+    : club.lead != null ? (club.city ? fmt(club.lead === 1 ? tc.lead1 : tc.lead, { city: club.city, n: club.lead }) : fmt(club.lead === 1 ? tc.leadNoCity1 : tc.leadNoCity, { n: club.lead })) : tc.first;
   const progress = club.rank == null ? Math.min(1, club.members / club.minMembers) : club.above && club.score != null ? club.score / (club.score + club.above.gap) : 1;
   // dt before dd, as a definition list wants; flex-col-reverse keeps the number on top (Figma G3). Full white: on the
   // lighter club colours (green, teal) white at 85–90% stays under 4.5:1.
