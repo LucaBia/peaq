@@ -7,7 +7,7 @@
  * Poi dice dove «si trova» (`rotta.params`, `rotta.search`, `rotta.context`) e monta `Route.options.component`.
  * `useNavigate` cambia `rotta.search` e ridisegna la pagina, come fa l'indirizzo vero; i link sono semplici `<a>`.
  */
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 
 type Oggetto = Record<string, unknown>;
 export const rotta = {
@@ -35,11 +35,19 @@ function Link({ to, params, search: _search, children, ...resto }: { to?: string
   return <a href={indirizzo(to, params)} {...(resto as Oggetto)}>{children}</a>;
 }
 
+/** I link fatti con `createLink` (es. `ButtonLink` di ui.tsx): il loro componente, con l'indirizzo in `href`. */
+function createLink(Comp: ComponentType<Oggetto>) {
+  return function LinkCreato({ to, params, search: _s, preload: _p, activeOptions: _a, replace: _r, ...resto }: { to?: string; params?: Record<string, string> } & Oggetto) {
+    return <Comp href={indirizzo(to, params)} {...resto} />;
+  };
+}
+
 export function routerFinto(vero: Oggetto): Oggetto {
   const useSearch = () => useSyncExternalStore((l) => { ascoltatori.add(l); return () => { ascoltatori.delete(l); }; }, () => rotta.search);
   return {
     ...vero,
     Link,
+    createLink,
     useNavigate: () => naviga,
     createFileRoute: (path: string) => (options: Oggetto) => ({
       options, fullPath: path, id: path,

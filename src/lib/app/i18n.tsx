@@ -6,8 +6,8 @@ const it = {
   common: {
     continue: "Avanti", back: "Indietro", skip: "Salta", retry: "Riprova", loading: "Caricamento…",
     close: "Chiudi", noResults: "Nessun risultato", networkError: "Connessione assente o errore del server. I tuoi dati sono al sicuro: riprova.",
-    language: "Lingua", comingSoon: "In arrivo",
-    notFound: "Pagina non trovata", notFoundSub: "Il link è sbagliato o la pagina non c'è più.", crash: "La pagina non si è caricata", crashSub: "Qualcosa è andato storto da parte nostra. Riprova o torna alla pagina iniziale.", home: "Torna alla pagina iniziale",
+    language: "Lingua", comingSoon: "In arrivo", show: "Mostra", hide: "Nascondi", toasts: "Avvisi",
+    notFound: "Pagina non trovata", notFoundSub: "Il link è sbagliato o la pagina non c'è più.", crash: "Qualcosa è andato storto", crashSub: "Controlla la connessione e riprova. Non hai perso niente.", home: "Torna alla pagina iniziale",
   },
   auth: {
     email: "Email", password: "Password", confirmPassword: "Conferma password", show: "Mostra password", hide: "Nascondi password",
@@ -106,7 +106,7 @@ const it = {
   leagues: { valle: "Valle", collina: "Collina", passo: "Passo", cresta: "Cresta", vetta: "Vetta", peaq: "PEAQ" },
   disc: { run: "Corsa", bike: "Bici", both: "Corsa e bici" },
   app: {
-    tabs: { profile: "Profilo", events: "Eventi", rankings: "Classifiche" },
+    tabs: { profile: "Profilo", events: "Eventi", rankings: "Classifiche" }, tabsNav: "Schede dell'app",
     runRating: "Rating corsa", bikeRating: "Rating bici",
     level: "Tappa", xp: "XP", noUpcoming: "Nessuna gara in programma. Gli eventi arriveranno presto.", noMyRaces: "Non sei iscritto a nessuna gara.", seeEvents: "Guarda gli eventi",
     eventsTitle: "Eventi",
@@ -378,6 +378,7 @@ const it = {
     email: "Email — PEAQ", password: "Cambia password — PEAQ", privacy: "Privacy — PEAQ", language: "Lingua — PEAQ", invite: "Invita un amico — PEAQ",
     help: "Aiuto — PEAQ", faq: "FAQ — PEAQ", rules: "Regolamento — PEAQ", absences: "Gare saltate — PEAQ", people: "Chi partecipa — PEAQ", races: "Le mie gare — PEAQ", stats: "I miei numeri — PEAQ", stage: "Tappa — PEAQ",
     rating: "Come funziona il rating — PEAQ", leagues: "Le leghe — PEAQ", league: "Lega — PEAQ", units: "Unità — PEAQ",
+    privacyPolicy: "Informativa sulla privacy — PEAQ", termsOfService: "Termini di servizio — PEAQ", cookiePolicy: "Cookie policy — PEAQ",
   },
   /** Gara pilota: la gara vera è una riga di `events`; qui restano il regolamento, il tutorial e l'esempio della landing. */
   pilot: {
@@ -1135,10 +1136,10 @@ export type AppDict = typeof it;
 
 const en: AppDict = {
   common: {
-    continue: "Next", back: "Back", skip: "Skip", retry: "Retry", loading: "Loading…",
+    continue: "Next", back: "Back", skip: "Skip", retry: "Try again", loading: "Loading…",
     close: "Close", noResults: "No results", networkError: "No connection or server error. Your data is safe: try again.",
-    language: "Language", comingSoon: "Coming soon",
-    notFound: "Page not found", notFoundSub: "The link is wrong or the page no longer exists.", crash: "This page didn't load", crashSub: "Something went wrong on our end. Try again or go back to the home page.", home: "Go to the home page",
+    language: "Language", comingSoon: "Coming soon", show: "Show", hide: "Hide", toasts: "Alerts",
+    notFound: "Page not found", notFoundSub: "The link is wrong or the page no longer exists.", crash: "Something went wrong", crashSub: "Check your connection and try again. Nothing you did was lost.", home: "Go to the home page",
   },
   auth: {
     email: "Email", password: "Password", confirmPassword: "Confirm password", show: "Show password", hide: "Hide password",
@@ -1235,10 +1236,10 @@ const en: AppDict = {
     closing: { title: "Let your climb\nbegin!" },
   },
   leagues: { valle: "Valle", collina: "Collina", passo: "Passo", cresta: "Cresta", vetta: "Vetta", peaq: "PEAQ" },
-  disc: { run: "Run", bike: "Bike", both: "Run and bike" },
+  disc: { run: "Run", bike: "Bike", both: "Run & Bike" },
   app: {
-    tabs: { profile: "Profile", events: "Events", rankings: "Rankings" },
-    runRating: "Running rating", bikeRating: "Cycling rating",
+    tabs: { profile: "Profile", events: "Events", rankings: "Rankings" }, tabsNav: "App tabs",
+    runRating: "Run rating", bikeRating: "Bike rating",
     level: "Stage", xp: "XP", noUpcoming: "No races scheduled. Events are coming soon.", noMyRaces: "You aren't signed up for any race.", seeEvents: "See the events",
     eventsTitle: "Events",
     rankTitle: "Rankings",
@@ -1500,10 +1501,11 @@ const en: AppDict = {
     welcome: "Welcome to PEAQ", login: "Log in — PEAQ", signup: "Create your account — PEAQ", verify: "Check your email — PEAQ", confirm: "Email verification — PEAQ",
     forgot: "Reset password — PEAQ", reset: "New password — PEAQ", onboarding: "Create your athlete profile — PEAQ", how: "How PEAQ works — PEAQ",
     profile: "Your profile — PEAQ", events: "Events — PEAQ", event: "Race — PEAQ", rankings: "Rankings — PEAQ", athletes: "Athletes — PEAQ", athlete: "Athlete — PEAQ",
-    notifications: "Notifications — PEAQ", settings: "Settings — PEAQ", personal: "Personal details — PEAQ", sports: "My sports — PEAQ", documents: "Documents — PEAQ",
+    notifications: "Notifications — PEAQ", settings: "Settings — PEAQ", personal: "Personal data — PEAQ", sports: "My sports — PEAQ", documents: "Documents — PEAQ",
     email: "Email — PEAQ", password: "Change password — PEAQ", privacy: "Privacy — PEAQ", language: "Language — PEAQ", invite: "Invite a friend — PEAQ",
-    help: "Help — PEAQ", faq: "FAQ — PEAQ", rules: "Rules — PEAQ", absences: "Missed races — PEAQ", people: "Who's racing — PEAQ", races: "My races — PEAQ", stats: "My numbers — PEAQ", stage: "Stage — PEAQ",
+    help: "Help — PEAQ", faq: "FAQ — PEAQ", rules: "Rules — PEAQ", absences: "Missed races — PEAQ", people: "Who's in — PEAQ", races: "My races — PEAQ", stats: "My numbers — PEAQ", stage: "Stage — PEAQ",
     rating: "How the rating works — PEAQ", leagues: "The leagues — PEAQ", league: "League — PEAQ", units: "Units — PEAQ",
+    privacyPolicy: "Privacy policy — PEAQ", termsOfService: "Terms of service — PEAQ", cookiePolicy: "Cookie policy — PEAQ",
   },
   pilot: {
     title: "PEAQ pilot race", place: "Le Chiuse, Padua", when: "Sunday 31 January 2027",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { REPORT_REASONS, type ReportReason } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
@@ -20,12 +20,23 @@ export function ReportReasonForm({ name, busy, error, onSend, onCancel }: {
   const tp = t.persone31;
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
+  // As a group of radio buttons: one stop for Tab (the chosen reason, else the first), the arrows choose the next one.
+  const tabStop = reason ? Math.max(0, (REPORT_REASONS as readonly ReportReason[]).indexOf(reason)) : 0;
+  const move = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=radio]")];
+    const i = (Math.max(0, items.indexOf(document.activeElement as HTMLButtonElement)) + step + items.length) % items.length;
+    setReason(REPORT_REASONS[i]!);
+    items[i]?.focus();
+  };
   return (
     <div className="space-y-3 px-6 pb-2">
       <div><h3 id="report-reason" className="text-[1.0625rem] font-medium">{tp.reportWhat}</h3><p className="mt-1 text-xs text-muted-foreground">{fmt(tp.reportAnon, { name })}</p></div>
-      <div role="radiogroup" aria-labelledby="report-reason" className="divide-y rounded-3xl border px-5">
-        {REPORT_REASONS.map((r) => (
-          <button key={r} type="button" role="radio" aria-checked={reason === r} onClick={() => setReason(r)} className="flex min-h-14 w-full items-center gap-4 text-left text-[1.0625rem]">
+      <div role="radiogroup" aria-labelledby="report-reason" onKeyDown={move} className="divide-y rounded-3xl border px-5">
+        {REPORT_REASONS.map((r, i) => (
+          <button key={r} type="button" role="radio" aria-checked={reason === r} tabIndex={i === tabStop ? 0 : -1} onClick={() => setReason(r)} className="flex min-h-14 w-full items-center gap-4 text-left text-[1.0625rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
             <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border-2", reason === r ? "border-primary" : "border-border")} aria-hidden>{reason === r && <span className="size-3 rounded-full bg-primary" />}</span>{tp.reasons[r as keyof typeof tp.reasons]}
           </button>
         ))}

@@ -14,7 +14,7 @@ export function HowItWorks() {
   useReveal(ref);
   const sports = [[runImg, t.sports.run, t.sports.runMeta, 612, "cresta"], [bikeImg, t.sports.bike, t.sports.bikeMeta, 380, "passo"]] as const;
   return (
-    <section id="how" ref={ref} className="scroll-mt-20 py-20 md:py-28">
+    <section id="how" ref={ref} className="py-20 md:py-28">
       <div className={wrap}>
         <Heading eyebrow={t.how.eyebrow} title={t.how.title} />
         <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

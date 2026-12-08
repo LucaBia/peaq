@@ -17,14 +17,22 @@ import { AppLangProvider, useAppLang } from "@/lib/app/i18n";
 import { dict } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AppFrame, PrimaryButton } from "@/components/app/ui";
+import { LogoSymbol } from "@/components/peaq/logo";
 import { Toaster } from "@/components/ui/sonner";
+import { PageTitle } from "@/lib/app/pageTitle";
 
-/** 404 and crash pages: in the app's language and look. They can render outside RootComponent, so they bring their own language provider. */
-function Fallback({ children }: { children: ReactNode }) {
+/**
+ * 404 and crash pages: in the app's language and look. They can render outside RootComponent, so they bring their own
+ * language provider. The text in the middle; `actions`, if any, at the bottom.
+ */
+function Fallback({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
     <AppLangProvider>
       <AppFrame>
-        <main className="flex flex-1 flex-col justify-center px-6 py-10 text-center">{children}</main>
+        <main className="flex flex-1 flex-col px-6 text-center">
+          <div className="flex flex-1 flex-col justify-center py-10">{children}</div>
+          {actions && <div className="pb-safe space-y-2">{actions}</div>}
+        </main>
       </AppFrame>
     </AppLangProvider>
   );
@@ -48,16 +56,30 @@ function NotFoundComponent() {
   return <Fallback><NotFoundText /></Fallback>;
 }
 
-function CrashText({ onRetry }: { onRetry: () => void }) {
+/**
+ * Figma «N · Errore – Pagina non caricata» (1485:20633): the league lines with a red «!», title and text in the
+ * middle, «Riprova» at the bottom. The way home stays under it: this page has no tab bar.
+ */
+function CrashText() {
   const { t } = useAppLang();
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight">{t.common.crash}</h1>
-      <p className="mt-2 text-muted-foreground">{t.common.crashSub}</p>
-      <div className="mt-8 space-y-2">
-        <PrimaryButton onClick={onRetry}>{t.common.retry}</PrimaryButton>
-        <a href="/" className="flex h-12 items-center justify-center text-base font-medium text-primary hover:underline">{t.common.home}</a>
+      <div className="relative mx-auto w-20" aria-hidden>
+        <LogoSymbol className="w-20 opacity-50" />
+        <span className="absolute -right-3 -top-1.5 grid size-7 place-items-center rounded-full bg-destructive text-base font-medium leading-none text-white">!</span>
       </div>
+      <h1 className="mt-6 text-2xl font-normal tracking-tight">{t.common.crash}</h1>
+      <p className="mt-2 text-[0.9375rem] text-muted-foreground">{t.common.crashSub}</p>
+    </>
+  );
+}
+
+function CrashActions({ onRetry }: { onRetry: () => void }) {
+  const { t } = useAppLang();
+  return (
+    <>
+      <PrimaryButton onClick={onRetry}>{t.common.retry}</PrimaryButton>
+      <a href="/" className="flex h-12 items-center justify-center rounded-full text-base font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.common.home}</a>
     </>
   );
 }
@@ -69,7 +91,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
-  return <Fallback><CrashText onRetry={() => { router.invalidate(); reset(); }} /></Fallback>;
+  return <Fallback actions={<CrashActions onRetry={() => { router.invalidate(); reset(); }} />}><CrashText /></Fallback>;
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -131,8 +153,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AppLangProvider>
+        <PageTitle />
         <Outlet />
-        <Toaster position="top-center" />
+        <Toaster />
       </AppLangProvider>
     </QueryClientProvider>
   );

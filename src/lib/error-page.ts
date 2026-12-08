@@ -1,30 +1,51 @@
+/**
+ * The page the server sends when the app itself could not start (src/server.ts, src/start.ts): plain HTML, without the
+ * app around it. Texts of Figma «N · Errore – Pagina non caricata» (1485:20633), in Italian; a small script switches
+ * them to English when the visitor chose English («peaq-lang», the same choice as the app and the landing). Colours of
+ * the app: blue button, grey #6B7080 text, red «!».
+ */
 export function renderErrorPage(): string {
   return `<!doctype html>
-<html lang="en">
+<html lang="it">
   <head>
     <meta charset="utf-8" />
-    <title>This page didn't load</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Qualcosa è andato storto — PEAQ</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
     <style>
-      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
-      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; }
-      h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-      p { color: #4b5563; margin: 0 0 1.5rem; }
-      .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-      a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
-      .primary { background: #111; color: #fff; }
-      .secondary { background: #fff; color: #111; border-color: #d1d5db; }
+      body { font: 300 16px/1.5 Kanit, system-ui, -apple-system, sans-serif; background: #fff; color: #000; display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; margin: 0; padding: 1.5rem; box-sizing: border-box; }
+      main { max-width: 26rem; width: 100%; text-align: center; }
+      .mark { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #b42318; color: #fff; font-weight: 500; font-size: 1.25rem; margin-bottom: 1.5rem; }
+      h1 { font-size: 1.5rem; font-weight: 400; margin: 0 0 0.5rem; }
+      p { color: #6b7080; font-size: 0.9375rem; margin: 0 0 2rem; }
+      .actions { display: grid; gap: 0.5rem; }
+      button, a { display: flex; align-items: center; justify-content: center; border-radius: 999px; font: inherit; font-size: 1.125rem; font-weight: 400; cursor: pointer; text-decoration: none; }
+      button { min-height: 3.5rem; border: 0; background: #0c3ef2; color: #fff; }
+      a { min-height: 3rem; color: #0c3ef2; }
+      a:hover { text-decoration: underline; }
+      :focus-visible { outline: 2px solid #0c3ef2; outline-offset: 2px; }
     </style>
   </head>
   <body>
-    <div class="card">
-      <h1>This page didn't load</h1>
-      <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+    <main>
+      <div class="mark" aria-hidden="true">!</div>
+      <h1 data-t="title">Qualcosa è andato storto</h1>
+      <p data-t="text">Controlla la connessione e riprova. Non hai perso niente.</p>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">Try again</button>
-        <a class="secondary" href="/">Go home</a>
+        <button type="button" onclick="location.reload()" data-t="retry">Riprova</button>
+        <a href="/" data-t="home">Torna alla pagina iniziale</a>
       </div>
-    </div>
+    </main>
+    <script>
+      try {
+        if (localStorage.getItem("peaq-lang") === "en") {
+          var en = { title: "Something went wrong", text: "Check your connection and try again. Nothing you did was lost.", retry: "Try again", home: "Go to the home page" };
+          document.documentElement.lang = "en";
+          document.title = en.title + " — PEAQ";
+          document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = en[el.getAttribute("data-t")]; });
+        }
+      } catch (e) {}
+    </script>
   </body>
 </html>`;
 }

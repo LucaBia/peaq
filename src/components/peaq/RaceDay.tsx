@@ -14,7 +14,7 @@ export function RaceDay() {
     gsap.fromTo("[data-line]", { scaleX: 0 }, { scaleX: 1, ease: "none", scrollTrigger: { trigger: "[data-steps]", start: "top 80%", end: "top 35%", scrub: true } });
   }, []);
   return (
-    <section id="races" ref={ref} className="scroll-mt-20 py-20 md:py-28">
+    <section id="races" ref={ref} className="py-20 md:py-28">
       <div className={wrap}>
         <Heading eyebrow={t.raceDay.eyebrow} title={t.raceDay.title} />
         <ol data-steps className="relative mt-12 grid gap-8 md:grid-cols-4 md:gap-6">

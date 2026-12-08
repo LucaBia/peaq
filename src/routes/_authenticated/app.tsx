@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, ChevronRight, Trophy, User } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { SuspendedScreen } from "@/components/app/Suspended";
 import { AppFrame, Body, BottomBar, Checkbox, Notice, PrimaryButton, Title } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
@@ -36,7 +36,7 @@ function AppLayout() {
   // A suspended account (docs/sql/31) sees only the screen that says so. A failed read never blocks the app.
   const suspension = useQuery({ queryKey: ["suspension", user.id], queryFn: () => accountService.suspension() });
   const nav = useNavigate();
-  const tabs = [{ to: "/app", label: t.app.tabs.profile, Icon: User }, { to: "/app/events", label: t.app.tabs.events, Icon: Calendar }, { to: "/app/rankings", label: t.app.tabs.rankings, Icon: Trophy }] as const;
+  const tabs = [{ to: "/app", label: t.app.tabs.profile }, { to: "/app/events", label: t.app.tabs.events }, { to: "/app/rankings", label: t.app.tabs.rankings }] as const;
   // Pages opened from the Profile (settings, guides, athletes…) keep the Profile tab lit, as in Figma.
   const path = useLocation({ select: (l) => l.pathname });
   // The clubs are the second half of Rankings (Atleti | Club), so their pages keep that tab lit.
@@ -49,10 +49,14 @@ function AppLayout() {
   return (
     <AppFrame>
       <div className="flex flex-1 flex-col"><Outlet /></div>
-      <nav aria-label="PEAQ" className="pb-safe sticky bottom-0 z-30 grid grid-cols-3 border-t bg-background/95 pt-2 backdrop-blur">
-        {tabs.map(({ to, label, Icon }) => (
-          <Link key={to} to={to} activeOptions={{ exact: true }} className={cn("flex min-h-12 flex-col items-center justify-center gap-1 text-[0.7rem] font-medium", to === current ? "text-foreground" : "text-muted-foreground")}>
-            <Icon className="size-6" aria-hidden />{label}
+      {/* The tab bar of Figma (e.g. B4.7 – Unità): white with the top corners rounded and a soft shadow, the three
+          names at 18 px, the lit one black with a short line under it. On its own page the router marks the tab
+          aria-current="page"; on a page opened from it (settings, a race…) the tab says "true": current section. */}
+      <nav aria-label={t.app.tabsNav} className="pb-safe sticky bottom-0 z-30 grid grid-cols-3 rounded-t-[2rem] bg-background px-2 pt-3 shadow-[0_-2px_12px_rgb(0_0_0/0.12)]">
+        {tabs.map(({ to, label }) => (
+          <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={to === current ? "true" : undefined}
+            className={cn("flex min-h-12 flex-col items-center justify-center gap-[3px] rounded-2xl text-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", to === current ? "font-normal text-foreground" : "text-muted-foreground")}>
+            {label}<span aria-hidden className={cn("h-1 w-5 rounded-full", to === current ? "bg-foreground" : "bg-transparent")} />
           </Link>
         ))}
       </nav>

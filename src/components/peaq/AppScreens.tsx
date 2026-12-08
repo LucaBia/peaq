@@ -1,5 +1,4 @@
 import { useRef, type ReactNode } from "react";
-import { Calendar, Trophy, User } from "lucide-react";
 import raceImg from "@/assets/hero-runner.jpg";
 import { EventsList } from "@/components/app/Events";
 import { ProfileScreen } from "@/components/app/Profile";
@@ -23,13 +22,14 @@ const rating = (discipline: string, r: number, provisional: boolean) => ({ disci
 function Phone({ tab, label, children, className }: { tab: 0 | 1 | 2; label: string; children: ReactNode; className?: string }) {
   const { lang } = useLang();
   const tabs = appDict[lang].app.tabs;
-  const items = [[User, tabs.profile], [Calendar, tabs.events], [Trophy, tabs.rankings]] as const;
+  const items = [tabs.profile, tabs.events, tabs.rankings];
   return (
     <div role="img" aria-label={label} className={cn("relative h-[calc(800px*var(--s))] w-[calc(390px*var(--s))] shrink-0", className)}>
       <div inert aria-hidden className="absolute left-0 top-0 flex h-[800px] w-[390px] origin-top-left scale-[var(--s)] flex-col overflow-hidden rounded-[3rem] border-[10px] border-[#0b0b0f] bg-background shadow-[0_50px_90px_-40px_rgb(0_0_0/0.55)]">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
-        <div className="grid shrink-0 grid-cols-3 border-t bg-background pb-4 pt-2">
-          {items.map(([Icon, name], i) => <span key={name} className={cn("flex flex-col items-center gap-1 text-[0.7rem] font-medium", i === tab ? "text-foreground" : "text-muted-foreground")}><Icon className="size-6" />{name}</span>)}
+        {/* The same tab bar as the app (routes/_authenticated/app.tsx). */}
+        <div className="grid shrink-0 grid-cols-3 rounded-t-[2rem] bg-background px-2 pb-5 pt-3 shadow-[0_-2px_12px_rgb(0_0_0/0.12)]">
+          {items.map((name, i) => <span key={name} className={cn("flex flex-col items-center gap-[3px] text-lg", i === tab ? "font-normal text-foreground" : "text-muted-foreground")}>{name}<span className={cn("h-1 w-5 rounded-full", i === tab ? "bg-foreground" : "bg-transparent")} /></span>)}
         </div>
       </div>
     </div>
@@ -63,7 +63,7 @@ export function AppScreens() {
         {phones.map((screen, i) => (
           <figure key={i} data-phone={i === 1 ? "mid" : "side"} className="snap-center">
             <Phone tab={i === 0 ? 0 : i === 1 ? 2 : 1} label={`${s.alt.split(":")[0]}: ${s.items[i]!.t}`}>{screen}</Phone>
-            <figcaption className="mt-6 max-w-[calc(390px*var(--s))] text-center"><p className="text-xl font-semibold">{s.items[i]!.t}</p><p className="mt-1 text-muted-foreground">{s.items[i]!.d}</p></figcaption>
+            <figcaption className="mt-6 max-w-[calc(390px*var(--s))] text-center"><h3 className="text-xl font-semibold">{s.items[i]!.t}</h3><p className="mt-1 text-muted-foreground">{s.items[i]!.d}</p></figcaption>
           </figure>
         ))}
       </div>
