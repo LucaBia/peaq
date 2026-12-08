@@ -443,7 +443,9 @@ export function PostScreen({ clubId, busy, error, onPublish }: { clubId: string;
           <div className={cn("rounded-3xl border-[1.5px] p-4 focus-within:border-foreground", long && "border-destructive")}>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} autoFocus placeholder={tc.postPh} aria-label={tc.newPost} aria-invalid={long || undefined}
               className="block w-full resize-none bg-transparent text-[1.0625rem] leading-relaxed outline-none placeholder:text-muted-foreground" />
-            <p className={cn("mt-2 text-right text-xs tabular-nums", long ? "text-destructive" : "text-muted-foreground")} aria-live="polite">{fmt(tc.postCount, { n, max: POST_MAX })}</p>
+            <p className={cn("mt-2 text-right text-xs tabular-nums", long ? "text-destructive" : "text-muted-foreground")}>{fmt(tc.postCount, { n, max: POST_MAX })}</p>
+            {/* Read aloud only when the text gets too long, not the count at every letter. */}
+            <p className="sr-only" aria-live="polite">{long ? tc.postLong : ""}</p>
           </div>
           <label htmlFor="post-pin" className={cn(clubCard, "flex min-h-14 cursor-pointer items-center justify-between gap-4 px-5 text-[1.0625rem]")}>{tc.postPin}<Switch id="post-pin" checked={pinned} onCheckedChange={setPinned} /></label>
           <p className="px-2 text-[0.8125rem] text-muted-foreground">{tc.postNote}</p>
