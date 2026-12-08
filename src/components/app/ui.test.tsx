@@ -37,6 +37,23 @@ describe("Componenti comuni", () => {
     expect(screen.getByRole("button", { name: "Città Padova" })).toBeInTheDocument();
   });
 
+  it("nell'elenco del foglio ci si sposta con le frecce, e Tab si ferma una volta sola", async () => {
+    const opzioni = ["Milano", "Padova", "Verona"].map((v) => ({ value: v, label: v }));
+    mostraPagina(<AppFrame><Sheet open onOpenChange={() => {}} title="Città"><OptionList options={opzioni} value="Padova" onSelect={() => {}} /></Sheet></AppFrame>);
+    const elenco = await screen.findByRole("listbox", { name: "Città" });
+    const [milano, padova, verona] = within(elenco).getAllByRole("option");
+    expect([milano, padova, verona].map((o) => o!.tabIndex)).toEqual([-1, 0, -1]);
+    padova!.focus();
+    fireEvent.keyDown(padova!, { key: "ArrowDown" });
+    expect(verona).toHaveFocus();
+    fireEvent.keyDown(verona!, { key: "ArrowDown" });
+    expect(verona).toHaveFocus();
+    fireEvent.keyDown(verona!, { key: "Home" });
+    expect(milano).toHaveFocus();
+    fireEvent.keyDown(milano!, { key: "End" });
+    expect(verona).toHaveFocus();
+  });
+
   it("il foglio si chiude con Esc", async () => {
     const chiudi = vi.fn();
     mostraPagina(<AppFrame><Sheet open onOpenChange={chiudi} title="Genere"><p>dentro</p></Sheet></AppFrame>);

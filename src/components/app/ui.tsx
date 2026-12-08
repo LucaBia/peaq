@@ -1,4 +1,4 @@
-import { createContext, forwardRef, useContext, useId, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useId, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { createLink, Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { Check, ChevronDown, ChevronLeft, Eye, EyeOff, Loader2, Search, X } from "lucide-react";
@@ -155,7 +155,7 @@ export function Field({ label, error, hint, status, children, id, labelAbove }: 
         </div>
         <FieldDesc.Provider value={desc}><FieldInset.Provider value>{children}</FieldInset.Provider></FieldDesc.Provider>
       </div>
-      {error ? <p id={`${id}-err`} role="alert" className="px-1 text-sm text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="px-1 text-sm text-muted-foreground">{hint}</p> : null}
+      {error ? <p id={`${id}-err`} role="alert" className="px-1 text-[0.8125rem] text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="px-1 text-[0.8125rem] text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -229,7 +229,7 @@ export function Sheet({ open, onOpenChange, title, children }: { open: boolean; 
         <Drawer.Content aria-describedby={undefined} className={cn("theme-app fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-[430px] flex-col rounded-t-[1.75rem] bg-background outline-none", athlete && "theme-athlete")}>
           <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-border" aria-hidden />
           <div className="flex items-center justify-between gap-2 pb-1 pl-6 pr-3 pt-2">
-            <Drawer.Title className="text-lg font-semibold"><span id={titleId}>{title}</span></Drawer.Title>
+            <Drawer.Title className="text-[1.375rem] font-semibold"><span id={titleId}>{title}</span></Drawer.Title>
             <Drawer.Close aria-label={t.common.close} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><X className="size-5" /></Drawer.Close>
           </div>
           <SheetTitle.Provider value={titleId}><div className="pb-safe flex-1 overflow-y-auto">{children}</div></SheetTitle.Provider>
@@ -239,15 +239,28 @@ export function Sheet({ open, onOpenChange, title, children }: { open: boolean; 
   );
 }
 
+/**
+ * The choices of a Sheet (gender, city…), as a listbox: one stop for Tab (the chosen option, else the first), then the
+ * arrows, Home and End move between the options; Enter or Space chooses.
+ */
 export function OptionList<V extends string>({ options, value, onSelect }: { options: { value: V; label: ReactNode; sub?: ReactNode }[]; value?: V | null | undefined; onSelect: (v: V) => void }) {
   const { t } = useAppLang();
   const sheetTitle = useContext(SheetTitle);
   if (!options.length) return <p role="status" className="px-6 py-8 text-center text-muted-foreground">{t.common.noResults}</p>;
+  const tabStop = Math.max(0, options.findIndex((o) => o.value === value));
+  const move = (e: KeyboardEvent<HTMLUListElement>) => {
+    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=option]")];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    const to = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : null;
+    if (to === null) return;
+    e.preventDefault();
+    items[Math.min(items.length - 1, Math.max(0, to))]?.focus();
+  };
   return (
-    <ul role="listbox" aria-labelledby={sheetTitle} className="px-2">
-      {options.map((o) => (
+    <ul role="listbox" aria-labelledby={sheetTitle} onKeyDown={move} className="px-2">
+      {options.map((o, i) => (
         <li key={o.value} role="none">
-          <button type="button" role="option" aria-selected={value === o.value} onClick={() => onSelect(o.value)}
+          <button type="button" role="option" aria-selected={value === o.value} tabIndex={i === tabStop ? 0 : -1} onClick={() => onSelect(o.value)}
             className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left hover:bg-muted">
             <span><span className="block text-base">{o.label}</span>{o.sub && <span className="block text-sm text-muted-foreground">{o.sub}</span>}</span>
             {value === o.value && <Check className="size-5" aria-hidden />}
@@ -271,15 +284,16 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 }
 
 /**
- * Check box as in Figma (C3): 20 × 20, grey border #B0B0B8, blue when ticked. The box can be touched in a 44 × 44 area
- * around it (the whole text is touchable too) without changing the layout.
+ * Check box as in Figma (C3, A9c): 20 × 20, blue when ticked, text 14 px black. Empty, its border is the controls' grey
+ * (--control, 3.2:1) instead of Figma's #B0B0B8 (2.2:1, too light for a control). The box can be touched in a 44 × 44
+ * area around it (the whole text is touchable too) without changing the layout.
  */
 export function Checkbox({ checked, onChange, children, id }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; id: string }) {
   return (
-    <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm text-muted-foreground">
+    <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
       <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span aria-hidden className={cn("relative flex size-5 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors before:absolute before:-inset-3 before:content-[''] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
-        checked ? "border-primary bg-primary text-primary-foreground" : "border-[#b0b0b8] bg-background")}>
+        checked ? "border-primary bg-primary text-primary-foreground" : "border-control bg-background")}>
         {checked && <Check className="size-3.5" strokeWidth={3} />}
       </span>
       <span>{children}</span>
@@ -291,10 +305,13 @@ export function Notice({ children, tone = "muted" }: { children: ReactNode; tone
   return <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-2xl p-4 text-sm", tone === "muted" && "bg-muted text-muted-foreground", tone === "error" && "bg-destructive/10 text-destructive", tone === "success" && "bg-success/10 text-[#166534]")}>{children}</div>;
 }
 
-/** Grey track with a black pill on the selected choice (Corsa/Bici, Tutte/Corsa/Bici): always the same look. */
-export function Segmented<V extends string>({ options, value, onChange, label }: { options: { value: V; label: ReactNode }[]; value: V; onChange: (v: V) => void; label: string }) {
+/**
+ * Grey track with a black pill on the selected choice (Corsa/Bici, Tutte/Corsa/Bici): always the same look (rule 7).
+ * `look="white"`: white track with a grey border, as the club's Bacheca / Classifica in Figma (G3, G4).
+ */
+export function Segmented<V extends string>({ options, value, onChange, label, look = "grey" }: { options: { value: V; label: ReactNode }[]; value: V; onChange: (v: V) => void; label: string; look?: "grey" | "white" }) {
   return (
-    <div role="group" aria-label={label} className="grid rounded-full bg-muted p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="group" aria-label={label} className={cn("grid rounded-full p-1", look === "white" ? "border bg-background" : "bg-muted")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value}
           className={cn("min-h-11 rounded-full text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", value === o.value ? "bg-foreground text-background" : "text-foreground")}>
