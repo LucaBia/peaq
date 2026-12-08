@@ -35,7 +35,7 @@ export function Nav() {
   return (
     <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-300", scrolled || open ? "border-b bg-background/90 py-2.5 backdrop-blur-md" : "py-4")}>
       <nav className={cn(wrap, "flex items-center justify-between gap-4")}>
-        <a href="#top" aria-label="PEAQ" className="flex min-h-11 w-24 items-center"><Wordmark className="w-full" /></a>
+        <a href="#top" aria-label="PEAQ" className="flex min-h-11 w-32 items-center"><Wordmark className="w-full" /></a>
         <ul className="hidden items-center gap-8 lg:flex">
           {links.map(([h, l]) => <li key={h}><a href={h} className="inline-flex min-h-11 items-center text-[0.9375rem] font-medium underline-offset-8 hover:underline">{l}</a></li>)}
         </ul>

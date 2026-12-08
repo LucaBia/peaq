@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppFrame, LangSwitch, PrimaryButton } from "@/components/app/ui";
-import { Wordmark } from "@/components/peaq/core";
+import { LogoSymbol } from "@/components/peaq/core";
 import { supabase } from "@/integrations/supabase/client";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { usePageTitle } from "@/lib/app/pageTitle";
@@ -33,7 +33,7 @@ function Welcome() {
   if (splash) return (
     <AppFrame>
       <div className="flex flex-1 flex-col items-center justify-center gap-5">
-        <Wordmark className="h-9 w-auto animate-in zoom-in-95 fade-in duration-500" />
+        <LogoSymbol className="w-40 animate-in zoom-in-95 fade-in duration-500" />
         <p className="text-lg text-muted-foreground animate-in fade-in fill-mode-both delay-500 duration-700">{t.welcome.tagline}</p>
       </div>
     </AppFrame>
@@ -42,7 +42,7 @@ function Welcome() {
     <AppFrame>
       <div className="pt-safe flex justify-end px-4"><LangSwitch /></div>
       <div className="flex flex-1 flex-col justify-center px-6 animate-in fade-in duration-500">
-        <Wordmark className="h-8 w-auto self-start" />
+        <LogoSymbol className="w-24 self-start" />
         <div className="mt-8 flex gap-1" aria-hidden>{LEAGUES.map((l) => <span key={l} className="h-1.5 w-7 rounded-full" style={{ background: `var(--league-${l})` }} />)}</div>
         <h1 className="mt-4 whitespace-pre-line text-5xl font-bold leading-[1.1] tracking-tight">{t.welcome.title}</h1>
         <p className="mt-4 text-lg text-muted-foreground">{t.welcome.sub}</p>

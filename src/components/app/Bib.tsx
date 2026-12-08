@@ -25,7 +25,7 @@ export function Bib({ number, username, discipline, league, variant = "classic",
           <path d="M0 200 C 50 180, 95 214, 150 196 S 250 172, 300 192 S 370 204, 400 184 L400 260 L0 260Z" fill={band} />
         </svg>
         <div className="absolute inset-x-[5cqw] top-[4.5cqw] flex items-center justify-between gap-[3cqw]">
-          <Wordmark className="h-[5.5cqw] w-auto" />
+          <Wordmark className="h-[7cqw] w-auto" />
           {/* On a small bib (tutorial) only the league, so the text never goes under 11px. */}
           <span className="whitespace-nowrap rounded-full px-[3cqw] py-[1.3cqw] text-[max(0.6875rem,3.25cqw)] font-semibold uppercase leading-none tracking-[0.08em]" style={{ background: band, color: ink }}>{t.leagues[league]}<span className="hidden @[20rem]:inline"> · {t.disc[discipline]}</span></span>
         </div>

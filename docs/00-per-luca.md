@@ -62,6 +62,7 @@ Pagine in `src/routes/_authenticated/`, componenti in `src/components/app/` e `a
 - **Termini e Privacy**: testi in `docs/legale/`; versione in `lib/app/legalVersion.ts` (cambiandola, tutti riaccettano).
 - **Browser**: chiavi salvate elencate nella Cookie Policy (`peaq-lang`, `peaq-units`, `peaq-events-view`…).
 - **Spegnere i club**: `CLUBS_OPEN` in `lib/app/clubs.ts`.
+- **Logo**: dall'8 dicembre è quello ufficiale di Figma («Grafica · Stili app» › «Tavola · logo»): linee di Betty e «peaq race» in Arimo. `Wordmark` (linee e scritta) e `LogoSymbol` (solo linee, schermate di avvio) in `components/peaq/core.tsx`; aggiornati anche `public/favicon.svg` e `public/og.jpg`. La scritta è provvisoria: Giovanni ne sta scegliendo una nuova.
 - **Prove**: `src/test/percorsi/` percorre i flussi di atleta e admin con un database finto; `regole.test.ts` controlla parole vietate e chiavi IT/EN; `registro.test.ts` che ogni azione del registro abbia la sua etichetta.
 - **Kit `src/components/ui/`** (shadcn di Lovable): si usano solo `switch` e `sonner`.
 
