@@ -144,7 +144,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           </ul>
         )}
 
-        <Segmented label={tc.tabs} value={tab} onChange={onTab} options={[{ value: "board", label: tc.board }, { value: "ranking", label: tc.ranking }]} />
+        <Segmented look="white" label={tc.tabs} value={tab} onChange={onTab} options={[{ value: "board", label: tc.board }, { value: "ranking", label: tc.ranking }]} />
 
         {tab === "board" ? (
           <>
