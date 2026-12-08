@@ -1206,7 +1206,7 @@ const en: AppDict = {
       consentMed: "I consent to the processing of the health data in the certificate to check that I am fit to race",
       consentCard: "I consent to the processing of the card details to check my membership for races", needConsent: "Tick the consent to add",
     },
-    bib: { title: "You're ready\nto race with\nyour bib!", sub: "Your bib takes the colour of your league. You get it at your first PEAQ event." },
+    bib: { title: "You are ready to\nrace with your\npersonalised bib!", sub: "Your bib takes the colour of your league. You get it at your first PEAQ event." },
     intro: {
       count: "{n} / {t}", next: "Next",
       s1: { t: "Three tabs,\nthat's all", profile: "Profile", profileD: "your bib and your numbers.", events: "Events", eventsD: "find a race and sign up.", rankings: "Rankings", rankingsD: "see where you stand in your city." },
@@ -1221,7 +1221,7 @@ const en: AppDict = {
       s6: { t: "After\nthe finish", first: "First place", of: "of 25", items: ["Result, rating and XP arrive in the app.", "You climb your city's rankings.", "If you change league, your bib changes colour."] },
     },
     notif: {
-      title: "Don't miss\na race!", sub: "We'll let you know when:", items: ["new races open", "the lobby of your race opens", "results are out"],
+      title: "Don't miss\na race!", sub: "Get notified when:", items: ["new races open", "the lobby of your race opens", "your results are out"],
       note: "Notifications will arrive with the mobile app.", save: "Turn on notifications", notNow: "Not now",
     },
     closing: { title: "Let your climb\nbegin!" },
