@@ -400,7 +400,7 @@ returns table (user_id uuid, status text, entered_place integer, entered_lap sma
   rating_before integer, rating_after integer, league_before text, league_after text, promoted boolean, first_race boolean,
   xp integer, xp_lines jsonb, stage_after integer,
   old_id uuid, old_status text, old_place integer, old_rating_after integer, old_league_after text, old_xp integer, old_rated boolean, old_registration_status text,
-  later boolean, action text, now_rating integer, new_rating integer, new_league text, new_rated_races integer, new_protection smallint, new_start integer,
+  later boolean, todo text, now_rating integer, new_rating integer, new_league text, new_rated_races integer, new_protection smallint, new_start integer,
   diff integer, rated_change integer)
 language plpgsql stable security definer set search_path = public as $$
 declare e public.events%rowtype; rules jsonb; now_rules jsonb; c record; p public.results%rowtype; a public.athlete_ratings%rowtype; b jsonb;
@@ -428,28 +428,28 @@ begin
     -- La differenza tra la nuova e la vecchia variazione di questa gara, e tra gara con rating sì / no.
     diff := (c.rating_after - c.rating_before) - (coalesce(p.rating_after, p.rating_before) - p.rating_before);
     rated_change := c.rated::int - old_rated::int;
-    action := 'none'; new_rating := a.rating; new_league := a.league; new_rated_races := a.rated_races; new_protection := a.protection_left; new_start := a.start_rating;
+    todo := 'none'; new_rating := a.rating; new_league := a.league; new_rated_races := a.rated_races; new_protection := a.protection_left; new_start := a.start_rating;
     if not later then
       if new_fin then
-        action := 'set'; new_rating := c.rating_after; new_league := c.league_after; new_rated_races := c.rated_races_after;
+        todo := 'set'; new_rating := c.rating_after; new_league := c.league_after; new_rated_races := c.rated_races_after;
         new_protection := c.protection_after; new_start := c.start_after;
       elsif old_fin then
         if coalesce((b->>'had_row')::boolean, false) then
-          action := 'restore'; new_rating := (b->>'rating')::int; new_league := b->>'league'; new_rated_races := (b->>'rated_races')::int;
+          todo := 'restore'; new_rating := (b->>'rating')::int; new_league := b->>'league'; new_rated_races := (b->>'rated_races')::int;
           new_protection := (b->>'protection_left')::smallint; new_start := (b->>'start_rating')::int;
         else
-          action := 'delete'; new_rating := null; new_league := null; new_rated_races := null; new_protection := null; new_start := null;
+          todo := 'delete'; new_rating := null; new_league := null; new_rated_races := null; new_protection := null; new_start := null;
         end if;
       end if;
     elsif a.user_id is null then
       -- Gare dopo, ma tutte senza arrivo: la riga del rating nasce adesso, da questa gara.
       if new_fin then
-        action := 'set'; new_rating := c.rating_after; new_league := c.league_after; new_rated_races := c.rated_races_after;
+        todo := 'set'; new_rating := c.rating_after; new_league := c.league_after; new_rated_races := c.rated_races_after;
         new_protection := c.protection_after; new_start := c.start_after;
       end if;
     else
       if diff <> 0 or rated_change <> 0 then
-        action := 'adjust';
+        todo := 'adjust';
         new_rating := least(greatest(a.rating + diff, (now_rules->'rating'->>'min')::int), (now_rules->'rating'->>'max')::int);
         new_rated_races := greatest(a.rated_races + rated_change, 0);
         nat := public.peaq_league_for(new_rating, now_rules);
@@ -552,7 +552,7 @@ begin
   for c in select * from public.peaq_correction_plan(_event_id) loop
     select x.published_at into pub_at from public.results x where x.id = c.old_id;
     -- 1. Stato dell'atleta nello sport della gara.
-    if c.action in ('set', 'restore', 'adjust') then
+    if c.todo in ('set', 'restore', 'adjust') then
       update public.athlete_ratings set rating = c.new_rating, league = c.new_league, start_rating = c.new_start,
         rated_races = c.new_rated_races, protection_left = c.new_protection,
         provisional = c.new_rated_races < placement_races_required,
@@ -563,7 +563,7 @@ begin
         values (c.user_id, e.discipline, c.new_rating, c.new_league, c.new_start, c.new_rated_races, c.new_protection,
           c.new_rated_races < placement, least(c.new_rated_races, placement)::smallint);
       end if;
-    elsif c.action = 'delete' then
+    elsif c.todo = 'delete' then
       delete from public.athlete_ratings where user_id = c.user_id and discipline = e.discipline;
     end if;
     -- 2. Storico del rating: la riga della gara con i nuovi valori (resta al suo posto nel tempo); con gare dopo, il salto di adesso.
@@ -577,7 +577,7 @@ begin
     else
       delete from public.rating_history where user_id = c.user_id and discipline = e.discipline and event_id = _event_id and reason = 'race';
     end if;
-    if c.action = 'adjust' and c.new_rating is distinct from c.now_rating then
+    if c.todo = 'adjust' and c.new_rating is distinct from c.now_rating then
       insert into public.rating_history (user_id, discipline, event_id, rating_before, rating_after, reason, note)
       values (c.user_id, e.discipline, _event_id, c.now_rating, c.new_rating, 'correction', left('Correzione di «' || e.title || '»', 500));
     end if;
