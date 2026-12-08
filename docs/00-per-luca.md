@@ -5,14 +5,14 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 ## In breve
 
 - `Giometto` è avanti a `main` e `main` non è cambiato: il merge è diretto, senza conflitti. Dal 7 e 8 dicembre contiene anche iscrizione a pagamento, risultati, lobby, check-in, club, viste degli Eventi e pannello admin completo (sotto, «Novità del 7 e 8 dicembre»).
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–23. Il sito pubblicato da `main` gira già su questo database e funziona; con il merge si allineano anche app e pannello.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–25. Il sito pubblicato da `main` gira già su questo database e funziona; con il merge si allineano anche app e pannello.
 - Build, `tsc` e 267 test passano.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): già pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
 ## Da fare, in ordine
 
 1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable).
-2. **Lovable**: allinearlo agli script 01–23, eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
+2. **Lovable**: allinearlo agli script 01–25, eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
 3. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare il sito.
 4. **`types.ts`**: rigenerarlo, poi togliere i cast scritti a mano:
    - in `lib/app`: `stats.ts` (`athlete_stats`), `events.ts` (`set_photo_consent` e `route_url` in `EventRow`), `account.ts` (`accept_legal`), `athlete.ts` (`forget_my_documents`, `consent_at`, `new_followers`);
@@ -38,7 +38,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 
 ## Database
 
-Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le prove a secco sono in `docs/sql/prove/` (10–23): creano dati finti, annullano tutto e usano l'admin `giometto`.
+Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le prove a secco sono in `docs/sql/prove/` (10–25): creano dati finti, annullano tutto e usano l'admin `giometto`.
 
 | Script | Contenuto |
 |---|---|
