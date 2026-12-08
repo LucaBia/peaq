@@ -22,6 +22,8 @@ Stato al 2 dicembre 2026. Piano completo su Notion: «Gara pilota · piano dell'
 
 ## Cosa serve dall'app (da concordare con Luca)
 
+Prova generale dell'8 dicembre: i punti 1–4 funzionano dall'invito ai risultati, con 26 atleti finti nel database (prova a secco) e nell'app. Serve che la versione nuova sia online prima degli inviti. Scelte e domande aperte in `docs/06`, in cima.
+
 1. Profilo con pettorale per ogni invitato (numero scelto da lui, 101–999).
 2. Rating di partenza uguale per tutti: 250.
 3. Inserimento dei risultati: i 25 posti in ordine di tempo del giro, dal pannello.

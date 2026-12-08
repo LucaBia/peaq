@@ -408,6 +408,7 @@ const it = {
     },
     meeting: "Punto di ritrovo", schedule: "Partenze", and: "e", noBriefing: "L'organizzatore non ha ancora scritto il briefing. Gli avvisi arrivano nella chat.", lap1: "1 giro", lapsN: "{n} giri",
     gridsIntro: "Si parte per lega, in base al rating: ti misuri con chi va come te.", gridsEmpty: "Le griglie compaiono quando la gara ha le sue partenze.",
+    gridsIntroPilot: "Gara pilota: tutti partono da 250. Le squadre si sorteggiano al ritrovo, una persona per fascia.",
     startN: "Partenza {n}", noStart: "Senza partenza", athletes1: "1 atleta", athletesN: "{n} atleti", you: "Tu", followed: "Lo segui",
     following1: "1 atleta che segui parte qui", followingN: "{n} atleti che segui partono qui", startAt: "Partenza · {time}", startTbd: "Orario da definire",
     hidden1: "Un altro atleta non è visibile.", hiddenN: "Altri {n} atleti non sono visibili.",
@@ -658,6 +659,9 @@ const it = {
       readyCta: "In griglia con {league}", readyCtaAny: "Sono in griglia", readyDoneSub: "In griglia con {league}", readyDoneSubAny: "In griglia",
       allSet: "Tutto pronto · in bocca al lupo!", seeYou: "Ci vediamo al traguardo, {name}!", seeYouNoName: "Ci vediamo al traguardo!",
       leagueAt: "{league} parte alle {time}", anyAt: "Si parte alle {time}", leagueGone: "{league} è partita alle {time}", anyGone: "Partiti alle {time}",
+      // The pilot relay (docs/05): one lap each, the change by touching hands; only the first leg starts at the arch.
+      relayAtStartSub: "Zona del cambio", relayReadyBody: "Stai con la tua squadra vicino alla zona del cambio: parti quando il compagno ti tocca la mano.",
+      relayReadyCta: "Sono con la mia squadra", relayReadyDoneSub: "Con la tua squadra", relayAt: "La staffetta parte alle {time}", relayGone: "Staffetta partita alle {time}",
       running: "Gara in corso", resultsAfter: "Risultati qui dopo l'arrivo.", inRaceFor: "In gara da",
     },
     brief: {
@@ -1519,6 +1523,7 @@ const en: AppDict = {
     },
     meeting: "Meeting point", schedule: "Starts", and: "and", noBriefing: "The organiser hasn't written the briefing yet. Notices arrive in the chat.", lap1: "1 lap", lapsN: "{n} laps",
     gridsIntro: "Starts are by league, based on rating: you race those who go like you.", gridsEmpty: "The grids appear once the race has its starts.",
+    gridsIntroPilot: "Pilot race: everyone starts from 250. Teams are drawn at the meeting point, one person per band.",
     startN: "Start {n}", noStart: "No start", athletes1: "1 athlete", athletesN: "{n} athletes", you: "You", followed: "You follow them",
     following1: "1 athlete you follow starts here", followingN: "{n} athletes you follow start here", startAt: "Start · {time}", startTbd: "Time to be announced",
     hidden1: "One more athlete is not visible.", hiddenN: "{n} more athletes are not visible.",
@@ -1767,6 +1772,8 @@ const en: AppDict = {
       readyCta: "On the grid with {league}", readyCtaAny: "I'm on the grid", readyDoneSub: "On the grid with {league}", readyDoneSubAny: "On the grid",
       allSet: "All set · good luck!", seeYou: "See you at the finish, {name}!", seeYouNoName: "See you at the finish!",
       leagueAt: "{league} starts at {time}", anyAt: "Start at {time}", leagueGone: "{league} started at {time}", anyGone: "Started at {time}",
+      relayAtStartSub: "Changeover zone", relayReadyBody: "Stay with your team near the changeover zone: you go when your teammate touches your hand.",
+      relayReadyCta: "I'm with my team", relayReadyDoneSub: "With your team", relayAt: "The relay starts at {time}", relayGone: "Relay started at {time}",
       running: "Race in progress", resultsAfter: "Results here after the finish.", inRaceFor: "Racing for",
     },
     brief: {

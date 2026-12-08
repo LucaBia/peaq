@@ -5,7 +5,7 @@ import { ConfirmHost } from "@/components/admin/confirm";
 import { EventResults } from "@/components/admin/EventResults";
 import { EventRoster } from "@/components/admin/EventRoster";
 import { RaceDay } from "@/components/admin/RaceDay";
-import { CheckinScreen, LobbyEntry, type LobbyMe } from "@/components/app/Lobby";
+import { CheckinScreen, LobbyEntry, LobbyScreen, type LobbyMe } from "@/components/app/Lobby";
 import { RaceRankingScreen } from "@/components/app/RaceRanking";
 import { RaceResultScreen } from "@/components/app/RaceResult";
 import { OnboardingCtx, type Ctx, type Draft, type OnboardingData } from "@/components/app/onboarding/context";
@@ -234,6 +234,19 @@ describe("gara pilota · lobby e giorno di gara", () => {
     expect(screen.getByRole("link", { name: "Check-in" }).getAttribute("href")).toBe(`/app/events/${ID}/checkin`);
   });
 
+  it("griglie della pilota: tutti da 250, quindi niente rating del profilo; le squadre si sorteggiano al ritrovo", async () => {
+    ora("2027-01-31T10:00:00Z");
+    quandoRpc("lobby_grids", [{ number: 1, leagues: ["collina"], starts_at: VIA, total: 2, athletes: [
+      { user_id: "io", username: "elenab", bib_number: 999, league: "collina", rating: 381, me: true, following: false },
+      { user_id: "u2", username: "marcot", bib_number: 204, league: "collina", rating: 560, me: false, following: false },
+    ] }]);
+    mostraPagina(<LobbyScreen eventId={ID} state={stato("confirmed")} event={null} me={io} tab="grids" onTab={() => {}} />);
+    expect(await screen.findByText("Gara pilota: tutti partono da 250. Le squadre si sorteggiano al ritrovo, una persona per fascia.")).toBeTruthy();
+    expect(screen.getByText("marcot")).toBeTruthy();
+    expect(screen.queryByText("560")).toBeNull();
+    expect(screen.queryByText("381")).toBeNull();
+  });
+
   it("al ritrovo il codice per lo staff; dopo il check-in «Vai alla partenza», negli ultimi 15 minuti «Pronto al via», dalle 16:05 «Gara in corso»", async () => {
     ora("2027-01-31T14:30:00Z"); // 15:30, ritrovo
     mostraPagina(<CheckinScreen eventId={ID} state={stato("confirmed")} me={io} />);
@@ -252,15 +265,20 @@ describe("gara pilota · lobby e giorno di gara", () => {
     ora("2027-01-31T14:51:00Z"); // 15:51: mancano 14 minuti
     mostraPagina(<CheckinScreen eventId={ID} state={stato("checked_in")} me={io} />);
     expect(screen.getByRole("heading", { name: "Pronto al via" })).toBeTruthy();
-    expect(screen.getByText("Collina parte alle 16:05")).toBeTruthy();
-    fireEvent.click(pulsante("In griglia con Collina"));
+    // Staffetta: solo la prima frazione parte dall'arco; gli altri aspettano il cambio con la squadra.
+    expect(screen.getByText("Zona del cambio")).toBeTruthy();
+    expect(screen.getByText(/parti quando il compagno ti tocca la mano/)).toBeTruthy();
+    expect(screen.queryByText(/dietro l'arco/)).toBeNull();
+    expect(screen.getByText("La staffetta parte alle 16:05")).toBeTruthy();
+    fireEvent.click(pulsante("Sono con la mia squadra"));
     expect(screen.getByText("Tutto pronto · in bocca al lupo!")).toBeTruthy();
+    expect(screen.getByText("Con la tua squadra")).toBeTruthy();
     cleanup();
 
     ora("2027-01-31T15:30:00Z"); // 16:30: la staffetta è in corso
     mostraPagina(<CheckinScreen eventId={ID} state={stato("checked_in")} me={io} />);
     expect(screen.getByText("Gara in corso")).toBeTruthy();
-    expect(screen.getByText("Collina è partita alle 16:05")).toBeTruthy();
+    expect(screen.getByText("Staffetta partita alle 16:05")).toBeTruthy();
   });
 });
 

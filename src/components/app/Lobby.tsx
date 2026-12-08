@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
-import { dateParts, type AppEvent, type EventDiscipline } from "@/lib/app/events";
+import { dateParts, isPilotRelay, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { socialLinks } from "@/lib/app/contacts";
@@ -442,16 +442,19 @@ function GridsTab({ eventId }: { eventId: string }) {
   const open = picked === undefined ? mine : picked;
   if (grids.isError && !grids.data) return <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={() => grids.refetch()}>{t.common.retry}</PrimaryButton></div>;
   if (grids.isLoading) return <p className="py-8 text-center text-sm text-muted-foreground">{t.common.loading}</p>;
+  // The pilot relay: everyone starts from 250 and the teams are drawn on the day, so the rating of the profile (from the
+  // declared time) would only confuse.
+  const pilot = isPilotRelay({ id: eventId });
   return (
     <div className="space-y-3">
-      <p className="px-3.5 pt-1 text-[0.8125rem] text-muted-foreground">{t.lobby.gridsIntro}</p>
+      <p className="px-3.5 pt-1 text-[0.8125rem] text-muted-foreground">{pilot ? t.lobby.gridsIntroPilot : t.lobby.gridsIntro}</p>
       {list.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t.lobby.gridsEmpty}</p>
-        : list.map((g) => <GridCard key={g.number} grid={g} mine={g.number === mine} open={open === g.number} onToggle={() => setPicked(open === g.number ? null : g.number)} />)}
+        : list.map((g) => <GridCard key={g.number} grid={g} mine={g.number === mine} open={open === g.number} ratings={!pilot} onToggle={() => setPicked(open === g.number ? null : g.number)} />)}
     </div>
   );
 }
 
-function GridCard({ grid: g, mine, open, onToggle }: { grid: Grid; mine: boolean; open: boolean; onToggle: () => void }) {
+function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Grid; mine: boolean; open: boolean; ratings?: boolean; onToggle: () => void }) {
   const { t } = useAppLang();
   const when = useWhen();
   // One league: its colour (black text on the light ones, white on Cresta and PEAQ). Several: black with a dot each.
@@ -500,13 +503,13 @@ function GridCard({ grid: g, mine, open, onToggle }: { grid: Grid; mine: boolean
                   style={a.position != null ? { gridColumn: a.position % 2 === 0 ? 2 : 1, gridRow: gridRow(a.position) } : undefined}>
                   {a.position != null && <span className="mb-1 w-full border-t-2 border-x-2 border-border pt-0.5 pl-1.5 text-[0.6875rem] font-semibold text-muted-foreground" aria-hidden>{fmt(t.gare30.grid.pos, { n: a.position })}</span>}
                   <span className="sr-only">{a.position != null ? fmt(t.gare30.grid.posOf, { n: a.position, name: a.me ? t.lobby.you : a.username }) : null}</span>
-                  <GridTile a={a} league={a.league ?? single} />
+                  <GridTile a={a} league={a.league ?? single} rating={ratings} />
                 </li>
               ))}
             </ol>
           ) : (
             <ul className="grid grid-cols-3 gap-x-2 gap-y-4 rounded-b-2xl bg-[#f4f5f8] px-2 py-4">
-              {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={a.league ?? single} /></li>)}
+              {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={a.league ?? single} rating={ratings} /></li>)}
             </ul>
           ))}
           {hidden > 0 && <p className="mt-2 px-1 text-xs text-muted-foreground">{hidden === 1 ? t.lobby.hidden1 : fmt(t.lobby.hiddenN, { n: hidden })}</p>}
@@ -517,7 +520,7 @@ function GridCard({ grid: g, mine, open, onToggle }: { grid: Grid; mine: boolean
 }
 
 /** One athlete of a start: the bib number under the league colour, the name (a green dot if I follow them), the rating. */
-function GridTile({ a, league }: { a: GridAthlete; league: League | null }) {
+function GridTile({ a, league, rating = true }: { a: GridAthlete; league: League | null; rating?: boolean }) {
   const { t } = useAppLang();
   const band = league ? leagueColorVar(league) : "var(--border)";
   const body = (
@@ -530,7 +533,7 @@ function GridTile({ a, league }: { a: GridAthlete; league: League | null }) {
         {a.following && !a.me && <span className="size-1.5 shrink-0 rounded-full bg-success" role="img" aria-label={t.lobby.followed} />}
         <span className="truncate">{a.me ? t.lobby.you : a.username}</span>
       </span>
-      {a.rating != null && <span className="block text-[0.6875rem] text-muted-foreground tabular-nums">{a.rating}</span>}
+      {rating && a.rating != null && <span className="block text-[0.6875rem] text-muted-foreground tabular-nums">{a.rating}</span>}
     </>
   );
   const cls = "flex w-full min-w-0 flex-col items-center text-center";
@@ -601,6 +604,12 @@ export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: L
   const name = me?.username ?? "";
   const step = raceDayStep(my.status, startAt, now);
   const td = t.gara.day, lg = my.league ? t.leagues[my.league] : null;
+  // The pilot relay: only the first leg starts at the arch; the others wait for the change with their team (docs/05).
+  const relay = isPilotRelay({ id: eventId });
+  const atStartSub = relay ? td.relayAtStartSub : lg ? fmt(td.atStartSub, { league: lg }) : td.atStartSubAny;
+  const readyBody = relay ? td.relayReadyBody : lg ? fmt(td.readyBody, { league: lg }) : td.readyBodyAny;
+  const readyDone = relay ? td.relayReadyDoneSub : lg ? fmt(td.readyDoneSub, { league: lg }) : td.readyDoneSubAny;
+  const readyCta = relay ? td.relayReadyCta : lg ? fmt(td.readyCta, { league: lg }) : td.readyCtaAny;
   const qr = my.code ? (
     <>
       <div className="mt-4"><Qr value={checkinPayload(my.code)} label={fmt(t.lobby.qrLabel, { name })} /></div>
@@ -635,10 +644,10 @@ export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: L
           {show && <section className={cn(card, "pt-1")}>{qr}</section>}
           {step === "to_start" ? <section className="rounded-3xl border-2 border-primary p-5"><Step n={2} title={t.lobby.step2} /><p className="mt-2 text-sm">{t.lobby.step2Body}</p></section> : (
             <>
-              <DoneRow title={td.atStart} sub={lg ? fmt(td.atStartSub, { league: lg }) : td.atStartSubAny} />
+              <DoneRow title={td.atStart} sub={atStartSub} />
               {step === "ready" && !ready
-                ? <section className="rounded-3xl border-2 border-primary p-5"><Step n={3} title={td.ready} /><p className="mt-2 text-sm">{lg ? fmt(td.readyBody, { league: lg }) : td.readyBodyAny}</p></section>
-                : <DoneRow title={td.ready} sub={lg ? fmt(td.readyDoneSub, { league: lg }) : td.readyDoneSubAny} />}
+                ? <section className="rounded-3xl border-2 border-primary p-5"><Step n={3} title={td.ready} /><p className="mt-2 text-sm">{readyBody}</p></section>
+                : <DoneRow title={td.ready} sub={readyDone} />}
               {step === "ready" && ready && <p className="px-4 pt-2 text-center text-lg font-bold text-[#166534]">{name ? fmt(td.seeYou, { name }) : td.seeYouNoName}</p>}
               {step === "running" && <p className="px-4 pt-2 text-center text-lg font-bold text-[#166534]">{td.resultsAfter}</p>}
             </>
@@ -646,10 +655,10 @@ export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: L
           {startAt && (step === "ready" || step === "running") && (
             <div className="sticky z-20 -mx-2.5 space-y-2 border-t bg-background/95 px-4 py-3 backdrop-blur" style={{ bottom: ABOVE_NAV }}>
               <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#166534]"><span aria-hidden className="size-2 rounded-full bg-success" />
-                {step === "running" ? (lg ? fmt(td.leagueGone, { league: lg, time: when(startAt).time }) : fmt(td.anyGone, { time: when(startAt).time }))
-                  : lg ? fmt(td.leagueAt, { league: lg, time: when(startAt).time }) : fmt(td.anyAt, { time: when(startAt).time })}</p>
+                {step === "running" ? (relay ? fmt(td.relayGone, { time: when(startAt).time }) : lg ? fmt(td.leagueGone, { league: lg, time: when(startAt).time }) : fmt(td.anyGone, { time: when(startAt).time }))
+                  : relay ? fmt(td.relayAt, { time: when(startAt).time }) : lg ? fmt(td.leagueAt, { league: lg, time: when(startAt).time }) : fmt(td.anyAt, { time: when(startAt).time })}</p>
               {step === "ready" && !ready
-                ? <PrimaryButton onClick={() => setReady(true)}><Flag className="size-5" aria-hidden />{lg ? fmt(td.readyCta, { league: lg }) : td.readyCtaAny}</PrimaryButton>
+                ? <PrimaryButton onClick={() => setReady(true)}><Flag className="size-5" aria-hidden />{readyCta}</PrimaryButton>
                 : <p role="status" className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-success px-4 text-lg font-semibold text-white"><Check className="size-5" aria-hidden />{step === "running" ? td.running : td.allSet}</p>}
             </div>
           )}

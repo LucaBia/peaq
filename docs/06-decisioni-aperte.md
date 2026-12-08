@@ -2,6 +2,27 @@
 
 Aggiornato all'8 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
+## Prova generale della gara pilota (8 dicembre sera)
+
+Prova a secco nel database (`docs/sql/prove/gara-pilota.sql`, 66 controlli: tutto come atteso) e prova dell'app e del pannello (`src/test/percorsi/garaPilota.test.tsx`). Il programma della giornata è stato copiato dal briefing nella gara vera (deciso da Giovanni).
+
+Scelte applicate (da confermare):
+- **Pettorale**: il campo accetta 4 cifre solo per dire «Scegli un numero da 101 a 999» invece di tagliare la quarta cifra.
+- **La pilota si riconosce dal suo id** (come il regolamento): classifica con il testo «conta il tempo del tuo giro»; nella lobby testi della staffetta («Zona del cambio», «Sono con la mia squadra», «La staffetta parte alle 16:05») e griglie senza il rating del profilo, con la nota «tutti partono da 250, squadre sorteggiate al ritrovo».
+- **Link della gara nell'email di conferma**: chi apre l'invito su WhatsApp e conferma l'email in un altro browser finisce la registrazione sulla gara.
+- **CSV dello staff**: data di iscrizione in ora italiana; telefoni di sole cifre con uno spazio dopo il prefisso, così Excel non li trasforma in numeri.
+- **Risultati da CSV**: «non partito», «NP» o «ritirato» scritti al posto del tempo valgono come esito (se manca la colonna «esito»); il modello ha la colonna «tempo»; l'anteprima mostra il tempo letto (solo a schermo).
+- **Pubblicazione**: la domanda di conferma dice da dove parte il rating (Valle 150, Collina 250, Passo 350, o il profilo) e quanti iscritti restano senza esito.
+- **Lista di controllo**: nuovo consiglio «Distanza, oppure anello e giri» (senza, i km non danno XP); non blocca.
+
+Da decidere:
+- **Chi non si presenta alla pilota** riceve l'avviso di assenza e conta come prima assenza (due in 6 mesi = una settimana senza iscrizioni). Va bene per una gara tra amici? Intanto: se qualcuno avvisa, «Togli dalla gara» prima di salvare i risultati.
+- **Il 26° a gara piena** è rifiutato: la conferma gratuita non ha lista d'attesa.
+- **Fasce**: chi non ha dichiarato un tempo finisce nell'ultima fascia, e l'elenco non mostra i km a settimana. Mostrarli?
+- **Dopo la pilota** chi aveva dichiarato un tempo veloce passa da Passo o Cresta a Collina (circa 250 ± 60), come vuole la regola «tutti da 250». Spiegarlo prima, nella descrizione della gara, o nel risultato?
+- **Inviti**: se tutti si iscrivono con il link personale di una sola persona, alla pubblicazione quella persona riceve +100 XP per ognuno (le gare gratis si fermano a 3). Per la pilota conviene mandare il link della gara.
+- **Avviso dei risultati**: chi alla registrazione ha detto «per ora no» alle notifiche non lo vede; per avvisare tutti c'è «Messaggio agli iscritti».
+
 ## Da confermare: scelte già applicate nel codice
 
 Queste cose oggi funzionano in un certo modo perché serviva una scelta per andare avanti. Se la scelta non va bene, si cambia.

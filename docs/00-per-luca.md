@@ -7,12 +7,12 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 - `Giometto` è avanti a `main`, che non è cambiato: il merge è diretto, senza conflitti.
 - Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–31. Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento, lobby e check-in, club, regole di gioco versione 4.
-- Build, `tsc` e 607 test passano. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
+- Build, `tsc` e 635 test passano. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
 ## Da fare, in ordine
 
-1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable).
+1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable). **Va fatto prima degli inviti della gara pilota (entro il 16 dicembre)**: il sito pubblicato oggi non ha la conferma delle gare.
 2. **Lovable**: allinearlo agli script 01–31. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
 3. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare il sito.
 4. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano. Si trovano con `grep -rn "as DbFunction\|as never" src/lib`.
@@ -26,6 +26,8 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 
 ## Prima della gara pilota
 
+- **Prova generale fatta l'8 dicembre**: `docs/sql/prove/gara-pilota.sql` (a secco sul database vero, 66 controlli tutti come attesi, gara vera intatta) e `src/test/percorsi/garaPilota.test.tsx`. Dettagli e scelte in `docs/06`, in cima.
+- **Link di conferma dell'email**: porta con sé la pagina aperta prima della registrazione (`/confirm?lang=it&next=/app/events/…`). Negli URL di ritorno di Supabase deve restare ammesso `https://peaqrace.com/**`.
 - **Backup**: piano Pro di Supabase (25 $ al mese). Oggi non c'è nessun backup.
 - **Repository privato.**
 - **Lista d'attesa della landing** (non più usata): togliere ad `anon` l'inserimento in `waitlist`; in `setup/README.md` rimandare agli script `docs/sql/` e aggiungere `VITE_OAUTH_PROVIDERS`.
