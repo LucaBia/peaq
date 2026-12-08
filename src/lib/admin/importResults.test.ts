@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeCsv, detectColumns, detectSeparator, importDrafts, importTemplateCsv, matchImport, parseCsv, parseOutcome, parseTime, type ImportAthlete } from "./importResults";
+import { decodeCsv, detectColumns, detectSeparator, importDrafts, importTemplateCsv, matchImport, parseCsv, parseOutcome, parseTime, timeLabel, type ImportAthlete } from "./importResults";
 
 const athlete = (n: number, username: string, wave: number | null = 1): ImportAthlete => ({ user_id: `u${n}`, username, bib_number: n, wave_number: wave });
 const race = [athlete(101, "ElenaB"), athlete(102, "MarcoT"), athlete(103, "LucaF"), athlete(204, "SaraM", 2), athlete(205, "PaoloV", 2)];
@@ -103,6 +103,17 @@ describe("matchImport", () => {
   });
   it("refuses a time it can't read", () => {
     expect(run("pettorale;tempo\n101;veloce").rows[0]!.issue).toBe("badTime");
+  });
+  it("with the times only, an outcome written instead of the time is the outcome (the pilot relay: «NP», «ritirato»)", () => {
+    const r = run("pettorale;tempo\n101;9:41\n102;NP\n103;ritirato\n204;non partito");
+    expect(r.rows.map((x) => [x.athlete!.bib_number, x.status, x.place, x.issue])).toEqual([[101, "finished", 1, null], [102, "dns", null, null], [103, "dnf", null, null], [204, "dns", null, null]]);
+    expect(r.placesFromTime).toBe(true);
+    // An outcome in its own column wins: the word in the time column is then just a time that can't be read.
+    expect(run("pettorale;esito;tempo\n101;arrivato;NP").rows[0]!.issue).toBe("badTime");
+  });
+  it("writes back a time as it was read, for the preview", () => {
+    expect([timeLabel(parseTime("9:41")!), timeLabel(parseTime("0:09:41")!), timeLabel(parseTime("9:12,4")!), timeLabel(parseTime("1:02:15")!), timeLabel(parseTime("09:41:00")!)])
+      .toEqual(["9:41", "9:41", "9:12.4", "1:02:15", "9:41:00"]);
   });
   it("stops when the file has no lines or no usable columns", () => {
     expect(run("pettorale;posto").error).toBe("empty");

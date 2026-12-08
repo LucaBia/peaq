@@ -1,12 +1,18 @@
 import { useState, type ComponentType, type ReactNode } from "react";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmHost } from "@/components/admin/confirm";
+import { EventResults } from "@/components/admin/EventResults";
+import { EventRoster } from "@/components/admin/EventRoster";
+import { RaceDay } from "@/components/admin/RaceDay";
 import { CheckinScreen, LobbyEntry, type LobbyMe } from "@/components/app/Lobby";
 import { RaceRankingScreen } from "@/components/app/RaceRanking";
 import { RaceResultScreen } from "@/components/app/RaceResult";
 import { OnboardingCtx, type Ctx, type Draft, type OnboardingData } from "@/components/app/onboarding/context";
 import { NumberStep } from "@/components/app/onboarding/NumberStep";
 import { PerformanceStep } from "@/components/app/onboarding/PerformanceStep";
+import type { AdminEvent, Registration } from "@/lib/admin/extra";
+import { parseCsv } from "@/lib/admin/importResults";
 import { takeNext } from "@/lib/app/auth";
 import { PILOT_EVENT_ID, toAppEvent, type EventRow } from "@/lib/app/events";
 import type { LobbyState } from "@/lib/app/lobby";
@@ -334,5 +340,250 @@ describe("gara pilota · il giorno dopo", () => {
     // Nella pilota non conta l'ordine d'arrivo della staffetta ma il tempo del proprio giro (docs/05).
     expect(screen.queryByText(/Conta l'ordine d'arrivo/)).toBeNull();
     expect(screen.getByText("Gara pilota: conta il tempo del tuo giro, non l'ordine d'arrivo della staffetta. I tempi degli altri non si vedono.")).toBeTruthy();
+  });
+});
+
+// ── Pannello ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Un invitato com'è nel pannello: nome utente, pettorale, nome e cognome (con gli accenti), tempo dichiarato. */
+type Invitato = { id: string; username: string; bib: number; nome: string; cognome: string; km: 5 | 10 | null; sec: number | null; contatto?: [string, string]; foto?: boolean };
+const INVITATI: Invitato[] = [
+  { id: "u01", username: "giometto", bib: 101, nome: "Giovanni", cognome: "Ometto", km: 5, sec: 19 * 60 + 40 },
+  { id: "u02", username: "elenab", bib: 999, nome: "Elena", cognome: "Bianchi", km: 5, sec: 24 * 60 + 10, contatto: ["Marta Rossi", "+39 333 1234567"], foto: true },
+  // Un tempo sui 10 km: 41:42 vale 20:00 sui 5 km.
+  { id: "u03", username: "niccolo", bib: 117, nome: "Niccolò", cognome: "Mancò", km: 10, sec: 41 * 60 + 42, contatto: ["Lucia Mancò", "049 123456"] },
+  { id: "u04", username: "dagostino", bib: 204, nome: "Mattia", cognome: "D'Agostino", km: 5, sec: 21 * 60 + 5, foto: true },
+  // «Non lo so» alla registrazione: nessun tempo, va in fondo.
+  { id: "u05", username: "zoe", bib: 321, nome: "Zoë", cognome: "Faè", km: null, sec: null },
+  ...Array.from({ length: 20 }, (_, i): Invitato => {
+    const n = i + 6;
+    return { id: `u${String(n).padStart(2, "0")}`, username: `amico${String(n).padStart(2, "0")}`, bib: 400 + n, nome: "Amico", cognome: `Numero ${n}`, km: 5, sec: 22 * 60 + n * 20 };
+  }),
+];
+const iscritto = (i: Invitato, over: Partial<Registration> = {}): Registration => ({
+  user_id: i.id, email: `${i.username}@example.com`, username: i.username, bib_number: i.bib, first_name: i.nome, last_name: i.cognome,
+  emergency_contact_name: i.contatto?.[0] ?? null, emergency_contact_phone: i.contatto?.[1] ?? null, league: "collina", status: "confirmed", source: "app",
+  created_at: "2026-12-10T19:00:00Z", checked_in_at: null, photo_consent: i.foto ?? false, run_distance_km: i.km, run_time_seconds: i.sec, bike_wkg: null, ...over,
+});
+const eventoAdmin = (over: Record<string, unknown> = {}) => ({
+  ...rigaPilota(), created_at: "2026-11-29T10:00:00Z", updated_at: "2026-12-08T10:00:00Z", city_id: "it-padova", registration_opens_at: null, registration_closes_at: null, payment_url: null, ...over,
+}) as unknown as AdminEvent;
+/** La finestra «sei sicuro?» del pannello: il testo della domanda e la risposta (come in admin.test.tsx). */
+const finestra = () => screen.findByRole("alertdialog", { hidden: true });
+const domanda = async () => (await finestra()).querySelector("p")!.textContent!;
+const rispondi = async (si: boolean) => fireEvent.click(within(await finestra()).getByRole("button", { name: si ? "Conferma" : "Annulla", hidden: true }));
+const conConferma = (ui: ReactNode) => mostraPagina(<>{ui}<ConfirmHost /></>);
+/** Un file CSV come lo sceglie lo staff dal computer, con i suoi byte (anche il BOM di Excel). */
+const csv = (nomeFile: string, testo: string) => Object.assign(new File([testo], nomeFile, { type: "text/csv" }), { arrayBuffer: async () => new TextEncoder().encode(testo).buffer });
+const carica = (file: File) => fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } });
+
+describe("gara pilota · pannello: iscritti e i due CSV del giorno di gara", () => {
+  let file: { blob: Blob; nome: string }[];
+  beforeEach(() => {
+    azzeraDb(); azzeraRotta();
+    ora("2027-01-30T10:00:00Z");
+    quandoRpc("admin_list_registrations", INVITATI.map((i) => iscritto(i)));
+    file = [];
+    // Il browser che scarica: si tiene il file e il nome con cui verrebbe salvato.
+    let ultimo: Blob | null = null;
+    URL.createObjectURL = vi.fn((b: Blob) => { ultimo = b; return "blob:finto"; }) as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { if (ultimo) file.push({ blob: ultimo, nome: this.download }); });
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+  const testo = (b: Blob) => new Promise<Uint8Array>((ok) => { const r = new FileReader(); r.onload = () => ok(new Uint8Array(r.result as ArrayBuffer)); r.readAsArrayBuffer(b); });
+
+  it("25 iscritti su 25 posti, tutti in Collina, con il tempo dichiarato accanto al nome", async () => {
+    conConferma(<EventRoster event={eventoAdmin()} />);
+    expect(await screen.findByText("niccolo")).toBeTruthy();
+    expect(screen.getByText("Iscritti").nextElementSibling!.textContent).toBe("25 / 25");
+    expect(screen.getByLabelText("Per lega").textContent).toBe("Collina · 25");
+    expect(screen.queryByText(/Atleti in gara senza una partenza/)).toBeNull();
+    // Il tempo sui 10 km è portato ai 5 km; chi non l'ha dichiarato non ha niente.
+    expect(screen.getByText("niccolo").parentElement!.textContent).toContain("5 km in 20:00 (dichiarato)");
+    expect(screen.getByText("zoe").parentElement!.textContent).not.toContain("dichiarato");
+  });
+
+  it("il CSV per i pettorali: numero, nome utente, tempo dichiarato e lega, dal più veloce; si apre in Excel italiano", async () => {
+    conConferma(<EventRoster event={eventoAdmin()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Scarica per i pettorali" }));
+    await waitFor(() => expect(file).toHaveLength(1));
+    expect(file[0]!.nome).toBe("pettorali-staffetta-peaq.csv");
+    expect(file[0]!.blob.type).toBe("text/csv;charset=utf-8");
+    const byte = await testo(file[0]!.blob);
+    // Il BOM in testa: Excel capisce che è UTF-8.
+    expect([...byte.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const righe = parseCsv(new TextDecoder().decode(byte), ";");
+    expect(righe[0]).toEqual(["pettorale", "nome_utente", "tempo_5km_dichiarato", "lega"]);
+    expect(righe).toHaveLength(26);
+    expect(righe.slice(1, 5)).toEqual([["101", "giometto", "19:40", "Collina"], ["117", "niccolo", "20:00", "Collina"], ["204", "dagostino", "21:05", "Collina"], ["406", "amico06", "24:00", "Collina"]]);
+    expect(righe.at(-1)).toEqual(["321", "zoe", "", "Collina"]);
+    // Niente di privato per chi stampa.
+    expect(new TextDecoder().decode(byte)).not.toMatch(/Bianchi|@example\.com|Marta/);
+    // Tra le colonne il «;» di Excel in italiano, e le righe con l'a capo di Windows.
+    expect(new TextDecoder().decode(byte).split("\r\n")).toHaveLength(26);
+  });
+
+  it("il CSV completo, solo per lo staff: accenti giusti, contatti, consenso foto e data in ora italiana", async () => {
+    conConferma(<EventRoster event={eventoAdmin()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Scarica tutto (solo staff)" }));
+    await waitFor(() => expect(file).toHaveLength(1));
+    expect(file[0]!.nome).toBe("iscritti-staffetta-peaq.csv");
+    const byte = await testo(file[0]!.blob);
+    expect([...byte.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const righe = parseCsv(new TextDecoder().decode(byte), ";");
+    expect(righe[0]).toEqual(["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "consenso_foto", "tempo_5km_dichiarato", "iscritto_il"]);
+    expect(righe).toHaveLength(26);
+    const riga = (u: string) => righe.find((r) => r[1] === u)!;
+    expect(riga("niccolo")).toEqual(["117", "niccolo", "Niccolò", "Mancò", "niccolo@example.com", "Collina", "Confermato", "Lucia Mancò", "049 123456", "no", "20:00", "10/12/2026 20:00"]);
+    expect(riga("dagostino").slice(2, 4)).toEqual(["Mattia", "D'Agostino"]);
+    expect(riga("zoe").slice(2, 4)).toEqual(["Zoë", "Faè"]);
+    expect(riga("elenab").slice(7, 10)).toEqual(["Marta Rossi", "+39 333 1234567", "sì"]);
+  });
+
+  it("check-in: chi deve ancora arrivare sta in cima; «Segna presente» va al database", async () => {
+    let elenco = INVITATI.map((i) => iscritto(i));
+    quandoRpc("admin_list_registrations", () => elenco);
+    quandoRpc("admin_set_registration", (a) => { elenco = elenco.map((r) => (r.user_id === a["_user_id"] ? { ...r, status: a["_status"] as string, checked_in_at: new Date().toISOString() } : r)); return null; });
+    ora("2027-01-31T14:35:00Z");
+    conConferma(<RaceDay event={eventoAdmin()} />);
+    expect(await screen.findByRole("button", { name: "Da registrare (25)" })).toBeTruthy();
+    // Tutti partono alle 16:05: c'è una sola partenza.
+    expect(screen.getByText("prima partenza").parentElement!.parentElement!.textContent).toContain("16:05");
+    const riga = (await screen.findByText("elenab")).closest("tr")!;
+    fireEvent.click(within(riga).getByRole("button", { name: "Check-in" }));
+    await waitFor(() => expect(chiamate("admin_set_registration")).toEqual([{ _event_id: ID, _user_id: "u02", _status: "checked_in" }]));
+    expect(await screen.findByRole("button", { name: "Da registrare (24)" })).toBeTruthy();
+  });
+});
+
+describe("gara pilota · pannello: risultati dai tempi del giro", () => {
+  /** I tempi del giro dei 24 partiti, come li scrive lo staff: mm:ss, h:mm:ss, decimi; amico10 e amico11 a pari tempo. */
+  const GIRI: [string, string][] = [
+    ["giometto", "7:58"], ["niccolo", "8:10"], ["elenab", "8:25"], ["dagostino", "8:31"], ["zoe", "0:08:47"], ["amico06", "8:52"], ["amico07", "9:03"],
+    ["amico08", "9:12,4"], ["amico09", "9:30"], ["amico10", "9:41"], ["amico11", "9:41"], ["amico12", "9:55"], ["amico13", "0:10:05"], ["amico14", "10:12"],
+    ["amico15", "10:30"], ["amico16", "10:44"], ["amico17", "10:59"], ["amico18", "11:15"], ["amico19", "11:40"], ["amico20", "12:02"], ["amico21", "0:12:30"],
+    ["amico22", "12:58"], ["amico23", "13:40"], ["amico24", "0:14:20"],
+  ];
+  /** I posti che devono uscire: in ordine di tempo, a pari tempo lo stesso posto (e il 11° non c'è). */
+  const POSTI: Record<string, number> = Object.fromEntries(GIRI.map(([u], i) => [u, i === 10 ? 10 : i + 1]));
+  /** Il file che si salva da Excel in italiano: BOM, «;», a capo di Windows, nell'ordine in cui le squadre sono arrivate. */
+  const fileExcel = () => `﻿pettorale;nome_utente;tempo giro\r\n${[...GIRI].reverse().map(([u, t]) => `${INVITATI.find((i) => i.username === u)!.bib};${u};${t}`).join("\r\n")}\r\n425;amico25;non partito\r\n`;
+  const risultato = (i: Invitato, over: Record<string, unknown> = {}): Record<string, unknown> => ({
+    user_id: i.id, username: i.username, bib_number: i.bib, start_league: "collina", wave_number: 1, registration_status: i.username === "amico25" ? "confirmed" : "checked_in",
+    status: null, entered_place: null, eliminated_lap: null, place: null, km: null, classified: null, rated: null, rating_before: 250, rating_after: null,
+    league_before: "collina", league_after: null, promoted: null, xp: null, xp_lines: null, stage_after: null, published: false, ...over,
+  });
+  let righe: Record<string, unknown>[];
+  beforeEach(() => {
+    azzeraDb(); azzeraRotta();
+    ora("2027-02-01T08:00:00Z");
+    righe = INVITATI.map((i) => risultato(i));
+    quandoRpc("admin_results", () => righe);
+    quandoRpc("admin_results_history", { published: false, published_at: null, athletes: 25, blocked_athletes: 0, blocking: [], history: [] });
+    quandoRpc("admin_withdrawals", []);
+    // Il calcolo vero è nel database: qui basta un'anteprima credibile (24 classificati, K 120, +5 di benvenuto).
+    quandoRpc("admin_save_results", (a) => {
+      const inviate = a["_rows"] as { user_id: string; status: string; place: number | null }[];
+      righe = righe.map((r) => {
+        const x = inviate.find((i) => i.user_id === r["user_id"]);
+        if (!x) return r;
+        const delta = x.place ? Math.round((120 / 23) * (24 - x.place - 11.5)) + 5 : 0;
+        return { ...r, status: x.status, entered_place: x.place, place: x.place, classified: 24, rated: x.status === "finished", rating_after: 250 + delta, league_after: "collina", xp: x.place ? 212 : 0, stage_after: x.place ? 2 : 1 };
+      });
+      return null;
+    });
+    quandoRpc("admin_publish_results", () => { righe = righe.map((r) => ({ ...r, published: true })); return 25; });
+  });
+
+  it("l'interruttore «Rating di partenza dalla lega scelta» è acceso di partenza, e la lettura chiede già il rating da 250", async () => {
+    conConferma(<EventResults event={eventoAdmin()} />);
+    const interruttore = await screen.findByRole("switch", { name: /Rating di partenza dalla lega scelta/ }) as HTMLInputElement;
+    expect(interruttore.checked).toBe(true);
+    expect(chiamate("admin_results")[0]).toEqual({ _event_id: ID, _start_from_league: true });
+    // Spento per sbaglio: la tabella si rilegge con il rating del profilo, e la domanda prima di pubblicare lo dice.
+    fireEvent.click(interruttore);
+    await waitFor(() => expect(chiamate("admin_results")).toContainEqual({ _event_id: ID, _start_from_league: false }));
+  });
+
+  it("CSV di Excel («;», BOM): solo i tempi, mm:ss e h:mm:ss, un pari tempo e un non partito → posti dai tempi → salva → anteprima → pubblica", async () => {
+    conConferma(<EventResults event={eventoAdmin()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Importa da CSV" }));
+    carica(csv("tempi-staffetta.csv", fileExcel()));
+    expect(await screen.findByText("tempi-staffetta.csv · righe lette: 25")).toBeTruthy();
+    expect(screen.getByText("Abbinate: 25")).toBeTruthy();
+    expect(screen.queryByText(/Lasciate fuori/)).toBeNull();
+    expect(screen.queryByText(/Iscritti non nel file/)).toBeNull();
+    expect(screen.getByText(/^Il file non ha i posti: sono stati ricavati dai tempi/)).toBeTruthy();
+    // Nell'anteprima il tempo letto accanto al posto: lo staff vede subito se un tempo è stato letto male.
+    const anteprima = screen.getByRole("table", { name: "Righe abbinate" });
+    expect(within(anteprima).getByRole("columnheader", { name: "Tempo" })).toBeTruthy();
+    const celle = (u: string) => [...within(anteprima).getAllByRole("row")].find((r) => r.textContent!.includes(u))!.querySelectorAll("td");
+    // Righe nell'ordine del file: la seconda è l'ultimo arrivato, scritto «0:14:20».
+    expect([...celle("amico24")].map((c) => c.textContent)).toEqual(["2", "424", "amico24", "Arrivato", "24°", "14:20"]);
+    expect([...celle("amico21")].map((c) => c.textContent)).toEqual(["5", "421", "amico21", "Arrivato", "21°", "12:30"]);
+    expect([...celle("amico13")].map((c) => c.textContent)).toEqual(["13", "413", "amico13", "Arrivato", "13°", "10:05"]);
+    expect(screen.getByText("e altre 13")).toBeTruthy();
+
+    fireEvent.click(pulsante("Riempi il modulo con 25 risultati"));
+    expect(await screen.findByText("Modulo riempito dal file: 25 risultati. Controlla la tabella, poi «Salva e calcola».")).toBeTruthy();
+    const posto = (u: string) => (screen.getByLabelText(`Posto di ${u}`) as HTMLInputElement).value;
+    expect({ giometto: posto("giometto"), zoe: posto("zoe"), amico08: posto("amico08"), amico10: posto("amico10"), amico11: posto("amico11"), amico12: posto("amico12"), amico13: posto("amico13"), amico24: posto("amico24") })
+      .toEqual({ giometto: "1", zoe: "5", amico08: "8", amico10: "10", amico11: "10", amico12: "12", amico13: "13", amico24: "24" });
+    expect((screen.getByLabelText("Esito di amico25") as HTMLSelectElement).value).toBe("dns");
+    // Il pari tempo è un pari merito voluto: il pannello lo fa notare e chiede prima di salvare.
+    expect(screen.getByText("posto 10 ripetuto: amico10, amico11", { selector: "li" })).toBeTruthy();
+
+    fireEvent.click(pulsante("Salva e calcola"));
+    expect(await domanda()).toContain("Salvare lo stesso? Conferma solo se è un pari merito voluto.");
+    await rispondi(true);
+    await waitFor(() => expect(chiamate("admin_save_results")).toHaveLength(1));
+    const inviate = (chiamate("admin_save_results")[0]!["_rows"] as { user_id: string; status: string; place: number | null; eliminated_lap: number | null }[]);
+    expect(inviate).toHaveLength(25);
+    const perNome = Object.fromEntries(inviate.map((r) => [INVITATI.find((i) => i.id === r.user_id)!.username, r]));
+    for (const [u, p] of Object.entries(POSTI)) expect(perNome[u]).toEqual({ user_id: INVITATI.find((i) => i.username === u)!.id, status: "finished", place: p, eliminated_lap: null });
+    expect(perNome["amico25"]).toEqual({ user_id: "u25", status: "dns", place: null, eliminated_lap: null });
+    // I tempi non arrivano al database.
+    expect(JSON.stringify(chiamate("admin_save_results"))).not.toMatch(/7:58|14:20/);
+
+    expect(await screen.findByText("Anteprima: non ancora pubblicati")).toBeTruthy();
+    const giometto = screen.getByText("giometto").closest("tr")!;
+    expect(giometto.textContent).toContain("250 → 315");
+    fireEvent.click(await screen.findByRole("button", { name: "Pubblica i risultati" }));
+    const testo = await domanda();
+    expect(testo).toMatch(/^Pubblicare i risultati di 25 atleti\?/);
+    // Prima di pubblicare dice da dove parte il rating: nella pilota, dalla lega scelta (tutti da Collina 250).
+    expect(testo).toContain("Rating di partenza: chi è alla prima gara parte dalla lega con cui è iscritto (Valle 150, Collina 250, Passo 350).");
+    expect(testo).toContain("Attenzione, posti da controllare:\n• posto 10 ripetuto: amico10, amico11");
+    await rispondi(true);
+    await waitFor(() => expect(chiamate("admin_publish_results")).toEqual([{ _event_id: ID, _start_from_league: true }]));
+    expect(await screen.findByText("Risultati pubblicati")).toBeTruthy();
+  });
+
+  it("CSV con la virgola (Fogli Google): chi manca dal file si segna «Non partito» con l'interruttore", async () => {
+    conConferma(<EventResults event={eventoAdmin()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Importa da CSV" }));
+    const virgola = `nome_utente,tempo\n${GIRI.map(([u, t]) => `${u},${t.includes(",") ? `"${t}"` : t}`).join("\n")}\n`;
+    carica(csv("tempi.csv", virgola));
+    expect(await screen.findByText("Abbinate: 24")).toBeTruthy();
+    expect(screen.getByText("Iscritti non nel file: 1")).toBeTruthy();
+    expect(screen.getByText("#425 amico25")).toBeTruthy();
+    // Senza l'interruttore il non partito resterebbe senza esito: il pulsante conta 24.
+    expect(pulsante("Riempi il modulo con 24 risultati")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: /Segna «Non partito» chi manca dal file/ }));
+    fireEvent.click(pulsante("Riempi il modulo con 25 risultati"));
+    expect(await screen.findByText(/Modulo riempito dal file: 25 risultati/)).toBeTruthy();
+    expect((screen.getByLabelText("Posto di amico11") as HTMLInputElement).value).toBe("10");
+    expect((screen.getByLabelText("Posto di amico08") as HTMLInputElement).value).toBe("8");
+    expect((screen.getByLabelText("Esito di amico25") as HTMLSelectElement).value).toBe("dns");
+  });
+
+  it("se qualcuno resta senza esito, la domanda prima di pubblicare lo dice", async () => {
+    righe = INVITATI.map((i, n) => risultato(i, i.username === "amico25" ? {} : { status: "finished", entered_place: n + 1, place: n + 1, rated: true, rating_after: 260, league_after: "collina", xp: 212 }));
+    conConferma(<EventResults event={eventoAdmin()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pubblica i risultati" }));
+    expect(await domanda()).toContain("1 iscritto senza esito non avrà un risultato: se non è partito, segna «Non partito» e salva.");
+    await rispondi(false);
+    expect(funzioniChiamate()).not.toContain("admin_publish_results");
   });
 });

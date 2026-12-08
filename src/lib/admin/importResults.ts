@@ -173,13 +173,16 @@ export function matchImport(table: string[][], athletes: ImportAthlete[], opts: 
 
     const statusCell = at(line, "status"), placeCell = at(line, "place"), lapCell = at(line, "lap"), timeCell = at(line, "time");
     if (statusCell && !parseOutcome(statusCell)) return fail("badStatus");
-    const status = statusCell ? parseOutcome(statusCell) : placeCell || lapCell || timeCell ? "finished" : null;
+    // A file with the times only says what happened in the time column («non partito», «NP», «ritirato»): that is the
+    // outcome, not a time that can't be read. An outcome in its own column always wins.
+    const timeWord = !statusCell && timeCell && parseTime(timeCell) === null ? parseOutcome(timeCell) : null;
+    const status = statusCell ? parseOutcome(statusCell) : timeWord ?? (placeCell || lapCell || timeCell ? "finished" : null);
     if (!status) return fail("noOutcome");
     row.status = status;
     // Like the form: a place only for who finished, a lap for who finished or retired; the rest of the line is ignored.
     if (status === "finished" && placeCell) { row.place = whole(placeCell, 999); if (row.place === null) return fail("badPlace"); }
     if ((status === "finished" || status === "dnf") && lapCell) { row.lap = whole(lapCell, 999); if (row.lap === null) return fail("badPlace"); }
-    if (status === "finished" && timeCell) { row.timeMs = parseTime(timeCell); if (row.timeMs === null) return fail("badTime"); }
+    if (status === "finished" && timeCell && !timeWord) { row.timeMs = parseTime(timeCell); if (row.timeMs === null) return fail("badTime"); }
     seen.add(athlete.user_id);
     return row;
   });
@@ -196,6 +199,16 @@ export function matchImport(table: string[][], athletes: ImportAthlete[], opts: 
     }
   }
   return { error: null, columns, rows, ok, missing: athletes.filter((a) => !seen.has(a.user_id)), placesFromTime };
+}
+
+/**
+ * A time as the import preview shows it to the admin, to check how the file was read: "9:41", "9:12.4", "1:02:15".
+ * Only on screen: times are never saved.
+ */
+export function timeLabel(ms: number): string {
+  const tenths = Math.round(ms / 100), s = Math.floor(tenths / 10), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  const rest = `${String(s % 60).padStart(2, "0")}${tenths % 10 ? `.${tenths % 10}` : ""}`;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${rest}` : `${m}:${rest}`;
 }
 
 /** What the results form holds for one athlete (strings, as in its inputs). */
