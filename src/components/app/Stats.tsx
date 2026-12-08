@@ -10,6 +10,7 @@ import type { AppNotification } from "@/lib/app/account";
 import type { AppEvent } from "@/lib/app/events";
 import { mineLabel } from "@/lib/app/registration";
 import { summarize, type RaceResult, type RatingPoint, type SportStats, type StatSport } from "@/lib/app/stats";
+import { useUnits } from "@/lib/app/units";
 import { cn } from "@/lib/utils";
 
 const card = "rounded-[1.75rem] border-[1.5px] p-5";
@@ -86,12 +87,12 @@ export function RatingChart({ points }: { points: RatingPoint[] }) {
 export function useStatCells(sport: StatSport, st: SportStats, rating: number | null): [string, string, string][] {
   const { t, lang } = useAppLang();
   const s = t.stats;
-  // Decimals as the app's language writes them: 3,5 km in Italian, 3.5 km in English.
-  const dec = (n: number) => n.toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1, useGrouping: false });
+  // Km or miles as chosen in Settings › Units; decimals as the app's language writes them (3,5 km, 3.5 km).
+  const u = useUnits(lang);
   return [
     [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
     [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, ""],
-    [s.km, st.races ? dec(st.km) : s.none, st.races ? fmt(s.kmAvg, { n: dec(st.km / st.races) }) : ""],
+    [u.units.distance === "mi" ? t.profilo.units.racedMi : s.km, st.races ? u.distanceNumber(st.km) : s.none, st.races ? fmt(t.profilo.units.avg, { n: u.distance(st.km / st.races) }) : ""],
     [s.avgPlace, st.avgPlace ? `${st.avgPlace}°` : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
     [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === rating ? s.today : ""],
     [s.best, st.best ? `+${st.best.delta}` : s.none, st.best?.eventTitle ?? ""],
@@ -105,7 +106,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
 }) {
   const { t, lang } = useAppLang();
   const s = t.stats;
-  const dec = (n: number, digits: number) => n.toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: digits, useGrouping: false });
+  const u = useUnits(lang);
   const sports = (["run", "bike"] as const).filter((x) => ratings.some((r) => r.discipline === x));
   const [sport, setSport] = useState<StatSport>(sports[0] ?? "run");
   const [last5, setLast5] = useState(false);
@@ -157,7 +158,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
         {records.length > 0 && (
           <section className={card}>
             <h2 className="text-xl font-semibold">{s.records}</h2>
-            <ul className="mt-2 divide-y">{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{dec(x.km, 3)} km</span><span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{x.title}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
+            <ul className="mt-2 divide-y">{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{u.distance(x.km, u.units.distance === "km" ? 3 : 2)}</span><span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{x.title}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
           </section>
         )}
 
