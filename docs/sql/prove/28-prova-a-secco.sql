@@ -78,10 +78,13 @@ begin
   begin perform public.admin_handle_membership_request(ra, 'approved', 'PQ-1'); o := o || '{"21_stato_sbagliato":"PERMESSO (male)"}';
   exception when others then o := o || jsonb_build_object('21_stato_sbagliato', sqlerrm); end;
   perform public.admin_handle_membership_request(ra, 'done', '  PQ-0001 ');
+  -- Righe lette da postgres: dalla tabella un admin legge solo le proprie richieste (le altre passano da admin_list_membership_requests).
+  perform set_config('role', 'postgres', true);
   o := o || jsonb_build_object(
     '22_richiesta_fatta', (select r.status || ' · ' || r.card_number || ' · documento ' || (r.document_id is not null)::text || ' · da giometto ' || (r.handled_by = adm)::text from public.membership_requests r where r.id = ra),
     '23_documento_nato', (select d.doc_type || ' · ' || d.organization || ' · ' || d.card_number || ' · ' || d.status || ' · scade tra un anno ' || (d.expires_on = (current_date + interval '1 year')::date)::text
       || ' · consenso ' || (d.consent_at is not null)::text from public.athlete_documents d where d.user_id = a and d.doc_type = 'membership_card'));
+  perform set_config('role', 'authenticated', true);
   begin perform public.admin_handle_membership_request(ra, 'rejected', null, null, 'tardi'); o := o || '{"24_chiusa_due_volte":"PERMESSO (male)"}';
   exception when others then o := o || jsonb_build_object('24_chiusa_due_volte', sqlerrm); end;
   begin perform public.admin_handle_membership_request(rc, 'rejected', null, null, '  '); o := o || '{"25_rifiuto_senza_motivo":"PERMESSO (male)"}';
