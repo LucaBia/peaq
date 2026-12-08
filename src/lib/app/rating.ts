@@ -8,7 +8,7 @@ export type League = (typeof LEAGUES)[number];
 
 /**
  * The numbers of rules version 4 (8 December 2026) that the texts and the panel repeat. The copy in the database wins;
- * src/test/percorsi/regole4.test.ts checks that the guide, the Stage page and the tutorial say these numbers.
+ * src/test/percorsi/regole4.test.tsx checks that the guide, the Stage page and the tutorial say these numbers.
  */
 export const GAME_RULES = {
   version: 4,
