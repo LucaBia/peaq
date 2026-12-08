@@ -228,9 +228,15 @@ describe("impostazioni · unità e righe dei documenti", () => {
   it("le righe portano alle pagine dei documenti e alle unità", async () => {
     tabella("athlete_documents", [documento({ id: "m1", status: "approved", expires_on: "2099-03-14", sport: "bike" })]);
     mostraPagina(<Impostazioni />);
-    expect((await screen.findByRole("link", { name: /Certificato medico.*Scade il 14 mar 2099/ })).getAttribute("href")).toBe("/app/documents");
+    expect((await screen.findByRole("link", { name: /Certificato medico.*Valido fino al 14 mar 2099/ })).getAttribute("href")).toBe("/app/documents");
     expect(screen.getByRole("link", { name: /Tessera.*Non aggiunta/ }).getAttribute("href")).toBe("/app/documents");
     expect(screen.getByRole("link", { name: /Unità.*km · kg/ }).getAttribute("href")).toBe("/app/units");
+  });
+
+  it("una tessera valida dice «Valida fino al», al femminile (il certificato «Valido»)", async () => {
+    tabella("athlete_documents", [documento({ id: "t1", doc_type: "membership_card", organization: "UISP", expires_on: "2099-08-31", status: "approved" })]);
+    mostraPagina(<Impostazioni />);
+    expect(await screen.findByRole("link", { name: /Tessera.*Valida fino al 31 ago 2099/ })).toBeTruthy();
   });
 
   it("si sceglie miglia o libbre con un tocco; la scelta resta nel browser", () => {
