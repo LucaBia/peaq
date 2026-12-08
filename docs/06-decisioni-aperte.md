@@ -56,6 +56,18 @@ Fatte per andare avanti costruendo le schermate di Figma che mancavano. Se una n
 
 Non costruito perché manca una regola: «Chi partecipa» e amici iscritti, programma della giornata, «Aggiungi al calendario», sospensione di un account e modifica a mano del rating, reclami sui risultati, creazione e unione automatica delle partenze, contenuti (FAQ e regolamento) dal pannello, avviso e conteggio delle assenze, posizioni in griglia, pettorale consegnato e ritiri segnati sul posto, premi automatici degli inviti.
 
+## Proposte dalla simulazione del rating (8 dicembre)
+
+Dettagli e numeri in `docs/07-simulazione-rating.md`. Nessuna è applicata.
+
+- **Partenze piccole**: unire le leghe vicine quando una ha meno di 5 iscritti (a 100 atleti una gara su tre oggi non muove il rating).
+- **Vetta e PEAQ**: abbassare le soglie (600 e 700 al posto di 650 e 800) o accettare che PEAQ resti vuota per anni.
+- **Chi si dichiara lento apposta** ci guadagna in podi e XP: togliere i +150 XP della promozione e dimezzare gli XP per punto di rating.
+- **Margine di retrocessione** da 25 a 50 punti, per ridurre chi fa su e giù.
+- **+5 di benvenuto** per 5 gare al posto di 10 (oggi il rating medio sale di circa 26 punti l'anno).
+- **Tempo dichiarato**: bloccarlo dopo la prima gara corsa, anche se quella gara non ha mosso il rating.
+- **Regole scritte diverse dal calcolo**: «prime 3» e «prime 10 gare» contano solo le gare che hanno mosso il rating; i +5 vanno solo a chi arriva; il podio dà XP anche sotto i 5 classificati.
+
 ## App: ancora da decidere
 
 - Pettorale da riusare tra una gara e l'altra o nuovo a ogni cambio di lega (dipende dal materiale).
