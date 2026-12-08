@@ -157,7 +157,7 @@ Risposte di Giovanni alle 37 domande dell'8 dicembre. Tutte costruite (script 29
 - **Città**: il primo cambio dopo la registrazione è libero; «ospite» vale per sport; un admin può sempre cambiarla.
 - **Frecce dei club**: confronto con la prima lettura della settimana (da lunedì); chi apre per primo vede «–».
 - **Prossima gara**: solo posti confermati in gare future con data; interruttore acceso in partenza.
-- **Privacy**: aggiornata (pettorale libero subito, classifiche da ospite, prossima gara). Da decidere se farla riaccettare a tutti (`LEGAL_VERSION`).
+- **Privacy**: aggiornata (pettorale libero subito, classifiche da ospite, prossima gara) e fatta riaccettare a tutti (deciso l'8 dicembre: versione 2026-12-08).
 
 ## Decise il 2 dicembre (dopo il controllo)
 

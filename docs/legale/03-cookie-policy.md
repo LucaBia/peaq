@@ -2,7 +2,7 @@
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 
-Ultimo aggiornamento: 2 dicembre 2026
+Ultimo aggiornamento: 8 dicembre 2026
 
 ## Cosa sono i cookie
 

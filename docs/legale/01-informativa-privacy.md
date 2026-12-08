@@ -2,7 +2,7 @@
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 
-Ultimo aggiornamento: 2 dicembre 2026
+Ultimo aggiornamento: 8 dicembre 2026
 
 Questa informativa spiega quali dati personali raccogliamo quando usi il sito peaqrace.com e l'app PEAQ Race (insieme, «PEAQ»), perché li usiamo, con chi li condividiamo, per quanto tempo li teniamo e quali sono i tuoi diritti. È scritta ai sensi degli articoli 13 e 14 del Regolamento (UE) 2016/679 («GDPR») e del Codice privacy italiano (D.lgs. 196/2003).
 
