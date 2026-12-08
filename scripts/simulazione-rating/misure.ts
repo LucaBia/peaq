@@ -2,9 +2,9 @@
  * Le misure: fa girare le stagioni (più città uguali con semi diversi) e ne ricava le tabelle del rapporto
  * docs/07-simulazione-rating.md e i CSV dei grafici. Nessun accesso a file o rete: restituisce solo testo.
  */
-import { CITTA, IPOTESI, SEME, type Citta, type Ipotesi } from "./ipotesi";
+import { CITTA, IPOTESI_V4, SEME, type Citta, type Ipotesi } from "./ipotesi";
 import { xpPerTappa } from "./motore";
-import { CREDITI_DELLE_TAPPE, LEGHE, REGOLE_V3, variante, type Lega, type Modifica, type Regole } from "./regole";
+import { CREDITI_DELLE_TAPPE, DA_V4_A_V3, LEGHE, REGOLE_V4, variante, type Lega, type Modifica, type Regole } from "./regole";
 import { simulaStagione, type Atleta, type GruppoDichiarazione, type Parametri, type Stagione, type Strategia } from "./simulazione";
 
 // ── Piccoli attrezzi ─────────────────────────────────────────────────────────────────────────────────────
@@ -118,13 +118,14 @@ export function sintesi(stagioni: Stagione[]): Sintesi {
 /** Le varianti provate: un numero alla volta. `ipotesi` = non è una regola ma una scelta dell'organizzazione. */
 export const VARIANTI: { nome: string; regole?: Modifica; ipotesi?: Partial<Ipotesi> }[] = [
   { nome: "Regole di oggi" },
+  { nome: "Regole versione 3 (prima dell'8 dicembre)", regole: DA_V4_A_V3, ipotesi: { unisciSotto: null } },
   { nome: "K 40 (80 nelle prime 3)", regole: { rating: { k: 40, k_first_races: 80 } } },
   { nome: "K 90 (180 nelle prime 3)", regole: { rating: { k: 90, k_first_races: 180 } } },
   { nome: "Niente K doppio all'inizio (60 sempre)", regole: { rating: { k_first_races: 60 } } },
   { nome: "K 180 nelle prime 3", regole: { rating: { k_first_races: 180 } } },
   { nome: "K 120 nelle prime 5", regole: { rating: { first_races: 5 } } },
   { nome: "Niente +5 di benvenuto", regole: { rating: { welcome_points: 0 } } },
-  { nome: "+5 solo nelle prime 5 gare", regole: { rating: { welcome_races: 5 } } },
+  { nome: "+5 nelle prime 10 gare (come la versione 3)", regole: { rating: { welcome_races: 10 } } },
   { nome: "Pavimento a −200", regole: { rating: { floor_below_start: 200 } } },
   { nome: "Risultato atteso su scala 400", regole: { rating: { scale: 400 } } },
   { nome: "Partenza fino a 700 (10 km in 28')", regole: { start: { run: { max: 700 } } } },
@@ -132,9 +133,9 @@ export const VARIANTI: { nome: string; regole?: Modifica; ipotesi?: Partial<Ipot
   { nome: "Minimo 4 classificati", regole: { rating: { min_classified: 4 } } },
   { nome: "Minimo 3 classificati", regole: { rating: { min_classified: 3 } } },
   { nome: "Soglie più basse in alto (Vetta da 600, PEAQ da 700)", regole: { leagues: { vetta: 600, peaq: 700 } } },
-  { nome: "Margine di retrocessione 50", regole: { league: { relegation_margin: 50 } } },
+  { nome: "Margine di retrocessione 25 (come la versione 3)", regole: { league: { relegation_margin: 25 } } },
   { nome: "Nessuna gara protetta", regole: { league: { protected_races: 0 } } },
-  { nome: "Partenze piccole unite (sotto 5 iscritti)", ipotesi: { unisciSotto: 5 } },
+  { nome: "Partenze piccole non unite (come la versione 3)", ipotesi: { unisciSotto: null } },
   { nome: "Partenze piccole unite (sotto 8 iscritti)", ipotesi: { unisciSotto: 8 } },
   { nome: "Partenze unite + partenza fino a 700", regole: { start: { run: { max: 700 } } }, ipotesi: { unisciSotto: 8 } },
   { nome: "(ipotesi) giornata meno variabile: ±2,5%", ipotesi: { rumoreDelGiorno: 0.025 } },
@@ -155,7 +156,7 @@ export interface Uscita {
   csv: Record<string, string>;
 }
 
-export function eseguiTutto(scala = 1, regole: Regole = REGOLE_V3, ipotesi: Ipotesi = IPOTESI): Uscita {
+export function eseguiTutto(scala = 1, regole: Regole = REGOLE_V4, ipotesi: Ipotesi = IPOTESI_V4): Uscita {
   const out: string[] = [];
   const file: Record<string, string> = {};
   const base = CITTA.map((c) => ({ c, st: corri(c, regole, ipotesi, undefined, scala) }));
@@ -328,20 +329,20 @@ export function eseguiTutto(scala = 1, regole: Regole = REGOLE_V3, ipotesi: Ipot
   out.push(`\nNella popolazione normale (chi ha fatto almeno 4 gare): podi ogni 10 gare, chi si è dichiarato più lento ${n(10 * somma(lenti.map((a) => a.podi)) / somma(lenti.map((a) => a.gare)), 1)}, chi ha dichiarato giusto ${n(10 * somma(giusti.map((a) => a.podi)) / somma(giusti.map((a) => a.gare)), 1)}; XP a gara ${n(somma(lenti.map((a) => a.stato.xp)) / somma(lenti.map((a) => a.gare)))} contro ${n(somma(giusti.map((a) => a.stato.xp)) / somma(giusti.map((a) => a.gare)))}`);
 
   out.push("\n**Dichiarare lento con regole diverse** (stessi 40 atleti: onesti contro chi dichiara 70')\n");
-  const anti: { nome: string; m?: Modifica }[] = [
+  const anti: { nome: string; m?: Modifica; ip?: Partial<Ipotesi> }[] = [
     { nome: "Regole di oggi" },
+    { nome: "Regole versione 3 (prima dell'8 dicembre)", m: DA_V4_A_V3, ip: { unisciSotto: null } },
     { nome: "K 180 nelle prime 3", m: { rating: { k_first_races: 180 } } },
     { nome: "K 120 nelle prime 5", m: { rating: { first_races: 5 } } },
     { nome: "K 180 nelle prime 5", m: { rating: { k_first_races: 180, first_races: 5 } } },
     { nome: "Niente XP per la promozione", m: { xp: { promotion: 0 } } },
     { nome: "XP del podio dimezzati (30 / 20 / 12)", m: { xp: { podium: [30, 20, 12] } } },
-    { nome: "XP per punto di rating dimezzati (1 per punto, massimo 50)", m: { xp: { per_rating_point: 1, rating_cap: 50 } } },
-    { nome: "Niente XP promozione + XP per punto dimezzati", m: { xp: { promotion: 0, per_rating_point: 1, rating_cap: 50 } } },
+    { nome: "XP per punto come la versione 3 (2 per punto, massimo 100)", m: { xp: { per_rating_point: 2, rating_cap: 100 } } },
   ];
   out.push(tabella(["Regole", "Podi: onesto", "Podi: furbo", "XP: onesto", "XP: furbo", "Vantaggio in XP", "Rating a fine anno: onesto", "furbo"],
-    anti.map(({ nome, m }) => {
+    anti.map(({ nome, m, ip }) => {
       const rg = m ? variante(regole, m) : regole;
-      const co = (s: Strategia) => corri(CITTA[2]!, rg, ipotesi, { numero: 40, strategia: s, gareAnno: 10, tempo: [40, 48] }, scala).flatMap((x) => x.atleti.filter((a) => a.coorte));
+      const co = (s: Strategia) => corri(CITTA[2]!, rg, { ...ipotesi, ...ip }, { numero: 40, strategia: s, gareAnno: 10, tempo: [40, 48] }, scala).flatMap((x) => x.atleti.filter((a) => a.coorte));
       const o = co("onesto"), f = co("dichiara_lento");
       const xo = media(o.map((a) => a.stato.xp)), xf = media(f.map((a) => a.stato.xp));
       return [nome, n(media(o.map((a) => a.podi)), 1), n(media(f.map((a) => a.podi)), 1), n(xo), n(xf), `+${pc(xf / xo - 1)}`, n(media(o.map((a) => a.stato.rating))), n(media(f.map((a) => a.stato.rating)))];
