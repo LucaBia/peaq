@@ -18,6 +18,10 @@ PEAQ usa **solo strumenti tecnici**, necessari a far funzionare il sito e l'app.
 | `peaq-lang` | Memoria locale del browser | Ricorda la lingua che hai scelto (italiano o inglese) | Finché non la cancelli |
 | `peaq-invite` | Memoria locale del browser | Ricorda il codice dell'amico che ti ha invitato, finché crei l'account | 30 giorni |
 | `peaq-next` | Memoria locale del browser | Riapre la pagina che avevi aperto (per esempio una gara) dopo l'accesso | 24 ore |
+| `peaq-invite-done-[…]` | Memoria locale del browser | Ricorda che il codice dell'amico è già stato usato, per non riproporlo | Finché non la cancelli |
+| `peaq-events-view` | Memoria locale del browser | Ricorda come preferisci vedere le gare (manifesti o lista) | Finché non la cancelli |
+| `peaq-events-back` | Memoria della scheda del browser | Ti riporta alla vista delle gare da cui eri partito (mese, ricerca) | Finché chiudi la scheda |
+| `peaq-league-seen-[…]` | Memoria locale del browser | Ricorda che hai già visto l'avviso di cambio lega dopo una gara | Finché non la cancelli |
 | `__cf_bm` e simili | Cookie di Cloudflare | Distingue le persone dai programmi automatici e protegge il sito da attacchi | 30 minuti |
 
 > ⚖️ Elenco da riverificare prima della pubblicazione, sul sito online (strumenti del browser › Applicazione), perché dipende anche da come Luca ha configurato Cloudflare.
