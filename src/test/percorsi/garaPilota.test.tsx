@@ -206,3 +206,133 @@ describe("gara pilota · la pagina della gara e la conferma", () => {
     expect(screen.queryByRole("button", { name: "Cambia partenza" })).toBeNull();
   });
 });
+
+describe("gara pilota · lobby e giorno di gara", () => {
+  const CODICE = "7c2f5d1a-9b3e-4f60-8a1d-2e4b6c8d0f13";
+  const io: LobbyMe = { userId: "io", username: "elenab", bib: 999, discipline: "run" };
+  const stato = (status: string, over: Partial<LobbyState> = {}): LobbyState => ({
+    phase: "open", title: "Staffetta PEAQ", discipline: "run", startsAt: VIA, location: "Le Chiuse, Padova", city: "Padova", meetingPoint: null,
+    opensAt: "2027-01-30T15:05:00Z", closesAt: "2027-02-01T15:05:00Z", capacity: 25, taken: 25, refund: false,
+    my: { status, league: "collina", checkedInAt: status === "checked_in" ? "2027-01-31T14:35:00Z" : null, startAt: VIA, code: CODICE }, ...over,
+  });
+  beforeEach(() => { azzeraDb(); azzeraRotta({ params: { eventId: ID } }); quandoRpc("lobby_state", null); });
+
+  it("la lobby apre 24 ore prima del via: prima un pulsante spento con il giorno, poi «Entra nella lobby» e «Check-in»", async () => {
+    ora("2027-01-30T15:00:00Z"); // sabato 16:00
+    mostraPagina(<main><LobbyEntry eventId={ID} startsAt={VIA} status="confirmed" /></main>);
+    expect(pulsante("La lobby apre il 30 gen alle 16:05")).toBeDisabled();
+    cleanup();
+    ora("2027-01-30T15:06:00Z"); // sabato 16:06
+    mostraPagina(<main><LobbyEntry eventId={ID} startsAt={VIA} status="confirmed" /></main>);
+    expect(screen.getByRole("link", { name: "Entra nella lobby" }).getAttribute("href")).toBe(`/app/events/${ID}/lobby`);
+    expect(screen.getByRole("link", { name: "Check-in" }).getAttribute("href")).toBe(`/app/events/${ID}/checkin`);
+  });
+
+  it("al ritrovo il codice per lo staff; dopo il check-in «Vai alla partenza», negli ultimi 15 minuti «Pronto al via», dalle 16:05 «Gara in corso»", async () => {
+    ora("2027-01-31T14:30:00Z"); // 15:30, ritrovo
+    mostraPagina(<CheckinScreen eventId={ID} state={stato("confirmed")} me={io} />);
+    expect(screen.getByRole("img", { name: "PEAQ 999 — elenab — Corsa — Collina" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Codice per il check-in di elenab" })).toBeTruthy();
+    expect(screen.getByText("Pettorale 999 · elenab")).toBeTruthy();
+    cleanup();
+
+    ora("2027-01-31T14:40:00Z"); // 15:40, check-in fatto: più di 15 minuti al via
+    mostraPagina(<CheckinScreen eventId={ID} state={stato("checked_in")} me={io} />);
+    expect(screen.getByText("Check-in fatto")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Vai alla partenza" })).toBeTruthy();
+    expect(screen.queryByText("Pronto al via")).toBeNull();
+    cleanup();
+
+    ora("2027-01-31T14:51:00Z"); // 15:51: mancano 14 minuti
+    mostraPagina(<CheckinScreen eventId={ID} state={stato("checked_in")} me={io} />);
+    expect(screen.getByRole("heading", { name: "Pronto al via" })).toBeTruthy();
+    expect(screen.getByText("Collina parte alle 16:05")).toBeTruthy();
+    fireEvent.click(pulsante("In griglia con Collina"));
+    expect(screen.getByText("Tutto pronto · in bocca al lupo!")).toBeTruthy();
+    cleanup();
+
+    ora("2027-01-31T15:30:00Z"); // 16:30: la staffetta è in corso
+    mostraPagina(<CheckinScreen eventId={ID} state={stato("checked_in")} me={io} />);
+    expect(screen.getByText("Gara in corso")).toBeTruthy();
+    expect(screen.getByText("Collina è partita alle 16:05")).toBeTruthy();
+  });
+});
+
+describe("gara pilota · il giorno dopo", () => {
+  const Gara = RottaGara.options.component as ComponentType;
+  /** Il mio risultato pubblicato: terza su 24 classificati, da 250 a 305, primo rating e Tappa 2. */
+  const mioRisultato = {
+    event_id: ID, user_id: "io", state: "published", status: "finished", discipline: "run", position_wave: 3, finish_time_ms: null, km: 2.37,
+    rating_before: 250, rating_after: 305, league_before: "collina", league_after: "collina", xp_earned: 287, published_at: "2027-02-01T08:30:00Z",
+    details: { rated: true, promoted: false, classified: 24, stage_after: 2, xp_lines: [
+      { k: "finished", xp: 100 }, { k: "km", xp: 12 }, { k: "podium", xp: 25 }, { k: "rating", xp: 50 }, { k: "first_race", xp: 100 },
+    ] },
+  };
+  /**
+   * La classifica come la dà `event_ranking`: 24 arrivati, io terza; il 24° non ha il profilo pubblico e non compare,
+   * il non partito non c'è.
+   */
+  const classifica: RankingRowDb[] = Array.from({ length: 22 }, (_, i) => {
+    const place = i < 2 ? i + 1 : i + 2;
+    return { user_id: `u${place}`, username: `amico${place}`, bib_number: 100 + place * 7, status: "finished", place, league: "collina",
+      wave_number: 1, wave_leagues: ["collina"], delta: 65 - Math.round((place - 1) * 5.2), classified: 24, is_me: false };
+  });
+  classifica.push({ user_id: "io", username: "elenab", bib_number: 999, status: "finished", place: 3, league: "collina", wave_number: 1, wave_leagues: ["collina"], delta: 55, classified: 24, is_me: true });
+  beforeEach(() => {
+    azzeraDb(); azzeraRotta({ params: { eventId: ID } });
+    ora("2027-02-01T09:00:00Z");
+    tabella("events", [rigaPilota({ signup_open: false })]);
+    tabella("athlete_profiles", [{ user_id: "io", username: "elenab", bib_number: 999, discipline: "run" }]);
+    tabella("athlete_ratings", [{ user_id: "io", discipline: "run", rating: 305, league: "collina" }]);
+    tabella("results", [mioRisultato]);
+    quandoRpc("event_signup", [{ my_status: "finished", my_league: "collina", taken: 25 }]);
+    quandoRpc("my_privacy", [{ public_profile: true, show_in_rankings: true, accept_followers: true, photo_consent: false }]);
+    quandoRpc("my_details", [{ first_name: "Elena", last_name: "Bianchi", emergency_contact_name: null, emergency_contact_phone: null }]);
+    quandoRpc("my_absences", { count: 0, pause_until: null, races: [] });
+    quandoRpc("event_friends", []);
+  });
+
+  it("nella pagina della gara: il mio posto, il rating, gli XP; niente più barra di conferma", async () => {
+    mostraPagina(<Gara />);
+    expect(await screen.findByText("3° nella tua partenza")).toBeTruthy();
+    const scheda = screen.getByText("Il tuo risultato").closest("section")!;
+    expect(within(scheda).getByText("305")).toBeTruthy();
+    expect(within(scheda).getByText("+55")).toBeTruthy();
+    expect(within(scheda).getByText("+287")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Vedi il risultato" }).getAttribute("href")).toBe(`/app/events/${ID}/result`);
+    expect(screen.getByRole("link", { name: "Classifica della gara" }).getAttribute("href")).toBe(`/app/events/${ID}/ranking`);
+    expect(screen.queryByRole("button", { name: /Conferma la presenza|Annulla la presenza|Conferme chiuse/ })).toBeNull();
+  });
+
+  it("il risultato: terza su 24, da 250 a 305, gli XP riga per riga e la Tappa 2; nessun tempo", async () => {
+    const evento = toAppEvent(rigaPilota() as unknown as EventRow & { event_waves: { number: number; leagues: string[]; starts_at: string | null }[] });
+    const mio = toMyResult([mioRisultato as unknown as MyResultRow], ID)!;
+    mostraPagina(<RaceResultScreen event={evento} result={mio} bib={999} username="elenab" groups={toRaceGroups(classifica)} athleteLinks />);
+    expect(screen.getByText("3°")).toBeTruthy();
+    expect(screen.getByText("Sul podio")).toBeTruthy();
+    expect(screen.getByText("su 24 nella tua partenza")).toBeTruthy();
+    expect(screen.getByText("Rating da 250 a 305")).toBeTruthy();
+    expect(screen.getByText("+287 XP")).toBeTruthy();
+    const xp = Object.fromEntries([...document.querySelectorAll("ul li")].map((li) => [li.firstElementChild!.textContent, li.lastElementChild!.textContent]));
+    expect(xp).toMatchObject({ "Gara finita": "+100", "2,37 km": "+12", "3° nella tua partenza": "+25", "Punti di rating (+55)": "+50", "Prima gara": "+100" });
+    // 287 XP alla prima gara: Tappa 2, con 87 dei 250 XP che servono per la 3.
+    expect(screen.getByText(/^Tappa 2/).textContent).toContain("Sei salito!");
+    expect(screen.getByText("87 / 250 XP")).toBeTruthy();
+    // Nessun tempo, né mio (la pilota non li salva) né degli altri.
+    expect(screen.queryAllByText(/^\d{1,2}:\d{2}(:\d{2})?$/)).toEqual([]);
+  });
+
+  it("la classifica della staffetta: un solo gruppo, posti e variazioni, mai i tempi; e dice che conta il tempo del giro", async () => {
+    const evento = toAppEvent(rigaPilota() as unknown as EventRow & { event_waves: { number: number; leagues: string[]; starts_at: string | null }[] });
+    mostraPagina(<RaceRankingScreen event={evento} groups={toRaceGroups(classifica)} athleteLinks />);
+    expect(screen.getByText("31 gen · 24 atleti")).toBeTruthy();
+    // Una sola partenza: niente filtri per partenza.
+    expect(screen.queryByRole("group", { name: "Filtra per partenza" })).toBeNull();
+    expect(screen.getByText("elenab (tu)").closest("li")!.textContent).toMatch(/^3elenab \(tu\)#999 · Collina\+55$/);
+    expect(screen.getByText("1 atleta non compare: ha il profilo non pubblico.")).toBeTruthy();
+    expect(screen.queryAllByText(/^\d{1,2}:\d{2}(:\d{2})?$/)).toEqual([]);
+    // Nella pilota non conta l'ordine d'arrivo della staffetta ma il tempo del proprio giro (docs/05).
+    expect(screen.queryByText(/Conta l'ordine d'arrivo/)).toBeNull();
+    expect(screen.getByText("Gara pilota: conta il tempo del tuo giro, non l'ordine d'arrivo della staffetta. I tempi degli altri non si vedono.")).toBeTruthy();
+  });
+});

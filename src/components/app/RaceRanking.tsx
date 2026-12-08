@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
-import { dateParts, type AppEvent } from "@/lib/app/events";
+import { dateParts, isPilotRelay, type AppEvent } from "@/lib/app/events";
 import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
 import { clubHex } from "@/lib/app/clubs";
 import { hiddenIn, myGroup, onlyClub, signed, type RaceClub, type RaceGroup } from "@/lib/app/results";
@@ -82,6 +82,8 @@ export function RaceRankingScreen({ event, groups, athleteLinks, club }: { event
   const d = event.startsAt ? dateParts(event.startsAt, lang) : null;
   const { meters } = useUnits(lang);
   const km = event.distanceM ? meters(event.distanceM) : null;
+  // In the pilot relay the lap time counts, not the finishing order of the relay (docs/05).
+  const orderNote = isPilotRelay(event) ? t.res.orderNotePilot : t.res.orderNote;
   const chip = "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
@@ -98,7 +100,7 @@ export function RaceRankingScreen({ event, groups, athleteLinks, club }: { event
           )}
         </section>
 
-        {club && mine && groups.length > 0 ? <ClubPart club={club} groups={groups} athleteLinks={athleteLinks} />
+        {club && mine && groups.length > 0 ? <ClubPart club={club} groups={groups} athleteLinks={athleteLinks} orderNote={orderNote} />
         : groups.length === 0 ? <p className="px-1 py-6 text-center text-muted-foreground">{t.res.rankEmpty}</p> : <>
           {groups.length > 1 && (
             <div role="group" aria-label={t.res.filter} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
@@ -114,7 +116,7 @@ export function RaceRankingScreen({ event, groups, athleteLinks, club }: { event
             </section>
           ))}
           <HiddenNote groups={shown} />
-          <p className="px-1 text-[0.8125rem] text-muted-foreground">{t.res.orderNote}</p>
+          <p className="px-1 text-[0.8125rem] text-muted-foreground">{orderNote}</p>
         </>}
       </div>
     </main>
@@ -122,7 +124,7 @@ export function RaceRankingScreen({ event, groups, athleteLinks, club }: { event
 }
 
 /** «Il mio club» (Figma E3 · My club): only my club's members, start by start, with the strip of the club and the rule of the points. */
-function ClubPart({ club, groups, athleteLinks }: { club: RaceClub; groups: RaceGroup[]; athleteLinks: boolean }) {
+function ClubPart({ club, groups, athleteLinks, orderNote }: { club: RaceClub; groups: RaceGroup[]; athleteLinks: boolean; orderNote: string }) {
   const { t } = useAppLang();
   const to = t.outing;
   const shown = onlyClub(groups, club.userIds);
@@ -142,7 +144,7 @@ function ClubPart({ club, groups, athleteLinks }: { club: RaceClub; groups: Race
       ))}
       {hidden > 0 && <p className="px-1 text-[0.8125rem] text-muted-foreground">{hidden === 1 ? to.myClubHidden1 : fmt(to.myClubHiddenN, { n: hidden })}</p>}
       {club.points != null && <p className="px-1 text-[0.8125rem] text-muted-foreground">{fmt(to.myClubRule, { n: club.finishPoints })}</p>}
-      <p className="px-1 text-[0.8125rem] text-muted-foreground">{t.res.orderNote}</p>
+      <p className="px-1 text-[0.8125rem] text-muted-foreground">{orderNote}</p>
     </>
   );
 }
