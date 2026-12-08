@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { RACE_TZ } from "@/lib/app/events";
 import { useMutationState } from "@tanstack/react-query";
-import { Check, ChevronLeft, Flag, ListOrdered, MapPin, Medal, MoreHorizontal, Route, Star, TrendingUp } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Flag, ListOrdered, MapPin, Medal, MoreHorizontal, Route, Star, TrendingUp } from "lucide-react";
 import { RatingChart, useStatCells } from "./Stats";
+import { ReportReasonForm, reportErrorText } from "./ReportReason";
 import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { pointsToPass } from "@/lib/app/rankings";
 import type { AthletePublic } from "@/lib/app/social";
-import { summarize, type AthleteStats, type StatSport } from "@/lib/app/stats";
+import { summarize, type AthleteStats, type NextRace, type StatSport } from "@/lib/app/stats";
+import type { ReportReason } from "@/lib/app/clubs";
 import { cn } from "@/lib/utils";
 
 const card = "rounded-[1.75rem] border-[1.5px]";
@@ -44,25 +47,32 @@ function BibTile({ bib, name, league }: { bib: number | null; name: string; leag
  * latest races, the Stage.
  * `mine` = the ratings of who is looking. `stats` has its own request: undefined while it loads, null when it failed.
  */
-export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onStatsRetry, onToggle, onReport, onBlock }: {
+export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onStatsRetry, nextRace, onToggle, onReport, onBlock }: {
   athlete: AthletePublic; isMe: boolean; busy?: boolean; error?: boolean; mine?: Partial<Record<StatSport, number>> | undefined;
   stats: AthleteStats | null | undefined; onStatsRetry?: () => void;
-  onToggle: () => void; onReport: () => Promise<void>; onBlock: () => Promise<void>;
+  /** «Prossima gara» (Figma B9, docs/sql/31): null or missing = nothing to show (none, hidden by the athlete, or not readable). */
+  nextRace?: NextRace | null | undefined;
+  onToggle: () => void; onReport: (reason: ReportReason, details: string) => Promise<void>; onBlock: () => Promise<void>;
 }) {
   const { t, lang } = useAppLang();
   const loc = lang === "it" ? "it-IT" : "en-GB";
   const [menu, setMenu] = useState(false);
+  // The sheet first offers report or block; «Segnala» turns it into the choice of the reason (docs/sql/31).
+  const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
   const [sending, setSending] = useState<"report" | "block" | null>(null);
-  const [sheetError, setSheetError] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
   const act = (what: "report" | "block", run: () => Promise<void>, done: () => void) => {
-    setSending(what); setSheetError(false);
-    run().then(done, () => setSheetError(true)).finally(() => setSending(null));
+    setSending(what); setSheetError(null);
+    run().then(done, (e) => setSheetError(what === "report" ? reportErrorText(e, t) : t.soc.actionError)).finally(() => setSending(null));
   };
   // The page only says that following failed (`error`); why is in the failed request itself, the last one that went
   // wrong. Who switched off new followers gets a clear answer: "try again" would never work.
   const failure = useMutationState({ filters: { status: "error" }, select: (m) => m.state.error }).at(-1);
-  const refused = !!error && String((failure as { message?: unknown } | null | undefined)?.message ?? "").includes("not_accepting");
+  const failed = String((failure as { message?: unknown } | null | undefined)?.message ?? "");
+  const refused = !!error && failed.includes("not_accepting");
+  // The daily limit of docs/sql/31: 50 «segui» a day.
+  const tooMany = !!error && failed.includes("too_many_follows");
 
   const sports = (["run", "bike"] as const).filter((s) => a.ratings[s]);
   // Open on a sport the two have in common, when there is one: that is where the comparison is.
@@ -122,7 +132,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
           )}
         </header>
 
-        {(error || reported) && <Notice tone={error ? "error" : "success"}>{refused ? t.soc.notAccepting : error ? t.soc.actionError : t.soc.reported}</Notice>}
+        {(error || reported) && <Notice tone={error ? "error" : "success"}>{refused ? t.soc.notAccepting : tooMany ? t.persone31.tooManyFollows : error ? t.soc.actionError : t.soc.reported}</Notice>}
         {sports.length > 1 && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={sports.map((s) => ({ value: s, label: t.ev[s] }))} />}
 
         {/* The one coloured card of the page: a wash of the league colour, black text on it for every league. */}
@@ -152,6 +162,19 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
               </p>
             )}
           </section>
+        )}
+
+        {nextRace && !isMe && (
+          <Link to="/app/events/$eventId" params={{ eventId: nextRace.eventId }} aria-label={fmt(t.persone31.nextRaceOpen, { race: nextRace.title })}
+            className={cn(card, "flex min-h-[4.5rem] items-center gap-4 p-5 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full text-black" style={{ background: tint(league, 24) }}><CalendarDays className="size-5" aria-hidden /></span>
+            <span className="min-w-0 flex-1">
+              <span className={cn(cap, "block")}>{t.persone31.nextRace}</span>
+              <span className="block truncate text-lg font-semibold">{nextRace.title}</span>
+              <span className="block truncate text-[0.9375rem] text-muted-foreground">{[new Date(nextRace.startsAt).toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "long", timeZone: RACE_TZ }), nextRace.city].filter(Boolean).join(" · ")}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          </Link>
         )}
 
         <h2 className={heading}>{t.soc.statsTitle}</h2>
@@ -225,14 +248,20 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
         </section>
       </div>
 
-      <Sheet open={menu} onOpenChange={(o) => { setMenu(o); if (!o) setSheetError(false); }} title={a.username}>
-        <div className="space-y-3 px-6 pb-2">
-          <p className="pb-3 text-muted-foreground">{t.soc.sheetBody}</p>
-          {/* A report or a block that fails keeps the sheet open and says so: the athlete must know it did not happen. */}
-          {sheetError && <Notice tone="error">{t.soc.actionError}</Notice>}
-          <PrimaryButton className="bg-destructive text-white" loading={sending === "report"} disabled={!!sending} onClick={() => act("report", onReport, () => { setReported(true); setMenu(false); })}>{t.soc.report}</PrimaryButton>
-          <PrimaryButton variant="outline" loading={sending === "block"} disabled={!!sending} onClick={() => act("block", onBlock, () => window.history.back())}>{fmt(t.soc.block, { name: a.username })}</PrimaryButton>
-        </div>
+      <Sheet open={menu} onOpenChange={(o) => { setMenu(o); if (!o) { setSheetError(null); setReporting(false); } }} title={reporting ? fmt(t.persone31.reportTitle, { name: a.username }) : a.username}>
+        {reporting ? (
+          <ReportReasonForm name={a.username} busy={sending === "report"} error={sheetError}
+            onSend={(reason, details) => act("report", () => onReport(reason, details), () => { setReported(true); setMenu(false); setReporting(false); })}
+            onCancel={() => { setReporting(false); setSheetError(null); }} />
+        ) : (
+          <div className="space-y-3 px-6 pb-2">
+            <p className="pb-3 text-muted-foreground">{t.soc.sheetBody}</p>
+            {/* A report or a block that fails keeps the sheet open and says so: the athlete must know it did not happen. */}
+            {sheetError && <Notice tone="error">{sheetError}</Notice>}
+            <PrimaryButton className="bg-destructive text-white" disabled={!!sending} onClick={() => { setSheetError(null); setReporting(true); }}>{t.soc.report}</PrimaryButton>
+            <PrimaryButton variant="outline" loading={sending === "block"} disabled={!!sending} onClick={() => act("block", onBlock, () => window.history.back())}>{fmt(t.soc.block, { name: a.username })}</PrimaryButton>
+          </div>
+        )}
       </Sheet>
     </main>
   );

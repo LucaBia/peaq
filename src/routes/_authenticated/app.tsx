@@ -1,12 +1,13 @@
-import { createFileRoute, Link, Outlet, redirect, useLocation } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar, ChevronRight, Trophy, User } from "lucide-react";
+import { SuspendedScreen } from "@/components/app/Suspended";
 import { AppFrame, Body, BottomBar, Checkbox, Notice, PrimaryButton, Title } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { accountService } from "@/lib/app/account";
-import { rememberNext } from "@/lib/app/auth";
+import { authService, rememberNext } from "@/lib/app/auth";
 import { LEGAL_VERSION } from "@/lib/app/legalVersion";
 import { LEGAL_PATH } from "@/lib/legal";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,9 @@ function AppLayout() {
   const { user } = Route.useRouteContext();
   const qc = useQueryClient();
   const legal = useQuery({ queryKey: ["legal", user.id], queryFn: () => accountService.legalVersion(user.id) });
+  // A suspended account (docs/sql/31) sees only the screen that says so. A failed read never blocks the app.
+  const suspension = useQuery({ queryKey: ["suspension", user.id], queryFn: () => accountService.suspension() });
+  const nav = useNavigate();
   const tabs = [{ to: "/app", label: t.app.tabs.profile, Icon: User }, { to: "/app/events", label: t.app.tabs.events, Icon: Calendar }, { to: "/app/rankings", label: t.app.tabs.rankings, Icon: Trophy }] as const;
   // Pages opened from the Profile (settings, guides, athletes…) keep the Profile tab lit, as in Figma.
   const path = useLocation({ select: (l) => l.pathname });
@@ -38,6 +42,7 @@ function AppLayout() {
   // Terms and Privacy never accepted, or accepted in an older version (versions are dates, so they sort as text): the
   // app waits for the new yes. Asked only once the database has answered: while it reads, or when the read fails (no
   // connection), the app stays as it is.
+  if (suspension.data) return <AppFrame><SuspendedScreen since={suspension.data.since} onSignOut={async () => { await qc.cancelQueries(); qc.clear(); await authService.signOut(); await nav({ to: "/welcome", replace: true }); }} /></AppFrame>;
   if (legal.isSuccess && (legal.data ?? "") < LEGAL_VERSION) return <AppFrame><LegalGate onAccepted={() => qc.setQueryData(["legal", user.id], LEGAL_VERSION)} /></AppFrame>;
   return (
     <AppFrame>

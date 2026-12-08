@@ -18,8 +18,12 @@ export type ClubColor = (typeof CLUB_COLORS)[number];
 /** The seven colours of a club (Figma G7). All dark enough for white text (4.5:1); blue is the blue of the app. */
 export const CLUB_HEX: Record<ClubColor, string> = { blue: "#0C3EF2", green: "#15803D", purple: "#7C3AED", pink: "#BE185D", teal: "#0F766E", wine: "#8A1538", black: "#111111" };
 export const clubHex = (c: string | null | undefined) => CLUB_HEX[(c ?? "blue") as ClubColor] ?? CLUB_HEX.blue;
-export const REPORT_REASONS = ["offensive", "spam", "harassment", "fake", "other"] as const;
-export type ReportReason = (typeof REPORT_REASONS)[number];
+/**
+ * The reasons an athlete can pick (Giovanni, 8 Dec 2026: offese, spam, profilo falso, altro), for clubs, posts, profiles
+ * and lobby messages. «harassment» stays valid in the database for the reports sent before.
+ */
+export const REPORT_REASONS = ["offensive", "spam", "fake", "other"] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number] | "harassment";
 /** The longest post of the board (Figma G11); the database refuses longer ones. */
 export const POST_MAX = 500;
 export const CLUB_NAME_MIN = 3, CLUB_NAME_MAX = 40;
@@ -167,7 +171,7 @@ export const roleAfter = (a: MemberAction): Exclude<ClubRole, "captain"> | null 
 const ROLE_ORDER: Record<ClubRole, number> = { captain: 0, vice: 1, og: 2, member: 3 };
 export const byRole = <M extends { role: ClubRole }>(list: M[]): M[] => [...list].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
 
-export type ClubErrorKey = "nameTaken" | "alreadyIn" | "inviteOnly" | "viceExists" | "captainMustTransfer" | "stageTooLow" | "invalidLink" | "invalidName" | "forbidden" | "notFound" | "generic";
+export type ClubErrorKey = "nameTaken" | "alreadyIn" | "inviteOnly" | "viceExists" | "captainMustTransfer" | "stageTooLow" | "invalidLink" | "invalidName" | "forbidden" | "notFound" | "tooManyReports" | "generic";
 /** The refusals of the database functions → a text of the dictionary (`t.club.err`). Anything else is «generic» (network or unexpected). */
 export function clubError(e: unknown): ClubErrorKey {
   const m = String((e as { message?: unknown } | null | undefined)?.message ?? "");
@@ -180,6 +184,7 @@ export function clubError(e: unknown): ClubErrorKey {
   if (m.includes("invalid_link")) return "invalidLink";
   if (m.includes("invalid_name")) return "invalidName";
   if (m.includes("forbidden")) return "forbidden";
+  if (m.includes("too_many_reports")) return "tooManyReports";
   if (m.includes("club_not_found") || m.includes("not_found") || m.includes("not_member")) return "notFound";
   return "generic";
 }
@@ -209,7 +214,13 @@ export function shortDay(iso: string, lang: "it" | "en", now = new Date()): stri
 }
 /** 3206 → «3.206» in Italian, «3,206» in English. */
 export const thousands = (n: number, lang: "it" | "en") => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, lang === "it" ? "." : ",");
-export const isClubCode = (v: string) => /^[a-z0-9]{10}$/.test(v);
+/** How a club moved since Monday (Figma G1): up or down by n places, the same, or nothing to say (not ranked then or now). */
+export function weekMove(weekRank: number | undefined, rank: number | null): { dir: "up" | "down" | "same"; n: number } | null {
+  if (weekRank == null || rank == null) return null;
+  const d = weekRank - rank;
+  return { dir: d > 0 ? "up" : d < 0 ? "down" : "same", n: Math.abs(d) };
+}
+export const isClubCode =(v: string) => /^[a-z0-9]{10}$/.test(v);
 
 const fn = (name: string) => name as DbFunction;
 const run = async (name: string, args?: Record<string, unknown>) => { const { data, error } = await rpc(fn(name), args); if (error) throw error; return data; };
@@ -225,6 +236,18 @@ export const clubsService = {
   async ranking(sport: RankSport, cityId: string | null): Promise<ClubRow[]> {
     if (!cityId) return [];
     return (await rows<ClubRowDb>(fn("club_ranking"), { _discipline: sport, _city_id: cityId })).map(toClubRow);
+  },
+  /**
+   * The place of each club in the ranking saved this week (docs/sql/31), for the arrows of Figma G1: club id → place.
+   * The first reading of the week saves it (there is no scheduled job). Never an error: without script 31, or with no
+   * connection, the arrows just don't show.
+   */
+  async weekRanks(sport: RankSport, cityId: string | null): Promise<Record<string, number>> {
+    if (!cityId) return {};
+    try {
+      await run("save_club_week", { _discipline: sport, _city_id: cityId });
+      return Object.fromEntries((await rows<{ club_id: string; week_rank: number }>(fn("club_week_moves"), { _discipline: sport, _city_id: cityId })).map((r) => [r.club_id, r.week_rank]));
+    } catch { return {}; }
   },
   /** null when the club doesn't exist, is suspended or closed. */
   async detail(clubId: string, sport?: RankSport): Promise<ClubDetail | null> {

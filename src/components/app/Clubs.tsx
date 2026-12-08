@@ -5,7 +5,7 @@ import { Check, ChevronRight, Loader2 } from "lucide-react";
 import { athleteService } from "@/lib/app/athlete";
 import { countryName } from "@/lib/app/countries";
 import {
-  CLUB_COLORS, CLUB_NAME_MAX, clubHex, clubInitials, isClubName, membersMissing, normalizeClubLink, thousands,
+  CLUB_COLORS, CLUB_NAME_MAX, clubHex, clubInitials, isClubName, membersMissing, normalizeClubLink, thousands, weekMove,
   type ClubColor, type ClubDetail, type ClubEntry, type ClubErrorKey, type ClubInput, type ClubRow, type ClubSport, type LinkKind, type MyClub, type RankSport,
 } from "@/lib/app/clubs";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
@@ -17,6 +17,19 @@ export const clubCard = "rounded-3xl border";
 
 /** «1 membro» / «18 membri». */
 export const membersText = (t: AppDict, n: number) => (n === 1 ? t.club.members1 : fmt(t.club.membersN, { n }));
+
+/** The small arrow under a club's score (Figma G1): ▲1, ▼1 or – compared with Monday's ranking (docs/sql/31). Nothing when it isn't known. */
+function WeekMove({ move }: { move: ReturnType<typeof weekMove> }) {
+  const { t } = useAppLang();
+  if (!move) return null;
+  const tp = t.persone31;
+  const label = move.dir === "same" ? tp.same : fmt(move.dir === "up" ? tp.up : tp.down, { n: move.n });
+  return (
+    <span className={cn("block text-xs tabular-nums", move.dir === "up" ? "text-[#15803D]" : move.dir === "down" ? "text-[#B42318]" : "text-muted-foreground")} aria-label={label} title={label}>
+      <span aria-hidden>{move.dir === "same" ? "–" : `${move.dir === "up" ? "▲" : "▼"} ${move.n}`}</span>
+    </span>
+  );
+}
 
 /** The crest of a club: its initials on its colour (or the colour on white, over a coloured background). No logo upload in v1. */
 export function Crest({ name, color, className, invert }: { name: string; color: ClubColor | string; className?: string; invert?: boolean }) {
@@ -44,8 +57,10 @@ export const clubGradient = (color: ClubColor | string): CSSProperties => ({ bac
  * invitation to join or create one; then the podium and the list; last the clubs still under the minimum of members.
  * `clubs` undefined = not read yet (spinner), or not readable when `onRetry` is given.
  */
-export function ClubsScreen({ city, sport, onSport, clubs, mine, detail, minMembers = 3, onRetry, onJoin, busyId, error, hidden = [], onUnhide }: {
+export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, detail, minMembers = 3, onRetry, onJoin, busyId, error, hidden = [], onUnhide }: {
   city: string | null; sport: RankSport; onSport: (s: RankSport) => void; clubs: ClubRow[] | undefined;
+  /** Each club's place in the ranking saved this week (club id → place), for the arrows; missing = no arrows. */
+  weekRanks?: Record<string, number> | undefined;
   /** The athlete's club (null = none; undefined = not known yet) and its page for this sport, for the numbers of the card. */
   mine: MyClub | null | undefined; detail?: ClubDetail | null | undefined; minMembers?: number;
   onRetry?: (() => void) | undefined; onJoin: (c: ClubRow) => void; busyId?: string | null; error?: ClubErrorKey | null;
@@ -69,7 +84,12 @@ export function ClubsScreen({ city, sport, onSport, clubs, mine, detail, minMemb
           <span className="block truncate font-medium">{c.name}</span>
           <span className="block truncate text-xs text-muted-foreground">{membersText(t, c.members)} · {tc.entry[c.entry]}</span>
         </span>
-        {c.score != null && <span className="shrink-0 font-semibold tabular-nums">{thousands(c.score, lang)}</span>}
+        {c.score != null && (
+          <span className="shrink-0 text-right">
+            <span className="block font-semibold tabular-nums">{thousands(c.score, lang)}</span>
+            <WeekMove move={weekMove(weekRanks?.[c.id], c.rank)} />
+          </span>
+        )}
       </Link>
       {!inClub && mine === null && (c.requested ? <span className="shrink-0 text-xs font-medium text-muted-foreground">{tc.pending}</span>
         : c.entry !== "invite" && (

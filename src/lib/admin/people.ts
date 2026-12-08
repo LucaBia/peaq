@@ -55,8 +55,45 @@ export type NumberFilter = "all" | "given" | "held" | "free";
 /** Given = an athlete has it; held = nobody has it but the team wrote a note on it; free = neither. */
 export const numberState = (n: Pick<ReservedNumber, "user_id" | "reason">): Exclude<NumberFilter, "all"> => (n.user_id ? "given" : n.reason ? "held" : "free");
 export const NOTE_MAX = 200;
+/**
+ * The two bands of the numbers from 1 to 100 (Giovanni, 8 Dec 2026): 1–50 for friends, given by the team; 51–100 the
+ * prize of Stage 20, where the athlete picks a free number.
+ */
+export const NUMBER_BANDS = [{ key: "friends", from: 1, to: 50 }, { key: "prize", from: 51, to: 100 }] as const;
+export type NumberBand = (typeof NUMBER_BANDS)[number]["key"];
+export const numberBand = (n: number): NumberBand => (n <= 50 ? "friends" : "prize");
+
+// ── Suspension (docs/sql/31)
+export type Suspension = {
+  active: { reason: string; at: string; by: string | null } | null;
+  history: { reason: string; at: string; by: string | null; lifted_at: string; lifted_by: string | null; note: string | null }[];
+};
+export const SUSPEND_REASON_MIN = 3, SUSPEND_REASON_MAX = 300;
+export type SuspensionError = "is_admin" | "own_account" | "already_suspended" | "not_suspended" | "invalid_reason" | "invalid_note";
+/** The refusal of the database, when it is one the panel explains; null for anything else (network, forbidden…). */
+export function suspensionError(e: unknown): SuspensionError | null {
+  const m = String((e as { message?: unknown } | null)?.message ?? "");
+  return (["is_admin", "own_account", "already_suspended", "not_suspended", "invalid_reason", "invalid_note"] as const).find((k) => m.includes(k)) ?? null;
+}
+
+// ── Reasons of the lobby reports (docs/sql/31)
+export type LobbyReportReason = {
+  id: string; message_id: string; event_title: string; body: string; author_username: string | null; reporter_username: string | null;
+  reason: string | null; details: string | null; created_at: string;
+};
 
 export const adminPeople = {
+  async suspension(userId: string): Promise<Suspension> {
+    return (await run("admin_suspension", { _user_id: userId })) as Suspension;
+  },
+  /** Throws «is_admin», «own_account», «already_suspended» or «invalid_reason» (3 to 300 characters). */
+  async suspend(userId: string, reason: string): Promise<void> {
+    await run("admin_suspend_account", { _user_id: userId, _reason: reason.trim() });
+  },
+  async lift(userId: string, note: string): Promise<void> {
+    await run("admin_lift_suspension", { _user_id: userId, _note: note.trim() || null });
+  },
+  lobbyReasons: () => rows<LobbyReportReason>(fn("admin_lobby_report_reasons")),
   async athleteExtra(userId: string): Promise<AthleteExtra> {
     return (await run("admin_athlete_extra", { _user_id: userId })) as AthleteExtra;
   },

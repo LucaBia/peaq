@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminPeople, NOTE_MAX, numberState, type NumberFilter, type ReservedNumber } from "@/lib/admin/people";
+import { adminPeople, NOTE_MAX, NUMBER_BANDS, numberBand, numberState, type NumberFilter, type ReservedNumber } from "@/lib/admin/people";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { EmptyState, PageHead, Panel, Spinner } from "@/components/admin/ui";
@@ -12,9 +12,9 @@ import { Notice, Sheet } from "@/components/app/ui";
 export const Route = createFileRoute("/_authenticated/admin/numbers")({ component: NumbersPage });
 
 /**
- * The bibs from 1 to 100 (Figma «Admin» F8c): who has each one and a note of the team («tenuto per…»). The number
- * itself is given from Utenti › «Cambia pettorale» (`admin_set_bib`). Who should get these numbers is an open
- * decision: the note is a reminder and blocks nothing.
+ * The bibs from 1 to 100 (Figma «Admin» F8c): who has each one and a note of the team («tenuto per…»), in two bands
+ * (Giovanni, 8 Dec 2026): 1–50 for friends, 51–100 the prize of Stage 20. The number itself is given from Utenti ›
+ * «Cambia pettorale» (`admin_set_bib`); the note is a reminder and blocks nothing.
  */
 function NumbersPage() {
   const { t } = useAppLang();
@@ -36,9 +36,20 @@ function NumbersPage() {
             <Chips label={tn.filter} value={filter} onChange={setFilter} options={[{ value: "all", label: tn.fAll }, { value: "given", label: tn.fGiven }, { value: "held", label: tn.fHeld }, { value: "free", label: tn.fFree }]} />
             <p className="text-sm text-muted-foreground">{fmt(tn.counts, { a: count("given"), b: count("held"), c: count("free") })}</p>
           </div>
-          {shown.length === 0 ? <Panel><EmptyState>{tn.empty}</EmptyState></Panel> : (
+          {shown.length === 0 ? <Panel><EmptyState>{tn.empty}</EmptyState></Panel> : NUMBER_BANDS.map((band) => {
+            // The two bands (Giovanni, 8 Dec 2026): 1–50 for friends, 51–100 the prize of Stage 20.
+            const inBand = all.filter((n) => numberBand(n.num) === band.key), seen = shown.filter((n) => numberBand(n.num) === band.key);
+            const tb = t.persone31.numbers;
+            return (
+            <section key={band.key} className="mb-6" aria-labelledby={`band-${band.key}`}>
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+                <h2 id={`band-${band.key}`} className="text-base font-bold">{band.key === "friends" ? tb.friends : tb.prize}</h2>
+                <p className="text-xs text-muted-foreground">{fmt(tb.band, { a: inBand.filter((n) => numberState(n) === "given").length, b: inBand.filter((n) => numberState(n) === "held").length, c: inBand.filter((n) => numberState(n) === "free").length })}</p>
+              </div>
+              <p className="mb-3 text-sm text-muted-foreground">{band.key === "friends" ? tb.friendsSub : tb.prizeSub}</p>
+              {seen.length === 0 ? <Panel><EmptyState>{tn.empty}</EmptyState></Panel> : (
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-              {shown.map((n) => {
+              {seen.map((n) => {
                 const state = numberState(n);
                 return (
                   <li key={n.num}>
@@ -51,7 +62,10 @@ function NumbersPage() {
                 );
               })}
             </ul>
-          )}
+              )}
+            </section>
+            );
+          })}
           <p className="mt-4 max-w-3xl text-xs text-muted-foreground">{tn.note}</p>
         </>
       )}

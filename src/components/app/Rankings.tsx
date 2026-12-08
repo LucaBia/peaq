@@ -94,6 +94,9 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
   const ahead = mine ? all.filter((e) => e.rank < mine.rank).at(-1) : undefined;
   const podium = [shown[1], shown[0], shown[2]] as const;
   const filters = ["all", ...(following ? (["following"] as const) : []), ...[...LEAGUES].reverse()] as const;
+  // «Ospite» (docs/sql/31): lives in another city and raced in this one in the last 6 months.
+  const leagueLine = (e: RankEntry) => (e.guest ? fmt(t.persone31.guestOf, { league: t.leagues[e.league] }) : t.leagues[e.league]);
+  const guests = shown.some((e) => e.guest);
 
   return (
     <div className="px-4 pb-8">
@@ -144,7 +147,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
                     <Avatar entry={e} className={place === 1 ? "size-[4.5rem] text-xl" : "size-14 text-base"} />
                     <span className={cn("absolute -bottom-2 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full text-xs font-bold", e ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>{e ? e.rank : place}</span>
                   </span>
-                  {e && <><p className="mt-3 w-full truncate text-sm font-semibold">{e.username}</p><p className="text-xs text-muted-foreground">{t.leagues[e.league]}</p><p className="text-lg font-bold tabular-nums">{e.rating}</p></>}
+                  {e && <><p className="mt-3 w-full truncate text-sm font-semibold">{e.username}</p><p className="text-xs text-muted-foreground">{leagueLine(e)}</p><p className="text-lg font-bold tabular-nums">{e.rating}</p></>}
                 </li>
               );
             })}
@@ -168,12 +171,13 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
             <li key={e.userId} className={cn("flex items-center gap-3 py-3", e.userId === me.userId && "-mx-2 rounded-2xl bg-muted px-2")}>
               <span className="w-7 text-sm font-medium tabular-nums">{e.rank}</span>
               <Avatar entry={e} className="size-9 text-xs" />
-              <AthleteLink id={e.userId} on={athleteLinks && e.userId !== me.userId} className="block min-w-0 flex-1"><span className="block truncate font-medium">{e.userId === me.userId ? `${t.rank.you} · ${e.username}` : e.username}</span><span className="block text-xs text-muted-foreground">{t.leagues[e.league]}</span></AthleteLink>
+              <AthleteLink id={e.userId} on={athleteLinks && e.userId !== me.userId} className="block min-w-0 flex-1"><span className="block truncate font-medium">{e.userId === me.userId ? `${t.rank.you} · ${e.username}` : e.username}</span><span className="block text-xs text-muted-foreground">{leagueLine(e)}</span></AthleteLink>
               <span className="font-semibold tabular-nums">{e.rating}</span>
             </li>
           ))}
         </ol>
       )}
+      {guests && <p className="mt-3 px-2 text-[0.8125rem] text-muted-foreground">{t.persone31.guestNote}</p>}
       </>}
     </div>
   );

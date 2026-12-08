@@ -125,7 +125,7 @@ describe("lobby · chat", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Segnala o blocca marcot" }));
     expect(await screen.findByRole("heading", { name: "marcot · messaggio" })).toBeTruthy();
     fireEvent.click(pulsante("Segnala il messaggio"));
-    await waitFor(() => expect(avvisi.ok).toHaveBeenCalledWith("Segnalazione inviata."));
+    await waitFor(() => expect(avvisi.ok).toHaveBeenCalledWith("Segnalazione inviata: la guardiamo e rispondiamo entro 48 ore."));
     expect(chiamate("lobby_report")).toEqual([{ _message_id: "m1" }]);
     expect(await screen.findByText("Segnalato")).toBeTruthy();
     fireEvent.click(pulsante("Segnala o blocca marcot"));

@@ -27,7 +27,25 @@ export function errorCode(e: unknown): string {
   const m = msg.match(/[a-z_]+/g)?.find((x) => KNOWN.has(x));
   return m ?? "network";
 }
-const KNOWN = new Set(["invalid_band", "username_taken", "invalid_username", "underage", "username_locked", "taken", "reserved", "invalid_number", "already_assigned", "implausible_run", "implausible_bike", "invalid_run", "incomplete_profile", "profile_missing", "invalid_name", "invalid_contact", "invalid_phone"]);
+const KNOWN = new Set(["city_locked", "invalid_band", "username_taken", "invalid_username", "underage", "username_locked", "taken", "reserved", "invalid_number", "already_assigned", "implausible_run", "implausible_bike", "invalid_run", "incomplete_profile", "profile_missing", "invalid_name", "invalid_contact", "invalid_phone"]);
+
+/**
+ * The city changes at most once every 6 months after the sign-up (docs/sql/31; the first change is free). From the last
+ * change (`athlete_profiles.city_changed_at`, not in the generated types yet): the day it can change again, as
+ * AAAA-MM-GG, or null when it can change now.
+ */
+export function cityLockedUntil(changedAt: string | null | undefined, now = Date.now()): string | null {
+  if (!changedAt) return null;
+  const d = new Date(changedAt);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setUTCMonth(d.getUTCMonth() + 6);
+  return d.getTime() > now ? d.toISOString().slice(0, 10) : null;
+}
+/** The day in the `city_locked` refusal of the database (its detail), when there is one. */
+export const lockedDay = (e: unknown): string | null => {
+  const d = String((e as { details?: unknown } | null)?.details ?? "");
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+};
 
 const ok = <D,>(r: { data: D; error: unknown }) => { if (r.error) throw r.error; return r.data; };
 

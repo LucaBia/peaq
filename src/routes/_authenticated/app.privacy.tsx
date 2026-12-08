@@ -22,6 +22,15 @@ function Page() {
   const unblock = useMutation({ mutationFn: (id: string) => socialService.unblock(id), onSettled: () => qc.invalidateQueries({ queryKey: ["social"] }) });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  // «Mostra la mia prossima gara» (docs/sql/31): its own switch and its own save, like the others it moves at once.
+  const nextKey = ["privacy", "next-race", user.id];
+  const nextRace = useQuery({ queryKey: nextKey, queryFn: () => accountService.nextRaceShown(user.id) });
+  const [nextSaving, setNextSaving] = useState(false);
+  async function changeNext(on: boolean) {
+    if (nextSaving) return;
+    qc.setQueryData(nextKey, on); setNextSaving(true); setError(false);
+    try { await accountService.setNextRaceShown(on); } catch { qc.setQueryData(nextKey, !on); setError(true); } finally { setNextSaving(false); }
+  }
   // The switch moves at once; if saving fails it goes back and a message appears.
   async function change(next: Privacy) {
     const before = privacy.data;
@@ -42,5 +51,6 @@ function Page() {
   return <PrivacyScreen privacy={privacy.data} saving={saving} error={error} onPrivacy={change}
     retry={privacy.isError && !privacy.data ? { run: () => privacy.refetch(), busy: privacy.isFetching } : undefined}
     blocked={blocked.data ?? []} blockedRetry={blocked.isError && !blocked.data ? { run: () => blocked.refetch(), busy: blocked.isFetching } : undefined}
-    unblockError={unblock.isError} unblockingId={unblock.isPending ? unblock.variables : null} onUnblock={(id) => unblock.mutate(id)} onDownload={download} />;
+    unblockError={unblock.isError} unblockingId={unblock.isPending ? unblock.variables : null} onUnblock={(id) => unblock.mutate(id)} onDownload={download}
+    nextRace={typeof nextRace.data === "boolean" ? { on: nextRace.data, saving: nextSaving, onChange: changeNext } : undefined} />;
 }

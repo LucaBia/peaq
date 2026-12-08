@@ -29,6 +29,8 @@ function Page() {
   const city = useQuery({ queryKey: ["city", cityId], queryFn: () => athleteService.city(cityId), enabled: !!cityId });
   const mine = useQuery({ queryKey: ["clubs", "mine", user.id], queryFn: clubsService.mine });
   const list = useQuery({ queryKey: ["clubs", "ranking", sport, cityId], queryFn: () => clubsService.ranking(sport, cityId), enabled: !!athlete.data });
+  // The arrows ▲▼ (Figma G1): the place of each club in this week's saved ranking. Never an error (docs/sql/31).
+  const week = useQuery({ queryKey: ["clubs", "week", sport, cityId], queryFn: () => clubsService.weekRanks(sport, cityId), enabled: !!athlete.data });
   const myId = mine.data?.status === "active" ? mine.data.id : null;
   // The numbers of the card on top (my place among the members, the club to pass): from the page of my own club.
   const detail = useQuery({ queryKey: ["clubs", "detail", myId, sport], queryFn: () => clubsService.detail(myId!, sport), enabled: !!myId });
@@ -44,7 +46,7 @@ function Page() {
   if (athlete.isError || !profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => athlete.refetch()}>{t.common.retry}</PrimaryButton></div>;
   return (
     <ClubsScreen city={city.data?.name ?? null} sport={sport} onSport={(s) => nav({ to: "/app/clubs", search: { sport: s }, replace: true })}
-      clubs={list.data} onRetry={list.isError && !list.data ? () => list.refetch() : undefined}
+      clubs={list.data} weekRanks={week.data} onRetry={list.isError && !list.data ? () => list.refetch() : undefined}
       mine={mine.isSuccess ? mine.data : undefined} detail={detail.data}
       onJoin={(c) => join.mutate(c)} busyId={join.isPending ? join.variables.id : null} error={join.isError ? clubError(join.error) : null}
       hidden={hidden.data ?? []} onUnhide={(id) => unhide.mutate(id)} />

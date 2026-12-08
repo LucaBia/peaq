@@ -51,7 +51,17 @@ export const socialService = {
   async athlete(userId: string): Promise<AthletePublic | null> { const r = (await rows<AthletePublicDb>("athlete_public", { _user_id: userId }))[0]; return r ? toAthletePublic(r) : null; },
   follow: (userId: string): Promise<void> => call("follow_athlete", userId),
   unfollow: (userId: string): Promise<void> => call("unfollow_athlete", userId),
-  report: (userId: string): Promise<void> => call("report_athlete", userId),
+  /**
+   * With the reason and the optional details (docs/sql/31). Until script 31 is in the database the function takes only
+   * the athlete: the report then goes without its reason rather than not at all.
+   */
+  async report(userId: string, reason?: string, details?: string): Promise<void> {
+    if (!reason) return call("report_athlete", userId);
+    const { error } = await rpc("report_athlete", { _user_id: userId, _reason: reason, _details: details?.trim() || null });
+    if (!error) return;
+    if (/schema cache|could not find the function/i.test(error.message)) return call("report_athlete", userId);
+    throw error;
+  },
   /** Blocking also removes the two "follow" between them. */
   block: (userId: string): Promise<void> => call("block_athlete", userId),
   unblock: (userId: string): Promise<void> => call("unblock_athlete", userId),
