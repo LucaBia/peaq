@@ -83,7 +83,7 @@ revoke execute on function public.peaq_outing_check(text, timestamptz, text, tex
 create or replace function public.create_club_outing(_title text, _starts_at timestamptz, _meeting_point text,
   _details text default null, _sport text default null, _route_url text default null)
 returns uuid language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); m public.club_members%rowtype; c public.clubs%rowtype; oid uuid;
+declare uid uuid := auth.uid(); m public.club_members%rowtype; c public.clubs%rowtype; new_id uuid;
   ti text := regexp_replace(btrim(coalesce(_title, '')), '\s+', ' ', 'g'); mp text := regexp_replace(btrim(coalesce(_meeting_point, '')), '\s+', ' ', 'g');
   de text := nullif(btrim(coalesce(_details, '')), ''); ro text := nullif(btrim(coalesce(_route_url, '')), ''); sp text; err text;
 begin
@@ -99,9 +99,9 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('peaq_club_outing:' || c.id::text, 0));
   if (select count(*) from public.club_outings o where o.club_id = c.id and o.status = 'scheduled' and o.starts_at > now()) >= 10 then raise exception 'too_many'; end if;
   insert into public.club_outings (club_id, created_by, title, starts_at, meeting_point, details, sport, route_url)
-  values (c.id, uid, ti, _starts_at, mp, de, sp, ro) returning id into oid;
-  perform public.log_activity('club.outing_create', 'club', c.id::text, jsonb_build_object('outing', oid, 'title', ti, 'starts_at', _starts_at));
-  return oid;
+  values (c.id, uid, ti, _starts_at, mp, de, sp, ro) returning id into new_id;
+  perform public.log_activity('club.outing_create', 'club', c.id::text, jsonb_build_object('outing', new_id, 'title', ti, 'starts_at', _starts_at));
+  return new_id;
 end $$;
 
 -- Capitano o vice del club dell'uscita, finché è in programma e non è cominciata. Errori in più: not_found, outing_closed.
@@ -144,21 +144,21 @@ end $$;
 -- ── 4. Membri: «Ci sono» (true) o toglierlo (false). Errori: not_found (anche per chi non è nel club), club_not_active, outing_closed.
 create or replace function public.set_outing_going(_outing_id uuid, _going boolean)
 returns void language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); o public.club_outings%rowtype; go boolean := coalesce(_going, true); changed boolean;
+declare uid uuid := auth.uid(); o public.club_outings%rowtype; want boolean := coalesce(_going, true); changed boolean;
 begin
   if uid is null then raise exception 'not_authenticated'; end if;
   select * into o from public.club_outings where id = _outing_id;
   if o.id is null or public.peaq_club_role(o.club_id, uid) is null then raise exception 'not_found'; end if;
   if not exists (select 1 from public.clubs c where c.id = o.club_id and c.status = 'active') then raise exception 'club_not_active'; end if;
   if o.status <> 'scheduled' or o.starts_at <= now() then raise exception 'outing_closed'; end if;
-  if go then
+  if want then
     insert into public.club_outing_participants (outing_id, user_id) values (o.id, uid) on conflict do nothing;
   else
     delete from public.club_outing_participants where outing_id = o.id and user_id = uid;
   end if;
   changed := found;
   if changed then
-    perform public.log_activity(case when go then 'club.outing_join' else 'club.outing_leave' end, 'club', o.club_id::text, jsonb_build_object('outing', o.id));
+    perform public.log_activity(case when want then 'club.outing_join' else 'club.outing_leave' end, 'club', o.club_id::text, jsonb_build_object('outing', o.id));
   end if;
 end $$;
 

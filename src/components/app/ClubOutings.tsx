@@ -53,7 +53,7 @@ export function OutingCards({ clubId, color, outings, manages, onGoing }: {
     setBusy(o.id); setError(null);
     onGoing(o, !o.meGoing).catch((e) => setError(outingError(e))).finally(() => setBusy(null));
   };
-  const newLink = <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} className="-my-2 -mr-2 flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2 text-[0.9375rem] font-semibold focus-visible:outline-2 focus-visible:outline-ring" style={{ color: hex }}>{to.newShort}<ChevronRight className="size-4" aria-hidden /><span className="sr-only">{to.newOuting}</span></Link>;
+  const newLink = <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} aria-label={to.newOuting} className="-my-2 -mr-2 flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2 text-[0.9375rem] font-semibold focus-visible:outline-2 focus-visible:outline-ring" style={{ color: hex }}>{to.newShort}<ChevronRight className="size-4" aria-hidden /></Link>;
   if (outings.length === 0) return manages ? (
     <section className="rounded-3xl p-4 pl-5" style={tint(hex)}>
       <div className="flex items-start gap-3"><p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{to.none}</p>{newLink}</div>
