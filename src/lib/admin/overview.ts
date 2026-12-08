@@ -58,25 +58,31 @@ export function eventSteps(e: StepEvent, opts: { hasResults: boolean; now?: numb
   return steps.map((s, i) => ({ key: s.key, state: i < last ? "done" : i === last ? "current" : "todo", at: s.at }));
 }
 
-export type CheckKey = "route" | "when" | "places" | "photo" | "briefing" | "starts" | "payLink";
-type CheckEvent = Pick<AdminEvent, "route_url" | "date_tbd" | "meeting_point" | "capacity" | "image_path" | "briefing" | "event_waves" | "signup_mode" | "price_cents" | "payment_url">;
+export type CheckKey = "date" | "places" | "starts" | "meeting" | "startTimes" | "route" | "photo" | "briefing" | "payLink";
+type CheckEvent = Pick<AdminEvent, "route_url" | "starts_at" | "date_tbd" | "meeting_point" | "capacity" | "image_path" | "briefing" | "event_waves" | "signup_mode" | "price_cents" | "payment_url">;
+export type Check = { key: CheckKey; done: boolean; required: boolean };
 /**
  * What a race should have before athletes see it, read from its fields (Figma F1b: «checklist calcolata dai campi
- * compilati, non salvata»). It is a help, not a lock: publishing is never refused because of it.
+ * compilati, non salvata»). The first three are required (decision of 8 December, docs/sql/29): without a date (or
+ * «date to be fixed»), the number of places or at least one start, the database refuses to publish. The rest is advice.
  * The payment link is asked only where athletes pay from the app's signup.
  */
-export function eventChecklist(e: CheckEvent): { key: CheckKey; done: boolean }[] {
+export function eventChecklist(e: CheckEvent): Check[] {
   const paid = e.signup_mode === "register" && e.price_cents > 0;
   return [
-    { key: "when", done: !e.date_tbd && !!e.meeting_point?.trim() },
-    { key: "route", done: !!e.route_url },
-    { key: "places", done: e.capacity != null },
-    { key: "starts", done: e.event_waves.length > 0 && e.event_waves.every((w) => !!w.starts_at) },
-    { key: "photo", done: !!e.image_path },
-    { key: "briefing", done: !!e.briefing?.trim() },
-    ...(paid ? [{ key: "payLink" as const, done: !!e.payment_url }] : []),
+    { key: "date", required: true, done: e.date_tbd || !!e.starts_at },
+    { key: "places", required: true, done: e.capacity != null },
+    { key: "starts", required: true, done: e.event_waves.length > 0 },
+    { key: "meeting", required: false, done: !!e.meeting_point?.trim() },
+    { key: "startTimes", required: false, done: e.event_waves.length > 0 && e.event_waves.every((w) => !!w.starts_at) },
+    { key: "route", required: false, done: !!e.route_url },
+    { key: "photo", required: false, done: !!e.image_path },
+    { key: "briefing", required: false, done: !!e.briefing?.trim() },
+    ...(paid ? [{ key: "payLink" as const, required: false, done: !!e.payment_url }] : []),
   ];
 }
+/** What stops the race from being published (empty: it can be published). The database checks the same (error "publish_incomplete"). */
+export const publishMissing = (e: CheckEvent): CheckKey[] => eventChecklist(e).filter((c) => c.required && !c.done).map((c) => c.key);
 
 export type DateKey = "regOpens" | "regCloses" | "lobbyOpens" | "start" | "lobbyCloses";
 /**

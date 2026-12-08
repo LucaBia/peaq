@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { adminExtra, day, when, type AdminEvent } from "@/lib/admin/extra";
-import { adminAttention, duplicateEvent, eventChecklist, eventDates, eventSteps, waitingList } from "@/lib/admin/overview";
+import { adminAttention, duplicateEvent, eventChecklist, eventDates, eventSteps, publishMissing, waitingList } from "@/lib/admin/overview";
 import { adminPayments, paymentTotals, rosterCounts } from "@/lib/admin/payments";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { euros } from "@/lib/app/registration";
@@ -16,7 +16,8 @@ export type OverviewTab = "details" | "athletes" | "starts" | "results";
 
 /**
  * The overview of one race (Figma «Admin» F1b) with what the data really holds: where the race stands, the numbers,
- * what needs a look, a checklist read from its fields, the dates that happen by the clock and the waiting list.
+ * what needs a look, a checklist read from its fields (date, places and starts are required to publish, the rest is
+ * advice: docs/sql/29), the dates that happen by the clock and the waiting list.
  * Not here because they don't exist: scheduled jobs to pause, offering a spot by hand, «Cancel & refund».
  */
 export function EventOverview({ event, hasResults, onTab, onDuplicated, extra }: {
@@ -41,6 +42,8 @@ export function EventOverview({ event, hasResults, onTab, onDuplicated, extra }:
 
   const steps = eventSteps(event, { hasResults });
   const checks = eventChecklist(event);
+  // Without these the database refuses to publish (docs/sql/29, "publish_incomplete").
+  const missing = publishMissing(event);
   const dates = eventDates(event);
   const counts = rosterCounts(regs.data ?? []);
   const present = (regs.data ?? []).filter((r) => r.status === "checked_in").length;
@@ -93,15 +96,23 @@ export function EventOverview({ event, hasResults, onTab, onDuplicated, extra }:
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title={`${to.checklist} · ${fmt(to.checklistN, { a: checks.filter((c) => c.done).length, b: checks.length })}`}>
-          <ul className="px-5 py-3">
-            {checks.map((c) => (
-              <li key={c.key} className="flex min-h-10 items-center gap-3 text-sm">
-                <span className={cn("grid size-5 shrink-0 place-items-center rounded-full", c.done ? "bg-success text-white" : "border-2 border-input")} aria-hidden>{c.done && <Check className="size-3.5" />}</span>
-                <span className={cn("min-w-0 flex-1", !c.done && "text-muted-foreground")}>{to.check[c.key]}</span>
-                <span className="sr-only">{c.done ? to.checkDone : to.checkTodo}</span>
-              </li>
-            ))}
-          </ul>
+          {event.status !== "published" && missing.length > 0 && (
+            <div className="px-5 pt-4"><Notice tone="error">{fmt(t.regole4.publish.missing, { list: missing.map((k) => to.check[k].toLowerCase()).join(", ") })}</Notice></div>
+          )}
+          {([[true, t.regole4.publish.required], [false, t.regole4.publish.advice]] as const).map(([required, label]) => (
+            <div key={label} className="px-5 pt-3 last:pb-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</h3>
+              <ul className="mt-1">
+                {checks.filter((c) => c.required === required).map((c) => (
+                  <li key={c.key} className="flex min-h-10 items-center gap-3 text-sm">
+                    <span className={cn("grid size-5 shrink-0 place-items-center rounded-full", c.done ? "bg-success text-white" : required ? "border-2 border-destructive" : "border-2 border-input")} aria-hidden>{c.done && <Check className="size-3.5" />}</span>
+                    <span className={cn("min-w-0 flex-1", !c.done && (required ? "font-medium" : "text-muted-foreground"))}>{to.check[c.key]}</span>
+                    <span className="sr-only">{c.done ? to.checkDone : to.checkTodo}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
             <p className="min-w-0 flex-1 text-xs text-muted-foreground">{to.checklistNote}</p>
             <button type="button" onClick={() => onTab("details")} className={cn(actionCls, "text-primary")}>{to.goDetails}</button>

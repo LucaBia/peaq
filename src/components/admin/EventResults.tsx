@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trophy, Upload } from "lucide-react";
-import { adminResults, type Outcome, type ResultInput, type ResultRow } from "@/lib/admin/results";
+import { adminCorrections, adminResults, correctionChanges, type CorrectionRow, type Outcome, type ResultInput, type ResultRow } from "@/lib/admin/results";
 import { errorCode, type AdminEvent } from "@/lib/admin/extra";
 import { placeIssues } from "@/lib/admin/places";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -10,13 +10,14 @@ import { Notice } from "@/components/app/ui";
 import { Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
 import { askConfirm } from "./confirm";
 import { btnOutline, btnPrimary, LeagueChip } from "./extra";
-import { Toggle } from "./form";
+import { FormField, Input, Toggle } from "./form";
 import { ResultsImport } from "./ResultsImport";
-import { ResultsCorrections } from "./ResultsCorrections";
+import { CorrectionCells, ResultsCorrections } from "./ResultsCorrections";
 
 /** What the admin is typing for one athlete (strings, as in the inputs). */
 type Draft = { status: Outcome | ""; place: string; lap: string };
 const fromRow = (r: ResultRow): Draft => ({ status: r.status ?? "", place: r.entered_place != null ? String(r.entered_place) : "", lap: r.eliminated_lap != null ? String(r.eliminated_lap) : "" });
+const fromFix = (f: CorrectionRow): Draft => ({ status: f.status, place: f.entered_place != null ? String(f.entered_place) : "", lap: f.eliminated_lap != null ? String(f.eliminated_lap) : "" });
 const whole = (s: string) => (/^\d{1,3}$/.test(s.trim()) && Number(s) > 0 ? Number(s) : null);
 const control = "h-11 rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-foreground disabled:opacity-60";
 
@@ -24,10 +25,12 @@ const control = "h-11 rounded-xl border border-input bg-background px-3 text-sm 
  * Results of a race: for each athlete in the race the outcome and the place (or, in an elimination race, the lap they
  * went out on or the podium place). «Salva e calcola» shows what would happen to rating, league, XP and Stage;
  * «Pubblica» writes it. The numbers come from the database (docs/sql/11), the same function for preview and publication.
+ * Once published, «Correggi solo questa gara» (docs/sql/29) opens the same table again: the correction is calculated
+ * next to the published results, shown with the old values, and published (or thrown away) as a whole.
  */
 export function EventResults({ event }: { event: AdminEvent }) {
   const { t } = useAppLang();
-  const tr = t.admin.results;
+  const tr = t.admin.results, tf = t.regole4.correct;
   const qc = useQueryClient();
   const elimination = event.format === "elimination";
   const choose = event.signup_mode === "choose_league";
@@ -43,29 +46,50 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const list = useQuery({ queryKey: ["admin", "results", event.id, fromLeague], queryFn: () => adminResults.list(event.id, fromLeague) });
   const rows = useMemo(() => list.data ?? [], [list.data]);
   const published = rows.some((r) => r.published);
-  const draftOf = (r: ResultRow) => edits[r.user_id] ?? fromRow(r);
-  const dirty = rows.some((r) => edits[r.user_id] && JSON.stringify(edits[r.user_id]) !== JSON.stringify(fromRow(r)));
+  // Correction of a published race (docs/sql/29). Without the script the query fails and the button stays out.
+  const correction = useQuery({ queryKey: ["admin", "results", event.id, "correction"], queryFn: () => adminCorrections.preview(event.id), enabled: published, retry: false });
+  const fixes = useMemo(() => (published ? correction.data ?? [] : []), [published, correction.data]);
+  const hasFix = fixes.length > 0;
+  const [correcting, setCorrecting] = useState(false);
+  const [note, setNote] = useState("");
+  const [fixed, setFixed] = useState<number | null>(null);
+  const editing = !published || correcting || hasFix;
+  const fixOf = (r: ResultRow) => fixes.find((f) => f.user_id === r.user_id);
+  /** What the form starts from: the calculated correction, or what was entered (published or saved). */
+  const baseOf = (r: ResultRow) => { const f = fixOf(r); return f ? fromFix(f) : fromRow(r); };
+  const draftOf = (r: ResultRow) => edits[r.user_id] ?? baseOf(r);
+  const dirty = rows.some((r) => edits[r.user_id] && JSON.stringify(edits[r.user_id]) !== JSON.stringify(baseOf(r)));
+  // In a correction only who has a published result is in it (the database refuses the others).
+  const locked = (r: ResultRow) => published && r.status == null;
   const set = (r: ResultRow, patch: Partial<Draft>) => { setErr(null); setImported(null); setEdits((e) => ({ ...e, [r.user_id]: { ...draftOf(r), ...patch } })); };
 
   const explain = (e: unknown) => {
     const c = errorCode(e);
-    setErr(/later_results/.test(c) ? tr.errLater : /incomplete/.test(c) ? tr.errIncomplete : /no_results/.test(c) ? tr.errNone
+    setErr(/missing_athletes/.test(c) ? tf.errMissing : /not_in_results/.test(c) ? tf.errNotIn : /no_correction/.test(c) ? tf.errNone : /too_long/.test(c) ? tf.errLong
+      : /later_results/.test(c) ? tr.errLater : /incomplete/.test(c) ? tr.errIncomplete : /no_results/.test(c) ? tr.errNone
       : /already_published/.test(c) ? tr.errPublished : /not_registered/.test(c) ? tr.errNotRegistered : /invalid_places/.test(c) ? tr.errPlaces : /sport_required/.test(c) ? tr.needSport : tr.error);
   };
   const refresh = () => {
-    setEdits({}); setImported(null);
+    setEdits({}); setImported(null); setFixed(null);
     for (const key of [["admin", "results", event.id], ["admin", "registrations", event.id], ["admin", "overview"], ["admin", "event", event.id], ["athlete"], ["stats"], ["events"]]) qc.invalidateQueries({ queryKey: key });
   };
   const payload = (): ResultInput[] => rows.flatMap((r) => {
     const d = draftOf(r);
-    if (!d.status) return [];
+    if (!d.status || locked(r)) return [];
     const finished = d.status === "finished";
     return [{ user_id: r.user_id, status: d.status, place: finished ? whole(d.place) : null, eliminated_lap: finished || d.status === "dnf" ? whole(d.lap) : null }];
   });
   const save = useMutation({ mutationFn: () => adminResults.save(event.id, payload()), onSuccess: refresh, onError: explain });
   const publish = useMutation({ mutationFn: () => adminResults.publish(event.id, fromLeague), onSuccess: refresh, onError: explain });
   const unpublish = useMutation({ mutationFn: () => adminResults.unpublish(event.id), onSuccess: refresh, onError: explain });
-  const busy = save.isPending || publish.isPending || unpublish.isPending;
+  const saveFix = useMutation({ mutationFn: () => adminCorrections.save(event.id, payload()), onSuccess: () => { refresh(); setCorrecting(true); }, onError: explain });
+  const publishFix = useMutation({
+    mutationFn: () => adminCorrections.publish(event.id, note),
+    onSuccess: (n) => { refresh(); setCorrecting(false); setNote(""); setFixed(n); },
+    onError: explain,
+  });
+  const discardFix = useMutation({ mutationFn: () => adminCorrections.discard(event.id), onSuccess: () => { refresh(); setCorrecting(false); }, onError: explain });
+  const busy = save.isPending || publish.isPending || unpublish.isPending || saveFix.isPending || publishFix.isPending || discardFix.isPending;
 
   // A finished athlete needs a place, or (elimination) the lap they went out on.
   const incomplete = rows.filter((r) => { const d = draftOf(r); return d.status === "finished" && whole(d.place) === null && (!elimination || whole(d.lap) === null); }).length;
@@ -78,11 +102,17 @@ export function EventResults({ event }: { event: AdminEvent }) {
     return new Set(rows.map((r) => r.wave_number)).size > 1 ? `${i.group == null ? tr.noStart : fmt(tr.start, { n: i.group })} · ${what}` : what;
   });
   const issueList = issueLines.map((l) => `• ${l}`).join("\n");
+  const run = () => (published ? saveFix.mutate() : save.mutate());
   function trySave() {
     setErr(null);
-    if (issues.length === 0) return save.mutate();
-    void askConfirm(fmt(tr.placesConfirm, { list: issueList })).then((ok) => { if (ok) save.mutate(); });
+    if (issues.length === 0) return run();
+    void askConfirm(fmt(tr.placesConfirm, { list: issueList })).then((ok) => { if (ok) run(); });
   }
+  // In a correction: something must differ from the published results, and every athlete in them needs an outcome.
+  const changedFromPublished = rows.some((r) => !locked(r) && JSON.stringify(draftOf(r)) !== JSON.stringify(fromRow(r)));
+  const noOutcome = published ? rows.filter((r) => !locked(r) && !draftOf(r).status).length : 0;
+  const fixChanged = fixes.filter(correctionChanges).length;
+  function cancelFix() { setErr(null); setEdits({}); setCorrecting(false); }
 
   function allFinished() {
     setErr(null);
@@ -106,14 +136,35 @@ export function EventResults({ event }: { event: AdminEvent }) {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-[14px] border bg-background p-5">
         <div className="min-w-0 max-w-xl space-y-3">
           <div>
-            <Badge tone={published ? "success" : "neutral"}>{published ? tr.published : saved > 0 ? tr.preview : tr.none}</Badge>
-            <p className="mt-2 text-sm text-muted-foreground">{published ? tr.publishedSub : elimination ? tr.howElimination : tr.howClassic}</p>
+            <span className="flex flex-wrap gap-2">
+              <Badge tone={published ? "success" : "neutral"}>{published ? tr.published : saved > 0 ? tr.preview : tr.none}</Badge>
+              {hasFix && <Badge tone="warning">{tf.preview}</Badge>}
+            </span>
+            <p className="mt-2 text-sm text-muted-foreground">{published ? (editing ? tf.intro : tr.publishedSub) : elimination ? tr.howElimination : tr.howClassic}</p>
+            {hasFix && <p className="mt-2 text-sm font-medium">{fixChanged > 0 ? fmt(tf.changedN, { n: fixChanged }) : tf.noneChanged}</p>}
           </div>
           {choose && !published && <Toggle id="res-from-league" checked={fromLeague} onChange={(v) => { setErr(null); setFromLeague(v); }} label={tr.fromLeague} sub={tr.fromLeagueSub} disabled={busy} />}
         </div>
         <div className="flex flex-wrap gap-2">
-          {published ? (
-            <button type="button" disabled={busy || undoBlocked} onClick={() => { setErr(null); void askConfirm(tr.unpublishConfirm, { danger: true }).then((ok) => { if (ok) unpublish.mutate(); }); }} className={btnOutline}>{undoBlocked ? t.admin.corrections.blockedShort : tr.unpublish}</button>
+          {published && editing ? (
+            <>
+              {hasFix
+                ? <button type="button" disabled={busy} onClick={() => { setErr(null); void askConfirm(tf.discardConfirm, { danger: true }).then((ok) => { if (ok) discardFix.mutate(); }); }} className={btnOutline}>{tf.discard}</button>
+                : <button type="button" disabled={busy} onClick={cancelFix} className={btnOutline}>{tf.cancel}</button>}
+              <button type="button" disabled={busy || (hasFix && !dirty) || !changedFromPublished || noOutcome > 0 || incomplete > 0} onClick={trySave} className={hasFix ? btnOutline : btnPrimary}>
+                {saveFix.isPending ? tf.saving : noOutcome > 0 ? fmt(tf.needAll, { n: noOutcome }) : incomplete > 0 ? fmt(tr.needPlaces, { n: incomplete }) : !changedFromPublished ? tf.needChange : tf.save}
+              </button>
+              {hasFix && (
+                <button type="button" disabled={busy || dirty} onClick={() => { setErr(null); void askConfirm(fmt(tf.publishConfirm, { n: fixChanged })).then((ok) => { if (ok) publishFix.mutate(); }); }} className={btnPrimary}>
+                  {dirty ? tr.saveFirst : tf.publish}
+                </button>
+              )}
+            </>
+          ) : published ? (
+            <>
+              {correction.isSuccess && <button type="button" disabled={busy} onClick={() => { setErr(null); setFixed(null); setCorrecting(true); }} className={btnOutline}>{tf.open}</button>}
+              <button type="button" disabled={busy || undoBlocked} onClick={() => { setErr(null); void askConfirm(tr.unpublishConfirm, { danger: true }).then((ok) => { if (ok) unpublish.mutate(); }); }} className={btnOutline}>{undoBlocked ? t.admin.corrections.blockedShort : tr.unpublish}</button>
+            </>
           ) : (
             <>
               <button type="button" disabled={busy || importOpen} onClick={() => { setErr(null); setImported(null); setImportOpen(true); }} className={btnOutline}><Upload className="size-4" aria-hidden />{t.admin.import.open}</button>
@@ -128,12 +179,20 @@ export function EventResults({ event }: { event: AdminEvent }) {
         </div>
       </div>
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
+      {fixed != null && <div className="mb-4"><Notice tone="success">{fmt(tf.done, { n: fixed })}</Notice></div>}
+      {hasFix && (
+        <div className="mb-4 max-w-xl">
+          <FormField id="fix-note" label={tf.noteLabel}>
+            <Input id="fix-note" value={note} maxLength={500} disabled={busy} placeholder={tf.notePlaceholder} onChange={(e) => setNote(e.target.value)} />
+          </FormField>
+        </div>
+      )}
       {importOpen && !published && (
         <ResultsImport athletes={rows} elimination={elimination} fileSlug={slug} onClose={() => setImportOpen(false)}
           onApply={(drafts, n) => { setErr(null); setEdits((e) => ({ ...e, ...drafts })); setImported(n); setImportOpen(false); }} />
       )}
       {imported != null && !published && <div className="mb-4"><Notice tone="success">{imported === 1 ? t.admin.import.applied1 : fmt(t.admin.import.applied, { n: imported })}</Notice></div>}
-      {!published && issues.length > 0 && (
+      {editing && issues.length > 0 && (
         <div role="status" className="mb-4 rounded-2xl bg-amber-500/15 p-4 text-sm text-amber-900">
           <p>{tr.placesWarn}</p>
           <ul className="mt-2 list-disc space-y-0.5 pl-5 font-medium">{issueLines.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -163,7 +222,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
                   </th></tr>
                 )}
                 {rows.filter((r) => r.wave_number === g).map((r) => {
-                  const d = draftOf(r), name = r.username ?? "—";
+                  const d = draftOf(r), name = r.username ?? "—", f = fixOf(r), edit = editing && !locked(r);
                   const delta = r.rating_before != null && r.rating_after != null ? r.rating_after - r.rating_before : null;
                   const finished = d.status === "finished";
                   return (
@@ -174,7 +233,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
                         {r.registration_status === "confirmed" && !published && <span className="block text-xs text-muted-foreground">{tr.notCheckedIn}</span>}
                       </td>
                       <td className={cellCls}>
-                        {published ? (r.status ? outcome[r.status] : "—") : (
+                        {!edit ? (r.status ? outcome[r.status] : "—") : (
                           <select value={d.status} disabled={busy} onChange={(e) => set(r, { status: e.target.value as Draft["status"] })} aria-label={fmt(tr.outcomeOf, { u: name })} className={cn(control, "w-36")}>
                             <option value="">—</option>
                             {(["finished", "dnf", "dns", "dsq"] as const).map((s) => <option key={s} value={s}>{outcome[s]}</option>)}
@@ -182,7 +241,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
                         )}
                       </td>
                       <td className={cellCls}>
-                        {published ? (r.eliminated_lap != null ? fmt(tr.lapN, { n: r.eliminated_lap }) : r.entered_place != null ? `${r.entered_place}°` : "—") : (
+                        {!edit ? (r.eliminated_lap != null ? fmt(tr.lapN, { n: r.eliminated_lap }) : r.entered_place != null ? `${r.entered_place}°` : "—") : (
                           <div className="flex items-center gap-2">
                             {(finished || !elimination) && (
                               <input value={d.place} disabled={busy || !finished} onChange={(e) => set(r, { place: e.target.value.replace(/\D/g, "").slice(0, 3), ...(elimination ? { lap: "" } : {}) })}
@@ -195,6 +254,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
                           </div>
                         )}
                       </td>
+                      {f ? <CorrectionCells f={f} /> : <>
                       <td className={`${cellCls} tabular-nums`}>{r.place != null ? `${r.place}°` : "—"}</td>
                       <td className={`${cellCls} whitespace-nowrap tabular-nums`}>
                         {r.rating_before == null ? "—" : r.rated ? (
@@ -207,6 +267,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
                       <td className={`${cellCls} whitespace-nowrap tabular-nums`}>
                         {r.xp == null ? "—" : <span title={xpTitle(r)}>+{r.xp}{r.stage_after != null && <span className="ml-1.5 text-xs text-muted-foreground">{fmt(tr.stage, { n: r.stage_after })}</span>}</span>}
                       </td>
+                      </>}
                     </tr>
                   );
                 })}

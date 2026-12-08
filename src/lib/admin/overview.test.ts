@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminEvent, Registration } from "./extra";
-import { attentionCount, duplicateEvent, eventChecklist, eventDates, eventSteps, waitingList, type Attention } from "./overview";
+import { attentionCount, duplicateEvent, eventChecklist, eventDates, eventSteps, publishMissing, waitingList, type Attention } from "./overview";
 
 const START = "2027-01-31T15:05:00.000Z";
 const HOUR = 3_600_000;
@@ -49,21 +49,30 @@ describe("eventSteps", () => {
 
 describe("eventChecklist", () => {
   const done = (e: AdminEvent) => eventChecklist(e).filter((c) => c.done).map((c) => c.key);
-  it("starts empty", () => {
-    expect(done(event())).toEqual([]);
-    expect(eventChecklist(event()).map((c) => c.key)).toEqual(["when", "route", "places", "starts", "photo", "briefing"]);
+  it("starts with only the date; date, places and starts are the required ones", () => {
+    expect(done(event())).toEqual(["date"]);
+    expect(eventChecklist(event()).map((c) => c.key)).toEqual(["date", "places", "starts", "meeting", "startTimes", "route", "photo", "briefing"]);
+    expect(eventChecklist(event()).filter((c) => c.required).map((c) => c.key)).toEqual(["date", "places", "starts"]);
   });
   it("ticks what the race has", () => {
     const e = event({ meeting_point: "Ponte", route_url: "https://www.komoot.com/tour/1", capacity: 25, image_path: "a.jpg", briefing: "Porta l'acqua", event_waves: [{ number: 1, leagues: ["collina"], starts_at: START }] });
-    expect(done(e)).toEqual(["when", "route", "places", "starts", "photo", "briefing"]);
+    expect(done(e)).toEqual(["date", "places", "starts", "meeting", "startTimes", "route", "photo", "briefing"]);
   });
-  it("wants a fixed date with the meeting point, and a time on every start", () => {
-    expect(done(event({ meeting_point: "Ponte", date_tbd: true }))).toEqual([]);
-    expect(done(event({ event_waves: [{ number: 1, leagues: ["collina"], starts_at: START }, { number: 2, leagues: ["passo"], starts_at: null }] }))).toEqual([]);
+  it("a start without a time is enough to publish; the times stay a piece of advice", () => {
+    const e = event({ capacity: 25, event_waves: [{ number: 1, leagues: ["collina"], starts_at: START }, { number: 2, leagues: ["passo"], starts_at: null }] });
+    expect(done(e)).toEqual(["date", "places", "starts"]);
+    expect(publishMissing(e)).toEqual([]);
+  });
+  it("«date to be fixed» counts as a date", () => {
+    expect(done(event({ date_tbd: true, meeting_point: "Ponte" }))).toEqual(["date", "meeting"]);
+  });
+  it("says what stops the publication", () => {
+    expect(publishMissing(event())).toEqual(["places", "starts"]);
+    expect(publishMissing(event({ capacity: 25 }))).toEqual(["starts"]);
   });
   it("asks for the payment link only on a paid race with full signup", () => {
-    expect(eventChecklist(event({ signup_mode: "register", price_cents: 1000 })).at(-1)).toEqual({ key: "payLink", done: false });
-    expect(eventChecklist(event({ signup_mode: "register", price_cents: 1000, payment_url: "https://pay.example/x" })).at(-1)).toEqual({ key: "payLink", done: true });
+    expect(eventChecklist(event({ signup_mode: "register", price_cents: 1000 })).at(-1)).toEqual({ key: "payLink", done: false, required: false });
+    expect(eventChecklist(event({ signup_mode: "register", price_cents: 1000, payment_url: "https://pay.example/x" })).at(-1)).toEqual({ key: "payLink", done: true, required: false });
     expect(eventChecklist(event({ signup_mode: "register", price_cents: 0 })).some((c) => c.key === "payLink")).toBe(false);
   });
 });
