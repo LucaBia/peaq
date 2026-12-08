@@ -11,13 +11,17 @@ const inline = (s: string): ReactNode[] => s.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^
   x.startsWith("**") ? <strong key={k}>{x.slice(2, -2)}</strong> : x.startsWith("*") && x.length > 2 ? <em key={k}>{x.slice(1, -1)}</em>
     : x.startsWith("`") ? <code key={k} className="rounded bg-muted px-1 text-[0.9em]">{x.slice(1, -1)}</code> : x);
 
-/** The text of one legal document. `skipTitle` leaves out its first heading, when the container already shows it. */
+/**
+ * The text of one legal document. `skipTitle` leaves out its first heading, when the container already shows it.
+ * The texts exist only in Italian: `lang="it"` makes screen readers read them in Italian also in the English app.
+ */
 function LegalBody({ doc, skipTitle }: { doc: LegalDoc; skipTitle?: boolean }) {
   const { t, lang } = useAppLang();
   return (
     <>
       {!LEGAL_PUBLISHED && <Notice>{t.legal.draft}</Notice>}
       {lang === "en" && <Notice>{t.legal.italianOnly}</Notice>}
+      <div lang="it" className="space-y-4">
       {legalBlocks(doc).slice(skipTitle ? 1 : 0).map((b, k) => {
         switch (b.type) {
           case "h1": return <h1 key={k} className="pt-2 text-[2rem] font-bold leading-tight tracking-tight">{b.text}</h1>;
@@ -37,6 +41,7 @@ function LegalBody({ doc, skipTitle }: { doc: LegalDoc; skipTitle?: boolean }) {
           default: return <p key={k}>{inline(b.text)}</p>;
         }
       })}
+      </div>
     </>
   );
 }

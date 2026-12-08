@@ -15,7 +15,7 @@ function Page() {
   const { user } = Route.useRouteContext();
   const { t } = useAppLang();
   const q = useQuery({ queryKey: ["invite-code", user.id], queryFn: () => accountService.inviteCode(), staleTime: Infinity });
-  if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (q.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   if (!q.data) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
   return <InviteScreen code={q.data} />;
 }

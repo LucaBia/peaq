@@ -5,10 +5,10 @@ import { Loader2 } from "lucide-react";
 import { NotificationsScreen, type NotifPrefs } from "@/components/app/Settings";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/notifications")({
-  head: () => ({ meta: [{ title: "Notifiche — PEAQ" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.notifications }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 
@@ -32,7 +32,7 @@ function Page() {
       void qc.invalidateQueries({ queryKey: ["inbox", user.id] }); void qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] });
     } catch { qc.setQueryData(key, before); setError(true); } finally { setSaving(false); }
   }
-  if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (q.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   // Without the saved choices there are no switches: one tap would overwrite them with guesses.
   if (!q.data) return <div className="flex flex-1 flex-col justify-center gap-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
   return <NotificationsScreen prefs={q.data} error={error} saving={saving} onChange={change} />;
