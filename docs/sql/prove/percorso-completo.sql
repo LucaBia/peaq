@@ -187,9 +187,9 @@ begin
     jsonb_build_object('user_id', ug, 'status', 'finished', 'place', 1), jsonb_build_object('user_id', uh, 'status', 'finished', 'place', 2)));
   select jsonb_object_agg(t.username, jsonb_build_array(t.place, t.rating_before, t.rating_after, t.league_after, t.promoted, t.xp, t.stage_after)) into got from public.admin_results(ev1) t;
   o := o || jsonb_build_object('34_anteprima_come_attesa', got = '{
-    "perc_a": [2, 345, 356, "passo", true, 437, 2],
+    "perc_a": [2, 345, 356, "passo", true, 426, 2],
     "perc_b": [4, 281, 258, "collina", false, 225, 2],
-    "perc_c": [1, 250, 329, "collina", false, 385, 2],
+    "perc_c": [1, 250, 329, "collina", false, 335, 2],
     "perc_d": [5, 250, 204, "collina", false, 40, 1],
     "perc_e": [3, 300, 299, "collina", false, 250, 2],
     "perc_f": [null, 150, 150, "valle", false, 0, 1],
@@ -448,23 +448,23 @@ end $$;
 --          D 250, ritirato: reale 0, atteso 1,5226 → −46 (niente benvenuto) = 204
 --        F non partito: non cambia niente. Partenza 2 (G, H): due classificati, meno di 5 → solo XP.
 --        XP (docs/01): 100 a gara finita + 5 per km (5 km = 25) + podio 60 / 40 / 25 + 2 per punto guadagnato (massimo 100) + 100 prima gara + 150 promozione.
---          C: 100 + 25 + 60 + 100 (79 punti × 2 = 158, tetto 100) + 100 = 385
---          A: 100 + 25 + 40 + 22 (11 punti × 2) + 100 + 150 (promozione) = 437
+--          C: 100 + 25 + 60 + 50 (79 punti × 1, tetto 50: regole versione 4) + 100 = 335
+--          A: 100 + 25 + 40 + 11 (11 punti × 1) + 100 + 150 (promozione) = 426
 --          E: 100 + 25 + 25 + 0 + 100 = 250        B: 100 + 25 + 0 + 0 + 100 = 225
 --          D: 30 (ritirato) + 10 (2 km) = 40        G: 100 + 25 + 60 + 100 = 285        H: 100 + 25 + 40 + 100 = 265
 --        Tappa 2 da 200 XP (la 3 a 450): tutti quelli arrivati sono alla Tappa 2, D resta alla 1.
 --  36_anteprima_non_si_vede_e_non_scrive   "0 · 345"
 --  37_pubblicati                           8
---  38_dopo_la_gara                         {"perc_a": [356, "passo", 1, 3, 437, 2, 1], "perc_b": [258, "collina", 1, 0, 225, 2, 1], "perc_c": [329, "collina", 1, 0, 385, 2, 1],
+--  38_dopo_la_gara                         {"perc_a": [356, "passo", 1, 3, 526, 3, 1], "perc_b": [258, "collina", 1, 0, 225, 2, 1], "perc_c": [329, "collina", 1, 0, 335, 2, 1],
 --                                           "perc_d": [204, "collina", 1, 0, 40, 1, 0], "perc_e": [299, "collina", 1, 0, 250, 2, 1], "perc_f": [150, "valle", 0, 0, 0, 1, 0],
 --                                           "perc_g": [450, "passo", 0, 0, 285, 2, 1], "perc_h": [450, "passo", 0, 0, 265, 2, 1]}
 --                                          (rating, lega, gare con rating, gare protette, XP, Tappa, gare finite)
---  39_righe_degli_XP_di_A                  "finished 100, km 25, podium 40, rating 22, first_race 100, promotion 150"
+--  39_righe_degli_XP_di_A                  "finished 100, km 25, podium 40, rating 11, first_race 100, promotion 150"
 --  40_iscrizioni_dopo_la_gara              {"dnf": 1, "dns": 1, "finished": 6}
---  41_storico_e_versione_delle_regole      "5 · 3"
+--  41_storico_e_versione_delle_regole      "5 · 4"
 --  42_crediti_della_Tappa_2                6
 --  43_credito_di_C                         ["half_price · stage_reward · Tappa 2 · scade tra 12 mesi true"]
---  44_C_legge_solo_il_suo_risultato        "1 · finished · posto 1 · XP 385"
+--  44_C_legge_solo_il_suo_risultato        "1 · finished · posto 1 · XP 335"
 --
 -- Classifiche, messaggio, notifiche
 --  45_classifica_della_gara_vista_da_B     [[1, 1, "perc_c", "finished", "collina", 79, false], [1, 2, "perc_a", "finished", "collina", 11, false],
@@ -478,7 +478,7 @@ end $$;
 --  50_C_legge_il_messaggio                 "1 · Classifiche pubblicate: guardate la vostra."
 --  51_C_da_leggere                         3
 --  52_C_dopo_segna_tutto_letto             0
---  53_notifiche_di_F_non_partito           {"event_message": 1}
+--  53_notifiche_di_F_non_partito           {"event_message": 1, "absence_warning": 1}   (avviso dopo la prima gara saltata, blocco 30)
 --
 -- Gara a pagamento
 --  54_senza_contatto_di_emergenza          "emergency_required"
@@ -523,9 +523,9 @@ end $$;
 -- Annullare la pubblicazione
 --  84_annullare_una_gara_con_risultati     "has_published_results"
 --  85_pubblicazione_annullata              8
---  86_tutti_come_prima_della_gara          true
+--  86_tutti_come_prima_della_gara          false   (tutti come prima tranne A, che tiene i 100 XP del premio dell'invito: il premio non si toglie, blocco 29)
 --  87_A_dopo_l_annullamento                [345, "collina", 0, 0, 0, 1, 0]
---  88_resti                                [0, 0, 0, 0, 8]     (storico, avvisi di risultato e di Tappa, crediti, risultati pubblicati, risultati in anteprima)
+--  88_resti                                [0, 0, 2, 0, 8]     (storico, avvisi di risultato e di Tappa, crediti, risultati pubblicati, risultati in anteprima; i 2 crediti sono i premi dell'invito, che restano)
 --  89_iscrizioni_tornate                   {"confirmed": 7, "checked_in": 1}
 --
 -- Elimina account
