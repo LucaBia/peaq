@@ -767,14 +767,14 @@ const it = {
     grid: { pos: "P{n}", row: "Parti dalla {n}ª fila", rowPos: "Parti dalla {n}ª fila · P{p}", posOf: "Posizione {n}: {name}" },
     people: {
       title: "Chi partecipa", sub: "{race} · {n} iscritti", sub1: "{race} · 1 iscritto", all: "Tutti · {n}", following: "Seguiti · {n}", club: "{club} · {n}",
-      followTag: "Segui", filter: "Mostra", note: "Vedi solo chi segui e i membri del tuo club, se hanno il profilo pubblico.",
+      followTag: "Segui già", filter: "Mostra", note: "Vedi solo chi segui e i membri del tuo club, se hanno il profilo pubblico.",
       empty: "Per ora nessuno che segui o del tuo club ha un posto in questa gara.", loadError: "Non siamo riusciti a leggere chi partecipa.",
       row: "Iscritti", rowFriends1: "1 persona che conosci", rowFriendsN: "{n} persone che conosci", rowNone: "Nessuno che conosci, per ora",
     },
     schedule: { title: "Programma della giornata" },
     rules: { title: "Regole di questa gara", general: "Regolamento PEAQ" },
     calendar: {
-      add: "Aggiungi al calendario", addSub: "Google Calendar o il calendario dell'iPhone", google: "Google Calendar", googleSub: "Si apre in una nuova scheda",
+      add: "Aggiungi al calendario", addSub: "Aggiunge la gara con ora e luogo di partenza", google: "Google Calendar", googleSub: "Si apre in una nuova scheda",
       ics: "Calendario dell'iPhone", icsSub: "Scarica il file e aprilo per aggiungere la gara", details: "Gara PEAQ. Tutti i dettagli: {url}", schedule: "Programma",
     },
     raceday: {
@@ -1262,9 +1262,9 @@ const en: AppDict = {
     calPrev: "Previous month", calNext: "Next month", calRun: "Run race", calBike: "Bike race", calIn: "Signed up", calToday: "Today",
     calEmpty: "No races this month.", calDay: "{day}: {races}", calDayMine: "{day}: {races}. You are signed up.",
     searchPlaceholder: "Search races or cities", searchClear: "Clear the search", searchRaces: "Races", searchNone: "No race found for “{q}”.",
-    menu: "More actions", menuShare: "Share the event", menuShareSub: "Send the link to a friend", menuCopied: "Link copied", menuCopyFail: "Copy this link: {url}",
+    menu: "More actions", menuShare: "Share event", menuShareSub: "Send the link to a friend", menuCopied: "Link copied", menuCopyFail: "Copy this link: {url}",
     menuKomoot: "Open the route in Komoot", menuKomootSub: "To look at it or save it on your watch",
-    menuReport: "Report a problem", menuReportSub: "Wrong details, safety, other", menuReportSubject: "Report · {race}",
+    menuReport: "Report a problem", menuReportSub: "Wrong info, safety, other", menuReportSubject: "Report · {race}",
     menuCancelSub: "We tell you first what happens to your spot",
     pillWaitingN: "You are number {n} on the waiting list", pillEarly: "For you from {date}",
     offOpens: "Signup opens {date} at {time}", offEarly: "For you signup opens {date} at {time} · for everyone {all}", offClosedSince: "Signup closed since {date} at {time}",
@@ -1877,15 +1877,15 @@ const en: AppDict = {
     },
     grid: { pos: "P{n}", row: "You start in row {n}", rowPos: "You start in row {n} · P{p}", posOf: "Position {n}: {name}" },
     people: {
-      title: "Who's racing", sub: "{race} · {n} signed up", sub1: "{race} · 1 signed up", all: "All · {n}", following: "Following · {n}", club: "{club} · {n}",
+      title: "Who's in", sub: "{race} · {n} signed up", sub1: "{race} · 1 signed up", all: "All · {n}", following: "Following · {n}", club: "{club} · {n}",
       followTag: "Following", filter: "Show", note: "You only see who you follow and the members of your club, if their profile is public.",
-      empty: "Nobody you follow or from your club has a spot in this race yet.", loadError: "We couldn't read who's racing.",
+      empty: "Nobody you follow or from your club has a spot in this race yet.", loadError: "We couldn't read who's in.",
       row: "Signed up", rowFriends1: "1 person you know", rowFriendsN: "{n} people you know", rowNone: "Nobody you know, for now",
     },
     schedule: { title: "Race day schedule" },
     rules: { title: "Rules of this race", general: "PEAQ rules" },
     calendar: {
-      add: "Add to calendar", addSub: "Google Calendar or the iPhone calendar", google: "Google Calendar", googleSub: "Opens in a new tab",
+      add: "Add to calendar", addSub: "Adds the race with start time and place", google: "Google Calendar", googleSub: "Opens in a new tab",
       ics: "iPhone calendar", icsSub: "Download the file and open it to add the race", details: "PEAQ race. All the details: {url}", schedule: "Schedule",
     },
     raceday: {

@@ -165,6 +165,10 @@ describe("chi partecipa", () => {
     expect(await screen.findByText("Night 10K · 34 iscritti")).toBeTruthy();
     expect(screen.getByText("marcot")).toBeTruthy();
     expect(screen.getByText("giuliar")).toBeTruthy();
+    // Figma C2b: chip separati, quello scelto è segnato; accanto a chi seguo «Segui già».
+    expect(screen.getByRole("group", { name: "Mostra" })).toBeTruthy();
+    expect(pulsante("Tutti · 2").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Segui già")).toBeTruthy();
     fireEvent.click(pulsante("Seguiti · 1"));
     expect(screen.queryByText("giuliar")).toBeNull();
     fireEvent.click(pulsante("Whyrun Milano · 1"));
