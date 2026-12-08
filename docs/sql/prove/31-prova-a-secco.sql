@@ -122,12 +122,15 @@ begin
   insert into public.club_members (club_id, user_id, role) values (k1, a, 'captain'), (k1, b, 'member'), (k1, f[1], 'member'), (k2, f[2], 'captain'), (k2, f[3], 'member'), (k2, f[4], 'member');
   perform set_config('role', 'authenticated', true);
   o := o || jsonb_build_object('36_prima_lettura', public.save_club_week('run', city), '37_seconda_lettura', public.save_club_week('run', city),
-    '38_sport_sconosciuto', public.save_club_week('swim', city),
-    '39_salvata', (select jsonb_agg(cl.name || ' · ' || w.week_rank order by w.week_rank) from public.club_week_moves('run', city) w join public.clubs cl on cl.id = w.club_id));
+    '38_sport_sconosciuto', public.save_club_week('swim', city));
+  -- In un'istruzione a parte: una funzione «stable» non vede quello che la stessa istruzione ha appena scritto.
+  o := o || jsonb_build_object('39_salvata', (select jsonb_agg(cl.name || ' · ' || w.week_rank order by w.week_rank) from public.club_week_moves('run', city) w join public.clubs cl on cl.id = w.club_id));
   -- Il club Due prende tre atleti forti: adesso è primo, lunedì era secondo (freccia in su di 1).
   perform set_config('role', 'postgres', true);
   insert into public.athlete_ratings (user_id, discipline, rating, league, placement_races_completed) select x, 'run', 900, 'peaq', 1 from unnest(f[2:4]) as x
     on conflict (user_id, discipline) do update set rating = 900, league = 'peaq', placement_races_completed = 1;
+  -- Un rating appena inserito riparte dal tempo dichiarato (trigger dei blocchi 11–12): lo si mette a 900 dopo.
+  update public.athlete_ratings set rating = 900, league = 'peaq', placement_races_completed = 1 where user_id = any (f[2:4]) and discipline = 'run';
   perform set_config('role', 'authenticated', true);
   o := o || jsonb_build_object('40_frecce', (select jsonb_agg(r.name || ' · ora ' || r.rank || ' · lunedì ' || w.week_rank || ' · ' || (w.week_rank - r.rank) order by r.rank)
     from public.club_ranking('run', city) r join public.club_week_moves('run', city) w on w.club_id = r.club_id));
