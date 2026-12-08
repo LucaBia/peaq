@@ -256,7 +256,8 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
   const leagues = startLeagues(e, rsvp?.own ?? []);
   const only = single ?? (leagues.length === 1 ? leagues[0]! : null);
   const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
-  const off = (text: string) => <button type="button" disabled className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-muted px-4 text-center text-base font-semibold text-muted-foreground">{text}</button>;
+  // A switched-off button that says why, in the colours of «Pulsante spento» (docs/04-design.md).
+  const off = (text: string) => <button type="button" disabled className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#eef0f4] px-4 text-center text-base font-semibold text-[#4a4f5c]">{text}</button>;
   const status = rsvp?.status ?? null;
   // Checked in or with a result: nothing left to decide from here.
   if (rsvp && (status === "checked_in" || DONE.includes(status ?? ""))) return null;

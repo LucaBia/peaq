@@ -124,8 +124,8 @@ describe("race with full signup: label, lobby bar, offered spot (Figma C2, C6, �
   it("says where I stand under the title", () => {
     expect(registerPill(t, "it", "confirmed", reg({ status: "confirmed" }))).toEqual({ tone: "success", text: "Iscritto" });
     expect(registerPill(t, "it", "waiting", reg({ status: "waiting", waitingPosition: 5 }))).toEqual({ tone: "info", text: "Sei 5° in lista d'attesa" });
-    expect(registerPill(t, "it", "full", reg({ taken: 60 }), sum({ waiting: 4 }))).toEqual({ tone: "danger", text: "Esaurito · 60/60 · 4 in lista d'attesa" });
-    expect(registerPill(t, "it", "full", reg({ taken: 60 }))).toEqual({ tone: "danger", text: "Esaurito · 60/60" });
+    expect(registerPill(t, "it", "full", reg({ taken: 60 }), sum({ waiting: 4 }))).toEqual({ tone: "danger", text: "Esaurito · 60 / 60 · 4 in lista d'attesa" });
+    expect(registerPill(t, "it", "full", reg({ taken: 60 }))).toEqual({ tone: "danger", text: "Esaurito · 60 / 60" });
     // "For you" only with a real head start on the others.
     expect(registerPill(t, "it", "not_open", reg({}), sum({ opensAtAll: "2030-12-17T18:15:00Z" }))).toEqual({ tone: "muted", text: "Per te dal 16 dic" });
     expect(registerPill(t, "it", "not_open", reg({}), sum({ opensAtAll: "2030-12-16T18:15:00Z" }))).toEqual({ tone: "muted", text: "Iscrizioni dal 16 dic" });
@@ -151,7 +151,7 @@ describe("race with full signup: label, lobby bar, offered spot (Figma C2, C6, �
   });
   it("before the opening: my date, and the one for everyone when mine is earlier", async () => {
     await show(<main><RegisterBar event={race({ startsAt: far })} reg={reg({})} saving={false} onStart={() => {}} onCancel={() => {}} opensAtAll="2030-12-17T18:15:00Z" /></main>);
-    expect(screen.getByRole("button", { name: "Per te aprono lunedì 16 dic alle 19:15 · per tutti martedì 17 dic" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Per te aprono lun 16 dic alle 19:15 · per tutti mar 17 dic" })).toBeDisabled();
   });
   it("offered spot: the time left to take it", async () => {
     const until = new Date(Date.now() + 11 * 3_600_000 + 42 * 60_000 + 30_000).toISOString();

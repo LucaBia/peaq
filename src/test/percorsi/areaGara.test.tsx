@@ -97,7 +97,8 @@ describe("dopo l'iscrizione (Figma C5)", () => {
   it("iscritto: la lobby, e la scheda per invitare un amico con il proprio link", async () => {
     await mostra(fatto("confirmed"));
     expect(screen.getByText("Trovi la gara in «Le mie gare». La lobby apre 24 ore prima della partenza, con chat, briefing e griglie.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Apri il tuo link di invito" }).getAttribute("href")).toBe("/app/invite");
+    // Il nome del link è il testo che si vede: «Invita un amico», la riga sotto e «Invita».
+    expect(screen.getByRole("link", { name: /^Invita un amico.*Invita$/ }).getAttribute("href")).toBe("/app/invite");
     expect(screen.queryByText(/ricevuta/)).toBeNull();
   });
   it("da pagare: la ricevuta la manda il servizio del link di pagamento, non PEAQ; con il codice usato", async () => {
@@ -107,7 +108,7 @@ describe("dopo l'iscrizione (Figma C5)", () => {
   });
   it("in lista d'attesa: niente invito né ricevuta", async () => {
     await mostra(fatto("waiting", iscrizione({ status: "waiting" })));
-    expect(screen.queryByRole("link", { name: "Apri il tuo link di invito" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Invita un amico/ })).toBeNull();
   });
 });
 

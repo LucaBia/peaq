@@ -162,7 +162,7 @@ const it = {
     waitingClosedNote: "Sei in lista d'attesa, ma le iscrizioni ora sono chiuse: finché restano chiuse non vengono offerti posti.",
     pendingNote: "Il posto è tuo. Paga {p} dal link: si apre in un'altra pagina. PEAQ conferma il pagamento e la tua iscrizione diventa definitiva.",
     yourLeague: "La tua lega", registeredTag: "Iscritto",
-    title: "Iscrizione", leagueRating: "{league} · Rating {n}", leagueChoose: "Con quale lega parti?", bib: "Il tuo pettorale", noBib: "Non hai ancora un pettorale",
+    title: "Iscrizione", leagueRating: "{league} · Rating {n}", leagueRatingBike: "{league} · Rating bici {n}", leagueChoose: "Con quale lega parti?", bib: "Il tuo pettorale", noBib: "Non hai ancora un pettorale",
     emergencyTitle: "Contatto di emergenza", emergencyRequired: "obbligatorio", emergencySub: "Chiamiamo questa persona solo se succede qualcosa in gara. Lo salviamo anche nei tuoi Dati personali.",
     emergencyName: "Nome", emergencyPhone: "Telefono",
     rules: "Accetto il regolamento di gara", rulesRead: "Leggi",
@@ -183,7 +183,7 @@ const it = {
     toEvent: "Vai all'evento", startWith: "Parti con", bibShort: "Pettorale", photosError: "Iscrizione salvata, ma la scelta sulle foto non è stata salvata. Puoi cambiarla in Privacy.",
     cancelTitle: "Annullare l'iscrizione?", leaveTitle: "Uscire dalla lista d'attesa?", declineTitle: "Rinunciare al posto?",
     cancelRefund: "Annulli entro il termine ({date}, {time}): PEAQ ti rimborsa {p}. Il posto torna libero.",
-    cancelNoRefund: "Il termine per annullare con rimborso è passato ({date}, {time}). Se annulli adesso non c'è rimborso: il posto si libera.",
+    cancelNoRefund: "Il termine per annullare con rimborso è passato ({date}, {time}). Se annulli adesso non c'è rimborso: il posto si libera e non conta come gara saltata.",
     cancelUnpaid: "Non hai ancora pagato: il posto torna libero e non devi niente.", cancelNothing: "Il posto torna libero.",
     creditBack: "Il credito che hai usato torna disponibile.", creditLost: "Il termine per annullare è passato ({date}, {time}): il credito che hai usato non torna.",
     leaveBody: "Perdi il tuo posto in fila. Se rientri, riparti dal fondo.", declineBody: "Il posto passa al prossimo in lista d'attesa.",
@@ -651,7 +651,7 @@ const it = {
     after: {
       lobby: "La lobby apre 24 ore prima della partenza, con chat, briefing e griglie.",
       receipt: "La ricevuta del pagamento te la manda il servizio del link di pagamento: PEAQ non manda ricevute.",
-      inviteTitle: "Invita un amico", inviteBody: "Lui ha la prima gara a metà prezzo, tu una gara gratis e 100 XP quando la finisce.", invite: "Invita", inviteOpen: "Apri il tuo link di invito",
+      inviteTitle: "Invita un amico", inviteBody: "Lui ha la prima gara a metà prezzo, tu una gara gratis e 100 XP quando la finisce.", invite: "Invita",
     },
     day: {
       atStart: "Alla partenza", atStartSub: "Zona di partenza {league}", atStartSubAny: "Zona di partenza",
@@ -1281,7 +1281,7 @@ const en: AppDict = {
     waitingClosedNote: "You're on the waiting list, but signups are closed now: no spots are offered while they stay closed.",
     pendingNote: "The spot is yours. Pay {p} from the link: it opens in another page. PEAQ confirms the payment and your signup becomes final.",
     yourLeague: "Your league", registeredTag: "Signed up",
-    title: "Signup", leagueRating: "{league} · Rating {n}", leagueChoose: "Which league do you start with?", bib: "Your bib", noBib: "You don't have a bib yet",
+    title: "Signup", leagueRating: "{league} · Rating {n}", leagueRatingBike: "{league} · Bike rating {n}", leagueChoose: "Which league do you start with?", bib: "Your bib", noBib: "You don't have a bib yet",
     emergencyTitle: "Emergency contact", emergencyRequired: "required", emergencySub: "We call this person only if something happens during the race. We also save it in your Personal details.",
     emergencyName: "Name", emergencyPhone: "Phone",
     rules: "I accept the race rules", rulesRead: "Read",
@@ -1302,7 +1302,7 @@ const en: AppDict = {
     toEvent: "Go to the event", startWith: "You start with", bibShort: "Bib", photosError: "You're signed up, but your choice on photos wasn't saved. You can change it in Privacy.",
     cancelTitle: "Cancel your signup?", leaveTitle: "Leave the waiting list?", declineTitle: "Give up the spot?",
     cancelRefund: "You're cancelling within the deadline ({date}, {time}): PEAQ refunds you {p}. The spot becomes free.",
-    cancelNoRefund: "The deadline to cancel with a refund has passed ({date}, {time}). If you cancel now there is no refund: the spot becomes free.",
+    cancelNoRefund: "The deadline to cancel with a refund has passed ({date}, {time}). If you cancel now there is no refund: the spot becomes free and it doesn't count as a missed race.",
     cancelUnpaid: "You haven't paid yet: the spot becomes free and you owe nothing.", cancelNothing: "The spot becomes free.",
     creditBack: "The credit you used becomes available again.", creditLost: "The deadline to cancel has passed ({date}, {time}): the credit you used doesn't come back.",
     leaveBody: "You lose your place in line. If you join again, you start from the back.", declineBody: "The spot goes to the next on the waiting list.",
@@ -1764,7 +1764,7 @@ const en: AppDict = {
     after: {
       lobby: "The lobby opens 24 hours before the start, with chat, briefing and grids.",
       receipt: "The payment receipt is sent by the service behind the payment link: PEAQ doesn't send receipts.",
-      inviteTitle: "Invite a friend", inviteBody: "They get their first race at half price, you get a free race and 100 XP once they finish it.", invite: "Invite", inviteOpen: "Open your invite link",
+      inviteTitle: "Invite a friend", inviteBody: "They get their first race at half price, you get a free race and 100 XP once they finish it.", invite: "Invite",
     },
     day: {
       atStart: "At the start", atStartSub: "{league} start area", atStartSubAny: "Start area",
