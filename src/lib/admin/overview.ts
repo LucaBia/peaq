@@ -58,8 +58,16 @@ export function eventSteps(e: StepEvent, opts: { hasResults: boolean; now?: numb
   return steps.map((s, i) => ({ key: s.key, state: i < last ? "done" : i === last ? "current" : "todo", at: s.at }));
 }
 
-export type CheckKey = "date" | "places" | "starts" | "meeting" | "startTimes" | "route" | "photo" | "briefing" | "payLink";
-type CheckEvent = Pick<AdminEvent, "route_url" | "starts_at" | "date_tbd" | "meeting_point" | "capacity" | "image_path" | "briefing" | "event_waves" | "signup_mode" | "price_cents" | "payment_url">;
+export type CheckKey = "date" | "places" | "starts" | "meeting" | "startTimes" | "distance" | "route" | "photo" | "briefing" | "payLink";
+type CheckEvent = Pick<AdminEvent, "route_url" | "starts_at" | "date_tbd" | "meeting_point" | "capacity" | "image_path" | "briefing" | "event_waves" | "signup_mode" | "price_cents" | "payment_url">
+  & Partial<Pick<AdminEvent, "format" | "distance_m" | "lap_m" | "laps">>;
+/**
+ * The km the results calculation gives every finisher (docs/sql/29, peaq_compute_core): the distance, or lap × laps;
+ * in a race with elimination the lap alone (the laps done count). Without them the km are 0 and give no XP: a lap
+ * length alone (the pilot relay shows «Anello 2370 m») is not enough.
+ */
+const hasKm = (e: Partial<Pick<AdminEvent, "format" | "distance_m" | "lap_m" | "laps">>) =>
+  e.distance_m != null || (e.lap_m != null && (e.laps != null || e.format === "elimination"));
 export type Check = { key: CheckKey; done: boolean; required: boolean };
 /**
  * What a race should have before athletes see it, read from its fields (Figma F1b: «checklist calcolata dai campi
@@ -75,6 +83,7 @@ export function eventChecklist(e: CheckEvent): Check[] {
     { key: "starts", required: true, done: e.event_waves.length > 0 },
     { key: "meeting", required: false, done: !!e.meeting_point?.trim() },
     { key: "startTimes", required: false, done: e.event_waves.length > 0 && e.event_waves.every((w) => !!w.starts_at) },
+    { key: "distance", required: false, done: hasKm(e) },
     { key: "route", required: false, done: !!e.route_url },
     { key: "photo", required: false, done: !!e.image_path },
     { key: "briefing", required: false, done: !!e.briefing?.trim() },

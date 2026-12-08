@@ -231,12 +231,14 @@ export function importDrafts(result: ImportResult, opts: { elimination?: boolean
 const csvCell = (v: string | number | null) => { const s = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
 /**
  * The file to fill in: one line per athlete of the race with bib and username, the outcome and the place left empty.
- * Made for Excel in Italian, like the other downloads of the panel: ";" between the columns and a BOM in front.
+ * A classic race also has the time: who has only times (the pilot relay, timed lap by lap) writes them and leaves the
+ * places empty, and the places come from the times. Made for Excel in Italian, like the other downloads of the panel:
+ * ";" between the columns and a BOM in front.
  */
 export function importTemplateCsv(athletes: ImportAthlete[], opts: { elimination?: boolean } = {}): string {
-  const head = ["pettorale", "nome_utente", "esito", "posto", ...(opts.elimination ? ["giro"] : [])];
+  const head = ["pettorale", "nome_utente", "esito", "posto", opts.elimination ? "giro" : "tempo"];
   const lines = [...athletes]
     .sort((a, b) => (a.bib_number ?? Number.MAX_SAFE_INTEGER) - (b.bib_number ?? Number.MAX_SAFE_INTEGER))
-    .map((a) => [a.bib_number, a.username, "", "", ...(opts.elimination ? [""] : [])].map(csvCell).join(";"));
+    .map((a) => [a.bib_number, a.username, "", "", ""].map(csvCell).join(";"));
   return `﻿${[head.join(";"), ...lines].join("\r\n")}`;
 }

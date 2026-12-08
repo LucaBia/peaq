@@ -376,6 +376,17 @@ const conConferma = (ui: ReactNode) => mostraPagina(<>{ui}<ConfirmHost /></>);
 /** Un file CSV come lo sceglie lo staff dal computer, con i suoi byte (anche il BOM di Excel). */
 const csv = (nomeFile: string, testo: string) => Object.assign(new File([testo], nomeFile, { type: "text/csv" }), { arrayBuffer: async () => new TextEncoder().encode(testo).buffer });
 const carica = (file: File) => fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } });
+/** Il browser che scarica: tiene ogni file con il nome con cui verrebbe salvato. */
+function scaricati() {
+  const file: { blob: Blob; nome: string }[] = [];
+  let ultimo: Blob | null = null;
+  URL.createObjectURL = vi.fn((b: Blob) => { ultimo = b; return "blob:finto"; }) as typeof URL.createObjectURL;
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { if (ultimo) file.push({ blob: ultimo, nome: this.download }); });
+  return file;
+}
+/** I byte di un file scaricato (FileReader: jsdom non ha `Blob.text`). */
+const byteDi = (b: Blob) => new Promise<Uint8Array>((ok) => { const r = new FileReader(); r.onload = () => ok(new Uint8Array(r.result as ArrayBuffer)); r.readAsArrayBuffer(b); });
 
 describe("gara pilota · pannello: iscritti e i due CSV del giorno di gara", () => {
   let file: { blob: Blob; nome: string }[];
@@ -383,15 +394,10 @@ describe("gara pilota · pannello: iscritti e i due CSV del giorno di gara", () 
     azzeraDb(); azzeraRotta();
     ora("2027-01-30T10:00:00Z");
     quandoRpc("admin_list_registrations", INVITATI.map((i) => iscritto(i)));
-    file = [];
-    // Il browser che scarica: si tiene il file e il nome con cui verrebbe salvato.
-    let ultimo: Blob | null = null;
-    URL.createObjectURL = vi.fn((b: Blob) => { ultimo = b; return "blob:finto"; }) as typeof URL.createObjectURL;
-    URL.revokeObjectURL = vi.fn();
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { if (ultimo) file.push({ blob: ultimo, nome: this.download }); });
+    file = scaricati();
   });
   afterEach(() => { vi.restoreAllMocks(); });
-  const testo = (b: Blob) => new Promise<Uint8Array>((ok) => { const r = new FileReader(); r.onload = () => ok(new Uint8Array(r.result as ArrayBuffer)); r.readAsArrayBuffer(b); });
+  const testo = byteDi;
 
   it("25 iscritti su 25 posti, tutti in Collina, con il tempo dichiarato accanto al nome", async () => {
     conConferma(<EventRoster event={eventoAdmin()} />);
@@ -504,6 +510,21 @@ describe("gara pilota · pannello: risultati dai tempi del giro", () => {
     // Spento per sbaglio: la tabella si rilegge con il rating del profilo, e la domanda prima di pubblicare lo dice.
     fireEvent.click(interruttore);
     await waitFor(() => expect(chiamate("admin_results")).toContainEqual({ _event_id: ID, _start_from_league: false }));
+  });
+
+  it("il modello da scaricare ha già i 25 in ordine di pettorale e la colonna del tempo", async () => {
+    const file = scaricati();
+    conConferma(<EventResults event={eventoAdmin()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Importa da CSV" }));
+    fireEvent.click(pulsante("Scarica il modello"));
+    await waitFor(() => expect(file).toHaveLength(1));
+    expect(file[0]!.nome).toBe("risultati-staffetta-peaq.csv");
+    const righe = parseCsv(new TextDecoder().decode(await byteDi(file[0]!.blob)), ";");
+    expect(righe[0]).toEqual(["pettorale", "nome_utente", "esito", "posto", "tempo"]);
+    expect(righe).toHaveLength(26);
+    expect(righe[1]).toEqual(["101", "giometto", "", "", ""]);
+    expect(righe.at(-1)).toEqual(["999", "elenab", "", "", ""]);
+    vi.restoreAllMocks();
   });
 
   it("CSV di Excel («;», BOM): solo i tempi, mm:ss e h:mm:ss, un pari tempo e un non partito → posti dai tempi → salva → anteprima → pubblica", async () => {

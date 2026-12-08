@@ -35,9 +35,11 @@ describe("parseCsv", () => {
   });
   it("reads back the template it writes", () => {
     const table = parseCsv(importTemplateCsv(race));
-    expect(table[0]).toEqual(["pettorale", "nome_utente", "esito", "posto"]);
-    expect(table[1]).toEqual(["101", "ElenaB", "", ""]);
+    // A classic race has the time too: with only the times filled in, the places come from them.
+    expect(table[0]).toEqual(["pettorale", "nome_utente", "esito", "posto", "tempo"]);
+    expect(table[1]).toEqual(["101", "ElenaB", "", "", ""]);
     expect(table).toHaveLength(6);
+    expect(matchImport(parseCsv(importTemplateCsv(race).replace('"101";"ElenaB";"";"";""', '"101";"ElenaB";"";"";"9:41"')), race).placesFromTime).toBe(true);
     expect(parseCsv(importTemplateCsv(race, { elimination: true }))[0]).toEqual(["pettorale", "nome_utente", "esito", "posto", "giro"]);
   });
 });
