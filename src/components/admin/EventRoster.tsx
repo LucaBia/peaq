@@ -95,11 +95,13 @@ export function EventRoster({ event }: { event: AdminEvent }) {
     : { open: tr.open, closed: tr.closed, openSub: tr.openSub, closedSub: tr.closedSub, draftSub: tr.closedDraftSub, doOpen: tr.doOpen, doClose: tr.doClose, need: tr.needPublished, openConfirm: tr.openConfirm, closeConfirm: tr.closeConfirm };
   const win = signupWindow(event), counts = rosterCounts(all);
   const paid = (payments.data ?? []).filter((p) => p.status === "paid" && inRace(p.registration_status ?? "")).length;
+  // As the numbers of Figma F3 (and `Stat`): the number on top at 28 px, the label under it; in the page the label
+  // comes first, so a screen reader says what the number is.
   const cell = (label: string, value: ReactNode, sub?: string) => (
-    <div>
+    <div className="flex flex-col gap-2.5">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-4xl font-bold tabular-nums leading-none">{value}</p>
-      {sub && <p className="mt-2 text-xs text-muted-foreground">{sub}</p>}
+      <p className="order-first text-[28px] font-normal tabular-nums leading-none">{value}</p>
+      {sub && <p className="-mt-2 text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 
@@ -128,11 +130,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
           )}
         </div>
         <div className={cn("grid gap-4 rounded-[14px] border bg-background p-5", register ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
-          <div>
-            <p className="text-sm text-muted-foreground">{tr.confirmed}</p>
-            <p className="mt-1 text-4xl font-bold tabular-nums leading-none">{inside.length}{event.capacity != null && <span className="text-lg text-muted-foreground"> / {event.capacity}</span>}</p>
-            <p className="mt-2 text-xs text-muted-foreground">{event.capacity != null ? fmt(tr.spots, { n: event.capacity }) : tr.noLimit}</p>
-          </div>
+          {cell(tr.confirmed, <>{inside.length}{event.capacity != null && <span className="text-lg text-muted-foreground"> / {event.capacity}</span>}</>, event.capacity != null ? fmt(tr.spots, { n: event.capacity }) : tr.noLimit)}
           {/* Full signup: who has paid, who still has to, who waits for a spot; a spot is taken also by who has to pay or holds an offer. */}
           {register && <>
             {cell(tr.paid, payments.isSuccess ? paid : "—", payments.isError ? tr.paymentsError : undefined)}
@@ -140,10 +138,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
             {cell(tr.waiting, counts.waiting, counts.offered > 0 ? fmt(tr.offeredN, { n: counts.offered }) : undefined)}
             {cell(tr.taken, <>{counts.taken}{event.capacity != null && <span className="text-lg text-muted-foreground"> / {event.capacity}</span>}</>, tr.takenSub)}
           </>}
-          <div>
-            <p className="text-sm text-muted-foreground">{tr.present}</p>
-            <p className="mt-1 text-4xl font-bold tabular-nums leading-none">{present}</p>
-          </div>
+          {cell(tr.present, present)}
           {leagues.length > 0 && (
             <div role="group" className="col-span-full flex flex-wrap gap-2" aria-label={tr.byLeague}>
               {leagues.map((l) => <LeagueChip key={l} league={l}>{t.leagues[l]} · {inside.filter((r) => r.league === l).length}</LeagueChip>)}

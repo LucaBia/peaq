@@ -61,6 +61,7 @@ function EventsPage() {
                 <th className={headCls}>{te.colDate}</th>
                 <th className={headCls}>{te.colDiscipline}</th>
                 <th className={headCls}>{te.colAthletes}</th>
+                <th className={headCls}>{te.colMin}</th>
                 <th className={headCls}>{te.colStatus}</th>
                 <th className={headCls}><span className="sr-only">{te.open}</span></th>
               </tr>
@@ -88,6 +89,8 @@ function EventsPage() {
                   <td className={`${cellCls} whitespace-nowrap`}>{e.date_tbd ? <span className="text-muted-foreground">{te.dateTbd}</span> : when(e.starts_at, lang)}</td>
                   <td className={cellCls}>{t.disc[e.discipline as "run"] ?? e.discipline}</td>
                   <td className={`${cellCls} tabular-nums`}>{counts.isSuccess ? taken.get(e.id) ?? 0 : "—"}{e.capacity != null && <span className="text-muted-foreground"> / {e.capacity}</span>}</td>
+                  {/* The minimum of participants, as in Figma F1: nothing checks it by itself, the admin decides (8 Dec). */}
+                  <td className={`${cellCls} tabular-nums`}>{e.min_participants ?? "—"}</td>
                   <td className={cellCls}><EventStatusBadge status={e.status} /></td>
                   <td className={`${cellCls} text-right text-muted-foreground`}><ChevronRight className="ml-auto size-4" aria-hidden /></td>
                 </tr>

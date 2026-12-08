@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Megaphone } from "lucide-react";
+import { ChevronLeft, ExternalLink, Megaphone } from "lucide-react";
 import { adminExtra, errorCode, signupIsOpen, when, type EventStatus } from "@/lib/admin/extra";
 import { useAppLang } from "@/lib/app/i18n";
-import { EmptyState, Panel, Spinner } from "@/components/admin/ui";
+import { cn } from "@/lib/utils";
+import { backCls, EmptyState, Panel, Spinner, titleCls } from "@/components/admin/ui";
 import { btnOutline, btnPrimary, Chips, EventStatusBadge } from "@/components/admin/extra";
 import { askConfirm } from "@/components/admin/confirm";
 import { EventForm } from "@/components/admin/EventForm";
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/admin/events_/$eventId")({
 /** The sections of a race page. To add one: a value here, an option in the chips, a line where the sections are drawn. */
 type Tab = "overview" | "details" | "athletes" | "starts" | "lobby" | "raceday" | "results" | "payments";
 
-const ghostDanger = "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-destructive hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent";
+const ghostDanger = "inline-flex min-h-11 items-center rounded-full px-4 text-base text-destructive hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent";
 
 // The router keeps the component mounted when only the id in the address changes (a new race opening its own page):
 // the key gives every race its own state.
@@ -81,12 +82,13 @@ function EventScreen({ eventId }: { eventId: string }) {
   });
   const ask = (text: string, run: () => void, danger = false) => { setErr(null); void askConfirm(text, { danger }).then((ok) => { if (ok) run(); }); };
 
-  const back = <Link to="/admin/events" className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />{te.back}</Link>;
+  // «‹ Events» in blue, as in Figma F1b–F7.
+  const back = <Link to="/admin/events" className={backCls}><ChevronLeft className="size-4" aria-hidden />{te.back}</Link>;
 
   if (isNew) return (
     <>
       {back}
-      <h1 className="mb-6 text-2xl font-bold tracking-tight">{te.new}</h1>
+      <h1 className={cn(titleCls, "mb-6")}>{te.new}</h1>
       <EventForm
         event={null}
         onDirtyChange={setDirty}
@@ -114,13 +116,13 @@ function EventScreen({ eventId }: { eventId: string }) {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">{e.title}</h1>
+            <h1 className={titleCls}>{e.title}</h1>
             <EventStatusBadge status={e.status} />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{[e.date_tbd ? te.dateTbd : when(e.starts_at, lang), e.location, choose ? (signupIsOpen(e) ? tr.open : tr.closed) : register ? (signupIsOpen(e) ? tr.regOpen : tr.regClosed) : null].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-primary hover:bg-[#ebf0ff]"><ExternalLink className="size-4" aria-hidden />{te.viewInApp}</Link>}
+          {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base text-primary hover:bg-[#ebf0ff]"><ExternalLink className="size-4" aria-hidden />{te.viewInApp}</Link>}
           {e.status !== "published" && <button type="button" disabled={busy} onClick={() => ask(te.delConfirm, () => del.mutate(), true)} className={ghostDanger}>{te.del}</button>}
           {e.status === "published" && <button type="button" disabled={held || hasResults} onClick={() => ask(te.cancelConfirm, () => setStatus.mutate("cancelled"), true)} className={ghostDanger}>{te.cancel}</button>}
           {e.status === "published" && <button type="button" disabled={held || hasResults} onClick={() => ask(te.unpublishConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.unpublish}</button>}

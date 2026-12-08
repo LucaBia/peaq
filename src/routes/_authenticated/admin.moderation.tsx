@@ -123,7 +123,7 @@ function LobbyReasons({ reasonText }: { reasonText: (r: string | null | undefine
   if (!list.data) return null;
   return (
     <div className="mt-8">
-      <h2 className="mb-3 text-base font-bold">{tp.lobbyTitle}</h2>
+      <h2 className="mb-3 text-lg font-normal">{tp.lobbyTitle}</h2>
       {list.data.length === 0 ? <Panel><EmptyState icon={<ShieldCheck className="size-8" aria-hidden />}>{tp.lobbyEmpty}</EmptyState></Panel> : (
         <Panel>
           <ul className="divide-y">

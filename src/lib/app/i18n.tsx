@@ -836,7 +836,7 @@ const it = {
     backToApp: "Torna all'app",
     loadError: "Errore di caricamento. Riprova.", saveError: "Non siamo riusciti a salvare. Riprova.", confirm: "Conferma",
     overview: {
-      title: "Panoramica", sub: "Lo stato di PEAQ in questo momento.",
+      title: "Panoramica",
       athletes: "Atleti", athletesSub: "+{n} negli ultimi 7 giorni", incomplete: "Registrazioni non finite", incompleteSub: "account senza pettorale o profilo",
       events: "Prossime gare", eventsSub: "pubblicate, ancora da correre", registrations: "Iscritti", registrationsSub: "alle prossime gare",
       todo: "Da sistemare", todoEmpty: "Niente in attesa: è tutto in ordine.", todoDocs: "Documenti da controllare", todoReports: "Segnalazioni aperte",
@@ -886,7 +886,7 @@ const it = {
     events: {
       title: "Eventi", sub: "Crea e gestisci le gare PEAQ.", new: "Nuovo evento", empty: "Nessun evento. Creane uno.", emptyFilter: "Nessun evento con questo filtro.",
       search: "Cerca per titolo o luogo", filter: "Filtra per stato", fAll: "Tutti", fPublished: "Pubblicati", fDraft: "Bozze", fCancelled: "Annullati",
-      colTitle: "Gara", colDate: "Data", colDiscipline: "Sport", colAthletes: "Iscritti", colStatus: "Stato", open: "Apri",
+      colTitle: "Gara", colDate: "Data", colDiscipline: "Sport", colAthletes: "Iscritti", colMin: "Minimo", colStatus: "Stato", open: "Apri",
       stDraft: "Bozza", stPublished: "Pubblicato", stCancelled: "Annullato", dateTbd: "Data da fissare", inviteOnly: "Su invito", free: "Gratis", countsError: "Non siamo riusciti a contare gli iscritti: i numeri non sono mostrati.",
       back: "Tutti gli eventi", tabs: "Sezioni dell'evento", tabDetails: "Dettagli", tabAthletes: "Iscritti", tabResults: "Risultati", tabPayments: "Pagamenti", notFound: "Questo evento non esiste più.",
       publish: "Pubblica", unpublish: "Ritira dall'app", cancel: "Annulla la gara", restore: "Riporta in bozza", del: "Elimina", viewInApp: "Vedi nell'app",
@@ -1947,7 +1947,7 @@ const en: AppDict = {
     backToApp: "Back to app",
     loadError: "Failed to load. Try again.", saveError: "We couldn't save. Please try again.", confirm: "Confirm",
     overview: {
-      title: "Dashboard", sub: "Where PEAQ stands right now.",
+      title: "Dashboard",
       athletes: "Athletes", athletesSub: "+{n} in the last 7 days", incomplete: "Unfinished sign-ups", incompleteSub: "accounts without a bib or profile",
       events: "Upcoming races", eventsSub: "published, still to be raced", registrations: "Athletes signed up", registrationsSub: "for upcoming races",
       todo: "Needs attention", todoEmpty: "Nothing waiting: all in order.", todoDocs: "Documents to check", todoReports: "Open reports",
@@ -1998,7 +1998,7 @@ const en: AppDict = {
     events: {
       title: "Events", sub: "Create and manage PEAQ races.", new: "New event", empty: "No events yet. Create one.", emptyFilter: "No event matches this filter.",
       search: "Search by title or place", filter: "Filter by status", fAll: "All", fPublished: "Published", fDraft: "Drafts", fCancelled: "Cancelled",
-      colTitle: "Race", colDate: "Date", colDiscipline: "Sport", colAthletes: "Athletes", colStatus: "Status", open: "Open",
+      colTitle: "Race", colDate: "Date", colDiscipline: "Sport", colAthletes: "Athletes", colMin: "Minimum", colStatus: "Status", open: "Open",
       stDraft: "Draft", stPublished: "Published", stCancelled: "Cancelled", dateTbd: "Date to be set", inviteOnly: "Invite only", free: "Free", countsError: "We couldn't count the athletes: the numbers are not shown.",
       back: "All events", tabs: "Event sections", tabDetails: "Details", tabAthletes: "Athletes", tabResults: "Results", tabPayments: "Payments", notFound: "This event no longer exists.",
       publish: "Publish", unpublish: "Unpublish", cancel: "Cancel the race", restore: "Back to draft", del: "Delete", viewInApp: "View in the app",

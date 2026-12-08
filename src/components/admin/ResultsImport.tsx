@@ -59,7 +59,7 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
         <input ref={input} type="file" accept=".csv,text/csv,text/plain" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { void read(e.target.files?.[0]); e.target.value = ""; }} />
         <button type="button" onClick={() => input.current?.click()} className={btnPrimary}><Upload className="size-4" aria-hidden />{file ? ti.change : ti.choose}</button>
         <button type="button" onClick={template} className={btnOutline}><Download className="size-4" aria-hidden />{ti.template}</button>
-        <button type="button" onClick={onClose} className="ml-auto inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-muted">{ti.close}</button>
+        <button type="button" onClick={onClose} className="ml-auto inline-flex min-h-11 items-center rounded-full px-4 text-base font-medium text-muted-foreground hover:bg-muted">{ti.close}</button>
       </div>
       <p className="max-w-3xl text-xs text-muted-foreground">{ti.formats}</p>
       {(readErr || fileErr) && <Notice tone="error">{readErr ?? fileErr}</Notice>}

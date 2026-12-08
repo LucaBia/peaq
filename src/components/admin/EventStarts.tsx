@@ -55,7 +55,7 @@ export function EventStarts({ event, onRoster }: { event: AdminEvent; onRoster: 
             return (
               <section key={g.number ?? "none"} className={cn("flex flex-col rounded-[14px] border bg-background", (out || few) && "border-amber-500")}>
                 <header className="border-b px-5 py-4">
-                  <h2 className="text-base font-bold">{out ? ts.noStart : `${fmt(ts.start, { n: g.number! })} · ${g.starts_at ? toRomeTime(g.starts_at) : ts.noTime}`}</h2>
+                  <h2 className="text-lg font-normal">{out ? ts.noStart : `${fmt(ts.start, { n: g.number! })} · ${g.starts_at ? toRomeTime(g.starts_at) : ts.noTime}`}</h2>
                   {!out && <p className="mt-1.5 flex flex-wrap gap-1.5">{g.leagues.map((l) => <LeagueChip key={l} league={l}>{t.leagues[l]}</LeagueChip>)}</p>}
                   <p className="mt-1.5 text-sm font-medium text-primary">{fmt(ts.athletesN, { n: g.athletes.length })}</p>
                 </header>

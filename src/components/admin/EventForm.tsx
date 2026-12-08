@@ -313,7 +313,7 @@ function Photo({ path, onChange, onBusy }: { path: string | null; onChange: (p: 
         <button type="button" disabled={upload.isPending} onClick={() => input.current?.click()} className={btnOutline}>
           <ImagePlus className="size-4" aria-hidden />{upload.isPending ? te.photoUploading : path ? te.photoChange : te.photoAdd}
         </button>
-        {path && <button type="button" onClick={() => onChange(null)} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-muted-foreground hover:bg-muted">{te.photoRemove}</button>}
+        {path && <button type="button" onClick={() => onChange(null)} className="inline-flex min-h-11 items-center rounded-full px-4 text-base font-medium text-muted-foreground hover:bg-muted">{te.photoRemove}</button>}
       </div>
       {err ? <p className="mt-1.5 text-xs text-destructive" role="alert">{err}</p> : <p className="mt-1.5 text-xs text-muted-foreground">{te.photoHint}</p>}
     </FormField>
@@ -408,7 +408,7 @@ function Waves({ waves, onChange }: { waves: Draft["waves"]; onChange: (w: Draft
       ))}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onChange([...waves, { leagues: [], time: "" }])} disabled={waves.length >= LEAGUES.length} className={btnOutline}><Plus className="size-4" aria-hidden />{te.waveAdd}</button>
-        {waves.length === 0 && <button type="button" onClick={() => onChange(PILOT_STARTS.map((l) => ({ leagues: [l], time: "" })))} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-primary hover:bg-[#ebf0ff]">{te.wavePreset}</button>}
+        {waves.length === 0 && <button type="button" onClick={() => onChange(PILOT_STARTS.map((l) => ({ leagues: [l], time: "" })))} className="inline-flex min-h-11 items-center rounded-full px-4 text-base font-medium text-primary hover:bg-[#ebf0ff]">{te.wavePreset}</button>}
       </div>
     </div>
   );

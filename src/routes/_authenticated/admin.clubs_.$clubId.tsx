@@ -6,7 +6,7 @@ import { adminClubs, type AdminClubMember, type AdminClubPost, type ContentRepor
 import { day, errorCode, when } from "@/lib/admin/extra";
 import { clubPublicPath, isClubName, thousands, type ClubStatus } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { Badge, Spinner } from "@/components/admin/ui";
+import { backCls, Badge, Spinner, titleCls } from "@/components/admin/ui";
 import { actionCls, btnOutline, btnPrimary } from "@/components/admin/extra";
 import { FormField, Input, Section, Textarea } from "@/components/admin/form";
 import { Notice, Sheet } from "@/components/app/ui";
@@ -39,7 +39,7 @@ function ClubDetailPage() {
   const review = useMutation({ mutationFn: ({ id, status }: { id: string; status: ContentReportStatus }) => adminClubs.reviewReport(id, status), onSuccess: refresh, onError: (e) => { fail(e); refresh(); } });
   const open = (a: Ask) => { setReason(""); setName(club.data?.name ?? ""); setErr(null); apply.reset(); setAsk(a); };
 
-  const back = <Link to="/admin/clubs" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary"><ChevronLeft className="size-4" aria-hidden />{ta.back}</Link>;
+  const back = <Link to="/admin/clubs" className={backCls}><ChevronLeft className="size-4" aria-hidden />{ta.back}</Link>;
   if (club.isLoading) return <>{back}<Spinner /></>;
   const c = club.data;
   if (!c) return <>{back}<Notice tone={club.isError ? "error" : "muted"}>{club.isError ? t.admin.loadError : ta.notFound}</Notice></>;
@@ -55,7 +55,7 @@ function ClubDetailPage() {
     <>
       {back}
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">{c.name}</h1>
+        <h1 className={titleCls}>{c.name}</h1>
         <Badge tone={c.status === "active" ? "success" : c.status === "hidden" ? "warning" : "neutral"}>{ta.st[c.status]}</Badge>
       </div>
       {err && !ask && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}

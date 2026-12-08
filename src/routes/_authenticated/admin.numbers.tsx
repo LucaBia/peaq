@@ -43,7 +43,7 @@ function NumbersPage() {
             return (
             <section key={band.key} className="mb-6" aria-labelledby={`band-${band.key}`}>
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-                <h2 id={`band-${band.key}`} className="text-base font-bold">{band.key === "friends" ? tb.friends : tb.prize}</h2>
+                <h2 id={`band-${band.key}`} className="text-lg font-normal">{band.key === "friends" ? tb.friends : tb.prize}</h2>
                 <p className="text-xs text-muted-foreground">{fmt(tb.band, { a: inBand.filter((n) => numberState(n) === "given").length, b: inBand.filter((n) => numberState(n) === "held").length, c: inBand.filter((n) => numberState(n) === "free").length })}</p>
               </div>
               <p className="mb-3 text-sm text-muted-foreground">{band.key === "friends" ? tb.friendsSub : tb.prizeSub}</p>

@@ -153,7 +153,7 @@ function ToDelete() {
 
   return (
     <section className="mt-10" aria-labelledby="docs-to-delete">
-      <h2 id="docs-to-delete" className="text-lg font-bold tracking-tight">{td.delTitle}</h2>
+      <h2 id="docs-to-delete" className="text-lg font-normal">{td.delTitle}</h2>
       <p className="mb-4 text-sm text-muted-foreground">{td.delSub}</p>
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
       {list.isError ? <Notice tone="error">{t.admin.loadError}</Notice>
