@@ -150,6 +150,15 @@ describe("privacy · scarica i miei dati", () => {
     expect(screen.getByRole("switch", { name: /Foto e video delle gare/ }).getAttribute("aria-checked")).toBe("true");
   });
 
+  it("ogni «Sblocca» dice chi sblocca", async () => {
+    quandoRpc("list_blocked", [{ user_id: "u3", username: "luciaf", bib_number: 412 }, { user_id: "u4", username: "pietroz", bib_number: null }]);
+    quandoRpc("unblock_athlete", null);
+    mostraPagina(<Privacy />);
+    const sblocca = await screen.findByRole("button", { name: "Sblocca pietroz" });
+    expect(sblocca.textContent).toBe("Sblocca");
+    expect(screen.getByRole("button", { name: "Sblocca luciaf" })).toBeTruthy();
+  });
+
   it("il consenso alle foto sta da solo, dopo i dati e i testi legali (Figma B4.11)", async () => {
     mostraPagina(<Privacy />);
     const foto = await screen.findByRole("switch", { name: /Foto e video delle gare/ });

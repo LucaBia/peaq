@@ -299,7 +299,8 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
                 {blocked.map((a) => (
                   <li key={a.userId} className="flex min-h-14 items-center justify-between gap-3 px-5">
                     <span className="truncate text-[1.0625rem]">{a.username}{a.bib != null && <span className="ml-2 text-sm text-muted-foreground">#{a.bib}</span>}</span>
-                    <button type="button" onClick={() => onUnblock?.(a.userId)} disabled={unblockingId === a.userId} className="min-h-11 shrink-0 px-2 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.unblock}</button>
+                    {/* «Sblocca elenab»: with several athletes in the list, every button says whom it unblocks. */}
+                    <button type="button" onClick={() => onUnblock?.(a.userId)} disabled={unblockingId === a.userId} aria-label={fmt(t.acc.unblockName, { name: a.username })} className="min-h-11 shrink-0 px-2 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.unblock}</button>
                   </li>
                 ))}
               </ul>
