@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { Body, BottomBar, Notice, PrimaryButton, Title } from "../ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { athleteService, errorCode } from "@/lib/app/athlete";
@@ -51,30 +51,33 @@ export function NumberStep() {
   }
 
   const label = status && status !== "checking" ? t.ob.n[status] : null;
+  const free = status === "available";
   return (
     <>
       <Body>
         <Title>{t.ob.n.title}</Title>
         {assigned ? (
           <div className="flex flex-col items-center gap-4 rounded-[1.75rem] border-[1.5px] border-success p-8">
-            <span className="font-display text-8xl leading-none">{assigned}</span>
+            <span className="text-[5rem] font-bold leading-none tabular-nums">{assigned}</span>
             <span className="flex items-center gap-2 text-sm font-medium text-success"><Lock className="size-4" />{t.ob.n.assigned}</span>
           </div>
         ) : (
           <>
             <label htmlFor="bib" className="sr-only">{t.ob.n.placeholder}</label>
             {/* Four digits fit, so a fourth one is not dropped without a word (1234 would become 123, and the number is
-                for good): a number over 999 stays written and is refused with «Scegli un numero da 101 a 999». */}
+                for good): a number over 999 stays written and is refused with «Scegli un numero da 101 a 999».
+                Sizes as in Figma A8b: the number 80 px Medium, the placeholder 30 px Light. */}
             <input id="bib" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={4} placeholder={t.ob.n.placeholder} value={value}
               onChange={(e) => setDraft({ bibInput: e.target.value.replace(/\D/g, "").slice(0, 4) })}
               aria-describedby="bib-status" aria-invalid={status === "taken" || status === "reserved" || status === "invalid" || undefined}
-              className={cn("h-[9.375rem] w-full rounded-[1.75rem] border-[1.5px] bg-background text-center font-display text-8xl leading-none outline-none transition-colors placeholder:text-[1.75rem] placeholder:font-light placeholder:not-italic placeholder:text-muted-foreground focus:border-foreground",
-                status === "available" && "border-success focus:border-success", (status === "taken" || status === "reserved" || status === "invalid") && "border-destructive focus:border-destructive")} />
-            <p id="bib-status" aria-live="polite" className={cn("mt-3 min-h-5 text-center text-sm", !label ? "text-muted-foreground" : status === "available" ? "font-medium text-success" : "font-medium text-destructive")}>{label ?? t.ob.n.hint}</p>
-            <button type="button" onClick={pick} disabled={busy} className="mx-auto mt-4 flex min-h-12 items-center rounded-full border-[1.5px] border-foreground px-6 font-medium transition-all hover:bg-muted active:scale-[0.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.ob.n.pick}</button>
+              className={cn("h-[9.375rem] w-full rounded-[1.75rem] border-[1.5px] bg-background text-center text-[5rem] font-bold leading-none tabular-nums outline-none transition-colors placeholder:text-[1.875rem] placeholder:font-light placeholder:text-muted-foreground focus:border-foreground",
+                free && "border-success focus:border-success", (status === "taken" || status === "reserved" || status === "invalid") && "border-destructive focus:border-destructive")} />
+            <p id="bib-status" aria-live="polite" className={cn("mt-3 flex min-h-6 items-center justify-center gap-1 text-center", !label ? "text-[0.9375rem] text-muted-foreground" : free ? "font-medium text-success" : "font-medium text-destructive")}>{free && <Check className="size-4 shrink-0" />}{label ?? t.ob.n.hint}</p>
+            {/* With a free number on screen the same button draws another one (Figma A8b «libero»: «Provane un altro»). */}
+            <button type="button" onClick={pick} disabled={busy} className={cn("mx-auto mt-4 flex min-h-12 items-center rounded-full border-[1.5px] px-6 text-[1.0625rem] font-medium transition-all hover:bg-muted active:scale-[0.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", free ? "border-border" : "border-foreground")}>{free ? t.ob.n.another : t.ob.n.pick}</button>
             <ul className="mt-8 space-y-4">
               {t.ob.n.facts.map((f) => (
-                <li key={f.t} className="flex gap-3"><span className="mt-[0.5625rem] size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden /><p><span className="block font-medium">{f.t}</span><span className="block text-[0.9375rem] text-muted-foreground">{f.d}</span></p></li>
+                <li key={f.t} className="flex gap-3"><span className="mt-[0.625rem] size-1.5 shrink-0 rounded-full bg-primary" aria-hidden /><p><span className="block text-[1.0625rem] font-medium">{f.t}</span><span className="block text-sm text-muted-foreground">{f.d}</span></p></li>
               ))}
             </ul>
           </>

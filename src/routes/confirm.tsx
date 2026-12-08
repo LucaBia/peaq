@@ -40,14 +40,14 @@ function Confirm() {
   }, [nav]);
 
   if (!failed) return (
-    <AuthScreen><Body className="flex flex-col items-center justify-center gap-4 text-muted-foreground"><Loader2 className="size-8 animate-spin" /><p>{t.auth.callbackWorking}</p></Body></AuthScreen>
+    <AuthScreen><Body className="flex flex-col items-center justify-center gap-4 text-muted-foreground"><Loader2 className="size-8 animate-spin" /><p role="status">{t.auth.callbackWorking}</p></Body></AuthScreen>
   );
   if (oauth) return (
     <AuthScreen>
       <Body><Title sub={t.auth.oauthFailedSub}>{t.auth.oauthFailed}</Title></Body>
       <BottomBar>
         <Link to="/signup" search={{}}><PrimaryButton tabIndex={-1}>{t.auth.signup}</PrimaryButton></Link>
-        <Link to="/auth" search={{}} className="block py-2 text-center text-sm font-medium text-muted-foreground">{t.auth.login}</Link>
+        <Link to="/auth" search={{}} className="flex min-h-11 items-center justify-center text-sm font-medium text-muted-foreground hover:text-foreground">{t.auth.login}</Link>
       </BottomBar>
     </AuthScreen>
   );
@@ -56,7 +56,7 @@ function Confirm() {
       <Body><Title sub={t.auth.linkExpiredSub}>{t.auth.linkExpired}</Title></Body>
       <BottomBar>
         <Link to="/auth"><PrimaryButton tabIndex={-1}>{t.auth.login}</PrimaryButton></Link>
-        <Link to="/verify-email" search={{}} className="block py-2 text-center text-sm font-medium text-muted-foreground">{t.auth.resend}</Link>
+        <Link to="/verify-email" search={{}} className="flex min-h-11 items-center justify-center text-sm font-medium text-muted-foreground hover:text-foreground">{t.auth.resend}</Link>
       </BottomBar>
     </AuthScreen>
   );

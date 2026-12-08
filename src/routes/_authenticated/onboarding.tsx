@@ -92,9 +92,9 @@ function Onboarding() {
   if (q.isError) return (
     <AppFrame><div className="flex flex-1 flex-col justify-center gap-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div></AppFrame>
   );
-  if (!ctx || step === null) return <AppFrame><div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div></AppFrame>;
+  if (!ctx || step === null) return <AppFrame><div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /><span className="sr-only">{t.common.loading}</span></div></AppFrame>;
 
-  const showBack = step > 1 && step <= FORM_STEPS && !(step === 4 && false);
+  const showBack = step > 1 && step <= FORM_STEPS;
   return (
     <OnboardingCtx.Provider value={ctx}>
       <AppFrame>

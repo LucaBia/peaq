@@ -71,18 +71,19 @@ export function PersonalStep() {
         <Title>{t.ob.p.title}</Title>
         <div className="space-y-3">
           <Field id="username" label={t.ob.p.username} status={uStatus} hint={t.ob.p.usernameHint}>
-            <TextInput id="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} disabled={locked}
+            <TextInput id="username" autoComplete="nickname" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} disabled={locked}
               value={username} ok={uState === "ok"} invalid={uState === "taken" || uState === "invalid"}
               onChange={(e) => setDraft({ username: e.target.value.toLowerCase().replace(/\s/g, "") })} />
           </Field>
           <Field id="dob" label={t.ob.p.dob} error={dobTouched && draft.dob && !dobOk ? t.ob.p.dobErr : null}>
-            <TextInput id="dob" type="date" max={maxDob()} min="1900-01-01" value={draft.dob ?? ""} invalid={dobTouched && !!draft.dob && !dobOk}
+            <TextInput id="dob" type="date" autoComplete="bday" max={maxDob()} min="1900-01-01" value={draft.dob ?? ""} invalid={dobTouched && !!draft.dob && !dobOk}
               onChange={(e) => setDraft({ dob: e.target.value })} onBlur={() => setDobTouched(true)} />
           </Field>
           <Field id="gender" label={t.ob.p.gender}>
             <SelectButton id="gender" placeholder={t.ob.p.choose} value={draft.gender ? t.ob.p.genders[draft.gender as keyof typeof t.ob.p.genders] : undefined} onClick={() => setSheet("gender")} />
           </Field>
-          <Field id="city" label={t.ob.p.city} hint={t.ob.p.cityHint}>
+          {/* The note on the city sits at the foot of the list of cities, as in Figma A8 «menu City». */}
+          <Field id="city" label={t.ob.p.city}>
             <SelectButton id="city" placeholder={t.ob.p.choose} value={draft.cityLabel} onClick={() => { setQ(""); setSheet("city"); }} />
           </Field>
           {err && <Notice tone="error">{err}</Notice>}
@@ -95,10 +96,11 @@ export function PersonalStep() {
       </Sheet>
       <Sheet open={sheet === "city"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.city}>
         <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCity} />
-        {cities.isLoading ? <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+        {cities.isLoading ? <div role="status" className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /><span className="sr-only">{t.common.loading}</span></div>
           : cities.isError ? <div className="px-6"><Notice tone="error">{t.common.networkError}</Notice></div>
           : <OptionList options={(cities.data ?? []).map((c) => ({ value: c.id, label: c.name, sub: [c.region, countryName(c.country_code, lang)].filter(Boolean).join(" · ") }))}
               value={draft.cityId} onSelect={(v) => { const c = cities.data!.find((x) => x.id === v)!; setDraft({ cityId: v, cityLabel: `${c.name}${c.region ? `, ${c.region}` : ""}` }); setSheet(null); }} />}
+        <p className="px-6 pb-6 pt-3 text-[0.8125rem] text-muted-foreground">{t.ob.p.cityHint}</p>
       </Sheet>
     </>
   );

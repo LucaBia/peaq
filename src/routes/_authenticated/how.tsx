@@ -24,7 +24,7 @@ function Page() {
     <AppFrame>
       <div className="pt-safe flex flex-1 flex-col">
         {!p && !q.isLoading && <div className="flex flex-1 flex-col justify-center gap-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton><PrimaryButton variant="ghost" onClick={back}>{t.common.back}</PrimaryButton></div>}
-        {p && <Tutorial bib={p.bib_number ?? 0} username={p.username ?? ""} discipline={(p.discipline ?? "run") as "run"} rating={r?.rating} league={r?.league as League | undefined} onDone={back} onSkip={back} />}
+        {p && <Tutorial fromHelp bib={p.bib_number ?? 0} username={p.username ?? ""} discipline={(p.discipline ?? "run") as "run"} rating={r?.rating} league={r?.league as League | undefined} onDone={back} onSkip={back} />}
       </div>
     </AppFrame>
   );
