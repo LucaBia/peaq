@@ -12,18 +12,23 @@ import { BackHeader, Notice, PrimaryButton, Sheet } from "./ui";
 
 type Doc = Pick<DocumentRow, "doc_type" | "status" | "expires_on" | "created_at"> & { sport?: string | null };
 
+/** A card of rows with its title above (Figma B4: 16 px, black). */
 function Group({ title, children }: { title?: string; children: ReactNode }) {
-  return <section>{title && <h2 className="px-4 pb-2 text-sm text-muted-foreground">{title}</h2>}<div className="divide-y overflow-hidden rounded-3xl border">{children}</div></section>;
+  return <section>{title && <h2 className="px-4 pb-2 text-base text-foreground">{title}</h2>}<div className="divide-y overflow-hidden rounded-3xl border">{children}</div></section>;
 }
 
 /** The address of «Scrivici una email» and «Segnala un problema» (Figma B4.12): in the v1 help is by email only. */
 export const SUPPORT_EMAIL = "peaqrace@gmail.com";
 
+/** Focus ring drawn inside a row: the card around it cuts off whatever is drawn outside (overflow-hidden). */
+const insetFocus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
 /** One line of a settings list: a link when it has `to`, an outside link (email) when it has `href`, a button when it has `onClick`, plain information otherwise. */
 function Row({ label, value, to, search, href, onClick }: { label: string; value?: ReactNode; to?: string; search?: Record<string, string>; href?: string; onClick?: () => void }) {
-  const cls = "flex min-h-14 w-full items-center gap-3 px-5 py-2 text-left";
-  const tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
-  const inner = <><span className="flex-1 text-[1.0625rem]">{label}</span>{value != null && <span className="max-w-[55%] truncate text-sm text-muted-foreground">{value}</span>}{(to || href || onClick) && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}</>;
+  const cls = "flex min-h-[3.75rem] w-full items-center gap-3 px-5 py-2 text-left";
+  const tap = cn("hover:bg-muted/50", insetFocus);
+  // Figma B4 and B4.12: the name 18 px Regular, the value 14 px grey.
+  const inner = <><span className="flex-1 text-lg font-medium">{label}</span>{value != null && <span className="max-w-[55%] truncate text-sm text-muted-foreground">{value}</span>}{(to || href || onClick) && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}</>;
   if (href) return <a href={href} onClick={onClick} className={cn(cls, tap)}>{inner}</a>;
   return to ? <Link to={to} search={search as never} className={cn(cls, tap)}>{inner}</Link> : onClick ? <button type="button" onClick={onClick} className={cn(cls, tap)}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
@@ -50,7 +55,8 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
     const order = ["approved", "pending", "expired", "rejected"] as const;
     const d = all.map((x) => ({ x, s: docState(x) })).sort((a, b) => order.indexOf(a.s as "approved") - order.indexOf(b.s as "approved"))[0];
     if (!d) return type === "membership_card" && membershipRequested ? t.profilo.doc.reqReceived : none;
-    if (d.s === "approved" && d.x.expires_on) return fmt(t.set.validUntil, { d: new Date(`${d.x.expires_on}T12:00:00Z`).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) });
+    // «Valido fino al 14 mar 2027» as in Figma B4; the card says it in the feminine («Valida»).
+    if (d.s === "approved" && d.x.expires_on) return fmt(type === "medical_certificate" ? t.profilo.doc.validUntil : t.profilo.doc.cardValid, { d: new Date(`${d.x.expires_on}T12:00:00Z`).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) });
     return t.ob.doc.status[d.s as "pending"];
   };
   return (
@@ -78,7 +84,7 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
           <Row label={t.set.help} to="/app/help" />
           {isAdmin && <Row label={t.set.admin} to="/admin" />}
         </Group>
-        <button type="button" onClick={() => setConfirm(true)} className="flex min-h-14 w-full items-center justify-center rounded-3xl border text-[1.0625rem] font-medium text-destructive hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.set.logout}</button>
+        <button type="button" onClick={() => setConfirm(true)} className="flex min-h-[3.75rem] w-full items-center justify-center rounded-3xl border text-lg font-medium text-destructive hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.set.logout}</button>
         {/* An admin can't delete the account (the database refuses): the reason takes the place of the button. */}
         {isAdmin ? <p className="px-4 text-center text-sm text-muted-foreground">{t.set.deleteAdmin}</p>
           : onDelete && <button type="button" onClick={() => setDel("ask")} className="mx-auto flex min-h-11 items-center px-3 text-sm underline-offset-4 hover:underline">{t.set.delete}</button>}
@@ -95,7 +101,8 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
       <Sheet open={confirm} onOpenChange={setConfirm} title={t.set.logoutTitle}>
         <div className="space-y-3 px-6 pb-2">
           <p className="pb-2 text-muted-foreground">{t.set.logoutSub}</p>
-          <PrimaryButton onClick={onLogout}>{t.set.logout}</PrimaryButton>
+          {/* Figma «B4 – Conferma Log out»: the confirmation is black, not blue. */}
+          <PrimaryButton onClick={onLogout} className="bg-foreground text-background">{t.set.logout}</PrimaryButton>
           <PrimaryButton variant="outline" onClick={() => setConfirm(false)}>{t.set.cancel}</PrimaryButton>
         </div>
       </Sheet>
@@ -119,8 +126,9 @@ export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs:
       <BackHeader title={t.set.notifications} to="/app/settings" />
       <div className="space-y-3 px-4 pb-8 pt-2">
         <div className="divide-y overflow-hidden rounded-3xl border">
+          {/* Figma B4.6: one row every 64 px, the name 16 px Regular; the whole row is the switch's label, so it is all tappable. */}
           {rows.map(([k, l]) => (
-            <label key={k} htmlFor={k} className="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-5 text-[1.0625rem]">
+            <label key={k} htmlFor={k} className="flex min-h-16 cursor-pointer items-center justify-between gap-4 px-5 text-base font-medium">
               {l}<Switch id={k} checked={prefs[k]} disabled={saving} onCheckedChange={(v) => onChange({ ...prefs, [k]: v })} />
             </label>
           ))}
@@ -145,7 +153,7 @@ export function UnitsScreen() {
       <h2 className="px-4 pb-2 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground">{title}</h2>
       <div role="radiogroup" aria-label={title} className="divide-y overflow-hidden rounded-3xl border">
         {options.map(([v, name]) => (
-          <button key={v} type="button" role="radio" aria-checked={units[key] === v} onClick={() => setUnits({ ...units, [key]: v })} className="flex min-h-14 w-full items-center justify-between gap-3 px-5 text-left text-[1.0625rem] hover:bg-muted/50">
+          <button key={v} type="button" role="radio" aria-checked={units[key] === v} onClick={() => setUnits({ ...units, [key]: v })} className={cn("flex min-h-[3.75rem] w-full items-center justify-between gap-3 px-5 text-left text-[1.0625rem] font-medium hover:bg-muted/50", insetFocus)}>
             {name}{units[key] === v && <Check className="size-5 text-primary" aria-hidden />}
           </button>
         ))}
@@ -172,13 +180,14 @@ export function LanguageScreen() {
       <BackHeader title={t.set.language} to="/app/settings" />
       <div className="px-4 pb-8 pt-2">
         <div role="radiogroup" aria-label={t.set.language} className="divide-y overflow-hidden rounded-3xl border">
+          {/* Each name in its own language (`lang`), so a screen reader says «English» in English also in the Italian app. */}
           {([["it", "Italiano"], ["en", "English"]] as const).map(([l, name]) => (
-            <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className="flex min-h-14 w-full items-center justify-between gap-3 px-5 text-left text-[1.0625rem] hover:bg-muted/50">
-              {name}{lang === l && <Check className="size-5 text-primary" aria-hidden />}
+            <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={cn("flex min-h-[3.75rem] w-full items-center justify-between gap-3 px-5 text-left text-[1.0625rem] font-medium hover:bg-muted/50", insetFocus)}>
+              <span lang={l}>{name}</span>{lang === l && <Check className="size-5 text-primary" aria-hidden />}
             </button>
           ))}
         </div>
-        <p className="px-4 pt-3 text-sm text-muted-foreground">{t.set.langHint}</p>
+        <p className="px-4 pt-3 text-[0.8125rem] text-muted-foreground">{t.set.langHint}</p>
       </div>
     </main>
   );
@@ -215,22 +224,25 @@ export function HelpScreen() {
   );
 }
 
-/** FAQ (Figma B4.13): one card per question, the first one open. */
+/** FAQ (Figma B4.13): one card per question, the first one open; at the bottom, the email for what is not answered. */
 export function FaqScreen() {
   const { t } = useAppLang();
+  const mail = () => { toast(fmt(t.help.mailToast, { email: SUPPORT_EMAIL })); };
+  const link = "inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.faq.title} to="/app/help" />
       <div className="space-y-2.5 px-4 pb-8 pt-2">
         {t.faq.items.map((x, i) => (
-          <details key={x.q} open={i === 0} className="group rounded-3xl border px-5 open:border-foreground">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+          <details key={x.q} open={i === 0} className="group rounded-[1.25rem] border px-5 open:border-foreground">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium [&::-webkit-details-marker]:hidden">
               {x.q}<Plus className="size-5 shrink-0 group-open:hidden" aria-hidden /><Minus className="hidden size-5 shrink-0 group-open:block" aria-hidden />
             </summary>
-            <p className="pb-4 text-[0.9375rem] text-muted-foreground">{x.a}</p>
-            {i === 0 && <Link to="/app/rating" className="-mt-2 mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.faq.more}<ChevronRight className="size-4" aria-hidden /></Link>}
+            <p className="pb-4 text-sm text-muted-foreground">{x.a}</p>
+            {i === 0 && <Link to="/app/rating" className={cn(link, "-mt-2 mb-2")}>{t.faq.more}<ChevronRight className="size-4" aria-hidden /></Link>}
           </details>
         ))}
+        <a href={`mailto:${SUPPORT_EMAIL}`} onClick={mail} className={cn(link, "px-1")}>{t.faq.noAnswer}<ChevronRight className="size-4" aria-hidden /></a>
       </div>
     </main>
   );

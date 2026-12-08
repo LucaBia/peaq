@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Copy, Loader2, Share2 } from "lucide-react";
+import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { accountService, detailsProblem, inviteLink, type Details, type Privacy } from "@/lib/app/account";
 import { PerfFields, StartEstimate } from "./onboarding/PerformanceStep";
@@ -78,17 +79,17 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: c
   return (
     <>
       <Page title={t.acc.personal} onSubmit={save} action={<PrimaryButton type="submit" disabled={!!missing} loading={saving}>{missing ?? t.acc.save}</PrimaryButton>}>
-        <Field id="username" label={t.ob.p.username} status={<span className="text-xs text-muted-foreground">{t.acc.locked}</span>}><TextInput id="username" value={username} disabled readOnly className="text-muted-foreground" /></Field>
+        <Field id="username" label={t.ob.p.username} status={<span className="text-[0.8125rem] normal-case tracking-normal text-muted-foreground">{t.acc.locked}</span>}><TextInput id="username" value={username} disabled readOnly className="text-muted-foreground" /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field id="first" label={t.acc.firstName}><TextInput id="first" autoComplete="given-name" maxLength={60} value={det.first} onChange={(e) => setDet({ ...det, first: e.target.value })} /></Field>
           <Field id="last" label={t.acc.lastName}><TextInput id="last" autoComplete="family-name" maxLength={60} value={det.last} onChange={(e) => setDet({ ...det, last: e.target.value })} /></Field>
         </div>
         <p className="px-1 text-sm text-muted-foreground">{t.acc.nameNote}</p>
-        <Field id="dob" label={t.ob.p.dob} error={dob && !dobOk ? t.ob.p.dobErr : null}><TextInput id="dob" type="date" min="1900-01-01" value={dob} invalid={!!dob && !dobOk} onChange={(e) => setDob(e.target.value)} /></Field>
+        <Field id="dob" label={t.ob.p.dob} error={dob && !dobOk ? t.ob.p.dobErr : null}><TextInput id="dob" type="date" autoComplete="bday" min="1900-01-01" value={dob} invalid={!!dob && !dobOk} onChange={(e) => setDob(e.target.value)} /></Field>
         <Field id="gender" label={t.ob.p.gender}><SelectButton id="gender" placeholder={t.ob.p.choose} value={gender ? t.ob.p.genders[gender as keyof typeof t.ob.p.genders] : undefined} onClick={() => setSheet("gender")} /></Field>
         {/* Changed less than 6 months ago (docs/sql/31): the city shows, locked, with the day it can change again. */}
         {cityLockedUntil ? (
-          <Field id="city" label={t.ob.p.city} hint={t.persone31.cityRule} status={<span className="text-xs text-muted-foreground">{fmt(t.persone31.cityLockedShort, { d: longDay(cityLockedUntil) })}</span>}><TextInput id="city" value={city.label} disabled readOnly className="text-muted-foreground" /></Field>
+          <Field id="city" label={t.ob.p.city} hint={t.persone31.cityRule} status={<span className="text-[0.8125rem] normal-case tracking-normal text-muted-foreground">{fmt(t.persone31.cityLockedShort, { d: longDay(cityLockedUntil) })}</span>}><TextInput id="city" value={city.label} disabled readOnly className="text-muted-foreground" /></Field>
         ) : <Field id="city" label={t.ob.p.city} hint={t.persone31.cityRule}><SelectButton id="city" placeholder={t.ob.p.choose} value={city.label || undefined} onClick={() => { setQ(""); setSheet("city"); }} /></Field>}
         <h2 className="px-1 pt-3 text-sm text-muted-foreground">{t.acc.emergency}</h2>
         <Field id="em-name" label={t.acc.emName}><TextInput id="em-name" maxLength={120} value={det.emName} onChange={(e) => setDet({ ...det, emName: e.target.value })} /></Field>
@@ -195,7 +196,7 @@ export function EmailScreen({ email }: { email: string }) {
   return (
     <Page title={t.acc.email} onSubmit={save} action={<PrimaryButton type="submit" disabled={!!missing} loading={saving}>{missing ?? t.acc.emailCta}</PrimaryButton>}>
       <Field id="email-now" label={t.acc.emailNow}><TextInput id="email-now" value={email} disabled readOnly /></Field>
-      <Field id="email-new" label={t.acc.emailNew} hint={t.acc.emailNote}><TextInput id="email-new" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+      <Field id="email-new" label={t.acc.emailNew} hint={t.acc.emailNote}><TextInput id="email-new" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder={t.acc.emailPh} value={next} onChange={(e) => setNext(e.target.value)} /></Field>
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
     </Page>
   );
@@ -247,8 +248,15 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
   onUnblock?: ((userId: string) => void) | undefined;
 }) {
   const { t } = useAppLang();
-  const switches = [["public_profile", t.acc.pPublic, t.acc.pPublicHint], ["show_in_rankings", t.acc.pRank, t.acc.pRankHint], ["accept_followers", t.acc.pFollow, ""], ["photo_consent", t.acc.pPhoto, t.acc.pPhotoHint]] as const;
-  const row = "flex min-h-14 items-center justify-between gap-3 px-5 text-[1.0625rem] hover:bg-muted/50";
+  // Figma B4.11: who sees what in the first card, the data and the legal texts in the second, then the photo consent on its own.
+  const switches = [["public_profile", t.acc.pPublic, t.acc.pPublicHint], ["show_in_rankings", t.acc.pRank, t.acc.pRankHint], ["accept_followers", t.acc.pFollow, ""]] as const;
+  // The focus ring is drawn inside the row: the card around it cuts off whatever is drawn outside.
+  const row = "flex min-h-[3.75rem] items-center justify-between gap-3 px-5 text-[1.0625rem] font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  const switchRow = (id: string, label: string, hint: string, sw: ReactNode) => (
+    <label key={id} htmlFor={id} className="flex min-h-16 cursor-pointer items-center justify-between gap-4 px-5 py-2.5">
+      <span><span className="block font-medium">{label}</span>{hint && <span className="block text-xs text-muted-foreground">{hint}</span>}</span>{sw}
+    </label>
+  );
   const again = (r: Retry) => <PrimaryButton type="button" variant="outline" loading={r.busy} onClick={r.run}>{t.common.retry}</PrimaryButton>;
   const [dl, setDl] = useState<null | "busy" | "done" | "partial" | "error">(null);
   async function download() {
@@ -262,18 +270,10 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
       <div className="space-y-4 px-4 pb-8 pt-2">
         {privacy && (
           <div className="divide-y overflow-hidden rounded-3xl border">
-            {switches.map(([k, label, hint]) => (
-              <label key={k} htmlFor={k} className="flex min-h-16 cursor-pointer items-center justify-between gap-4 px-5 py-2.5">
-                <span><span className="block">{label}</span>{hint && <span className="block text-xs text-muted-foreground">{hint}</span>}</span>
-                <Switch id={k} checked={privacy[k]} disabled={saving} onCheckedChange={(v) => onPrivacy?.({ ...privacy, [k]: v })} />
-              </label>
-            ))}
-            {nextRace && (
-              <label htmlFor="show_next_race" className="flex min-h-16 cursor-pointer items-center justify-between gap-4 px-5 py-2.5">
-                <span><span className="block">{t.persone31.nextRaceSwitch}</span><span className="block text-xs text-muted-foreground">{t.persone31.nextRaceHint}</span></span>
-                <Switch id="show_next_race" checked={nextRace.on} disabled={nextRace.saving} onCheckedChange={nextRace.onChange} />
-              </label>
-            )}
+            {switches.map(([k, label, hint]) => switchRow(k, label, hint,
+              <Switch id={k} checked={privacy[k]} disabled={saving} onCheckedChange={(v) => onPrivacy?.({ ...privacy, [k]: v })} />))}
+            {nextRace && switchRow("show_next_race", t.persone31.nextRaceSwitch, t.persone31.nextRaceHint,
+              <Switch id="show_next_race" checked={nextRace.on} disabled={nextRace.saving} onCheckedChange={nextRace.onChange} />)}
           </div>
         )}
         {(error || retry) && <Notice tone="error">{t.common.networkError}</Notice>}
@@ -288,6 +288,8 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
         {dl === "done" && <Notice tone="success">{t.acc.downloadDone}</Notice>}
         {dl === "partial" && <Notice>{t.acc.downloadPartial}</Notice>}
         {dl === "error" && <Notice tone="error">{t.common.networkError}</Notice>}
+        {privacy && <div>{switchRow("photo_consent", t.acc.pPhoto, t.acc.pPhotoHint,
+          <Switch id="photo_consent" checked={privacy.photo_consent} disabled={saving} onCheckedChange={(v) => onPrivacy?.({ ...privacy, photo_consent: v })} />)}</div>}
         <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.acc.privacyNow}</p>
         {(blocked.length > 0 || blockedRetry) && (
           <section>
@@ -297,7 +299,8 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
                 {blocked.map((a) => (
                   <li key={a.userId} className="flex min-h-14 items-center justify-between gap-3 px-5">
                     <span className="truncate text-[1.0625rem]">{a.username}{a.bib != null && <span className="ml-2 text-sm text-muted-foreground">#{a.bib}</span>}</span>
-                    <button type="button" onClick={() => onUnblock?.(a.userId)} disabled={unblockingId === a.userId} className="min-h-11 shrink-0 px-2 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.unblock}</button>
+                    {/* «Sblocca elenab»: with several athletes in the list, every button says whom it unblocks. */}
+                    <button type="button" onClick={() => onUnblock?.(a.userId)} disabled={unblockingId === a.userId} aria-label={fmt(t.acc.unblockName, { name: a.username })} className="min-h-11 shrink-0 px-2 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.unblock}</button>
                   </li>
                 ))}
               </ul>
@@ -311,27 +314,35 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
   );
 }
 
-/** Invite a friend (Figma B7b): the personal link, to copy or share. The prizes are not automatic yet. */
+/**
+ * Invite a friend (Figma B7b): what both get, the personal link with «Copia» beside it, and «Condividi il link» at the
+ * bottom. Where the browser can't share (a computer), the big button copies and the small «Copia» is not repeated.
+ * The prizes arrive by themselves (docs/sql/31).
+ */
 export function InviteScreen({ code }: { code: string }) {
   const { t } = useAppLang();
-  const [copied, setCopied] = useState(false);
   const link = inviteLink(code);
-  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* the link stays readable on screen */ } };
+  // Figma «Toast – Link invito copiato»: the toast is also read out by screen readers.
+  const copy = async () => { try { await navigator.clipboard.writeText(link); toast(t.acc.copied); } catch { /* the link stays readable on screen */ } };
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.acc.invite} to="/app/settings" />
-      <div className="space-y-4 px-4 pb-8 pt-2">
-        <section className="rounded-[1.75rem] bg-primary p-6 text-white">
-          <p className="text-[1.0625rem]">{t.acc.inviteBody}</p>
-          <p className="mt-3 text-sm text-white/85">{t.acc.inviteNote}</p>
+      <div className="flex flex-1 flex-col gap-4 px-4 pb-8 pt-2">
+        <p className="px-2 text-[0.9375rem]">{t.acc.inviteBody}</p>
+        <section className="flex items-center gap-2 rounded-3xl border-[1.5px] py-3 pl-6 pr-2">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground">{t.acc.inviteLink}</h2>
+            <p className="mt-1 select-all break-all text-lg font-medium">{link}</p>
+          </div>
+          {canShare && <button type="button" onClick={copy} aria-label={t.acc.copy} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-3 text-[0.8125rem] text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">{t.acc.copyShort}</button>}
         </section>
-        <section className="rounded-[1.75rem] border-[1.5px] p-5">
-          <h2 className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground">{t.acc.inviteLink}</h2>
-          <p className="mt-2 select-all break-all text-[1.0625rem]">{link}</p>
-        </section>
-        <PrimaryButton type="button" onClick={copy}><Copy className="size-5" aria-hidden />{copied ? t.acc.copied : t.acc.copy}</PrimaryButton>
-        {canShare && <PrimaryButton type="button" variant="outline" onClick={() => { navigator.share({ url: link, text: t.acc.inviteShare }).catch(() => {}); }}><Share2 className="size-5" aria-hidden />{t.acc.share}</PrimaryButton>}
+        <p className="px-2 text-[0.8125rem] text-muted-foreground">{t.acc.inviteNote}</p>
+        <div className="mt-auto pt-4">
+          {canShare
+            ? <PrimaryButton type="button" onClick={() => { navigator.share({ url: link, text: t.acc.inviteShare }).catch(() => {}); }}><Share2 className="size-5" aria-hidden />{t.acc.share}</PrimaryButton>
+            : <PrimaryButton type="button" onClick={copy}><Copy className="size-5" aria-hidden />{t.acc.copy}</PrimaryButton>}
+        </div>
       </div>
     </main>
   );

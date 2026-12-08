@@ -43,6 +43,8 @@ describe("documenti · certificato medico, uno per sport", () => {
     const atletica = (await screen.findByText("Certificato agonistico · Atletica")).closest("section")!;
     expect(within(atletica).getByRole("heading").textContent).toBe("Valido fino al 14 mar 2099");
     expect(atletica.textContent).toContain("Approvato");
+    // Il verde di Figma sul suo fondo chiaro arriva a 4,4:1: il testo usa il verde più scuro (6,2:1).
+    expect(within(atletica).getByText("Approvato").className).toContain("text-[#166534]");
     expect(within(atletica).getByRole("button", { name: /Sostituisci certificato/ })).toBeTruthy();
     const ciclismo = screen.getByText("Certificato agonistico · Ciclismo").closest("section")!;
     expect(within(ciclismo).getByRole("heading").textContent).toBe("Da caricare");
@@ -50,6 +52,9 @@ describe("documenti · certificato medico, uno per sport", () => {
 
     fireEvent.click(within(ciclismo).getByRole("button", { name: /Carica il certificato/ }));
     expect(pulsante("Scegli un file")).toBeDisabled();
+    // Un solo comando per il file: il pulsante con il suo nome; il campo nascosto non si raggiunge con Tab.
+    expect(pulsante("Carica file (PDF o immagine, max 10 MB)")).toBeTruthy();
+    expect(document.getElementById("file-bike")!.tabIndex).toBe(-1);
     fireEvent.change(document.getElementById("file-bike")!, { target: { files: [new File(["x"], "certificato.pdf", { type: "application/pdf" })] } });
     expect(pulsante("Scrivi fino a quando vale")).toBeDisabled();
     scrivi("exp-bike", "2027-10-20");
@@ -228,9 +233,15 @@ describe("impostazioni · unità e righe dei documenti", () => {
   it("le righe portano alle pagine dei documenti e alle unità", async () => {
     tabella("athlete_documents", [documento({ id: "m1", status: "approved", expires_on: "2099-03-14", sport: "bike" })]);
     mostraPagina(<Impostazioni />);
-    expect((await screen.findByRole("link", { name: /Certificato medico.*Scade il 14 mar 2099/ })).getAttribute("href")).toBe("/app/documents");
+    expect((await screen.findByRole("link", { name: /Certificato medico.*Valido fino al 14 mar 2099/ })).getAttribute("href")).toBe("/app/documents");
     expect(screen.getByRole("link", { name: /Tessera.*Non aggiunta/ }).getAttribute("href")).toBe("/app/documents");
     expect(screen.getByRole("link", { name: /Unità.*km · kg/ }).getAttribute("href")).toBe("/app/units");
+  });
+
+  it("una tessera valida dice «Valida fino al», al femminile (il certificato «Valido»)", async () => {
+    tabella("athlete_documents", [documento({ id: "t1", doc_type: "membership_card", organization: "UISP", expires_on: "2099-08-31", status: "approved" })]);
+    mostraPagina(<Impostazioni />);
+    expect(await screen.findByRole("link", { name: /Tessera.*Valida fino al 31 ago 2099/ })).toBeTruthy();
   });
 
   it("si sceglie miglia o libbre con un tocco; la scelta resta nel browser", () => {

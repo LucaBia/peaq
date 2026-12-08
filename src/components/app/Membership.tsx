@@ -8,7 +8,8 @@ import { RACE_TZ } from "@/lib/app/events";
 import { membershipError, membershipProblem, membershipService, normalizeTaxCode, TAX_CODE_RE, type MembershipForm } from "@/lib/app/membership";
 import { cn } from "@/lib/utils";
 
-const cap = "text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground";
+/** The small label above a card's title (Figma C3, Membership, Tessera PEAQ: 12 px Light, upper case). */
+const cap = "text-xs uppercase tracking-[0.08em] text-muted-foreground";
 const box = "rounded-[1.75rem] border-[1.5px] p-5";
 
 /** "14 mar 2027" (or "2 set" without the year), from a day ("2027-03-14") or an instant. */
@@ -18,9 +19,10 @@ export function useDay() {
     .toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: RACE_TZ });
 }
 
-// Label colours with dark text on a light tint of the state colour (contrast 4.5:1).
+// Label colours with dark text on a light tint of the state colour (contrast 4.5:1). The green of Figma (#15803D) on
+// its tint stops at 4.4:1: the text takes the darker green of the success messages (6.2:1).
 const TONE: Record<DocState | "waiting", string> = {
-  none: "", approved: "bg-[#15803d]/10 text-[#15803d]", pending: "bg-[#f58214]/15 text-[#8a4100]", waiting: "bg-[#f5c800]/25 text-[#6b5500]",
+  none: "", approved: "bg-[#15803d]/10 text-[#166534]", pending: "bg-[#f58214]/15 text-[#8a4100]", waiting: "bg-[#f5c800]/25 text-[#6b5500]",
   expired: "bg-destructive/10 text-destructive", rejected: "bg-destructive/10 text-destructive",
 };
 
@@ -31,8 +33,8 @@ export function StatusCard({ label, title, badge, tone, foot, alert, children }:
   return (
     <section className={cn(box, alert && "border-destructive")}>
       <p className={cap}>{label}</p>
-      <h2 className="mt-1 text-xl font-medium">{title}</h2>
-      {badge && <span className={cn("mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold", TONE[tone])}>{tone === "approved" && <Check className="size-3.5" aria-hidden />}{badge}</span>}
+      <h2 className="mt-1 text-[1.375rem] font-medium">{title}</h2>
+      {badge && <span className={cn("mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[0.8125rem] font-medium", TONE[tone])}>{tone === "approved" && <Check className="size-3.5" aria-hidden />}{badge}</span>}
       {foot && <p className="mt-2 text-[0.8125rem] text-muted-foreground">{foot}</p>}
       {children}
     </section>
@@ -62,7 +64,7 @@ export function MembershipFlow({ userId, onDone, onCancel, page }: { userId: str
   // The name from the personal details fills the field once, if the athlete hasn't typed anything yet.
   useEffect(() => { if (pre.data?.fullName) setV((x) => (x.fullName ? x : { ...x, fullName: pre.data.fullName })); }, [pre.data]);
 
-  if (state.isLoading || pre.isLoading) return <div className="flex flex-1 items-center justify-center py-10"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
+  if (state.isLoading || pre.isLoading) return <div role="status" className="flex flex-1 items-center justify-center py-10"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   if (state.isError) return <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => state.refetch()}>{t.common.retry}</PrimaryButton></div>;
   if (!state.data?.available) return (
     <div className="space-y-3">
@@ -127,8 +129,8 @@ export function MembershipFlow({ userId, onDone, onCancel, page }: { userId: str
       <p className="px-1 text-[0.9375rem]">{tp.step2}</p>
       <section className={box}>
         <p className={cap}>{tp.cardCap}</p>
-        <h2 className="mt-1 text-2xl font-medium">{tp.cardTitle}</h2>
-        <ul className="mt-3 space-y-1.5 text-[0.9375rem]">{tp.perks.map((p) => <li key={p} className="flex items-center gap-2"><Check className="size-4 shrink-0" aria-hidden />{p}</li>)}</ul>
+        <h2 className="mt-1 text-[1.375rem] font-medium">{tp.cardTitle}</h2>
+        <ul className="mt-3 space-y-1.5 text-[0.8125rem]">{tp.perks.map((p) => <li key={p} className="flex items-center gap-2"><Check className="size-4 shrink-0" aria-hidden />{p}</li>)}</ul>
         <p className="mt-2 text-[0.8125rem] text-muted-foreground">{tp.cardNote}</p>
       </section>
       <div className="space-y-3 px-1">

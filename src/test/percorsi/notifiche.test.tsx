@@ -96,13 +96,13 @@ describe("impostazioni · notifiche", () => {
     mostraPagina(<NotificationsScreen prefs={scelte} error={false} onChange={cambia} />);
     // Nome e stato di ogni interruttore letti una volta sola: cercarli uno a uno per nome (dieci) è lento.
     const tutti = screen.getAllByRole("switch"), nomi = tutti.map((s) => s.closest("label")!.textContent);
-    expect(nomi).toEqual(["Nuove gare", "Apertura della lobby", "Messaggi in chat", "Risultati disponibili",
+    expect(nomi).toEqual(["Nuove gare del tuo livello", "Apertura lobby e promemoria gare", "Messaggi in chat", "Risultati e rating",
       "Nuovi follower", "Novità e offerte PEAQ", "Post e richieste del club", "Sorpassi in classifica", "Amici iscritti a una gara", "Riepilogo del lunedì"]);
     const accesi = Object.fromEntries(tutti.map((s, i) => [nomi[i], s.getAttribute("aria-checked")]));
-    for (const voce of ["Nuove gare", "Apertura della lobby", "Risultati disponibili", "Nuovi follower"]) expect(accesi[voce]).toBe("true");
+    for (const voce of ["Nuove gare del tuo livello", "Apertura lobby e promemoria gare", "Risultati e rating", "Nuovi follower"]) expect(accesi[voce]).toBe("true");
     for (const voce of ["Sorpassi in classifica", "Amici iscritti a una gara", "Riepilogo del lunedì", "Novità e offerte PEAQ", "Messaggi in chat", "Post e richieste del club"]) expect(accesi[voce]).toBe("false");
     const tocca = (voce: string) => fireEvent.click(tutti[nomi.indexOf(voce)]!);
-    tocca("Risultati disponibili");
+    tocca("Risultati e rating");
     expect(cambia).toHaveBeenLastCalledWith({ ...scelte, results: false });
     tocca("Riepilogo del lunedì");
     expect(cambia).toHaveBeenLastCalledWith({ ...scelte, weekly_summary: true });

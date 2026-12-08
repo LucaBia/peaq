@@ -27,7 +27,7 @@ function Page() {
   async function logout() {
     await qc.cancelQueries(); qc.clear(); await authService.signOut(); nav({ to: "/welcome", replace: true });
   }
-  if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (q.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   // Not read: an error, not settings that say "no bib, no documents". Logging out stays possible.
   if (!q.data) return (
     <div className="flex flex-1 flex-col justify-center gap-4 p-6">
