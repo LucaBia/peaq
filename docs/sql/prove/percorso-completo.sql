@@ -207,7 +207,7 @@ begin
     '38_dopo_la_gara', (select jsonb_object_agg(q.username, jsonb_build_array(t.rating, t.league, t.rated_races, t.protection_left, s.xp, s.level, s.events_completed))
       from public.athlete_ratings t join public.athlete_profiles q on q.user_id = t.user_id join public.athlete_progression s on s.user_id = t.user_id
       where t.user_id = any(ids) and t.discipline = 'run'),
-    '39_righe_degli_XP_di_A', (select string_agg((w->>'k') || ' ' || (w->>'xp'), ', ') from public.results t, jsonb_array_elements(t.details->'xp_lines') w where t.event_id = ev1 and t.user_id = ua),
+    '39_righe_degli_XP_di_A', (select string_agg((w.value->>'k') || ' ' || (w.value->>'xp'), ', ' order by w.ordinality) from public.results t, jsonb_array_elements(t.details->'xp_lines') with ordinality w where t.event_id = ev1 and t.user_id = ua),
     '40_iscrizioni_dopo_la_gara', (select jsonb_object_agg(s.status, s.n) from (select t.status, count(*) as n from public.registrations t where t.event_id = ev1 group by t.status) s),
     '41_storico_e_versione_delle_regole', (select count(*) from public.rating_history t where t.event_id = ev1) || ' · ' || (select t.rules_version from public.events t where t.id = ev1),
     '42_crediti_della_Tappa_2', (select count(*) from public.race_credits t where t.user_id = any(ids) and t.source = 'stage_reward' and t.kind = 'half_price' and t.stage = 2));
