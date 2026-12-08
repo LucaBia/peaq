@@ -35,6 +35,8 @@ begin
   insert into auth.users (id, email) values (a, 'prova-a@peaq.invalid'), (b, 'prova-b@peaq.invalid'), (c, 'prova-c@peaq.invalid'), (d, 'prova-d@peaq.invalid'),
     (e, 'prova-e@peaq.invalid'), (f, 'prova-f@peaq.invalid'), (h, 'prova-h@peaq.invalid'), (i, 'prova-i@peaq.invalid'), (j, 'prova-j@peaq.invalid'),
     (g, 'prova-g@peaq.invalid'), (k, 'prova-k@peaq.invalid'), (l, 'prova-l@peaq.invalid'), (m, 'prova-m@peaq.invalid'), (n, 'prova-n@peaq.invalid');
+  -- Gli inviti valgono per account creati da meno di 7 giorni: in auth.users created_at non ha un valore predefinito.
+  update auth.users set created_at = now() where id in (l, n);
   insert into public.athlete_profiles (user_id, username, nationality, city_id, discipline, bib_number, onboarding_completed_at)
   values (a, 'prova_a', 'IT', 'it-padova', 'run', 9001, now()), (b, 'prova_b', 'IT', 'it-padova', 'run', 9002, now()), (c, 'prova_c', 'IT', 'it-padova', 'run', 9003, now()),
          (d, 'prova_d', 'IT', 'it-padova', 'run', 9004, now()), (e, 'prova_e', 'IT', 'it-padova', 'run', 9005, now()), (f, 'prova_f', 'IT', 'it-padova', 'run', 9006, now()),
@@ -85,11 +87,13 @@ begin
   perform set_config('role', 'postgres', true);
   update public.results set published_at = published_at + interval '1 minute' where event_id = r2;
   perform set_config('role', 'authenticated', true);
+  perform set_config('role', 'postgres', true);   -- un admin legge dalle tabelle solo le proprie righe
   o := o || jsonb_build_object(
     '10_R2', (select jsonb_agg(p.username || ' ' || rs.rating_before || '→' || rs.rating_after || ' · ' || rs.league_after || ' · ' || rs.xp_earned || ' XP' order by rs.position_wave)
       from public.results rs join public.athlete_profiles p on p.user_id = rs.user_id where rs.event_id = r2 and rs.state = 'published'),
     '11_A_dopo_R2', (select r.rating || ' · ' || r.league || ' · protette ' || r.protection_left || ' · xp ' || pr.xp
       from public.athlete_ratings r join public.athlete_progression pr on pr.user_id = r.user_id where r.user_id = a and r.discipline = 'run'));
+  perform set_config('role', 'authenticated', true);
 
   -- 3. Correzione di R1: A e C si scambiano. Prima gli errori.
   begin perform public.admin_save_results(r1, '[]'::jsonb); o := o || '{"12_salva_risultati_su_gara_pubblicata":"PERMESSO (male)"}'; exception when others then o := o || jsonb_build_object('12_salva_risultati_su_gara_pubblicata', sqlerrm); end;
@@ -120,8 +124,11 @@ begin
       || case when v.later then ' · gare dopo' else '' end order by v.place)
     from public.admin_correction_preview(r1) v join public.athlete_profiles p on p.user_id = v.user_id));
   -- L'anteprima non cambia niente.
+  perform set_config('role', 'postgres', true);   -- un admin legge dalle tabelle solo le proprie righe
   o := o || jsonb_build_object('18_A_durante_l_anteprima', (select r.rating || ' · ' || r.league from public.athlete_ratings r where r.user_id = a and r.discipline = 'run'));
+  perform set_config('role', 'authenticated', true);
   x := public.admin_publish_correction(r1, '  Arrivi invertiti al traguardo  ')::text;
+  perform set_config('role', 'postgres', true);   -- un admin legge dalle tabelle solo le proprie righe
   o := o || jsonb_build_object(
     '19_atleti_ricalcolati', x::int,
     '20_A_in_R1', (select x2.status || ' ' || x2.position_wave || '° · ' || x2.rating_before || '→' || x2.rating_after || ' · ' || x2.xp_earned || ' XP · versione ' || x2.version
@@ -141,11 +148,14 @@ begin
       from public.activity_log lg where lg.action = 'results.correct' and lg.target_id = r1::text order by lg.id desc limit 1),
     '27_iscrizioni_e_anteprime', (select count(*) from public.results x2 where x2.event_id = r1 and x2.state = 'preview') || ' anteprime · '
       || (select string_agg(distinct rg.status, ',') from public.registrations rg where rg.event_id = r1));
+  perform set_config('role', 'authenticated', true);
   begin perform public.admin_unpublish_results(r1); o := o || '{"28_annullare_R1":"PERMESSO (male)"}'; exception when others then o := o || jsonb_build_object('28_annullare_R1', sqlerrm); end;
   -- Annullare R2 riporta A allo stato di prima di R2, che contiene già la correzione di R1.
   perform public.admin_unpublish_results(r2);
+  perform set_config('role', 'postgres', true);   -- un admin legge dalle tabelle solo le proprie righe
   o := o || jsonb_build_object('29_A_dopo_aver_annullato_R2', (select r.rating || ' · ' || r.league || ' · gare con rating ' || r.rated_races || ' · xp ' || pr.xp || ' · Tappa ' || pr.level
     from public.athlete_ratings r join public.athlete_progression pr on pr.user_id = r.user_id where r.user_id = a and r.discipline = 'run'));
+  perform set_config('role', 'authenticated', true);
 
   -- 4. Inviti: K invita L, M invita N. M ha già avuto 3 gare gratis da inviti quest'anno.
   perform set_config('request.jwt.claims', json_build_object('sub', k, 'role', 'authenticated')::text, true);
@@ -199,10 +209,12 @@ begin
   perform public.admin_set_registration(r5, u, 'confirmed', 'valle') from unnest(array[a, b]) u;
   perform public.admin_set_registration(r5, u, 'confirmed', 'collina') from unnest(array[c, d, e, f, h, i]) u;
   perform public.admin_set_registration(r5, u, 'confirmed', 'passo') from unnest(array[j, g, k]) u;
-  o := o || jsonb_build_object('38_unisci_Valle_in_Collina', public.admin_merge_starts(r5, 1, 2),
+  o := o || jsonb_build_object('38_unisci_Valle_in_Collina', public.admin_merge_starts(r5, 1, 2));
+  o := o || jsonb_build_object(
     '39_partenze', (select jsonb_agg(w.number || ': ' || array_to_string(w.leagues, ',') || ' · ' || (select count(*) from public.registrations rg where rg.wave_id = w.id) order by w.number)
       from public.event_waves w where w.event_id = r5));
-  o := o || jsonb_build_object('40_unisci_Passo_nella_prima', public.admin_merge_starts(r5, 2, 1),
+  o := o || jsonb_build_object('40_unisci_Passo_nella_prima', public.admin_merge_starts(r5, 2, 1));
+  o := o || jsonb_build_object(
     '41_partenze', (select jsonb_agg(w.number || ': ' || array_to_string(w.leagues, ',') || ' · ' || (select count(*) from public.registrations rg where rg.wave_id = w.id) || ' · ' || coalesce(w.starts_at::text, 'senza orario') order by w.number)
       from public.event_waves w where w.event_id = r5));
   begin perform public.admin_merge_starts(r5, 1, 1); o := o || '{"42_unire_una_partenza_con_se_stessa":"PERMESSO (male)"}'; exception when others then o := o || jsonb_build_object('42_unire_una_partenza_con_se_stessa', sqlerrm); end;

@@ -130,8 +130,10 @@ begin
         case when _correction then coalesce((p.bef->>'xp')::int, greatest(coalesce(pr.xp, 0) - coalesce((select sum(l.xp_earned) from public.results l
                where l.user_id = p.uid and l.state = 'published' and l.published_at >= p.pub_at), 0), 0)::int)
              else coalesce(pr.xp, 0) end as xp0,
-        case when _correction then (select count(*) from public.results l where l.user_id = p.uid and l.state = 'published' and l.status = 'finished'
-               and l.event_id <> _event_id and l.published_at < p.pub_at)::int
+        -- Gare finite prima di questa: quelle salvate alla pubblicazione (come nel calcolo normale); per le gare pubblicate
+        -- prima del blocco 29, che non le hanno salvate, si contano i risultati.
+        case when _correction then coalesce((p.bef->>'events_completed')::int, (select count(*) from public.results l where l.user_id = p.uid and l.state = 'published' and l.status = 'finished'
+               and l.event_id <> _event_id and l.published_at < p.pub_at)::int)
              else coalesce(pr.events_completed, 0) end as done0,
         case when _correction then (p.bef->>'rating')::int else a.rating end as a_rating,
         case when _correction then p.bef->>'league' else a.league end as a_league,
@@ -312,7 +314,8 @@ begin
       details = jsonb_build_object('entered_place', entered, 'classified', c.classified, 'rated', c.rated, 'promoted', c.promoted,
         'xp_lines', c.xp_lines, 'stage_after', c.stage_after, 'registration_status', reg_status, 'first_race', c.first_race,
         'before', jsonb_build_object('had_row', c.had_row, 'rating', c.rating_before, 'league', c.league_before,
-          'start_rating', c.start_before, 'rated_races', c.rated_races_before, 'protection_left', c.protection_before, 'xp', c.xp_before))
+          'start_rating', c.start_before, 'rated_races', c.rated_races_before, 'protection_left', c.protection_before, 'xp', c.xp_before,
+          'events_completed', greatest(coalesce((select g.events_completed from public.athlete_progression g where g.user_id = c.user_id), 0) - (c.status = 'finished')::int, 0)))
     where event_id = _event_id and user_id = c.user_id and state = 'preview';
     update public.registrations set status = c.status, updated_at = now()
     where event_id = _event_id and user_id = c.user_id and c.status in ('finished','dnf','dns');
@@ -597,6 +600,11 @@ begin
           '{before,rated_races}', to_jsonb(greatest(coalesce((l.details->'before'->>'rated_races')::int, 0) + c.rated_change, 0)))
       where l.user_id = c.user_id and l.discipline = e.discipline and l.state = 'published' and l.event_id <> _event_id
         and l.published_at > pub_at and (l.details->'before') ? 'rating';
+    end if;
+    if (c.status = 'finished') is distinct from (c.old_status = 'finished') then
+      update public.results l set details = jsonb_set(l.details, '{before,events_completed}',
+          to_jsonb(greatest((l.details->'before'->>'events_completed')::int + (c.status = 'finished')::int - (c.old_status = 'finished')::int, 0)))
+      where l.user_id = c.user_id and l.state = 'published' and l.event_id <> _event_id and l.published_at > pub_at and (l.details->'before') ? 'events_completed';
     end if;
     if c.xp <> c.old_xp then
       update public.results l set details = jsonb_set(l.details, '{before,xp}', to_jsonb(greatest((l.details->'before'->>'xp')::int + c.xp - c.old_xp, 0)))

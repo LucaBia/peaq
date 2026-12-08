@@ -124,13 +124,13 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   j := public.lobby_grids(evg);
   o := o || jsonb_build_object(
-    '22_B_vede_partenza_1', (select string_agg('P' || coalesce(x->>'position', '-') || ' ' || (x->>'username'), ', ') from jsonb_array_elements(j->0->'athletes') x) || ' · di ' || (j->0->>'total'),
-    '23_B_vede_partenza_2', (select string_agg('P' || coalesce(x->>'position', '-') || ' ' || (x->>'username'), ', ') from jsonb_array_elements(j->1->'athletes') x) || ' · posizioni ' || (j->1->>'positions'));
+    '22_B_vede_partenza_1', (select string_agg('P' || coalesce(el->>'position', '-') || ' ' || (el->>'username'), ', ') from jsonb_array_elements(j->0->'athletes') el) || ' · di ' || (j->0->>'total'),
+    '23_B_vede_partenza_2', (select string_agg('P' || coalesce(el->>'position', '-') || ' ' || (el->>'username'), ', ') from jsonb_array_elements(j->1->'athletes') el) || ' · posizioni ' || (j->1->>'positions'));
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   j := public.lobby_grids(evg);
-  o := o || jsonb_build_object('24_A_vede_partenza_1', (select string_agg('P' || coalesce(x->>'position', '-') || ' ' || (x->>'username'), ', ') from jsonb_array_elements(j->0->'athletes') x) || ' · di ' || (j->0->>'total'));
+  o := o || jsonb_build_object('24_A_vede_partenza_1', (select string_agg('P' || coalesce(el->>'position', '-') || ' ' || (el->>'username'), ', ') from jsonb_array_elements(j->0->'athletes') el) || ' · di ' || (j->0->>'total'));
   j := public.lobby_grids(evg1);
-  o := o || jsonb_build_object('25_una_sola_partenza', (select string_agg(coalesce(x->>'position', 'senza posto') || ' ' || (x->>'username'), ', ') from jsonb_array_elements(j->0->'athletes') x) || ' · posizioni ' || (j->0->>'positions'));
+  o := o || jsonb_build_object('25_una_sola_partenza', (select string_agg(coalesce(el->>'position', 'senza posto') || ' ' || (el->>'username'), ', ') from jsonb_array_elements(j->0->'athletes') el) || ' · posizioni ' || (j->0->>'positions'));
 
   -- 5. «Chi partecipa»: A segue B, D (non pubblico) e F (che l'ha bloccato); E è nel club di A.
   k := public.create_club('Prova Club Trenta', city, 'run', 'open', 'blue');
@@ -152,7 +152,9 @@ begin
   perform public.admin_set_registration(evg, b, 'checked_in');
   perform public.admin_set_withdrawn(evg, b, true);
   perform public.admin_set_withdrawn(evg, b, true);
+  perform set_config('role', 'postgres', true);   -- un admin legge dalla tabella dei profili solo il proprio
   o := o || jsonb_build_object('30_ritirati', (select string_agg(p.username, ', ') from public.admin_withdrawals(evg) w join public.athlete_profiles p on p.user_id = w.user_id));
+  perform set_config('role', 'authenticated', true);
   perform public.admin_set_registration(evg, b, 'confirmed');
   o := o || jsonb_build_object('31_check_in_annullato', (select count(*) from public.admin_withdrawals(evg)));
   perform public.admin_set_registration(evg, b, 'checked_in');
