@@ -21,12 +21,12 @@ const TONE = { pending: "warning", paid: "success", to_refund: "danger", refunde
  * arrived, not arrived (the spot goes back), refunded. All of them, or those of one race (`eventId`, the «Pagamenti»
  * section of a race). The money never moves from here: the athlete pays on the external page of the race.
  */
-export function PaymentsPanel({ eventId }: { eventId?: string | undefined }) {
+export function PaymentsPanel({ eventId, initialQuery }: { eventId?: string | undefined; initialQuery?: string | undefined }) {
   const { t, lang } = useAppLang();
   const tp = t.admin.payments;
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>("all");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery ?? "");
   const [err, setErr] = useState<string | null>(null);
   const [paying, setPaying] = useState<Payment | null>(null);
   const list = useQuery({ queryKey: ["admin", "payments", eventId ?? "all"], queryFn: () => adminPayments.list(eventId) });

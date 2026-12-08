@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trophy } from "lucide-react";
+import { Trophy, Upload } from "lucide-react";
 import { adminResults, type Outcome, type ResultInput, type ResultRow } from "@/lib/admin/results";
 import { errorCode, type AdminEvent } from "@/lib/admin/extra";
 import { placeIssues } from "@/lib/admin/places";
@@ -11,6 +11,8 @@ import { Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
 import { askConfirm } from "./confirm";
 import { btnOutline, btnPrimary, LeagueChip } from "./extra";
 import { Toggle } from "./form";
+import { ResultsImport } from "./ResultsImport";
+import { ResultsCorrections } from "./ResultsCorrections";
 
 /** What the admin is typing for one athlete (strings, as in the inputs). */
 type Draft = { status: Outcome | ""; place: string; lap: string };
@@ -33,12 +35,17 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const [fromLeague, setFromLeague] = useState(choose);
   const [edits, setEdits] = useState<Record<string, Draft>>({});
   const [err, setErr] = useState<string | null>(null);
+  // Results from a CSV file (ResultsImport): the file only fills `edits`, exactly as if the admin had typed them.
+  const [importOpen, setImportOpen] = useState(false);
+  const [imported, setImported] = useState<number | null>(null);
+  // Can the publication be undone, and what was done so far (docs/sql/25). Without it the page works as before.
+  const log = useQuery({ queryKey: ["admin", "results", event.id, "history"], queryFn: () => adminResults.history(event.id), retry: false });
   const list = useQuery({ queryKey: ["admin", "results", event.id, fromLeague], queryFn: () => adminResults.list(event.id, fromLeague) });
   const rows = useMemo(() => list.data ?? [], [list.data]);
   const published = rows.some((r) => r.published);
   const draftOf = (r: ResultRow) => edits[r.user_id] ?? fromRow(r);
   const dirty = rows.some((r) => edits[r.user_id] && JSON.stringify(edits[r.user_id]) !== JSON.stringify(fromRow(r)));
-  const set = (r: ResultRow, patch: Partial<Draft>) => { setErr(null); setEdits((e) => ({ ...e, [r.user_id]: { ...draftOf(r), ...patch } })); };
+  const set = (r: ResultRow, patch: Partial<Draft>) => { setErr(null); setImported(null); setEdits((e) => ({ ...e, [r.user_id]: { ...draftOf(r), ...patch } })); };
 
   const explain = (e: unknown) => {
     const c = errorCode(e);
@@ -46,7 +53,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
       : /already_published/.test(c) ? tr.errPublished : /not_registered/.test(c) ? tr.errNotRegistered : /invalid_places/.test(c) ? tr.errPlaces : /sport_required/.test(c) ? tr.needSport : tr.error);
   };
   const refresh = () => {
-    setEdits({});
+    setEdits({}); setImported(null);
     for (const key of [["admin", "results", event.id], ["admin", "registrations", event.id], ["admin", "overview"], ["admin", "event", event.id], ["athlete"], ["stats"], ["events"]]) qc.invalidateQueries({ queryKey: key });
   };
   const payload = (): ResultInput[] => rows.flatMap((r) => {
@@ -87,6 +94,9 @@ export function EventResults({ event }: { event: AdminEvent }) {
   if (list.isLoading) return <Spinner />;
   if (rows.length === 0) return <Panel><EmptyState icon={<Trophy className="size-8" aria-hidden />}>{tr.empty}</EmptyState></Panel>;
 
+  // Once an athlete has a later published race the database refuses to undo this one: the button says so beforehand.
+  const undoBlocked = (log.data?.blocked_athletes ?? 0) > 0;
+  const slug = event.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const outcome = { finished: tr.stFinished, dnf: tr.stDnf, dns: tr.stDns, dsq: tr.stDsq };
   const groups = [...new Set(rows.map((r) => r.wave_number))];
   const xpTitle = (r: ResultRow) => (r.xp_lines ?? []).map((l) => `${tr.xp[l.k]} ${l.xp}`).join(" · ");
@@ -103,9 +113,10 @@ export function EventResults({ event }: { event: AdminEvent }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {published ? (
-            <button type="button" disabled={busy} onClick={() => { setErr(null); void askConfirm(tr.unpublishConfirm, { danger: true }).then((ok) => { if (ok) unpublish.mutate(); }); }} className={btnOutline}>{tr.unpublish}</button>
+            <button type="button" disabled={busy || undoBlocked} onClick={() => { setErr(null); void askConfirm(tr.unpublishConfirm, { danger: true }).then((ok) => { if (ok) unpublish.mutate(); }); }} className={btnOutline}>{undoBlocked ? t.admin.corrections.blockedShort : tr.unpublish}</button>
           ) : (
             <>
+              <button type="button" disabled={busy || importOpen} onClick={() => { setErr(null); setImported(null); setImportOpen(true); }} className={btnOutline}><Upload className="size-4" aria-hidden />{t.admin.import.open}</button>
               <button type="button" disabled={busy} onClick={allFinished} className={btnOutline}>{tr.allFinished}</button>
               <button type="button" disabled={busy || !dirty} onClick={trySave} className={btnOutline}>{save.isPending ? tr.saving : dirty ? tr.save : tr.saved}</button>
               <button type="button" disabled={busy || dirty || saved === 0 || incomplete > 0}
@@ -117,6 +128,11 @@ export function EventResults({ event }: { event: AdminEvent }) {
         </div>
       </div>
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
+      {importOpen && !published && (
+        <ResultsImport athletes={rows} elimination={elimination} fileSlug={slug} onClose={() => setImportOpen(false)}
+          onApply={(drafts, n) => { setErr(null); setEdits((e) => ({ ...e, ...drafts })); setImported(n); setImportOpen(false); }} />
+      )}
+      {imported != null && !published && <div className="mb-4"><Notice tone="success">{fmt(t.admin.import.applied, { n: imported })}</Notice></div>}
       {!published && issues.length > 0 && (
         <div role="status" className="mb-4 rounded-2xl bg-amber-500/15 p-4 text-sm text-amber-900">
           <p>{tr.placesWarn}</p>
@@ -200,6 +216,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
         </table>
       </Panel>
       <p className="mt-4 max-w-3xl text-xs text-muted-foreground">{tr.note}</p>
+      {log.data && <ResultsCorrections log={log.data} published={published} />}
     </>
   );
 }

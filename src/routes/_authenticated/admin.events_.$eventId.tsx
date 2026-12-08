@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Megaphone } from "lucide-react";
 import { adminExtra, errorCode, signupIsOpen, when, type EventStatus } from "@/lib/admin/extra";
 import { useAppLang } from "@/lib/app/i18n";
 import { EmptyState, Panel, Spinner } from "@/components/admin/ui";
 import { btnOutline, btnPrimary, Chips, EventStatusBadge } from "@/components/admin/extra";
 import { askConfirm } from "@/components/admin/confirm";
 import { EventForm } from "@/components/admin/EventForm";
+import { EventOverview } from "@/components/admin/EventOverview";
+import { EventStarts } from "@/components/admin/EventStarts";
 import { EventResults } from "@/components/admin/EventResults";
 import { EventLobby } from "@/components/admin/EventLobby";
 import { EventRoster } from "@/components/admin/EventRoster";
@@ -19,7 +21,7 @@ import { Notice } from "@/components/app/ui";
 export const Route = createFileRoute("/_authenticated/admin/events_/$eventId")({ component: EventPage });
 
 /** The sections of a race page. To add one: a value here, an option in the chips, a line where the sections are drawn. */
-type Tab = "details" | "athletes" | "lobby" | "raceday" | "results" | "payments";
+type Tab = "overview" | "details" | "athletes" | "starts" | "lobby" | "raceday" | "results" | "payments";
 
 const ghostDanger = "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-destructive hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent";
 
@@ -37,7 +39,8 @@ function EventScreen({ eventId }: { eventId: string }) {
   const te = t.admin.events, tr = t.admin.roster;
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<Tab>("details");
+  // A race opens on its overview (Figma «Admin» F1b); the form of a new race is drawn apart, below.
+  const [tab, setTab] = useState<Tab>("overview");
   // Once opened, the results stay mounted (only hidden) like the form: switching tab must not lose what was typed.
   const [resultsOpened, setResultsOpened] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -104,6 +107,7 @@ function EventScreen({ eventId }: { eventId: string }) {
   const held = busy || dirty;
   const hasResults = e.status === "published" && locked.data === true;
   const choose = e.signup_mode === "choose_league", register = e.signup_mode === "register";
+  const openTab = (v: Tab) => { setTab(v); setSaved(false); if (v === "results") setResultsOpened(true); };
   return (
     <>
       {back}
@@ -135,14 +139,20 @@ function EventScreen({ eventId }: { eventId: string }) {
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
 
       <div className="mb-6">
-        <Chips label={te.tabs} value={tab} onChange={(v) => { setTab(v); setSaved(false); if (v === "results") setResultsOpened(true); }} options={[{ value: "details" as Tab, label: te.tabDetails }, { value: "athletes" as Tab, label: te.tabAthletes }, { value: "lobby" as Tab, label: t.lobby.admin.tabLobby }, { value: "raceday" as Tab, label: t.lobby.admin.tabRaceDay }, { value: "results" as Tab, label: te.tabResults }, ...(register ? [{ value: "payments" as Tab, label: te.tabPayments }] : [])]} />
+        <Chips label={te.tabs} value={tab} onChange={openTab} options={[{ value: "overview" as Tab, label: t.admin.evo.tab }, { value: "details" as Tab, label: te.tabDetails }, { value: "athletes" as Tab, label: te.tabAthletes }, { value: "starts" as Tab, label: t.admin.evo.tabStarts }, { value: "lobby" as Tab, label: t.lobby.admin.tabLobby }, { value: "raceday" as Tab, label: t.lobby.admin.tabRaceDay }, { value: "results" as Tab, label: te.tabResults }, ...(register ? [{ value: "payments" as Tab, label: te.tabPayments }] : [])]} />
       </div>
       {/* The form stays mounted, only hidden, while another section is open: unmounting it would lose what the admin typed. */}
       <div hidden={tab !== "details"}>
         {/* "Saving" lasts until the race has been read again; the form then restarts from it (see `formKey`). */}
         <EventForm key={formKey ?? stamp} event={e} saved={saved} onDirtyChange={setDirty} onSaved={async () => { setSaved(true); await refresh(); }} />
       </div>
+      {tab === "overview" && (
+        <EventOverview event={e} hasResults={hasResults} onTab={openTab}
+          extra={e.status === "published" && <Link to="/admin/notifications" search={{ event: e.id }} className={btnOutline}><Megaphone className="size-4" aria-hidden />{t.admin.evo.message}</Link>}
+          onDuplicated={(id) => { void qc.invalidateQueries({ queryKey: ["admin", "events"] }); void navigate({ to: "/admin/events/$eventId", params: { eventId: id } }); }} />
+      )}
       {tab === "athletes" && <EventRoster event={e} />}
+      {tab === "starts" && <EventStarts event={e} onRoster={() => openTab("athletes")} />}
       {tab === "lobby" && <EventLobby event={e} />}
       {tab === "raceday" && <RaceDay event={e} />}
       {/* Only a race with full signup has payments: the same list as «Pagamenti», of this race alone. */}

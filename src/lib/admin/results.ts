@@ -26,7 +26,23 @@ export type ResultRow = {
 /** What the admin types for one athlete. `place` is a place given by hand (classic race, or the podium of an elimination race). */
 export type ResultInput = { user_id: string; status: Outcome; place: number | null; eliminated_lap: number | null };
 
+/**
+ * Where the results of a race stand and what was done to them (docs/sql/25-admin.sql): whether the publication can be
+ * undone (it can't once an athlete has a later published race), which races stand in the way, and the history taken
+ * from the activity log.
+ */
+export type ResultsHistory = {
+  published: boolean; published_at: string | null; athletes: number;
+  /** Athletes of this race with a later published race in the same sport; 0 = the publication can be undone. */
+  blocked_athletes: number; blocking: { event_id: string; title: string; athletes: number }[];
+  history: { at: string; actor: string | null; action: "results.save" | "results.publish" | "results.unpublish" | (string & {}); details: { rows?: number; athletes?: number } | null }[];
+};
+
 export const adminResults = {
+  /** Newer than the generated types: the cast goes away when they are regenerated. */
+  async history(eventId: string): Promise<ResultsHistory> {
+    return (await run("admin_results_history" as DbFunction, { _event_id: eventId })) as ResultsHistory;
+  },
   /** `startFromLeague`: athletes at their first race start from the rating of the league they picked (Valle 150, Collina 250, Passo 350). */
   list: (eventId: string, startFromLeague: boolean) => rows<ResultRow>(fn("admin_results"), { _event_id: eventId, _start_from_league: startFromLeague }),
   /** Replaces what was entered before. Fails with "already_published" once the results are out. */
