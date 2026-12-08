@@ -48,7 +48,8 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
   return (
     <main className="pt-safe flex flex-1 flex-col px-4 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-3 pl-2 pt-4">
-        <h1 className="text-[2rem] font-bold tracking-tight">{t.app.eventsTitle}</h1>
+        {/* Page title of the tabs (docs/04-design.md): 28 Regular, as in Figma C1. */}
+        <h1 className="text-[1.75rem] font-medium tracking-tight">{t.app.eventsTitle}</h1>
         <ViewSwitch layout={layout} view={search.view} onLayout={setLayout} onView={(view) => setSearch(view ? { view } : {})} />
       </div>
       {onRetry ? (

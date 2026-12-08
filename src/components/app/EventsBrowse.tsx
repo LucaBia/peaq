@@ -15,13 +15,15 @@ import { cn } from "@/lib/utils";
  * view, the calendar and the search. Events.tsx puts them together.
  */
 export const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
-export const photoShade = "absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/80";
+/** Darker at the top than it was (35%): the big white date sits there, also on a light sky. */
+export const photoShade = "absolute inset-0 bg-gradient-to-b from-black/50 via-black/15 to-black/80";
 /** Small white text over a photo sits on its own dark chip: the shade alone does not reach 4.5:1 on a light photo. */
 export const photoLabel = cn(label, "w-fit rounded-full bg-black/60 px-2.5 py-1 text-white");
 export const km = (m: number, lang: "it" | "en", unit: DistanceUnit = "km") => formatMeters(m, unit, lang);
 
+/** «Su invito» on a poster: white on the app blue, as in Figma C1 (7:1). */
 function Badge({ children }: { children: ReactNode }) {
-  return <span className={cn(label, "rounded-full bg-white px-2.5 py-1 text-black")}>{children}</span>;
+  return <span className={cn(label, "rounded-full bg-primary px-2.5 py-1 text-primary-foreground")}>{children}</span>;
 }
 
 /** My registrations and the numbers of the races (docs/sql/24), by race id: both optional, the views work without. */
@@ -53,9 +55,12 @@ const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 /** A race as a poster: the soonest one large, the others in two columns, one wide under the calendar. */
 export function EventPoster({ event: e, size, tag }: { event: AppEvent; size: "lg" | "sm" | "wide"; tag?: RaceTag | undefined }) {
   const { t, lang } = useAppLang();
+  const { units } = useUnits(lang);
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const sm = size === "sm", lg = size === "lg";
-  const meta = [e.location, d?.time, e.discipline === "both" ? null : t.ev[e.discipline], e.free ? t.ev.free : null].filter(Boolean).join(" · ");
+  // Figma C1: place · time · distance (or the loop). The sport is a «Bici» chip on bike races: running is the default.
+  const length = e.distanceM ? km(e.distanceM, lang, units.distance) : e.lapM ? `${t.ev.lap} ${km(e.lapM, lang, units.distance)}` : null;
+  const meta = [e.location, d?.time, length, e.free ? t.ev.free : null].filter(Boolean).join(" · ");
   const chip = tag?.kind && tag.tag ? <Tag kind={tag.kind}>{tag.tag}</Tag> : null;
   return (
     <Link to="/app/events/$eventId" params={{ eventId: e.id }}
@@ -66,11 +71,12 @@ export function EventPoster({ event: e, size, tag }: { event: AppEvent; size: "l
         {d ? (
           <div className="flex items-start gap-2">
             <span className={cn("font-display leading-[0.85]", lg ? "text-[5.5rem]" : sm ? "text-6xl" : "text-[4.5rem]")}>{d.day}</span>
-            <span className="pt-1"><span className={cn("font-display block uppercase leading-none", sm ? "text-lg" : "text-2xl")}>{d.month}</span>{!sm && <span className={cn(label, "mt-1.5 block")}>{d.weekday}</span>}</span>
+            {/* The weekday is small text: on its own dark chip, like every small label over a photo. */}
+            <span className="pt-1"><span className={cn("font-display block uppercase leading-none", sm ? "text-lg" : "text-2xl")}>{d.month}</span>{!sm && <span className={cn(photoLabel, "mt-1.5 block")}>{d.weekday}</span>}</span>
           </div>
         ) : <span className={photoLabel}>{t.ev.dateTbd}</span>}
         {/* On a small poster the tag goes above the title: next to the date a long one ("In lista d'attesa") would not fit. */}
-        <span className="flex flex-col items-end gap-1.5">{!sm && chip}{e.inviteOnly && <Badge>{t.ev.inviteOnly}</Badge>}</span>
+        <span className="flex flex-col items-end gap-1.5">{!sm && chip}{e.inviteOnly && <Badge>{t.ev.inviteOnly}</Badge>}{e.discipline === "bike" && <span className={photoLabel}>{t.ev.bike}</span>}</span>
       </div>
       <div className="relative">
         {sm && chip && <p className="mb-1.5 flex">{chip}</p>}
@@ -93,7 +99,8 @@ export function EventRow({ event: e, tag, summary: s }: { event: AppEvent; tag: 
     <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex items-center gap-3.5 rounded-[1.75rem] border-[1.5px] p-3 transition-transform active:scale-[0.99]", focus)}>
       <span className="relative flex size-[5.75rem] shrink-0 flex-col overflow-hidden rounded-[1.25rem] bg-black px-2.5 py-1.5 text-white">
         <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-        <span className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/15 to-black/20" />
+        {/* Dark down to the month too (13px white text): 4.5:1 also on a light photo. */}
+        <span className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/55 to-black/35" />
         {d && <><span className="font-display relative text-[2.5rem] leading-none">{d.day}</span><span className="font-display relative text-[0.8125rem] uppercase leading-tight">{d.month}</span></>}
       </span>
       <span className="min-w-0 flex-1">
@@ -155,7 +162,7 @@ export function EventsCalendar({ events, month: asked, onMonth, mine, summaries 
       <section className="rounded-[1.75rem] border-[1.5px] px-2 pb-4 pt-2">
         <div className="flex items-center justify-between">
           <button type="button" onClick={() => onMonth(shiftMonth(month, -1))} disabled={month <= range.min} aria-label={t.ev.calPrev} className={arrow}><ChevronLeft className="size-5" aria-hidden /></button>
-          <h2 aria-live="polite" className="text-lg font-medium">{monthLabel(month, lang)}</h2>
+          <h2 aria-live="polite" className="text-xl font-medium">{monthLabel(month, lang)}</h2>
           <button type="button" onClick={() => onMonth(shiftMonth(month, 1))} disabled={month >= range.max} aria-label={t.ev.calNext} className={arrow}><ChevronRight className="size-5" aria-hidden /></button>
         </div>
         <div className="mt-1 grid grid-cols-7 justify-items-center text-xs text-muted-foreground" aria-hidden>{weekdayInitials(lang).map((w, i) => <span key={i} className="py-1.5">{w}</span>)}</div>
@@ -230,8 +237,8 @@ export function EventsSearchView({ events, q, onQ, mine, summaries }: { events: 
             <ul className="divide-y">
               {found.map((e) => {
                 const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
-                // A past race is told apart by its full date, year included.
-                const when = !d ? [t.ev.dateTbd] : isUpcoming(e) ? [`${d.day} ${d.month}`, d.time] : [d.full];
+                // "mar 10 nov · 19:15" as in Figma; a past race is told apart by its full date, year included.
+                const when = !d ? [t.ev.dateTbd] : isUpcoming(e) ? [d.short, d.time] : [d.full];
                 return (
                   <li key={e.id}>
                     <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex min-h-14 flex-col justify-center px-5 py-2.5 hover:bg-muted/50", focus)}>

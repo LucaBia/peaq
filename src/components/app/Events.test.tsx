@@ -42,7 +42,9 @@ describe("Events tab (Figma C1)", () => {
   });
   it("posters without the extras: the races as they are, and the button for the list", async () => {
     await show(<EventsList events={all} />);
-    expect(screen.getByRole("link", { name: /Night 10K/ })).toBeTruthy();
+    // Figma C1: place · time · distance under the name, and a «Bici» chip on bike races only.
+    expect(screen.getByRole("link", { name: /Night 10K.*Milano · 19:15 · 10 km$/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Bici.*Sempione Crit.*Milano · 14:00 · 40 km$/ })).toBeTruthy();
     expect(screen.queryByText("Esaurito")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Mostra come lista" }));
     expect(screen.getByRole("link", { name: /Night 10K.*60 posti/ })).toBeTruthy();

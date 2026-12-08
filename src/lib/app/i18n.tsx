@@ -1259,7 +1259,7 @@ const en: AppDict = {
     viewLabel: "How to see the events", viewList: "Show as a list", viewCards: "Show as posters", viewCalendar: "Calendar", viewSearch: "Search",
     tagConfirmed: "Confirmed", tagFull: "Sold out", tagOffered: "Spot offered",
     signed1: "1 signed up", signedN: "{n} signed up", waitingN: "{n} on the waiting list", opensOn: "Signup from {date}",
-    calPrev: "Previous month", calNext: "Next month", calRun: "Running race", calBike: "Bike race", calIn: "Signed up", calToday: "Today",
+    calPrev: "Previous month", calNext: "Next month", calRun: "Run race", calBike: "Bike race", calIn: "Signed up", calToday: "Today",
     calEmpty: "No races this month.", calDay: "{day}: {races}", calDayMine: "{day}: {races}. You are signed up.",
     searchPlaceholder: "Search races or cities", searchClear: "Clear the search", searchRaces: "Races", searchNone: "No race found for “{q}”.",
     menu: "More actions", menuShare: "Share the event", menuShareSub: "Send the link to a friend", menuCopied: "Link copied", menuCopyFail: "Copy this link: {url}",

@@ -9,6 +9,9 @@ describe("race dates in Italian time", () => {
   it("shows the pilot start at 16:05, Italian time", () => {
     expect(dateParts(PILOT_DATE, "it").time).toBe("16:05");
     expect(dateParts(PILOT_DATE, "en").day).toBe("31");
+    // The short date of Figma, without the comma that en-GB would add.
+    expect(dateParts(PILOT_DATE, "it").short).toBe("dom 31 gen");
+    expect(dateParts(PILOT_DATE, "en").short).toBe("Sun 31 Jan");
   });
   it("keeps a race upcoming until midnight in Italy", () => {
     vi.useFakeTimers();
