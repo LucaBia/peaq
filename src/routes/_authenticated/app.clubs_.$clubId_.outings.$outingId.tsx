@@ -1,8 +1,8 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { OutingScreen } from "@/components/app/ClubOutings";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { ButtonLink, Notice, PrimaryButton } from "@/components/app/ui";
 import { CLUBS_OPEN } from "@/lib/app/clubs";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { outingsService } from "@/lib/app/outings";
@@ -29,7 +29,7 @@ function Page() {
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={outing.isError ? "error" : "muted"}>{outing.isError ? t.common.networkError : t.outing.notFound}</Notice>
       {outing.isError ? <PrimaryButton onClick={() => outing.refetch()}>{t.common.retry}</PrimaryButton>
-        : <Link to="/app/clubs/$clubId" params={{ clubId }} className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.outing.backToClub}</PrimaryButton></Link>}
+        : <ButtonLink to="/app/clubs/$clubId" params={{ clubId }}>{t.outing.backToClub}</ButtonLink>}
     </div>
   );
   return <OutingScreen outing={outing.data} meId={user.id} athleteLinks={SOCIAL_OPEN}

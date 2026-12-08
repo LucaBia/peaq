@@ -10,7 +10,7 @@ import {
 } from "@/lib/app/clubs";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
-import { BackHeader, BottomBar, Field, Notice, OptionList, PrimaryButton, SearchBox, Segmented, SelectButton, Sheet, TextInput } from "./ui";
+import { BackHeader, BottomBar, ButtonLink, Field, Notice, OptionList, PrimaryButton, SearchBox, Segmented, SelectButton, Sheet, TextInput } from "./ui";
 
 export const clubLabel = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 export const clubCard = "rounded-3xl border";
@@ -128,7 +128,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
           <section className={cn(clubCard, "p-5")}>
             <h2 className="text-xl font-medium">{tc.noClubTitle}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{tc.noClubSub}</p>
-            <Link to="/app/clubs/new" className="mt-4 block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1} className="h-12 text-base">{tc.createCta}</PrimaryButton></Link>
+            <ButtonLink to="/app/clubs/new" className="mt-4 h-12 text-base">{tc.createCta}</ButtonLink>
           </section>
         )}
 
@@ -349,7 +349,7 @@ export function ClubCreated({ name, color, members, minMembers, clubId, city, on
       </main>
       <BottomBar>
         <PrimaryButton type="button" onClick={onShare}>{tc.shareInvite}</PrimaryButton>
-        <Link to="/app/clubs/$clubId" params={{ clubId }} className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton variant="outline" tabIndex={-1}>{tc.goToClub}</PrimaryButton></Link>
+        <ButtonLink to="/app/clubs/$clubId" params={{ clubId }} variant="outline">{tc.goToClub}</ButtonLink>
       </BottomBar>
     </>
   );

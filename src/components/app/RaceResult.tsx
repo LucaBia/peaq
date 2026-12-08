@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { Bib } from "./Bib";
 import { athletesLabel, cap, groupName, HiddenNote, RaceList } from "./RaceRanking";
-import { BackHeader, Notice, PrimaryButton } from "./ui";
+import { BackHeader, ButtonLink, Notice } from "./ui";
 
 const card = "rounded-[1.75rem] border-[1.5px] p-5";
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -195,7 +195,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
           </section>
         )}
 
-        {r.status === "finished" && <Link to="/app/events/$eventId/share" params={{ eventId: e.id }} className="block"><PrimaryButton tabIndex={-1}>{t.res.share}</PrimaryButton></Link>}
+        {r.status === "finished" && <ButtonLink to="/app/events/$eventId/share" params={{ eventId: e.id }}>{t.res.share}</ButtonLink>}
 
         {groups && groups.length > 0 && (
           <section className="space-y-2 pt-2">
@@ -211,7 +211,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
         )}
 
         {/* «Chiudi» as in Figma E1: back to the race page, like the cross at the top. */}
-        <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="block"><PrimaryButton variant="ghost" tabIndex={-1}>{t.common.close}</PrimaryButton></Link>
+        <ButtonLink to="/app/events/$eventId" params={{ eventId: e.id }} variant="ghost">{t.common.close}</ButtonLink>
       </div>
     </main>
   );
@@ -313,7 +313,7 @@ export function CityMoveScreen({ event: e, result: r, move, today, userId, athle
 }) {
   const { t } = useAppLang();
   const league = r.leagueAfter;
-  const full = <Link to="/app/rankings" className="block"><PrimaryButton tabIndex={-1}>{t.res.fullRanking}</PrimaryButton></Link>;
+  const full = <ButtonLink to="/app/rankings">{t.res.fullRanking}</ButtonLink>;
   const avatar = (x: RankEntry, cls: string) => <span className={cn("flex shrink-0 items-center justify-center rounded-full border-2 bg-white font-medium text-black", cls)} style={{ borderColor: `var(--league-${x.league})` }} aria-hidden>{initials(x.username)}</span>;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">

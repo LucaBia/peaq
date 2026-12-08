@@ -3,7 +3,7 @@ import { dateParts, RACE_TZ } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
 import { CalendarX, ChevronRight, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
-import { BackHeader, PrimaryButton, Segmented } from "./ui";
+import { BackHeader, ButtonLink, Segmented } from "./ui";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import type { AppNotification } from "@/lib/app/account";
@@ -200,7 +200,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
           {cells.map(([label, value, note]) => <div key={label}><p className={cap}>{label}</p><p className="mt-1 text-[1.625rem] font-medium leading-tight tabular-nums">{value}</p>{note && <p className="truncate text-[0.8125rem] text-muted-foreground">{note}</p>}</div>)}
           {st.races === 0 && <p className="col-span-2 border-t pt-4 text-[0.9375rem] text-muted-foreground">{s.empty}</p>}
         </section>
-        {st.races === 0 && <Link to="/app/events" className="block"><PrimaryButton tabIndex={-1}>{t.inbox.find}</PrimaryButton></Link>}
+        {st.races === 0 && <ButtonLink to="/app/events">{t.inbox.find}</ButtonLink>}
         {/* Right under the numbers, as in Figma B2. */}
         <Link to="/app/races" className={cn(link, "px-1 text-[0.9375rem] text-primary")}>{t.races.all}<ChevronRight className="size-4" aria-hidden /></Link>
         {records.length > 0 && (
@@ -288,7 +288,7 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
       </div>
       {/* No link to the notification switches here: they are for the phone app's push and don't change this list. */}
       <div className="pb-safe space-y-2 px-4">
-        <Link to="/app/events" className="block"><PrimaryButton tabIndex={-1}>{t.inbox.find}</PrimaryButton></Link>
+        <ButtonLink to="/app/events">{t.inbox.find}</ButtonLink>
       </div>
     </main>
   );

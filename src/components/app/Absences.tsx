@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
+;
 import { dateParts } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
 import { activePause, type Absences } from "@/lib/app/registration";
 import { cn } from "@/lib/utils";
 import { useShortDay } from "./EventExtras";
-import { BackHeader, Notice, PrimaryButton } from "./ui";
+import { BackHeader, ButtonLink, Notice, PrimaryButton } from "./ui";
 
 /**
  * «Gare saltate» (Figma N · B5 – Avviso assenze, 1485:20475): how many races I missed without cancelling in the last
@@ -16,7 +16,7 @@ export function AbsencesScreen({ absences: a, onRetry }: { absences: Absences | 
   const ta = t.gare30.absences;
   const day = useShortDay();
   const until = activePause(a);
-  const done = <Link to="/app" className="block"><PrimaryButton tabIndex={-1}>{ta.ok}</PrimaryButton></Link>;
+  const done = <ButtonLink to="/app">{ta.ok}</ButtonLink>;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={ta.title} onBack={() => window.history.back()} />

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { ScopeTabs } from "./Clubs";
 import { RankingsMountain } from "./RankingsMountain";
-import { Notice, PrimaryButton, Segmented } from "./ui";
+import { ButtonLink, Notice, PrimaryButton, Segmented } from "./ui";
 
 /** What the list shows: everyone in the city, one league, or «Seguiti» (you and who you follow, from every city). */
 type Filter = League | "all" | "following";
@@ -172,7 +172,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
           <div className="px-4 pb-4 pt-6 text-center">
             <h2 className="text-lg font-medium">{t.rank.emptyTitle}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t.rank.emptySub}</p>
-            <Link to="/app/events" className="mt-5 block"><PrimaryButton tabIndex={-1}>{t.rank.seePilot}</PrimaryButton></Link>
+            <ButtonLink to="/app/events" className="mt-5">{t.rank.seePilot}</ButtonLink>
           </div>
         </div>
       )) : shown.length > 3 && (

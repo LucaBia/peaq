@@ -20,7 +20,7 @@ import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
 import { Bib } from "./Bib";
 import { SUPPORT_EMAIL } from "./Settings";
-import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
+import { ButtonLink, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
 /** The sections of the lobby, as in Figma D1: «Gara» is race day, with the code for the check-in. */
 export type LobbyTab = "chat" | "briefing" | "grids" | "race";
@@ -197,7 +197,7 @@ function Closed({ title, body, eventId }: { title: string; body: string; eventId
     <div className={cn(card, "space-y-3")}>
       <h2 className="text-xl font-bold tracking-tight">{title}</h2>
       <p className="text-muted-foreground">{body}</p>
-      <Link to="/app/events/$eventId" params={{ eventId }}><PrimaryButton variant="outline" tabIndex={-1}>{t.lobby.backToEvent}</PrimaryButton></Link>
+      <ButtonLink to="/app/events/$eventId" params={{ eventId }} variant="outline">{t.lobby.backToEvent}</ButtonLink>
     </div>
   );
 }
@@ -212,7 +212,7 @@ function Cancelled({ state }: { state: LobbyState }) {
         <p className="mt-1 text-sm">{t.lobby.cancelledBody}</p>
         {state.refund && <p className="mt-2 text-sm font-medium">{t.lobby.cancelledRefund}</p>}
       </div>
-      <div className="mt-auto pt-4"><Link to="/app/events"><PrimaryButton tabIndex={-1}>{t.lobby.findAnother}</PrimaryButton></Link></div>
+      <div className="mt-auto pt-4"><ButtonLink to="/app/events">{t.lobby.findAnother}</ButtonLink></div>
     </>
   );
 }

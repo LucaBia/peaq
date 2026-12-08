@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { AuthScreen } from "@/components/app/AuthScreen";
-import { Body, BottomBar, PrimaryButton, Title } from "@/components/app/ui";
+import { Body, BottomBar, ButtonLink, Title } from "@/components/app/ui";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { usePageTitle } from "@/lib/app/pageTitle";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,7 +46,7 @@ function Confirm() {
     <AuthScreen>
       <Body><Title sub={t.auth.oauthFailedSub}>{t.auth.oauthFailed}</Title></Body>
       <BottomBar>
-        <Link to="/signup" search={{}}><PrimaryButton tabIndex={-1}>{t.auth.signup}</PrimaryButton></Link>
+        <ButtonLink to="/signup" search={{}}>{t.auth.signup}</ButtonLink>
         <Link to="/auth" search={{}} className="flex min-h-11 items-center justify-center text-sm font-medium text-muted-foreground hover:text-foreground">{t.auth.login}</Link>
       </BottomBar>
     </AuthScreen>
@@ -55,7 +55,7 @@ function Confirm() {
     <AuthScreen>
       <Body><Title sub={t.auth.linkExpiredSub}>{t.auth.linkExpired}</Title></Body>
       <BottomBar>
-        <Link to="/auth"><PrimaryButton tabIndex={-1}>{t.auth.login}</PrimaryButton></Link>
+        <ButtonLink to="/auth">{t.auth.login}</ButtonLink>
         <Link to="/verify-email" search={{}} className="flex min-h-11 items-center justify-center text-sm font-medium text-muted-foreground hover:text-foreground">{t.auth.resend}</Link>
       </BottomBar>
     </AuthScreen>

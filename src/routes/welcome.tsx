@@ -1,6 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AppFrame, LangSwitch, PrimaryButton } from "@/components/app/ui";
+import { AppFrame, ButtonLink, LangSwitch } from "@/components/app/ui";
 import { LogoSymbol } from "@/components/peaq/core";
 import { supabase } from "@/integrations/supabase/client";
 import { appDict, useAppLang } from "@/lib/app/i18n";
@@ -48,8 +48,8 @@ function Welcome() {
         <p className="mt-4 text-lg text-muted-foreground">{t.welcome.sub}</p>
       </div>
       <div className="pb-safe space-y-3 px-4">
-        <Link to="/signup" search={{}} className="block"><PrimaryButton tabIndex={-1}>{t.auth.signup}</PrimaryButton></Link>
-        <Link to="/auth" search={{}} className="block"><PrimaryButton variant="outline" tabIndex={-1}>{t.auth.login}</PrimaryButton></Link>
+        <ButtonLink to="/signup" search={{}}>{t.auth.signup}</ButtonLink>
+        <ButtonLink to="/auth" search={{}} variant="outline">{t.auth.login}</ButtonLink>
       </div>
     </AppFrame>
   );

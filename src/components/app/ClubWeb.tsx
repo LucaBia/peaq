@@ -6,7 +6,7 @@ import { clubsService, thousands } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
-import { AppFrame, LangSwitch, Notice, PrimaryButton } from "./ui";
+import { AppFrame, ButtonLink, LangSwitch, Notice, PrimaryButton } from "./ui";
 
 /**
  * The public web page of a club (Figma W2) and the same page opened from an invite link (W3). Works without login and
@@ -25,13 +25,13 @@ export function ClubWebPage({ slug, code }: { slug: string; code?: string | null
       <main className="flex flex-1 flex-col justify-center px-6 py-10 text-center">
         {q.isLoading ? <Loader2 className="mx-auto size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} />
           : q.isError ? <div className="space-y-4"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>
-          : <><h1 className="text-2xl font-bold tracking-tight">{tw.notFound}</h1><p className="mt-2 text-muted-foreground">{tw.notFoundSub}</p><Link to="/" className="mt-8 block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{tw.home}</PrimaryButton></Link></>}
+          : <><h1 className="text-2xl font-bold tracking-tight">{tw.notFound}</h1><p className="mt-2 text-muted-foreground">{tw.notFoundSub}</p><ButtonLink to="/" className="mt-8">{tw.home}</ButtonLink></>}
       </main>
     </AppFrame>
   );
   const invited = c.invited && !!code;
   const line = [t.club.sportLabel[c.sport], c.city, membersText(t, c.members)].filter(Boolean).join(" · ");
-  const cta = <PrimaryButton tabIndex={-1}>{invited ? tw.joinCta : tw.enter}</PrimaryButton>;
+  const label = invited ? tw.joinCta : tw.enter;
   return (
     <AppFrame>
       {top}
@@ -69,8 +69,8 @@ export function ClubWebPage({ slug, code }: { slug: string; code?: string | null
         ) : <p className="px-2 text-center text-sm text-muted-foreground">{tw.tagline}</p>}
       </main>
       <div className="pb-safe space-y-2 px-4 pt-2">
-        {invited ? <Link to="/app/clubs/invite/$code" params={{ code: code! }} className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{cta}</Link>
-          : <Link to="/app/clubs/$clubId" params={{ clubId: c.id }} className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{cta}</Link>}
+        {invited ? <ButtonLink to="/app/clubs/invite/$code" params={{ code: code! }}>{label}</ButtonLink>
+          : <ButtonLink to="/app/clubs/$clubId" params={{ clubId: c.id }}>{label}</ButtonLink>}
         {invited && <p className="px-2 pb-1 text-center text-xs text-muted-foreground">{tw.linkNote}</p>}
       </div>
     </AppFrame>
