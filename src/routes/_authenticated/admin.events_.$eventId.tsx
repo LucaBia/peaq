@@ -70,7 +70,7 @@ function EventScreen({ eventId }: { eventId: string }) {
   const locked = useQuery({ queryKey: ["admin", "results", eventId, "published"], queryFn: () => adminExtra.hasPublishedResults(eventId), enabled: !isNew && event.data?.status === "published" });
   const fail = (x: unknown, text = t.admin.saveError) => {
     const c = errorCode(x);
-    setErr(/not_found/.test(c) ? te.notFound : /has_published_results/.test(c) ? te.errPublishedResults : text);
+    setErr(/not_found/.test(c) ? te.notFound : /has_published_results/.test(c) ? te.errPublishedResults : /publish_incomplete/.test(c) ? t.regole4.publish.error : text);
     void refresh(); void locked.refetch();
   };
   const setStatus = useMutation({ mutationFn: (status: EventStatus) => adminExtra.patchEvent(eventId, { status }), onSuccess: refresh, onError: (x) => fail(x) });

@@ -1,3 +1,5 @@
+import { ReportReasonForm } from "./ReportReason";
+import type { ReportReason } from "@/lib/app/clubs";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -236,6 +238,8 @@ function ChatTab({ eventId }: { eventId: string }) {
   const [target, setTarget] = useState<LobbyMessage | null>(null);
   const [busy, setBusy] = useState<"report" | "block" | null>(null);
   const [sheetError, setSheetError] = useState(false);
+  // «Segnala» opens the reasons (docs/sql/31) inside the same sheet.
+  const [reasons, setReasons] = useState(false);
   const send = useMutation({
     mutationFn: (body: string) => lobbyService.send(eventId, body),
     onSuccess: () => { setText(""); return qc.invalidateQueries({ queryKey: key }); },
@@ -253,13 +257,13 @@ function ChatTab({ eventId }: { eventId: string }) {
     const body = text.trim();
     if (body && !send.isPending) send.mutate(body);
   }
-  function act(what: "report" | "block") {
+  function act(what: "report" | "block", reason?: ReportReason, details?: string) {
     if (!target?.authorId || busy) return;
     const m = target, name = m.username ?? "";
     setBusy(what); setSheetError(false);
-    (what === "report" ? lobbyService.report(m.id) : socialService.block(m.authorId!))
+    (what === "report" ? lobbyService.report(m.id, reason, details) : socialService.block(m.authorId!))
       .then(() => {
-        setTarget(null);
+        setTarget(null); setReasons(false);
         toast.success(what === "report" ? t.lobby.reportedToast : fmt(t.lobby.blockedToast, { name }));
         return Promise.all([qc.invalidateQueries({ queryKey: ["lobby"] }), what === "block" ? qc.invalidateQueries({ queryKey: ["social"] }) : null]);
       }, () => setSheetError(true))
@@ -325,13 +329,16 @@ function ChatTab({ eventId }: { eventId: string }) {
       </form>
 
       {/* Figma «D1 · segnala o blocca». The title keeps the last name while the sheet slides away. */}
-      <Sheet open={target !== null} onOpenChange={(o) => { if (!o) { setTarget(null); setSheetError(false); } }} title={fmt(t.lobby.sheetTitle, { name: target?.username ?? "" })}>
-        <div className="space-y-3 px-6 pb-2">
+      <Sheet open={target !== null} onOpenChange={(o) => { if (!o) { setTarget(null); setSheetError(false); setReasons(false); } }} title={fmt(t.lobby.sheetTitle, { name: target?.username ?? "" })}>
+        {reasons ? (
+          <ReportReasonForm name={target?.username ?? ""} busy={busy === "report"} error={sheetError ? t.soc.actionError : null}
+            onSend={(reason, details) => act("report", reason, details)} onCancel={() => { setReasons(false); setSheetError(false); }} />
+        ) : <div className="space-y-3 px-6 pb-2">
           <p className="text-muted-foreground">{t.lobby.sheetBody}</p>
           {sheetError && <Notice tone="error">{t.soc.actionError}</Notice>}
-          <PrimaryButton className="bg-destructive text-white" loading={busy === "report"} disabled={!!busy || !!target?.reported} onClick={() => act("report")}>{target?.reported ? t.lobby.alreadyReported : t.lobby.report}</PrimaryButton>
+          <PrimaryButton className="bg-destructive text-white" loading={busy === "report"} disabled={!!busy || !!target?.reported} onClick={() => setReasons(true)}>{target?.reported ? t.lobby.alreadyReported : t.lobby.report}</PrimaryButton>
           <PrimaryButton variant="outline" loading={busy === "block"} disabled={!!busy} onClick={() => act("block")}>{fmt(t.soc.block, { name: target?.username ?? "" })}</PrimaryButton>
-        </div>
+        </div>}
       </Sheet>
     </>
   );

@@ -4,6 +4,7 @@ import { Trophy, Upload } from "lucide-react";
 import { adminCorrections, adminResults, correctionChanges, type CorrectionRow, type Outcome, type ResultInput, type ResultRow } from "@/lib/admin/results";
 import { errorCode, type AdminEvent } from "@/lib/admin/extra";
 import { placeIssues } from "@/lib/admin/places";
+import { proposedOutcome, withdrawals } from "@/lib/admin/raceday";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Notice } from "@/components/app/ui";
@@ -44,6 +45,9 @@ export function EventResults({ event }: { event: AdminEvent }) {
   // Can the publication be undone, and what was done so far (docs/sql/25). Without it the page works as before.
   const log = useQuery({ queryKey: ["admin", "results", event.id, "history"], queryFn: () => adminResults.history(event.id), retry: false });
   const list = useQuery({ queryKey: ["admin", "results", event.id, fromLeague], queryFn: () => adminResults.list(event.id, fromLeague) });
+  // Who the staff marked «Ritirato» on race day (docs/sql/30) comes already as withdrawn; a saved outcome always wins.
+  const withdrawn = useQuery({ queryKey: ["admin", "raceday", event.id, "withdrawals"], queryFn: () => withdrawals(event.id), retry: false });
+  const draftFrom = (r: ResultRow): Draft => ({ ...fromRow(r), status: proposedOutcome(r.status, r.user_id, withdrawn.data) ?? "" });
   const rows = useMemo(() => list.data ?? [], [list.data]);
   const published = rows.some((r) => r.published);
   // Correction of a published race (docs/sql/29). Without the script the query fails and the button stays out.
@@ -56,7 +60,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const editing = !published || correcting || hasFix;
   const fixOf = (r: ResultRow) => fixes.find((f) => f.user_id === r.user_id);
   /** What the form starts from: the calculated correction, or what was entered (published or saved). */
-  const baseOf = (r: ResultRow) => { const f = fixOf(r); return f ? fromFix(f) : fromRow(r); };
+  const baseOf = (r: ResultRow) => { const f = fixOf(r); return f ? fromFix(f) : draftFrom(r); };
   const draftOf = (r: ResultRow) => edits[r.user_id] ?? baseOf(r);
   const dirty = rows.some((r) => edits[r.user_id] && JSON.stringify(edits[r.user_id]) !== JSON.stringify(baseOf(r)));
   // In a correction only who has a published result is in it (the database refuses the others).
@@ -116,7 +120,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
 
   function allFinished() {
     setErr(null);
-    setEdits((e) => Object.fromEntries(rows.map((r) => { const d = e[r.user_id] ?? fromRow(r); return [r.user_id, d.status || r.registration_status !== "checked_in" ? d : { ...d, status: "finished" as const }]; })));
+    setEdits((e) => Object.fromEntries(rows.map((r) => { const d = e[r.user_id] ?? draftFrom(r); return [r.user_id, d.status || r.registration_status !== "checked_in" ? d : { ...d, status: "finished" as const }]; })));
   }
 
   if (event.discipline !== "run" && event.discipline !== "bike") return <Notice tone="muted">{tr.needSport}</Notice>;

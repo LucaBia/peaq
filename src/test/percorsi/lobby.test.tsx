@@ -125,8 +125,12 @@ describe("lobby · chat", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Segnala o blocca marcot" }));
     expect(await screen.findByRole("heading", { name: "marcot · messaggio" })).toBeTruthy();
     fireEvent.click(pulsante("Segnala il messaggio"));
+    // Prima il motivo (docs/sql/31): senza, il pulsante dice cosa manca.
+    fireEvent.click(await screen.findByRole("radio", { name: "Offese" }));
+    fireEvent.change(screen.getByRole("textbox", { name: /cosa è successo/i }), { target: { value: " insulti " } });
+    fireEvent.click(screen.getByRole("button", { name: /invia/i }));
     await waitFor(() => expect(avvisi.ok).toHaveBeenCalledWith("Segnalazione inviata: la guardiamo e rispondiamo entro 48 ore."));
-    expect(chiamate("lobby_report")).toEqual([{ _message_id: "m1" }]);
+    expect(chiamate("lobby_report")).toEqual([{ _message_id: "m1", _reason: "offensive", _details: "insulti" }]);
     expect(await screen.findByText("Segnalato")).toBeTruthy();
     fireEvent.click(pulsante("Segnala o blocca marcot"));
     expect(await screen.findByRole("button", { name: "Hai già segnalato questo messaggio" })).toBeDisabled();

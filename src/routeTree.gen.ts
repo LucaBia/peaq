@@ -40,6 +40,7 @@ import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminSearchRouteImport } from './routes/_authenticated/admin.search'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppAbsencesRouteImport } from './routes/_authenticated/app.absences'
 import { Route as AuthenticatedAppAthletesRouteImport } from './routes/_authenticated/app.athletes'
 import { Route as AuthenticatedAppClubsRouteImport } from './routes/_authenticated/app.clubs'
 import { Route as AuthenticatedAppDocumentsRouteImport } from './routes/_authenticated/app.documents'
@@ -83,6 +84,7 @@ import { Route as AuthenticatedAppClubsClubIdRequestsRouteImport } from './route
 import { Route as AuthenticatedAppClubsInviteCodeRouteImport } from './routes/_authenticated/app.clubs_.invite.$code'
 import { Route as AuthenticatedAppEventsEventIdCheckinRouteImport } from './routes/_authenticated/app.events_.$eventId_.checkin'
 import { Route as AuthenticatedAppEventsEventIdLobbyRouteImport } from './routes/_authenticated/app.events_.$eventId_.lobby'
+import { Route as AuthenticatedAppEventsEventIdPeopleRouteImport } from './routes/_authenticated/app.events_.$eventId_.people'
 import { Route as AuthenticatedAppEventsEventIdPositionRouteImport } from './routes/_authenticated/app.events_.$eventId_.position'
 import { Route as AuthenticatedAppEventsEventIdRankingRouteImport } from './routes/_authenticated/app.events_.$eventId_.ranking'
 import { Route as AuthenticatedAppEventsEventIdResultRouteImport } from './routes/_authenticated/app.events_.$eventId_.result'
@@ -255,6 +257,12 @@ const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppAbsencesRoute =
+  AuthenticatedAppAbsencesRouteImport.update({
+    id: '/absences',
+    path: '/absences',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppAthletesRoute =
   AuthenticatedAppAthletesRouteImport.update({
     id: '/athletes',
@@ -494,6 +502,12 @@ const AuthenticatedAppEventsEventIdLobbyRoute =
     path: '/events/$eventId/lobby',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppEventsEventIdPeopleRoute =
+  AuthenticatedAppEventsEventIdPeopleRouteImport.update({
+    id: '/events_/$eventId_/people',
+    path: '/events/$eventId/people',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppEventsEventIdPositionRoute =
   AuthenticatedAppEventsEventIdPositionRouteImport.update({
     id: '/events_/$eventId_/position',
@@ -566,6 +580,7 @@ export interface FileRoutesByFullPath {
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/admin/search': typeof AuthenticatedAdminSearchRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/app/absences': typeof AuthenticatedAppAbsencesRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/clubs': typeof AuthenticatedAppClubsRoute
   '/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -611,6 +626,7 @@ export interface FileRoutesByFullPath {
   '/app/clubs/invite/$code': typeof AuthenticatedAppClubsInviteCodeRoute
   '/app/events/$eventId/checkin': typeof AuthenticatedAppEventsEventIdCheckinRoute
   '/app/events/$eventId/lobby': typeof AuthenticatedAppEventsEventIdLobbyRoute
+  '/app/events/$eventId/people': typeof AuthenticatedAppEventsEventIdPeopleRoute
   '/app/events/$eventId/position': typeof AuthenticatedAppEventsEventIdPositionRoute
   '/app/events/$eventId/ranking': typeof AuthenticatedAppEventsEventIdRankingRoute
   '/app/events/$eventId/result': typeof AuthenticatedAppEventsEventIdResultRoute
@@ -646,6 +662,7 @@ export interface FileRoutesByTo {
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/admin/search': typeof AuthenticatedAdminSearchRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/app/absences': typeof AuthenticatedAppAbsencesRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/clubs': typeof AuthenticatedAppClubsRoute
   '/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -691,6 +708,7 @@ export interface FileRoutesByTo {
   '/app/clubs/invite/$code': typeof AuthenticatedAppClubsInviteCodeRoute
   '/app/events/$eventId/checkin': typeof AuthenticatedAppEventsEventIdCheckinRoute
   '/app/events/$eventId/lobby': typeof AuthenticatedAppEventsEventIdLobbyRoute
+  '/app/events/$eventId/people': typeof AuthenticatedAppEventsEventIdPeopleRoute
   '/app/events/$eventId/position': typeof AuthenticatedAppEventsEventIdPositionRoute
   '/app/events/$eventId/ranking': typeof AuthenticatedAppEventsEventIdRankingRoute
   '/app/events/$eventId/result': typeof AuthenticatedAppEventsEventIdResultRoute
@@ -730,6 +748,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/_authenticated/admin/search': typeof AuthenticatedAdminSearchRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/app/absences': typeof AuthenticatedAppAbsencesRoute
   '/_authenticated/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/_authenticated/app/clubs': typeof AuthenticatedAppClubsRoute
   '/_authenticated/app/documents': typeof AuthenticatedAppDocumentsRoute
@@ -775,6 +794,7 @@ export interface FileRoutesById {
   '/_authenticated/app/clubs_/invite/$code': typeof AuthenticatedAppClubsInviteCodeRoute
   '/_authenticated/app/events_/$eventId_/checkin': typeof AuthenticatedAppEventsEventIdCheckinRoute
   '/_authenticated/app/events_/$eventId_/lobby': typeof AuthenticatedAppEventsEventIdLobbyRoute
+  '/_authenticated/app/events_/$eventId_/people': typeof AuthenticatedAppEventsEventIdPeopleRoute
   '/_authenticated/app/events_/$eventId_/position': typeof AuthenticatedAppEventsEventIdPositionRoute
   '/_authenticated/app/events_/$eventId_/ranking': typeof AuthenticatedAppEventsEventIdRankingRoute
   '/_authenticated/app/events_/$eventId_/result': typeof AuthenticatedAppEventsEventIdResultRoute
@@ -814,6 +834,7 @@ export interface FileRouteTypes {
     | '/admin/payments'
     | '/admin/search'
     | '/admin/users'
+    | '/app/absences'
     | '/app/athletes'
     | '/app/clubs'
     | '/app/documents'
@@ -859,6 +880,7 @@ export interface FileRouteTypes {
     | '/app/clubs/invite/$code'
     | '/app/events/$eventId/checkin'
     | '/app/events/$eventId/lobby'
+    | '/app/events/$eventId/people'
     | '/app/events/$eventId/position'
     | '/app/events/$eventId/ranking'
     | '/app/events/$eventId/result'
@@ -894,6 +916,7 @@ export interface FileRouteTypes {
     | '/admin/payments'
     | '/admin/search'
     | '/admin/users'
+    | '/app/absences'
     | '/app/athletes'
     | '/app/clubs'
     | '/app/documents'
@@ -939,6 +962,7 @@ export interface FileRouteTypes {
     | '/app/clubs/invite/$code'
     | '/app/events/$eventId/checkin'
     | '/app/events/$eventId/lobby'
+    | '/app/events/$eventId/people'
     | '/app/events/$eventId/position'
     | '/app/events/$eventId/ranking'
     | '/app/events/$eventId/result'
@@ -977,6 +1001,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/payments'
     | '/_authenticated/admin/search'
     | '/_authenticated/admin/users'
+    | '/_authenticated/app/absences'
     | '/_authenticated/app/athletes'
     | '/_authenticated/app/clubs'
     | '/_authenticated/app/documents'
@@ -1022,6 +1047,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/clubs_/invite/$code'
     | '/_authenticated/app/events_/$eventId_/checkin'
     | '/_authenticated/app/events_/$eventId_/lobby'
+    | '/_authenticated/app/events_/$eventId_/people'
     | '/_authenticated/app/events_/$eventId_/position'
     | '/_authenticated/app/events_/$eventId_/ranking'
     | '/_authenticated/app/events_/$eventId_/result'
@@ -1267,6 +1293,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/app/'
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/absences': {
+      id: '/_authenticated/app/absences'
+      path: '/absences'
+      fullPath: '/app/absences'
+      preLoaderRoute: typeof AuthenticatedAppAbsencesRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/athletes': {
@@ -1570,6 +1603,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppEventsEventIdLobbyRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/events_/$eventId_/people': {
+      id: '/_authenticated/app/events_/$eventId_/people'
+      path: '/events/$eventId/people'
+      fullPath: '/app/events/$eventId/people'
+      preLoaderRoute: typeof AuthenticatedAppEventsEventIdPeopleRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/events_/$eventId_/position': {
       id: '/_authenticated/app/events_/$eventId_/position'
       path: '/events/$eventId/position'
@@ -1664,6 +1704,7 @@ const AuthenticatedAdminRouteWithChildren =
   AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
 
 interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppAbsencesRoute: typeof AuthenticatedAppAbsencesRoute
   AuthenticatedAppAthletesRoute: typeof AuthenticatedAppAthletesRoute
   AuthenticatedAppClubsRoute: typeof AuthenticatedAppClubsRoute
   AuthenticatedAppDocumentsRoute: typeof AuthenticatedAppDocumentsRoute
@@ -1702,6 +1743,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppClubsInviteCodeRoute: typeof AuthenticatedAppClubsInviteCodeRoute
   AuthenticatedAppEventsEventIdCheckinRoute: typeof AuthenticatedAppEventsEventIdCheckinRoute
   AuthenticatedAppEventsEventIdLobbyRoute: typeof AuthenticatedAppEventsEventIdLobbyRoute
+  AuthenticatedAppEventsEventIdPeopleRoute: typeof AuthenticatedAppEventsEventIdPeopleRoute
   AuthenticatedAppEventsEventIdPositionRoute: typeof AuthenticatedAppEventsEventIdPositionRoute
   AuthenticatedAppEventsEventIdRankingRoute: typeof AuthenticatedAppEventsEventIdRankingRoute
   AuthenticatedAppEventsEventIdResultRoute: typeof AuthenticatedAppEventsEventIdResultRoute
@@ -1712,6 +1754,7 @@ interface AuthenticatedAppRouteChildren {
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppAbsencesRoute: AuthenticatedAppAbsencesRoute,
   AuthenticatedAppAthletesRoute: AuthenticatedAppAthletesRoute,
   AuthenticatedAppClubsRoute: AuthenticatedAppClubsRoute,
   AuthenticatedAppDocumentsRoute: AuthenticatedAppDocumentsRoute,
@@ -1755,6 +1798,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
     AuthenticatedAppEventsEventIdCheckinRoute,
   AuthenticatedAppEventsEventIdLobbyRoute:
     AuthenticatedAppEventsEventIdLobbyRoute,
+  AuthenticatedAppEventsEventIdPeopleRoute:
+    AuthenticatedAppEventsEventIdPeopleRoute,
   AuthenticatedAppEventsEventIdPositionRoute:
     AuthenticatedAppEventsEventIdPositionRoute,
   AuthenticatedAppEventsEventIdRankingRoute:

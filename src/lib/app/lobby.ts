@@ -214,10 +214,18 @@ export const lobbyService = {
     const { error } = await rpc(fn("lobby_send"), { _event_id: eventId, _body: body });
     if (error) throw error;
   },
-  /** Reports a message of another athlete to the PEAQ team (once per message). */
-  async report(messageId: string): Promise<void> {
-    const { error } = await rpc(fn("lobby_report"), { _message_id: messageId });
-    if (error) throw error;
+  /** Reports a message of another athlete to the PEAQ team (once per message), with the reason (docs/sql/31). */
+  async report(messageId: string, reason?: string, details?: string): Promise<void> {
+    const args = reason ? { _message_id: messageId, _reason: reason, _details: details?.trim() || null } : { _message_id: messageId };
+    const { error } = await rpc(fn("lobby_report"), args);
+    if (!error) return;
+    // Before script 31 the function takes only the message: the report then goes without its reason.
+    if (reason && /schema cache|could not find the function/i.test(error.message)) {
+      const again = await rpc(fn("lobby_report"), { _message_id: messageId });
+      if (!again.error) return;
+      throw again.error;
+    }
+    throw error;
   },
   /** Who starts with whom; null when the lobby is not open for me. */
   async grids(eventId: string): Promise<Grid[] | null> {

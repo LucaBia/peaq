@@ -236,16 +236,3 @@ export function FaqScreen() {
   );
 }
 
-/** Race rules (Figma D5), for the pilot race: one card per topic. */
-export function RulesScreen() {
-  const { t } = useAppLang();
-  return (
-    <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <BackHeader title={t.pilot.rulesTitle} onBack={() => window.history.back()} />
-      <p className="px-5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t.pilot.title} · {t.pilot.when}</p>
-      <div className="space-y-2.5 px-4 pb-8 pt-4">
-        {t.pilot.rules.map((x) => <section key={x.t} className="rounded-3xl border p-5"><h2 className="text-[1.0625rem] font-semibold">{x.t}</h2><p className="mt-1 text-[0.9375rem] text-muted-foreground">{x.d}</p></section>)}
-      </div>
-    </main>
-  );
-}
