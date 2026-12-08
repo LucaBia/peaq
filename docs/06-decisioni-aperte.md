@@ -1,6 +1,23 @@
 # Decisioni aperte
 
-Aggiornato all'8 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 9 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+
+## Confronto con Figma e accessibilità (9 dicembre)
+
+Ogni schermata dell'app è stata confrontata con Figma «App Finale» (italiano e inglese) e con il pannello «Admin», e ne è stata controllata l'accessibilità (contrasto, testo da 11 pt, zone da toccare di 44 pt, nomi per i lettori di schermo, tastiera). Le differenze chiare sono già corrette; le 103 scelte rimaste, con una proposta per ognuna e i link a Figma, sono in `docs/08-confronto-figma.md`. Le più importanti:
+
+1. Tutorial, pagina 5: tenere il testo della pilota o tornare a quello di Figma (iscrizione, lobby, check-in).
+2. Genere facoltativo, come Figma, o obbligatorio, come oggi.
+3. Password scritta una volta sola, come Figma, invece di due.
+4. Schermata «Scegli la lingua» prima della registrazione, o solo l'interruttore IT/EN (e partire in inglese se il telefono è in inglese).
+5. «Prossime gare» nel Profilo: le mie gare, come Figma, invece delle prossime 3 gare per tutti.
+6. «Le mie gare» con variazione del rating e XP (servono dati dal database).
+7. Regolamento da accettare in ogni iscrizione, non solo nella pilota.
+8. Eliminare l'account annulla e rimborsa le iscrizioni future? Figma lo promette.
+9. Quanto è salito o sceso il rating nelle classifiche (servono dati dal database).
+10. Giorno di gara al banco: «pettorale consegnato», «non partito», funzionamento senza rete.
+
+Scelte già applicate dal confronto (da confermare): barra delle schede senza icone, come Figma; grigio #8A8F9C per interruttori spenti e caselle vuote (quello di Figma non arriva a 3:1); avvisi brevi in basso come Figma; titolo delle pagine a 28 pt; schede chiare dei club al 4% invece dell'8% perché il grigio si legga.
 
 ## Prova generale della gara pilota (8 dicembre sera)
 
