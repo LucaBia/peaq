@@ -47,6 +47,9 @@ describe("clubs list (G1, G2)", () => {
     expect(screen.getByText("18 membri · tu sei 4°")).toBeTruthy();
     expect(screen.getByText("su 24 club")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Entra/ })).toBeNull();
+    // «Il tuo club» on the card and above my club on the podium (Figma G1); in a club the rows say only the members.
+    expect(screen.getAllByText("Il tuo club")).toHaveLength(2);
+    expect(screen.queryByText(/· Aperto/)).toBeNull();
   });
   it("says so when the list could not be read, instead of «no clubs»", async () => {
     await show(<ClubsScreen city="Milano" sport="run" onSport={() => {}} mine={null} clubs={undefined} onRetry={() => {}} onJoin={() => {}} />);
@@ -73,6 +76,13 @@ describe("club page (G3, G4, G6)", () => {
     expect(screen.getByRole("button", { name: "Azioni su elisab" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Azioni su giometto" })).toBeNull();
     expect(screen.getByText("senza rating")).toBeTruthy();
+  });
+  it("ranking with more members than the ratings that count: a line after the 5th (Figma G4), my row says «tu»", async () => {
+    const six = ["a", "b", "c", "d", "me", "f"].map((id, i) => toClubMember({ user_id: id, username: `atleta${i + 1}`, role: id === "me" ? "captain" : "member", league: "cresta", rating: 640 - i * 5, joined_at: "2026-10-01T10:00:00Z", rank: i + 1 }));
+    await show(<ClubScreen club={detail({})} meId="me" inOtherClub={false} members={six} posts={posts} tab="ranking" onTab={() => {}} onSport={() => {}} actions={actions} />);
+    expect(screen.getByText("I primi 5 contano per il punteggio")).toBeTruthy();
+    expect(screen.getAllByRole("list").filter((l) => l.tagName === "OL")).toHaveLength(2);
+    expect(screen.getByText("atleta5").closest("li")!.textContent).toContain("Cresta · tu");
   });
   it("visitor: joins an open club, asks an on-request one, can do neither when already in a club or invite only", async () => {
     const visitor = { my_role: null, invite_code: null, pending_requests: null, whatsapp_url: null };

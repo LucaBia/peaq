@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { outingArgs, outingError, outingInput, outingNeed, outingWhen, toOuting, toOutingDetail, type OutingInput } from "./outings";
+import { outingArgs, outingDay, outingError, outingInput, outingNeed, outingWhen, toOuting, toOutingDetail, type OutingInput } from "./outings";
 import { onlyClub, toRaceClub, toRaceGroups, type RankingRowDb } from "./results";
 
 /** Uscite di club (docs/sql/26): il modulo dice cosa manca con gli stessi limiti del database. */
@@ -36,6 +36,9 @@ describe("uscite · il modulo", () => {
   it("data come in Figma: «gio 12 nov · 19:00»", () => {
     expect(outingWhen("2026-11-12T18:00:00Z", "it")).toBe("gio 12 nov · 19:00");
     expect(outingWhen("2026-11-12T18:00:00Z", "en")).toBe("Thu 12 Nov · 19:00");
+    // The day alone, for «Prossima gara insieme» (Figma G3: «mar 10 nov · 5 membri iscritti»).
+    expect(outingDay("2026-11-10T18:15:00Z", "it")).toBe("mar 10 nov");
+    expect(outingDay("2026-11-10T18:15:00Z", "en")).toBe("Tue 10 Nov");
   });
 
   it("i rifiuti del database diventano un testo", () => {

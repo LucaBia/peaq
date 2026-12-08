@@ -24,12 +24,12 @@ function Page() {
     mutationFn: (i: OutingInput) => outingsService.update(outingId, i),
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["clubs"] }); nav({ to: "/app/clubs/$clubId/outings/$outingId", params: { clubId, outingId }, replace: true }); },
   });
-  if (outing.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (outing.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   const o = outing.data;
   if (!o || !o.canManage) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={outing.isError ? "error" : "muted"}>{outing.isError ? t.common.networkError : o ? t.outing.err.closed : t.outing.notFound}</Notice>
-      <Link to="/app/clubs/$clubId" params={{ clubId }} className="block rounded-full"><PrimaryButton tabIndex={-1}>{t.outing.backToClub}</PrimaryButton></Link>
+      <Link to="/app/clubs/$clubId" params={{ clubId }} className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.outing.backToClub}</PrimaryButton></Link>
     </div>
   );
   return <OutingForm clubId={clubId} clubSport={o.clubSport} initial={outingInput(o)} editing busy={save.isPending} error={save.isError ? outingError(save.error) : null} onSave={(i) => save.mutate(i)} />;

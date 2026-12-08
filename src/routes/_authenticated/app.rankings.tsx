@@ -42,7 +42,7 @@ function Page() {
   // Same key as the Privacy page. Only to say why you are not in the list: if it can't be read the page still opens.
   const privacy = useQuery({ queryKey: ["privacy", user.id], queryFn: () => accountService.privacy() });
 
-  const loader = <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  const loader = <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   if (athlete.isLoading) return loader;
   const profile = athlete.data?.profile;
   if (athlete.isError || !profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => athlete.refetch()}>{t.common.retry}</PrimaryButton></div>;

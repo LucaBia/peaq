@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, List, Loader2, Mountain } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
-import { initials, ratingGap, type FollowEntry, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
+import { initials, LEAGUE_TEXT, ratingGap, type FollowEntry, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { ScopeTabs } from "./Clubs";
@@ -22,7 +22,7 @@ const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 
 function Avatar({ entry, className }: { entry?: RankEntry | undefined; className?: string }) {
   return (
-    <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-background font-semibold", entry ? "border-2" : "border-2 border-dashed text-muted-foreground", className)}
+    <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-muted font-medium", entry ? "border-2" : "border-2 border-dashed text-muted-foreground", className)}
       style={entry ? { borderColor: `var(--league-${entry.league})` } : undefined} aria-hidden>
       {entry ? initials(entry.username) : "?"}
     </span>
@@ -56,22 +56,32 @@ export function Rankings({ me, entries, athleteLinks = false, still, following, 
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <div className={cn("pt-safe z-30 bg-background px-4 pb-3", view === "mountain" && "sticky top-0")}>
         <div className="flex items-center gap-2 pl-2 pt-4">
-          <h1 className="flex-1 text-[1.75rem] font-bold tracking-tight">{t.app.rankTitle}</h1>
-          <button type="button" onClick={() => setView("mountain")} aria-pressed={view === "mountain"} aria-label={t.rank.viewMountain} className={cn(toggle, view === "mountain" && on)}><Mountain className="size-5" /></button>
-          <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} aria-label={t.rank.viewList} className={cn(toggle, view === "list" && on)}><List className="size-5" /></button>
+          {/* Titolo pagina: 28 Regular (docs/04). In the athlete look font-medium is Kanit Regular. */}
+          <h1 className="flex-1 text-[1.75rem] font-medium tracking-tight">{t.app.rankTitle}</h1>
+          <button type="button" onClick={() => setView("mountain")} aria-pressed={view === "mountain"} aria-label={t.rank.viewMountain} className={cn(toggle, view === "mountain" && on)}><Mountain className="size-5" aria-hidden /></button>
+          <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} aria-label={t.rank.viewList} className={cn(toggle, view === "list" && on)}><List className="size-5" aria-hidden /></button>
           {city && (onCity
-            ? <button type="button" onClick={onCity} aria-label={`${t.rank.cityTitle}: ${city}`} className="flex min-h-11 max-w-32 items-center gap-1 rounded-full border pl-3 pr-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><span className="truncate">{city}</span><ChevronDown className="size-4 shrink-0" aria-hidden /></button>
-            : <span className="max-w-28 truncate rounded-full border px-3 py-1.5 text-sm font-medium">{city}</span>)}
+            ? <button type="button" onClick={onCity} aria-label={`${t.rank.cityTitle}: ${city}`} className="flex min-h-11 max-w-32 items-center gap-1 rounded-full border pl-3 pr-2 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><span className="truncate">{city}</span><ChevronDown className="size-4 shrink-0" aria-hidden /></button>
+            : <span className="max-w-28 truncate rounded-full border px-3 py-1.5 text-base font-medium">{city}</span>)}
         </div>
-        <div className="mt-3 flex items-center gap-2">
-          <div className="flex-1"><Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
-          {/* On the mountain the list's chips are not there: «Seguiti» sits next to the sport (Figma E4 · Montagna · Seguiti). */}
-          {view === "mountain" && following && <button type="button" onClick={() => setFilter(followOn ? "all" : "following")} aria-pressed={followOn} className={cn(chip, followOn && on)}>{t.soc.following}</button>}
+        {/* Sport and Atleti | Club side by side, as in Figma E4 and G1. */}
+        <div className={cn("mt-3", clubsTab && "grid grid-cols-2 gap-2")}>
+          <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} />
+          {clubsTab && <ScopeTabs value="athletes" />}
         </div>
-        {clubsTab && <div className="mt-2"><ScopeTabs value="athletes" /></div>}
+        {/* On the mountain the list's chips are not there: «Seguiti» floats on the sky just under the header, white like the
+            league signs, and stays there while the mountain scrolls (Figma E4 · Montagna · Seguiti). */}
+        {view === "mountain" && following && (
+          <div className="relative h-0">
+            <button type="button" onClick={() => setFilter(followOn ? "all" : "following")} aria-pressed={followOn}
+              className={cn("absolute left-0 top-[1.375rem] min-h-11 rounded-full px-4 text-[0.8125rem] font-semibold shadow-[0_3px_8px_rgba(0,0,0,0.16)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", followOn ? "bg-foreground text-background" : "bg-white text-black")}>
+              {t.soc.following}
+            </button>
+          </div>
+        )}
       </div>
       {view === "list" ? <RankingsList key={sport} me={me} sport={sport} all={all} mine={mine} athleteLinks={athleteLinks} filter={followOn || filter !== "following" ? filter : "all"} onFilter={setFilter} following={following} followed={followed} away={away} />
-        : followOn && !followed ? <div className="px-4 pt-3"><FollowingWait following={following} /></div>
+        : followOn && !followed ? <div className="px-4 pt-20"><FollowingWait following={following} /></div>
         : <RankingsMountain key={sport + (followOn ? "-following" : "")} me={me} sport={sport} all={followed ?? all} mine={followed ? followed.find((e) => e.userId === me.userId) : mine} athleteLinks={athleteLinks} still={still} amongFollowed={!!followed} away={followed ? undefined : away} />}
     </main>
   );
@@ -110,9 +120,9 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
 
       {mine && ahead && (
         <div className="mt-3 flex items-center gap-3 rounded-3xl border p-4">
-          <Avatar entry={ahead} className="size-10 text-sm" />
-          <div className="min-w-0 flex-1"><p className={cn(label, "text-muted-foreground")}>{t.rank.nextToBeat}</p><p className="truncate font-semibold">{ahead.username} · {ahead.rank}°</p></div>
-          <p className="text-sm font-medium">{ahead.rating > mine.rating ? fmt(t.rank.pointsAhead, { n: ahead.rating - mine.rating }) : t.rank.sameRating}</p>
+          <Avatar entry={ahead} className="size-9 text-sm" />
+          <div className="min-w-0 flex-1"><p className={cn(label, "text-muted-foreground")}>{t.rank.nextToBeat}</p><p className="truncate font-medium">{ahead.username} · {ahead.rank}°</p></div>
+          <p className="text-[0.9375rem] font-medium">{ahead.rating - mine.rating === 1 ? t.rank.pointsAhead1 : ahead.rating > mine.rating ? fmt(t.rank.pointsAhead, { n: ahead.rating - mine.rating }) : t.rank.sameRating}</p>
         </div>
       )}
 
@@ -147,7 +157,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
                     <Avatar entry={e} className={place === 1 ? "size-[4.5rem] text-xl" : "size-14 text-base"} />
                     <span className={cn("absolute -bottom-2 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full text-xs font-bold", e ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>{e ? e.rank : place}</span>
                   </span>
-                  {e && <><p className="mt-3 w-full truncate text-sm font-semibold">{e.username}</p><p className="text-xs text-muted-foreground">{leagueLine(e)}</p><p className="text-lg font-bold tabular-nums">{e.rating}</p></>}
+                  {e && <><p className="mt-3 w-full truncate text-[0.9375rem] font-medium">{e.username}</p><p className="text-xs" style={{ color: LEAGUE_TEXT[e.league] }}>{leagueLine(e)}</p><p className="text-lg font-medium tabular-nums">{e.rating}</p></>}
                 </li>
               );
             })}
@@ -160,21 +170,26 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
         <div className="mt-3 rounded-3xl border p-2">
           <MyRow me={me} sport={sport} />
           <div className="px-4 pb-4 pt-6 text-center">
-            <h2 className="text-lg font-bold">{t.rank.emptyTitle}</h2>
+            <h2 className="text-lg font-medium">{t.rank.emptyTitle}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t.rank.emptySub}</p>
             <Link to="/app/events" className="mt-5 block"><PrimaryButton tabIndex={-1}>{t.rank.seePilot}</PrimaryButton></Link>
           </div>
         </div>
       )) : shown.length > 3 && (
         <ol className="mt-3 divide-y rounded-3xl border px-4">
-          {shown.slice(3).map((e) => (
-            <li key={e.userId} className={cn("flex items-center gap-3 py-3", e.userId === me.userId && "-mx-2 rounded-2xl bg-muted px-2")}>
-              <span className="w-7 text-sm font-medium tabular-nums">{e.rank}</span>
-              <Avatar entry={e} className="size-9 text-xs" />
-              <AthleteLink id={e.userId} on={athleteLinks && e.userId !== me.userId} className="block min-w-0 flex-1"><span className="block truncate font-medium">{e.userId === me.userId ? `${t.rank.you} · ${e.username}` : e.username}</span><span className="block text-xs text-muted-foreground">{leagueLine(e)}</span></AthleteLink>
-              <span className="font-semibold tabular-nums">{e.rating}</span>
-            </li>
-          ))}
+          {shown.slice(3).map((e) => {
+            // Your row in the colour of your league, as in Figma E4 («Riga Tu»): black text on the light leagues, white on Cresta and PEAQ.
+            const isMe = e.userId === me.userId;
+            return (
+              <li key={e.userId} className={cn("flex items-center gap-3 py-2", isMe && "-mx-2 rounded-2xl px-2")} style={isMe ? { background: leagueColorVar(e.league), color: leagueInk(e.league) } : undefined}>
+                <span className="w-8 shrink-0 font-medium tabular-nums">{e.rank}</span>
+                {isMe ? <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-medium text-black" aria-hidden>{initials(e.username)}</span>
+                  : <Avatar entry={e} className="size-8 text-xs" />}
+                <AthleteLink id={e.userId} on={athleteLinks && !isMe} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center"><span className="block truncate font-medium">{isMe ? `${t.rank.you} · ${e.username}` : e.username}</span><span className="block text-xs" style={isMe ? undefined : { color: LEAGUE_TEXT[e.league] }}>{leagueLine(e)}</span></AthleteLink>
+                <span className="text-lg font-medium tabular-nums">{e.rating}</span>
+              </li>
+            );
+          })}
         </ol>
       )}
       {guests && <p className="mt-3 px-2 text-[0.8125rem] text-muted-foreground">{t.persone31.guestNote}</p>}
@@ -194,17 +209,18 @@ function FollowingRows({ me, sport, rows, athleteLinks }: { me: RankMe; sport: R
         const sub = [t.leagues[e.league], e.city].filter(Boolean).join(" · ");
         if (e.userId === me.userId) return (
           <li key={e.userId} className="flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2" style={{ background: leagueColorVar(e.league), color: leagueInk(e.league) }}>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-black" aria-hidden>{initials(e.username)}</span>
-            <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{t.rank.you} · {e.username}</span><span className="block truncate text-xs">{sub}</span></span>
-            <span className="text-lg font-semibold tabular-nums">{e.rating}</span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-medium text-black" aria-hidden>{initials(e.username)}</span>
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{t.rank.you} · {e.username}</span><span className="block truncate text-xs">{sub}</span></span>
+            <span className="text-lg font-medium tabular-nums">{e.rating}</span>
           </li>
         );
         const gap = myRating != null ? ratingGap(e.rating, myRating) : null;
         return (
           <li key={e.userId} className="flex min-h-14 items-center gap-3 px-3 py-2">
-            <Avatar entry={e} className="size-9 text-xs" />
-            <AthleteLink id={e.userId} on={athleteLinks} className="block min-w-0 flex-1"><span className="block truncate font-medium">{e.username}</span><span className="block truncate text-xs text-muted-foreground">{sub}</span></AthleteLink>
-            <span className="text-right"><span className="block text-lg font-semibold tabular-nums leading-tight">{e.rating}</span>{gap && <span className="block text-xs text-muted-foreground">{gap.side === "level" ? t.rank.sameRating : fmt(gap.side === "ahead" ? t.rank.ahead : t.rank.behind, { n: gap.n })}</span>}</span>
+            <Avatar entry={e} className="size-8 text-xs" />
+            {/* League and city in the league's colour (Figma E4 · Seguiti). */}
+            <AthleteLink id={e.userId} on={athleteLinks} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center"><span className="block truncate font-medium">{e.username}</span><span className="block truncate text-xs" style={{ color: LEAGUE_TEXT[e.league] }}>{sub}</span></AthleteLink>
+            <span className="text-right"><span className="block text-lg font-medium tabular-nums leading-tight">{e.rating}</span>{gap && <span className="block text-xs text-muted-foreground">{gap.side === "level" ? t.rank.sameRating : fmt(gap.side === "ahead" ? t.rank.ahead : t.rank.behind, { n: gap.n })}</span>}</span>
           </li>
         );
       })}
@@ -224,14 +240,15 @@ function MyCard({ me, sport, mine, total }: { me: RankMe; sport: RankSport; mine
     <section className="mt-3 rounded-3xl p-5" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>
       <div className="flex items-start justify-between gap-3">
         <p className={label}>{[t.rank.yourPosition, me.city].filter(Boolean).join(" · ")}</p>
-        <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-black">{t.leagues[league]}</span>
+        {/* The league in its colour on white, as in Figma E4 (the dark tone for the light leagues). */}
+        <span className="rounded-full bg-white px-3 py-1 text-sm font-medium" style={{ color: LEAGUE_TEXT[league] }}>{t.leagues[league]}</span>
       </div>
       <div className="mt-1 flex items-end justify-between gap-3">
-        <p className="flex items-baseline gap-2"><span className="font-display text-5xl leading-none">#{mine ? mine.rank : "—"}</span><span className="text-sm">{mine ? fmt(t.rank.of, { n: total }) : t.rank.notRanked}</span></p>
-        {mine && <span className="text-3xl font-bold tabular-nums leading-none">{rating}</span>}
+        <p className="flex items-baseline gap-2"><span className="text-[2.5rem] font-medium leading-none tabular-nums">#{mine ? mine.rank : "—"}</span><span className="text-sm">{!mine ? t.rank.notRanked : total === 1 ? (sport === "run" ? t.rank.ofRun1 : t.rank.ofBike1) : fmt(sport === "run" ? t.rank.ofRun : t.rank.ofBike, { n: total })}</span></p>
+        {mine && <span className="text-[1.75rem] font-medium tabular-nums leading-none">{rating}</span>}
       </div>
       <div className="mt-4 h-1.5 rounded-full bg-white/40"><div className="h-1.5 rounded-full bg-current" style={{ width: mine ? `${progress * 100}%` : 0 }} /></div>
-      <p className="mt-2 text-sm">{!mine ? (me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : t.rank.firstRace) : next ? fmt(t.rank.toNext, { n: LEAGUE_FLOOR[next] - rating, league: t.leagues[next] }) : t.rank.topLeague}</p>
+      <p className="mt-2 text-[0.8125rem]">{!mine ? (me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : t.rank.firstRace) : next ? fmt(LEAGUE_FLOOR[next] - rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: LEAGUE_FLOOR[next] - rating, league: t.leagues[next] }) : t.rank.topLeague}</p>
     </section>
   );
 }
@@ -243,8 +260,8 @@ function MyRow({ me, sport }: { me: RankMe; sport: RankSport }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: leagueColorVar(r.league), color: leagueInk(r.league) }}>
       <span className="w-5 font-medium">—</span>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-black" aria-hidden>{initials(me.username)}</span>
-      <div className="min-w-0"><p className="truncate font-semibold">{t.rank.you} · {me.username}</p><p className="text-xs">{t.leagues[r.league]}</p></div>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-medium text-black" aria-hidden>{initials(me.username)}</span>
+      <div className="min-w-0"><p className="truncate font-medium">{t.rank.you} · {me.username}</p><p className="text-xs">{t.leagues[r.league]}</p></div>
     </div>
   );
 }

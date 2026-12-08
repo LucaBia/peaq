@@ -29,7 +29,7 @@ function Page() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["clubs"] }),
   });
 
-  if (athlete.isLoading || (!!cityId && city.isLoading)) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (athlete.isLoading || (!!cityId && city.isLoading)) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   if (athlete.isError || !profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => athlete.refetch()}>{t.common.retry}</PrimaryButton></div>;
   const club = create.data;
   if (club) {
@@ -38,7 +38,7 @@ function Page() {
       const r = await shareOrCopy(clubLink(club.slug, club.inviteCode), fmt(t.club.shareText, { name: club.name }));
       setShared(r === "shared" ? null : r);
     };
-    return <ClubCreated name={club.name} color={club.color} members={club.members} minMembers={club.minMembers} clubId={club.id} onShare={share} shareState={shared} />;
+    return <ClubCreated name={club.name} color={club.color} members={club.members} minMembers={club.minMembers} clubId={club.id} city={club.city} onShare={share} shareState={shared} />;
   }
   const c = city.data;
   return (

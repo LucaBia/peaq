@@ -2,33 +2,38 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Loader2, MoreHorizontal } from "lucide-react";
 import { clubHex, type ClubSport } from "@/lib/app/clubs";
-import { dateParts } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
 import {
-  OUTING_DETAILS_MAX, OUTING_PLACE_MAX, OUTING_TITLE_MAX, outingError, outingNeed, outingWhen,
+  OUTING_DETAILS_MAX, OUTING_PLACE_MAX, OUTING_TITLE_MAX, outingDay, outingError, outingNeed, outingWhen,
   type NextRace, type Outing, type OutingDetail, type OutingErrorKey, type OutingInput,
 } from "@/lib/app/outings";
-import { initials } from "@/lib/app/rankings";
+import { initials, LEAGUE_TEXT } from "@/lib/app/rankings";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { clubLabel } from "./Clubs";
 import { BackHeader, BottomBar, Field, Notice, PrimaryButton, Segmented, Sheet, TextInput } from "./ui";
 
-const tint = (hex: string) => ({ background: `color-mix(in oklab, ${hex} 9%, white)` });
+/**
+ * The light card in the club colour (Figma G3: the colour at 8%). Here at 4%: on 8% the grey text (#6B7080) of the
+ * cards stays under 4.5:1 with every club colour; at 4% it reaches it with all seven, and so does the label in the
+ * club colour.
+ */
+export const clubTint = (hex: string) => ({ background: `color-mix(in srgb, ${hex} 4%, white)` });
+const tint = clubTint;
 const pill = "flex h-11 min-w-24 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** «Prossima gara insieme» (Figma G3, G6): the first race ahead with at least 2 members. «Ci sei» when I have a place, otherwise «Vedi». */
 export function NextRaceCard({ race, color }: { race: NextRace; color: string }) {
   const { t, lang } = useAppLang();
   const to = t.outing;
-  const hex = clubHex(color), d = dateParts(race.startsAt, lang);
+  const hex = clubHex(color);
   return (
     <section className="flex items-center gap-3 rounded-3xl p-4 pl-5" style={tint(hex)}>
       <div className="min-w-0 flex-1">
         <p className={clubLabel} style={{ color: hex }}>{to.nextRace}</p>
-        <h3 className="mt-0.5 truncate text-lg font-semibold">{race.title}</h3>
-        <p className="truncate text-[0.8125rem] text-muted-foreground">{[`${d.day} ${d.month}`, race.members === 1 ? to.nextRace1 : fmt(to.nextRaceN, { n: race.members })].join(" · ")}</p>
+        <h3 className="mt-0.5 truncate text-lg font-medium">{race.title}</h3>
+        <p className="truncate text-[0.8125rem] text-muted-foreground">{[outingDay(race.startsAt, lang), race.members === 1 ? to.nextRace1 : fmt(to.nextRaceN, { n: race.members })].join(" · ")}</p>
       </div>
       <Link to="/app/events/$eventId" params={{ eventId: race.eventId }} className={cn(pill, race.meIn ? "text-white" : "border-[1.5px] bg-background")} style={race.meIn ? { background: hex } : undefined}
         aria-label={`${race.meIn ? to.youreIn : to.see}: ${race.title}`}>{race.meIn ? to.youreIn : to.see}</Link>
@@ -73,7 +78,7 @@ export function OutingCards({ clubId, color, outings, manages, onGoing }: {
             </div>
             <div className="mt-0.5 flex items-center gap-3">
               <Link to="/app/clubs/$clubId/outings/$outingId" params={{ clubId, outingId: o.id }} className="block min-w-0 flex-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                <h3 className={cn("truncate text-lg font-semibold", off && "text-muted-foreground line-through")}>{o.title}</h3>
+                <h3 className={cn("truncate text-lg font-medium", off && "text-muted-foreground line-through")}>{o.title}</h3>
                 <p className="truncate text-[0.8125rem] text-muted-foreground">{[outingWhen(o.startsAt, lang), o.meetingPoint].join(" · ")}</p>
               </Link>
               {off ? <span className="shrink-0 rounded-full bg-background px-3 py-1 text-xs font-medium">{to.cancelledTag}</span>
@@ -182,7 +187,9 @@ export function OutingScreen({ outing, meId, athleteLinks = true, onGoing, onCan
                     <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold" style={p.league ? { borderColor: `var(--league-${p.league})` } : undefined}>{initials(p.username)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{p.userId === meId ? `${p.username} (${to.you})` : p.username}</span>
-                      <span className="block text-[0.8125rem] text-muted-foreground">{p.league ? [t.leagues[p.league], p.rating].filter((x) => x != null).join(" · ") : t.club.noRating}</span>
+                      {/* League and rating in the league's colour (Figma G15). */}
+                      {p.league ? <span className="block text-[0.8125rem]" style={{ color: LEAGUE_TEXT[p.league] }}>{[t.leagues[p.league], p.rating].filter((x) => x != null).join(" · ")}</span>
+                        : <span className="block text-[0.8125rem] text-muted-foreground">{t.club.noRating}</span>}
                     </span>
                     {p.role !== "member" && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-medium">{t.club.roles[p.role]}</span>}
                   </AthleteLink>
@@ -202,9 +209,12 @@ export function OutingScreen({ outing, meId, athleteLinks = true, onGoing, onCan
       )}
 
       <Sheet open={sheet === "options"} onOpenChange={(o) => !o && setSheet(null)} title={to.options}>
-        <div className="divide-y px-6 pb-4">
-          <Link to="/app/clubs/$clubId/outings/$outingId/edit" params={{ clubId: outing.clubId, outingId: outing.id }} className="flex min-h-14 w-full items-center text-[1.0625rem]">{to.edit}</Link>
-          <button type="button" className="flex min-h-14 w-full items-center text-left text-[1.0625rem] text-destructive" onClick={() => setSheet("cancel")}>{to.cancel}</button>
+        <div className="px-6 pb-4">
+          <div className="divide-y">
+            <Link to="/app/clubs/$clubId/outings/$outingId/edit" params={{ clubId: outing.clubId, outingId: outing.id }} className="flex min-h-14 w-full items-center text-[1.0625rem] focus-visible:outline-2 focus-visible:outline-ring">{to.edit}</Link>
+            <button type="button" className="flex min-h-14 w-full items-center text-left text-[1.0625rem] text-destructive focus-visible:outline-2 focus-visible:outline-ring" onClick={() => setSheet("cancel")}>{to.cancel}</button>
+          </div>
+          <PrimaryButton variant="outline" className="mt-3" onClick={() => setSheet(null)}>{t.club.cancel}</PrimaryButton>
         </div>
       </Sheet>
       <Sheet open={sheet === "cancel"} onOpenChange={(o) => !o && setSheet(null)} title={to.cancelTitle}>

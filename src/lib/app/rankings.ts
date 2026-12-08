@@ -28,6 +28,12 @@ export const pointsToPass = (theirs: number, mine: number) => Math.max(1, theirs
 /** Two letters for an avatar without a photo. */
 export const initials = (name: string) => name.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "?";
 
+/**
+ * The colour of a league's name written on white, under an athlete's name (Figma E4, G4, G15): the dark tone of the light
+ * leagues (docs/04), so every one reaches 4.5:1 on white. Not on grey: Cresta and Vetta stay under 4.5:1 there.
+ */
+export const LEAGUE_TEXT: Record<League, string> = { valle: "#3F7F1F", collina: "#8A6D00", passo: "#B35500", cresta: "#E1232D", vetta: "#0B7DB8", peaq: "#0C3EF2" };
+
 /** A row of the `city_ranking` database function (docs/sql/01). */
 export type RankingRow = { user_id: string; username: string; rating: number; league: string; rank: number | string; guest?: boolean | null };
 export const toRankEntry = (r: RankingRow): RankEntry => ({ userId: r.user_id, username: r.username, rating: r.rating, league: r.league as League, rank: Number(r.rank), ...(r.guest ? { guest: true } : {}) });

@@ -140,6 +140,14 @@ describe("classifiche", () => {
     expect(await screen.findByText("Collina · Ospite")).toBeTruthy();
     expect(screen.getByText(/«Ospite»: abita in un'altra città/)).toBeTruthy();
   });
+  it("città: con un punto di distanza il singolare («1 punto avanti», «1 punto a Passo»)", async () => {
+    await mostra(<Rankings me={{ userId: "me", username: "giometto", city: "Padova", ratings: { run: { rating: 349, league: "collina" } } }}
+      entries={{ run: [{ userId: "a", username: "anna", rating: 350, league: "passo", rank: 1 }, { userId: "me", username: "giometto", rating: 349, league: "collina", rank: 2 }], bike: [] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Vista elenco" }));
+    expect(await screen.findByText("1 punto avanti")).toBeTruthy();
+    expect(screen.getByText("1 punto a Passo")).toBeTruthy();
+    expect(screen.getByText("su 2 runner")).toBeTruthy();
+  });
 });
 
 describe("impostazioni", () => {

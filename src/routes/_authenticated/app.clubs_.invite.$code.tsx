@@ -26,7 +26,7 @@ function Page() {
     mutationFn: (clubId: string) => clubsService.join(clubId, code),
     onSuccess: async (_r, clubId) => { await qc.invalidateQueries({ queryKey: ["clubs"] }); nav({ to: "/app/clubs/$clubId", params: { clubId } }); },
   });
-  if (invite.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (invite.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   if (invite.isError) return <div className="space-y-4 p-6 pt-10"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => invite.refetch()}>{t.common.retry}</PrimaryButton></div>;
   const i = invite.data ?? null;
   return <InviteScreen invite={i} busy={join.isPending} error={join.isError ? clubError(join.error) : null} onJoin={() => i && join.mutate(i.id)} />;

@@ -24,12 +24,12 @@ function Page() {
   // A refusal often means the page was stale: refresh it either way.
   const after = <T,>(p: Promise<T>) => p.finally(() => qc.invalidateQueries({ queryKey: ["clubs"] }));
 
-  if (outing.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (outing.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   if (!outing.data) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={outing.isError ? "error" : "muted"}>{outing.isError ? t.common.networkError : t.outing.notFound}</Notice>
       {outing.isError ? <PrimaryButton onClick={() => outing.refetch()}>{t.common.retry}</PrimaryButton>
-        : <Link to="/app/clubs/$clubId" params={{ clubId }} className="block rounded-full"><PrimaryButton tabIndex={-1}>{t.outing.backToClub}</PrimaryButton></Link>}
+        : <Link to="/app/clubs/$clubId" params={{ clubId }} className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.outing.backToClub}</PrimaryButton></Link>}
     </div>
   );
   return <OutingScreen outing={outing.data} meId={user.id} athleteLinks={SOCIAL_OPEN}

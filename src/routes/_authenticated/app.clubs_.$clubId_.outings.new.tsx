@@ -24,12 +24,12 @@ function Page() {
     mutationFn: (i: OutingInput) => outingsService.create(i),
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["clubs", "outings", clubId] }); nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab: "board" } }); },
   });
-  if (club.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (club.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   const c = club.data;
   if (!c || c.status !== "active" || (c.myRole !== "captain" && c.myRole !== "vice")) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={club.isError ? "error" : "muted"}>{club.isError ? t.common.networkError : c ? t.outing.err.forbidden : t.club.notFound}</Notice>
-      <Link to="/app/clubs" className="block rounded-full"><PrimaryButton tabIndex={-1}>{t.club.backToClubs}</PrimaryButton></Link>
+      <Link to="/app/clubs" className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.club.backToClubs}</PrimaryButton></Link>
     </div>
   );
   const initial: OutingInput = { title: "", when: "", meetingPoint: "", details: "", sport: c.sport === "bike" ? "bike" : "run", route: "" };

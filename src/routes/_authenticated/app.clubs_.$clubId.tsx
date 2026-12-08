@@ -36,11 +36,11 @@ function Page() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["clubs"] });
   const go = (next: { tab?: "board" | "ranking"; sport?: "run" | "bike" }) => nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab, ...(sport ? { sport } : {}), ...next }, replace: true });
 
-  if (club.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (club.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   if (!club.data) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={club.isError ? "error" : "muted"}>{club.isError ? t.common.networkError : t.club.notFound}</Notice>
-      {club.isError ? <PrimaryButton onClick={() => club.refetch()}>{t.common.retry}</PrimaryButton> : <Link to="/app/clubs" className="block rounded-full"><PrimaryButton tabIndex={-1}>{t.club.backToClubs}</PrimaryButton></Link>}
+      {club.isError ? <PrimaryButton onClick={() => club.refetch()}>{t.common.retry}</PrimaryButton> : <Link to="/app/clubs" className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.club.backToClubs}</PrimaryButton></Link>}
     </div>
   );
   const c = club.data;
