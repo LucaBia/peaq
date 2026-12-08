@@ -93,6 +93,25 @@ export function Chips<T extends string>({ value, onChange, options, label }: { v
   );
 }
 
+/**
+ * The sections of a page as in Figma F1b–F7: words in a row, the open one in blue with a blue line under it. Pressed
+ * buttons like `Chips` (a real tablist would also need arrow keys and a roving tabindex); 44 px tall.
+ */
+export function TabBar<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
+  return (
+    // The grey base line is an inset shadow, not a border: the row scrolls sideways on a phone, and a border would be
+    // clipped under the blue line of the open section.
+    <div role="group" aria-label={label} className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]">
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
+          className={cn("min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-[15px] transition-colors", value === o.value ? "border-primary font-normal text-primary" : "border-transparent hover:text-primary")}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** A league name on its colour (black text on the light ones, white on Cresta and PEAQ, as the accessibility rule asks). */
 export function LeagueChip({ league, children }: { league: League; children: ReactNode }) {
   return <span className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{children}</span>;

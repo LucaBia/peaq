@@ -6,7 +6,7 @@ import { adminExtra, errorCode, signupIsOpen, when, type EventStatus } from "@/l
 import { useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { backCls, EmptyState, Panel, Spinner, titleCls } from "@/components/admin/ui";
-import { btnOutline, btnPrimary, Chips, EventStatusBadge } from "@/components/admin/extra";
+import { btnOutline, btnPrimary, EventStatusBadge, TabBar } from "@/components/admin/extra";
 import { askConfirm } from "@/components/admin/confirm";
 import { EventForm } from "@/components/admin/EventForm";
 import { EventOverview } from "@/components/admin/EventOverview";
@@ -141,7 +141,7 @@ function EventScreen({ eventId }: { eventId: string }) {
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
 
       <div className="mb-6">
-        <Chips label={te.tabs} value={tab} onChange={openTab} options={[{ value: "overview" as Tab, label: t.admin.evo.tab }, { value: "details" as Tab, label: te.tabDetails }, { value: "athletes" as Tab, label: te.tabAthletes }, { value: "starts" as Tab, label: t.admin.evo.tabStarts }, { value: "lobby" as Tab, label: t.lobby.admin.tabLobby }, { value: "raceday" as Tab, label: t.lobby.admin.tabRaceDay }, { value: "results" as Tab, label: te.tabResults }, ...(register ? [{ value: "payments" as Tab, label: te.tabPayments }] : [])]} />
+        <TabBar label={te.tabs} value={tab} onChange={openTab} options={[{ value: "overview" as Tab, label: t.admin.evo.tab }, { value: "details" as Tab, label: te.tabDetails }, { value: "athletes" as Tab, label: te.tabAthletes }, { value: "starts" as Tab, label: t.admin.evo.tabStarts }, { value: "lobby" as Tab, label: t.lobby.admin.tabLobby }, { value: "raceday" as Tab, label: t.lobby.admin.tabRaceDay }, { value: "results" as Tab, label: te.tabResults }, ...(register ? [{ value: "payments" as Tab, label: te.tabPayments }] : [])]} />
       </div>
       {/* The form stays mounted, only hidden, while another section is open: unmounting it would lose what the admin typed. */}
       <div hidden={tab !== "details"}>
