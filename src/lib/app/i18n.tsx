@@ -695,7 +695,7 @@ const it = {
   gare30: {
     name: {
       title: "Nome e cognome", body: "Dalla prima gara servono nome e cognome. Li vede solo l'organizzazione, mai gli altri atleti.",
-      first: "Nome", last: "Cognome", needFirst: "Scrivi il nome", needLast: "Scrivi il cognome", save: "Salva e continua",
+      first: "Il tuo nome", last: "Il tuo cognome", needFirst: "Scrivi il tuo nome", needLast: "Scrivi il tuo cognome", save: "Salva e continua",
       error: "Non siamo riusciti a salvare nome e cognome. Riprova.", required: "Per la prima gara servono nome e cognome: scrivili e riprova.",
     },
     pause: {
@@ -1728,7 +1728,7 @@ const en: AppDict = {
   gare30: {
     name: {
       title: "First and last name", body: "From your first race we need your first and last name. Only the organisers see them, never other athletes.",
-      first: "First name", last: "Last name", needFirst: "Write your first name", needLast: "Write your last name", save: "Save and continue",
+      first: "Your first name", last: "Your last name", needFirst: "Write your first name", needLast: "Write your last name", save: "Save and continue",
       error: "We couldn't save your name. Please try again.", required: "Your first race needs your first and last name: write them and try again.",
     },
     pause: {
