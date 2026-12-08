@@ -224,7 +224,7 @@ describe("lobby: posizioni in griglia, programma e regole nel briefing", () => {
       atleta("u1", "primo", 1), atleta("u2", "secondo", 2), atleta("u3", "terzo", 3), atleta("u4", "quarto", 4), atleta("io", "elenab", 5, { me: true }),
     ] }]);
     mostraPagina(<LobbyScreen eventId={ID} state={stato} event={evento} me={io} tab="grids" onTab={() => {}} />);
-    expect(await screen.findByText("Parti dalla 3ª fila · P5")).toBeTruthy();
+    expect(await screen.findByText("Parti dalla 3ª fila · 5° su 5")).toBeTruthy();
     expect(screen.getByText("P1")).toBeTruthy();
     expect(screen.getByText("Posizione 2: secondo")).toBeTruthy();
     expect(screen.getByText("Posizione 5: Tu")).toBeTruthy();
@@ -242,7 +242,7 @@ describe("lobby: posizioni in griglia, programma e regole nel briefing", () => {
     mostraPagina(<LobbyScreen eventId={ID} state={stato} event={evento} me={io} tab="briefing" onTab={() => {}} />);
     expect(screen.getByText("15:30 ritrovo")).toBeTruthy();
     expect(screen.getByText("Niente bici sul percorso.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Leggi il regolamento" }).getAttribute("href")).toBe("/app/rules");
+    expect(screen.getByRole("link", { name: "Regolamento" }).getAttribute("href")).toBe("/app/rules");
   });
 });
 

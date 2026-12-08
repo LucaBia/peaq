@@ -3,7 +3,7 @@ import type { ReportReason } from "@/lib/app/clubs";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, Info, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
 import { dateParts, isPilotRelay, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { useUnits } from "@/lib/app/units";
@@ -61,16 +61,21 @@ function EventPill({ eventId, state }: { eventId: string; state: LobbyState }) {
   const { t } = useAppLang();
   const when = useWhen();
   const place = state.city ?? state.location;
+  const cancelled = state.phase === "cancelled";
   const body = (
     <>
       <span className="shrink-0 font-medium tabular-nums">{state.startsAt ? when(state.startsAt).time : t.ev.timeTbd}</span>
-      <span className="min-w-0 truncate text-center text-xl font-semibold uppercase">{state.title}</span>
+      {/* Figma D1: the «i» next to the name says that a tap opens the race page. */}
+      <span className="flex min-w-0 items-center justify-center gap-1.5">
+        <span className="truncate text-xl font-semibold uppercase">{state.title}</span>
+        {!cancelled && <Info className="size-4 shrink-0" aria-hidden />}
+      </span>
       <span className="max-w-[30%] shrink-0 truncate text-right font-medium uppercase">{place ?? ""}</span>
     </>
   );
   const cls = "flex min-h-13 items-center justify-between gap-3 rounded-full border-2 px-5";
   // A cancelled race has no page any more.
-  return state.phase === "cancelled" ? <div className={cls}>{body}</div>
+  return cancelled ? <div className={cls}>{body}</div>
     : <Link to="/app/events/$eventId" params={{ eventId }} className={cn(cls, "hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>{body}</Link>;
 }
 
@@ -203,7 +208,7 @@ function Cancelled({ state }: { state: LobbyState }) {
   return (
     <>
       <div role="alert" className="rounded-3xl border border-destructive p-5">
-        <h2 className="text-xl font-bold uppercase tracking-tight text-destructive">{t.lobby.cancelledTitle}</h2>
+        <h2 className="text-2xl font-bold uppercase tracking-tight text-destructive">{t.lobby.cancelledTitle}</h2>
         <p className="mt-1 text-sm">{t.lobby.cancelledBody}</p>
         {state.refund && <p className="mt-2 text-sm font-medium">{t.lobby.cancelledRefund}</p>}
       </div>
@@ -420,7 +425,7 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
       )}
       <div className="grid grid-cols-2 gap-2">
         {/* The general PEAQ rules, with the pilot relay as one of its sections (docs/sql/30). */}
-        <Link to="/app/rules" className={pillCls}>{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>
+        <Link to="/app/rules" className={pillCls}>{t.gare30.regolamento.title}<ChevronRight className="size-4" aria-hidden /></Link>
         <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(state.title)}`} className={pillCls}>{t.gara.brief.contact}</a>
       </div>
     </div>
@@ -465,9 +470,10 @@ function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Gri
   const time = g.startsAt ? when(g.startsAt).time : null;
   const friends = g.athletes.filter((a) => a.following && !a.me).length;
   const hidden = Math.max(0, g.total - g.athletes.length);
-  // My place on the grid (docs/sql/30): «Parti dalla 3ª fila · P5», two athletes per row as in Figma.
+  // My place on the grid (docs/sql/30): «Parti dalla 3ª fila · 5° su 14», two athletes per row as in Figma.
   const myPos = g.positions ? g.athletes.find((a) => a.me)?.position ?? null : null;
-  const where = myPos ? fmt(t.gare30.grid.rowPos, { n: gridRow(myPos), p: myPos }) : null;
+  const where = myPos ? fmt(t.gare30.grid.rowPos, { n: gridRow(myPos), p: myPos, t: Math.max(g.total, myPos) }) : null;
+  const followingText = friends === 1 ? t.lobby.following1 : fmt(t.lobby.followingN, { n: friends });
   const id = `grid-${g.number}`;
   return (
     <section>
@@ -480,10 +486,10 @@ function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Gri
               {[g.number > 0 ? fmt(t.lobby.startN, { n: g.number }) : null, time].filter(Boolean).join(" · ")}
             </span>
             <span className="block truncate text-lg font-medium leading-tight">{name}</span>
-            {where && <span className="block text-xs font-semibold">{where}</span>}
           </span>
           <span className="flex shrink-0 items-center gap-2 text-sm">
-            {friends > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-medium text-foreground"><Users className="size-3.5" aria-hidden />{friends}</span>}
+            {/* The number alone would say nothing to a screen reader: the pill reads «2 atleti che segui partono qui». */}
+            {friends > 0 && <span role="img" aria-label={followingText} className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-medium text-foreground"><Users className="size-3.5" aria-hidden />{friends}</span>}
             <span>{g.total === 1 ? t.lobby.athletes1 : fmt(t.lobby.athletesN, { n: g.total })}{mine && ` · ${t.lobby.you}`}</span>
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
           </span>
@@ -491,7 +497,7 @@ function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Gri
       </h2>
       {open && (
         <div id={id} className="mt-2 rounded-3xl border p-3">
-          {friends > 0 && <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-[#166534]"><Users className="size-3.5" aria-hidden />{friends === 1 ? t.lobby.following1 : fmt(t.lobby.followingN, { n: friends })}</p>}
+          {friends > 0 && <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-[#166534]"><Users className="size-3.5" aria-hidden />{followingText}</p>}
           <p className={cn("rounded-[0.625rem] px-3 py-2 text-center text-[0.8125rem] font-semibold uppercase tracking-[0.08em]", dark)} style={tint}>{time ? fmt(t.lobby.startAt, { time }) : t.lobby.startTbd}</p>
           {/* The chequered start line. */}
           <div aria-hidden className="mt-1 h-7 border bg-[repeating-conic-gradient(#111_0_25%,#fff_0_50%)] bg-[length:1.75rem_1.75rem]" />
@@ -512,6 +518,8 @@ function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Gri
               {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={a.league ?? single} rating={ratings} /></li>)}
             </ul>
           ))}
+          {/* Figma D1 «Griglie»: my row and place, in a dark pill under the grid. */}
+          {where && <p className="mx-auto mt-3 w-fit rounded-full bg-[#0a1f7a] px-4 py-2 text-center text-sm font-medium text-white">{where}</p>}
           {hidden > 0 && <p className="mt-2 px-1 text-xs text-muted-foreground">{hidden === 1 ? t.lobby.hidden1 : fmt(t.lobby.hiddenN, { n: hidden })}</p>}
         </div>
       )}
@@ -561,7 +569,8 @@ function DoneRow({ title, sub, action }: { title: string; sub?: string | null | 
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-success/10 px-4 py-2">
       <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white"><Check className="size-4" /></span>
-      <div className="min-w-0 flex-1"><p className="font-semibold text-[#166534]">{title}</p>{sub && <p className="text-xs text-muted-foreground">{sub}</p>}</div>
+      {/* The grey of the app on this green reaches only 4.3:1: the line under the title is black. */}
+      <div className="min-w-0 flex-1"><p className="font-semibold text-[#166534]">{title}</p>{sub && <p className="text-xs text-foreground">{sub}</p>}</div>
       {action}
     </div>
   );
@@ -622,7 +631,7 @@ export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: L
         {me?.bib != null && <Bib number={me.bib} username={me.username} discipline={me.discipline} league={league} />}
         <div className="min-w-0">
           <h2 className={cn(label, "text-muted-foreground")}>{t.lobby.yourStart}</h2>
-          <p className="text-4xl font-bold leading-tight tabular-nums">{startAt ? when(startAt).time : "—"}</p>
+          <p className="text-[2.5rem] font-bold leading-tight tabular-nums">{startAt ? when(startAt).time : "—"}</p>
           {my.league && <p className="font-medium">{fmt(t.lobby.leagueOf, { league: t.leagues[my.league] })}</p>}
           {(state.meetingPoint ?? state.location) && <p className="text-xs text-muted-foreground">{state.meetingPoint ?? state.location}</p>}
         </div>

@@ -22,7 +22,11 @@ export const leaguesLabel = (leagues: League[], t: AppDict) => {
 export const groupName = (g: RaceGroup, t: AppDict) => (g.leagues.length ? fmt(t.res.start, { leagues: leaguesLabel(g.leagues, t) }) : t.res.oneStart);
 export const athletesLabel = (n: number, t: AppDict) => (n === 1 ? t.res.athletes1 : fmt(t.res.athletesN, { n }));
 
-export const Spinner = () => <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+/** A page while it loads: the wheel, and «Caricamento…» for who uses a screen reader. */
+export function Spinner() {
+  const { t } = useAppLang();
+  return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
+}
 
 /** A results page that can't show its content: the reason, then "retry" (when it could not be read) or the way back to the race. */
 export function Problem({ eventId, tone = "muted", onRetry, children }: { eventId?: string | undefined; tone?: "muted" | "error"; onRetry?: (() => void) | undefined; children: ReactNode }) {

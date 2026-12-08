@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { LobbyScreen, type LobbyMe, type LobbyTab } from "@/components/app/Lobby";
+import { Spinner } from "@/components/app/RaceRanking";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { eventsService, type EventDiscipline } from "@/lib/app/events";
@@ -28,7 +28,7 @@ function Page() {
   const p = athlete.data?.profile;
   const me: LobbyMe | null = p ? { userId: user.id, username: p.username ?? "", bib: p.bib_number, discipline: (p.discipline ?? "run") as EventDiscipline } : null;
 
-  if (state.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (state.isLoading) return <Spinner />;
   if (!state.data) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={state.isError ? "error" : "muted"}>{state.isError ? t.common.networkError : t.ev.notFound}</Notice>
