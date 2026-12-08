@@ -154,7 +154,7 @@ begin
         'first_name', s.first_name, 'last_name', s.last_name, 'city', s.city, 'onboarded', s.onboarded) order by s.ord)
       from (select p.user_id, p.username, p.bib_number, u.email::text as email, d.first_name, d.last_name, c.name as city,
           p.onboarding_completed_at is not null as onboarded,
-          row_number() over (order by (p.bib_number is not distinct from bib) desc, p.username nulls last) as ord
+          row_number() over (order by coalesce(p.bib_number = bib, false) desc, p.username nulls last) as ord
         from public.athlete_profiles p
         join auth.users u on u.id = p.user_id
         left join public.athlete_details d on d.user_id = p.user_id
