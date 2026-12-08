@@ -5,7 +5,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 ## In breve
 
 - `Giometto` è avanti a `main`, che non è cambiato: il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–32. Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–33. Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento, lobby e check-in, club, regole di gioco versione 4.
 - Build, `tsc` e 635 test passano. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
@@ -13,7 +13,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 ## Da fare, in ordine
 
 1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable). **Va fatto prima degli inviti della gara pilota (entro il 16 dicembre)**: il sito pubblicato oggi non ha la conferma delle gare.
-2. **Lovable**: allinearlo agli script 01–32. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
+2. **Lovable**: allinearlo agli script 01–33. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
 3. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare il sito.
 4. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano. Si trovano con `grep -rn "as DbFunction\|as never" src/lib`.
 5. **Subito dopo la pubblicazione**, due regole che il sito vecchio non rispettava:
@@ -50,6 +50,7 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `30` | Gara annullata con avviso, assenze e pausa, posizioni in griglia, «Chi partecipa», programma e regole della gara, ritirati sul posto, nome e cognome (spento) |
 | `31` | Sospensione, motivo e limiti delle segnalazioni, prossima gara nel profilo, città di casa e «ospite», frecce dei club, avviso della tessera |
 | `32` | **Sicurezza** (8 dicembre): `has_role` solo con l'accesso; le 12 tabelle iniziali con i soli permessi che usano i due siti (senza accesso: leggere `cities` e iscriversi a `waitlist`; con l'accesso: leggere, più le scritture dirette che fanno i siti su `events`, `athlete_documents`, `onboarding_progress`, `notification_preferences`, `waitlist`); chiave esterna verso `auth.users` su queste ultime tre; `search_path` fisso su 5 funzioni |
+| `33` | **Lavori automatici con `pg_cron`** (8 dicembre, estensione accesa): `peaq-lista-attesa` ogni 15 minuti (offerte scadute → posto al successivo), `peaq-club-settimana` la domenica alle 23:05 UTC (classifica dei club della settimana), `peaq-conservazione` ogni notte alle 02:30 UTC (segnalazioni e sospensioni tolte di più di 2 anni). Si vedono in Supabase › Integrations › Cron |
 
 **Supabase › Authentication › Email** (8 dicembre): «Secure password change» acceso, password di almeno 8 caratteri con minuscole, maiuscole e numeri (come già l'app).
 
@@ -87,7 +88,7 @@ Le stesse soglie e gli XP sono anche nel codice (`lib/app/rating.ts`) e nella si
 
 - **Non c'è ancora**: pagamento dentro l'app, notifiche push, chat in tempo reale (la lobby si rilegge ogni 10 secondi), filtri della ricerca gare, avviso a chi invita quando riceve il premio, lettura del QR da iPhone (su Safari si cerca per nome o pettorale).
 - **Non provato dal vivo** (solo prove a secco e test): accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, chat, club e uscite, check-in, pubblicazione e correzione dei risultati.
-- **Lavori pianificati che mancano**: offerte scadute della lista d'attesa (si chiudono alla prima azione sulla gara), istantanea settimanale dei club (la scrive la prima lettura del lunedì), certificati e segnalazioni da cancellare (dal pannello). Con `pg_cron` si possono automatizzare.
+- **Lavori automatici**: dallo script 33 lista d'attesa, classifica dei club del lunedì e conservazione di segnalazioni e sospensioni vanno da soli. Restano a mano i **certificati da cancellare** (sono file: Supabase li cancella solo dallo Storage, quindi dal pannello; «Da sistemare» li conta) e i pagamenti «da pagare» (nessuna scadenza, decisione del 7 dicembre).
 - **Messaggi agli iscritti** e avvisi nuovi: il sito vecchio non li mostra. Non mandarne prima del merge.
 - **Annullare una pubblicazione** non toglie il premio dell'invito.
 - **Sicurezza**: i quattro punti aperti sono chiusi dallo script 32 (`events` non si legge più senza accesso, quindi neanche `created_by`). Restano, da decidere insieme: i permessi predefiniti di Supabase per le **tabelle future** (nascono aperte ad `anon` e `authenticated`: chiuderle come in `02b` e `32`); l'estensione **`pg_graphql`**, che nessun sito usa (i 206 avvisi del Security Advisor sono quasi tutti le 160 funzioni dell'app e le 42 tabelle viste da GraphQL); la **protezione dalle password rubate** di Supabase, solo con il piano Pro; l'inserimento di `anon` in `waitlist` da togliere dopo il merge.
