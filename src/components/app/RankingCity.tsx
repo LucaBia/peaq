@@ -32,7 +32,7 @@ export function RankingCitySheet({ open, onOpenChange, home, value, onSelect }: 
   return (
     <Sheet open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setQ(""); }} title={t.rank.cityTitle}>
       <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCity} />
-      {cities.isLoading ? <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+      {cities.isLoading ? <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>
         : cities.isError && !cities.data ? <>{mine.length > 0 && <OptionList options={mine} value={value} onSelect={pick} />}<div className="px-6 pt-2"><Notice tone="error">{t.common.networkError}</Notice></div></>
         : <OptionList options={[...mine, ...found]} value={value} onSelect={pick} />}
       <p className="px-6 pb-2 pt-3 text-sm text-muted-foreground">{t.rank.cityNote}</p>
