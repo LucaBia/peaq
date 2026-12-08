@@ -104,7 +104,7 @@ const it = {
   leagues: { valle: "Valle", collina: "Collina", passo: "Passo", cresta: "Cresta", vetta: "Vetta", peaq: "PEAQ" },
   disc: { run: "Corsa", bike: "Bici", both: "Corsa e bici" },
   app: {
-    tabs: { profile: "Profilo", events: "Eventi", rankings: "Classifiche" },
+    tabs: { profile: "Profilo", events: "Eventi", rankings: "Classifiche" }, tabsNav: "Schede dell'app",
     runRating: "Rating corsa", bikeRating: "Rating bici",
     level: "Tappa", xp: "XP", noUpcoming: "Nessuna gara in programma. Gli eventi arriveranno presto.", noMyRaces: "Non sei iscritto a nessuna gara.", seeEvents: "Guarda gli eventi",
     eventsTitle: "Eventi",
@@ -1225,7 +1225,7 @@ const en: AppDict = {
   leagues: { valle: "Valle", collina: "Collina", passo: "Passo", cresta: "Cresta", vetta: "Vetta", peaq: "PEAQ" },
   disc: { run: "Run", bike: "Bike", both: "Run and bike" },
   app: {
-    tabs: { profile: "Profile", events: "Events", rankings: "Rankings" },
+    tabs: { profile: "Profile", events: "Events", rankings: "Rankings" }, tabsNav: "App tabs",
     runRating: "Running rating", bikeRating: "Cycling rating",
     level: "Stage", xp: "XP", noUpcoming: "No races scheduled. Events are coming soon.", noMyRaces: "You aren't signed up for any race.", seeEvents: "See the events",
     eventsTitle: "Events",
