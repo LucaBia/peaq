@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 const SLIDES = 6;
 const cap = "text-[0.6875rem] font-semibold";
 
-function Slide({ title, items, visual }: { title: string; items: ReactNode[]; visual: ReactNode }) {
+/** `away`: a slide not on screen, hidden from screen readers so they read only the page shown. */
+function Slide({ title, items, visual, away }: { title: string; items: ReactNode[]; visual: ReactNode; away: boolean }) {
   return (
-    <section className="flex w-full shrink-0 snap-center flex-col px-6 pt-2">
+    <section aria-hidden={away || undefined} className="flex w-full shrink-0 snap-center flex-col px-6 pt-2">
       <div className="flex h-64 items-center justify-center rounded-[1.75rem] bg-muted p-5">{visual}</div>
       <h2 className="mt-7 whitespace-pre-line text-[clamp(1.875rem,8.4vw,2.25rem)] font-bold leading-[1.12] tracking-tight">{title}</h2>
       <ul className="mt-4 space-y-2.5 text-[1.0625rem]">
@@ -22,15 +23,20 @@ function Slide({ title, items, visual }: { title: string; items: ReactNode[]; vi
   );
 }
 
-/** "How PEAQ works" in six slides (Figma A15). Used at the end of the onboarding and from Help. */
-export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASELINE.rating, league = PROVISIONAL_BASELINE.league, onDone, onSkip }: {
-  bib: number; username: string; discipline: "run" | "bike" | "both"; rating?: number | undefined; league?: League | undefined; onDone: () => void; onSkip: () => void;
+/**
+ * "How PEAQ works" in six slides (Figma A15). Used at the end of the onboarding and from Help (`fromHelp`, Figma B4.12:
+ * «Chiudi» at the top and «Fatto» on the last slide instead of «Salta» and «Avanti»).
+ */
+export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASELINE.rating, league = PROVISIONAL_BASELINE.league, onDone, onSkip, fromHelp }: {
+  bib: number; username: string; discipline: "run" | "bike" | "both"; rating?: number | undefined; league?: League | undefined; onDone: () => void; onSkip: () => void; fromHelp?: boolean;
 }) {
   const { t } = useAppLang();
   const s = t.ob.intro;
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
-  const go = (n: number) => ref.current?.scrollTo({ left: n * ref.current.clientWidth, behavior: "smooth" });
+  // A slide comes in sliding, unless the phone asks for less motion.
+  const still = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const go = (n: number) => ref.current?.scrollTo({ left: n * ref.current.clientWidth, behavior: still() ? "auto" : "smooth" });
   const last = i === SLIDES - 1;
   const mini = "rounded-2xl bg-background p-2.5 shadow-sm";
   const bar = "h-1.5 rounded-full bg-border";
@@ -38,13 +44,14 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
   return (
     <>
       <div className="grid grid-cols-3 items-center px-4">
-        <div>{i > 0 && <button type="button" onClick={() => go(i - 1)} aria-label={t.common.back} className="flex size-11 items-center justify-center rounded-full hover:bg-muted"><ChevronLeft className="size-6" /></button>}</div>
-        <p className="text-center text-sm tabular-nums text-muted-foreground">{fmt(s.count, { n: i + 1, t: SLIDES })}</p>
-        <button type="button" onClick={onSkip} className="min-h-11 justify-self-end px-2 text-[0.9375rem] text-muted-foreground hover:text-foreground">{t.common.skip}</button>
+        <div>{i > 0 && <button type="button" onClick={() => go(i - 1)} aria-label={t.common.back} className="flex size-11 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></button>}</div>
+        {/* Read again when the slide changes, so a screen reader hears where it is. */}
+        <p className="text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">{fmt(s.count, { n: i + 1, t: SLIDES })}</p>
+        <button type="button" onClick={onSkip} className="min-h-11 justify-self-end px-2 text-base font-medium text-muted-foreground hover:text-foreground">{fromHelp ? t.common.close : t.common.skip}</button>
       </div>
-      <div ref={ref} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="flex flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-roledescription="carousel">
-        <Slide title={s.s1.t} items={[[s.s1.profile, s.s1.profileD], [s.s1.events, s.s1.eventsD], [s.s1.rankings, s.s1.rankingsD]].map(([b, d]) => <span key={b}><strong>{b}:</strong> {d}</span>)} visual={
+      <div ref={ref} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} role="region" aria-roledescription={s.carousel} aria-label={s.label}
+        className="flex flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <Slide away={i !== 0} title={s.s1.t} items={[[s.s1.profile, s.s1.profileD], [s.s1.events, s.s1.eventsD], [s.s1.rankings, s.s1.rankingsD]].map(([b, d]) => <span key={b}><strong>{b}:</strong> {d}</span>)} visual={
           <div className="grid w-full grid-cols-3 gap-2">
             <div className={cn(mini, "space-y-2")}>
               <div className="flex h-12 items-center justify-center rounded-lg font-display text-xl" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{bib}</div>
@@ -60,8 +67,8 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
               <p className={cn(cap, "pt-1 text-center")}>{s.s1.rankings}</p>
             </div>
           </div>} />
-        <Slide title={s.s2.t} items={s.s2.items} visual={<div className="w-full max-w-64"><Bib number={bib} username={username} discipline={discipline} league={league} /></div>} />
-        <Slide title={s.s3.t} items={s.s3.items} visual={
+        <Slide away={i !== 1} title={s.s2.t} items={s.s2.items} visual={<div className="w-full max-w-64"><Bib number={bib} username={username} discipline={discipline} league={league} /></div>} />
+        <Slide away={i !== 2} title={s.s3.t} items={s.s3.items} visual={
           <div className="flex w-full flex-col justify-between self-stretch">
             <div className="flex items-start justify-between gap-3">
               <div><p className="text-sm text-muted-foreground">{discipline === "bike" ? t.app.bikeRating : t.app.runRating}</p><p className="text-5xl font-light leading-none tabular-nums">{rating}</p></div>
@@ -69,25 +76,26 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
             </div>
             <LeagueScale you={league} />
           </div>} />
-        <Slide title={s.s4.t} items={s.s4.items} visual={
+        {/* Colours of Figma A15 4: the Tappa you are at in ink, the next one in blue, the others grey. */}
+        <Slide away={i !== 3} title={s.s4.t} items={s.s4.items} visual={
           <div className="flex w-full flex-col justify-between self-stretch">
             <div className="flex items-start justify-between gap-3">
               <div><p className="text-sm text-muted-foreground">{s.s4.yours}</p><p className="text-5xl font-light leading-none">1</p></div>
               <span className="rounded-full bg-foreground px-4 py-2 text-sm font-semibold tabular-nums text-background">0 / 200 XP</span>
             </div>
             <div>
-              <p className="mb-2 text-xs font-semibold">{s.s4.bonus}</p>
+              <p className="mb-2 text-[0.8125rem] font-semibold text-primary">{s.s4.bonus}</p>
               <ol className="grid grid-cols-5 gap-1 text-center">
                 {s.s4.steps.map((x, k) => (
                   <li key={x.s}>
-                    <span className={cn("mx-auto flex size-8 items-center justify-center rounded-full border-2 text-sm font-bold", k === 0 ? "border-foreground bg-foreground text-background" : k === 1 ? "border-foreground bg-background" : "bg-background text-muted-foreground")}>{x.s}</span>
-                    <span className={cn("mt-1 block text-[0.6875rem] leading-tight", k === 0 && "font-semibold")}>{x.t}</span>
+                    <span className={cn("mx-auto flex size-9 items-center justify-center rounded-full border-2 text-[0.9375rem] font-semibold", k === 0 ? "border-[#0a1f7a] bg-[#0a1f7a] text-white" : k === 1 ? "border-primary bg-background text-primary" : "border-border bg-background text-muted-foreground")}>{x.s}</span>
+                    <span className={cn("mt-1 block text-[0.6875rem] leading-tight", k === 0 && "font-semibold text-[#0a1f7a]")}>{x.t}</span>
                   </li>
                 ))}
               </ol>
             </div>
           </div>} />
-        <Slide title={s.s5.t} items={s.s5.items} visual={
+        <Slide away={i !== 4} title={s.s5.t} items={s.s5.items} visual={
           <div className="w-full space-y-2.5">
             <div className="rounded-2xl bg-background p-3.5 shadow-sm">
               <div className="flex items-center justify-between gap-3"><span className={cn(cap, "uppercase tracking-[0.08em] text-muted-foreground")}>{t.pilot.when}</span><span className={cn(cap, "rounded-full border px-2 py-0.5 uppercase tracking-[0.08em]")}>{t.ev.inviteOnly}</span></div>
@@ -96,7 +104,7 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
             <div className="rounded-full py-1.5 text-center text-xs font-semibold" style={{ background: leagueColorVar("collina"), color: leagueInk("collina") }}>{s.s5.start}</div>
             <div className="rounded-full bg-primary py-3 text-center text-sm font-semibold text-primary-foreground">{t.ev.confirm}</div>
           </div>} />
-        <Slide title={s.s6.t} items={s.s6.items} visual={
+        <Slide away={i !== 5} title={s.s6.t} items={s.s6.items} visual={
           <div className="w-full max-w-64 space-y-2">
             <div className="rounded-2xl p-4" style={{ background: "linear-gradient(135deg, #ffde6b, #f5b800)", color: "#1f1700" }}>
               <p className="text-xs">{t.pilot.title}</p>
@@ -109,7 +117,7 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
       </div>
       <BottomBar>
         <div className="flex justify-center gap-2" aria-hidden>{Array.from({ length: SLIDES }, (_, k) => <span key={k} className={cn("h-1.5 rounded-full transition-all", k === i ? "w-6 bg-foreground" : "w-1.5 bg-border")} />)}</div>
-        <PrimaryButton onClick={() => (last ? onDone() : go(i + 1))}>{s.next}</PrimaryButton>
+        <PrimaryButton onClick={() => (last ? onDone() : go(i + 1))}>{last && fromHelp ? s.done : s.next}</PrimaryButton>
       </BottomBar>
     </>
   );

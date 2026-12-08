@@ -85,7 +85,7 @@ const it = {
     },
     bib: { title: "Sei pronto a\ngareggiare con il\ntuo pettorale!", sub: "Il pettorale prende il colore della tua lega. Lo ricevi al tuo primo evento PEAQ." },
     intro: {
-      count: "{n} / {t}", next: "Avanti",
+      count: "{n} / {t}", next: "Avanti", done: "Fatto", label: "Come funziona PEAQ", carousel: "carosello",
       s1: { t: "Tre schede,\ntutto qui", profile: "Profilo", profileD: "il tuo pettorale e i tuoi numeri.", events: "Eventi", eventsD: "trovi una gara e ti iscrivi.", rankings: "Classifiche", rankingsD: "vedi a che punto sei in città." },
       s2: { t: "Il pettorale\nsei tu", items: ["Il numero è tuo per sempre.", "Il colore è quello della tua lega.", "Lo ritiri alla tua prima gara."] },
       s3: { t: "La lega:\nquanto vai forte", items: ["Viene dal rating, da 0 a 1000.", "Sale se batti chi è più forte. Può anche scendere.", "Decide con chi parti in gara."] },
@@ -1208,17 +1208,17 @@ const en: AppDict = {
     },
     bib: { title: "You are ready to\nrace with your\npersonalised bib!", sub: "Your bib takes the colour of your league. You get it at your first PEAQ event." },
     intro: {
-      count: "{n} / {t}", next: "Next",
+      count: "{n} / {t}", next: "Next", done: "Done", label: "How PEAQ works", carousel: "carousel",
       s1: { t: "Three tabs,\nthat's all", profile: "Profile", profileD: "your bib and your numbers.", events: "Events", eventsD: "find a race and sign up.", rankings: "Rankings", rankingsD: "see where you stand in your city." },
-      s2: { t: "Your bib\nis you", items: ["The number is yours for good.", "The colour is your league's.", "You collect it at your first race."] },
-      s3: { t: "League:\nhow fast you are", items: ["It comes from your rating, from 0 to 1000.", "It goes up when you beat stronger athletes. It can go down too.", "It decides who you start with."] },
+      s2: { t: "Your bib\nis you", items: ["Your number is yours forever.", "Its colour is your league's colour.", "You pick it up at your first race."] },
+      s3: { t: "League:\nhow fast you are", items: ["It comes from your rating, 0 to 1000.", "It goes up when you beat faster people. It can also go down.", "It decides who you start with."] },
       s4: {
         t: "Stage:\nhow much you race", yours: "Your Stage", bonus: "After your first race you're already at Stage 2",
-        steps: [{ s: 1, t: "you are here" }, { s: 2, t: "half-price race" }, { s: 3, t: "early registration" }, { s: 5, t: "waiting list priority" }, { s: 10, t: "PEAQ jersey" }],
+        steps: [{ s: 1, t: "you're here" }, { s: 2, t: "half-price race" }, { s: 3, t: "early sign-up" }, { s: 5, t: "waitlist priority" }, { s: 10, t: "PEAQ jersey" }],
         items: ["It comes from XP: every race gives you some.", "It only goes up, never down.", "Stages unlock prizes."],
       },
       s5: { t: "From confirming\nto the start", start: "One start · everyone from 250", items: ["You'll find the pilot race in Events.", "Once confirmations open, confirm you're coming: there's a single start and everyone starts with a rating of 250.", "On race day you collect your first-race bib and run one lap for your team."] },
-      s6: { t: "After\nthe finish", first: "First place", of: "of 25", items: ["Result, rating and XP arrive in the app.", "You climb your city's rankings.", "If you change league, your bib changes colour."] },
+      s6: { t: "After\nthe finish", first: "First place", of: "of 25", items: ["Result, rating and XP land in the app.", "You climb the ranking in your city.", "New league, new bib colour."] },
     },
     notif: {
       title: "Don't miss\na race!", sub: "Get notified when:", items: ["new races open", "the lobby of your race opens", "your results are out"],

@@ -9,6 +9,7 @@ import { NotificationsStep } from "@/components/app/onboarding/NotificationsStep
 import { NumberStep } from "@/components/app/onboarding/NumberStep";
 import { PerformanceStep } from "@/components/app/onboarding/PerformanceStep";
 import { PersonalStep } from "@/components/app/onboarding/PersonalStep";
+import { Tutorial } from "@/components/app/Tutorial";
 import { AppLangProvider } from "@/lib/app/i18n";
 import { LEGAL_VERSION } from "@/lib/app/legalVersion";
 import { mostra } from "@/test/aiuti";
@@ -279,6 +280,38 @@ describe("registrazione · chiusura «Che la salita abbia inizio!»", () => {
     fireEvent.click(screen.getByRole("main"));
     expect(fatto).toHaveBeenCalledTimes(1);
     act(() => { vi.advanceTimersByTime(5000); });
+    expect(fatto).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("tutorial «Come funziona PEAQ» (Figma A15 e B4.12)", () => {
+  const props = { bib: 236, username: "elenab", discipline: "run" as const, onDone: () => {}, onSkip: () => {} };
+  /** Porta il carosello alla pagina n (da 0), come lo scorrimento con il dito. */
+  const scorri = (n: number) => {
+    const c = screen.getByRole("region", { name: "Come funziona PEAQ" });
+    Object.defineProperty(c, "clientWidth", { configurable: true, value: 400 });
+    Object.defineProperty(c, "scrollLeft", { configurable: true, value: n * 400 });
+    fireEvent.scroll(c);
+  };
+  const titoli = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+  it("nella registrazione: «Salta» in alto, «Avanti» anche sull'ultima pagina; si legge solo la pagina mostrata", async () => {
+    await mostra(<Tutorial {...props} />, { pagina: false });
+    expect(await screen.findByRole("button", { name: "Salta" })).toBeTruthy();
+    expect(titoli()).toEqual(["Tre schede,\ntutto qui"]);
+    scorri(5);
+    expect(screen.getByText("6 / 6")).toBeTruthy();
+    expect(titoli()).toEqual(["Dopo\nl'arrivo"]);
+    expect(screen.getByRole("button", { name: "Avanti" })).toBeTruthy();
+  });
+
+  it("dall'Aiuto: «Chiudi» in alto e «Fatto» sull'ultima pagina", async () => {
+    const fatto = vi.fn();
+    await mostra(<Tutorial {...props} fromHelp onDone={fatto} />, { pagina: false });
+    expect(await screen.findByRole("button", { name: "Chiudi" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Salta" })).toBeNull();
+    scorri(5);
+    fireEvent.click(screen.getByRole("button", { name: "Fatto" }));
     expect(fatto).toHaveBeenCalledTimes(1);
   });
 });
