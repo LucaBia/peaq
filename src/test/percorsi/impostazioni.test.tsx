@@ -1,0 +1,157 @@
+import type { ComponentType } from "react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Route as RottaPrivacy } from "@/routes/_authenticated/app.privacy";
+import { Route as RottaImpostazioni } from "@/routes/_authenticated/app.settings";
+import { mostraPagina } from "@/test/aiuti";
+import { azzeraDb, cartella, chiamate, erroreDb, fileRimossi, funzioniChiamate, quandoRpc, senzaConnessione, tabella } from "@/test/dbFinto";
+import { azzeraRotta, rotta } from "@/test/routerFinto";
+
+vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
+vi.mock("@tanstack/react-router", async (vero) => (await import("@/test/routerFinto")).routerFinto(await vero()));
+
+/**
+ * Impostazioni: «Elimina account» (routes/_authenticated/app.settings.tsx) e «Scarica i miei dati» in Privacy
+ * (routes/_authenticated/app.privacy.tsx), sul database finto.
+ */
+const Impostazioni = RottaImpostazioni.options.component as ComponentType, Privacy = RottaPrivacy.options.component as ComponentType;
+const pulsante = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
+
+beforeEach(() => {
+  azzeraDb(); azzeraRotta();
+  tabella("athlete_profiles", [{ user_id: "io", username: "elenab", bib_number: 236, discipline: "run" }]);
+  tabella("user_roles", []);
+});
+
+describe("impostazioni · elimina account", () => {
+  it("chiede conferma dicendo cosa resta; poi toglie i documenti, i loro file e l'account, e porta fuori dall'app", async () => {
+    cartella("io", ["medical_certificate-1.pdf", "membership_card-2.jpg"]);
+    quandoRpc("forget_my_documents", null);
+    let fileTolti = -1;
+    quandoRpc("delete_my_account", () => { fileTolti = fileRimossi().length; return null; });
+    mostraPagina(<Impostazioni />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+    expect(await screen.findByRole("heading", { name: "Eliminare l'account?" })).toBeTruthy();
+    expect(screen.getByText("Profilo, pettorale e rating saranno eliminati per sempre. I risultati delle gare restano, senza il tuo nome. Non si può annullare.")).toBeTruthy();
+    // «Tieni il mio account» chiude senza toccare niente.
+    fireEvent.click(pulsante("Tieni il mio account"));
+    expect(funzioniChiamate()).toEqual([]);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/welcome", replace: true }]));
+    // Prima le righe dei documenti, poi i file, per ultimo l'account: se un passo fallisce l'account resta.
+    expect(funzioniChiamate()).toEqual(["forget_my_documents", "delete_my_account"]);
+    expect(fileRimossi()).toEqual(["io/medical_certificate-1.pdf", "io/membership_card-2.jpg"]);
+    expect(fileTolti).toBe(2);
+  });
+
+  it("se un passo fallisce lo dice, l'account resta e si può riprovare", async () => {
+    quandoRpc("forget_my_documents", null);
+    quandoRpc("delete_my_account", erroreDb("Failed to fetch"));
+    mostraPagina(<Impostazioni />);
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Connessione assente o errore del server/);
+    expect(rotta.navigazioni).toEqual([]);
+    expect(pulsante("Elimina account")).not.toBeDisabled();
+  });
+
+  it("a un admin il pulsante non viene offerto: al suo posto c'è il perché", async () => {
+    tabella("user_roles", [{ role: "admin" }]);
+    mostraPagina(<Impostazioni />);
+    expect(await screen.findByText("Sei admin: prima va tolto il ruolo, poi potrai eliminare l'account.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Elimina account" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Pannello admin" }).getAttribute("href")).toBe("/admin");
+  });
+
+  it("le righe del profilo: pettorale e nome utente si leggono ma non si cambiano da qui", async () => {
+    mostraPagina(<Impostazioni />);
+    expect((await screen.findByText("Il mio pettorale")).parentElement!.textContent).toContain("#236");
+    expect(screen.getByText("Il mio pettorale").closest("a, button")).toBeNull();
+    expect(screen.getByText("Nome utente").closest("a, button")).toBeNull();
+    expect(screen.getByRole("link", { name: /Certificato medico.*Non aggiunto/ }).getAttribute("href")).toBe("/app/documents");
+  });
+
+  it("uscire chiede conferma e porta alla schermata iniziale", async () => {
+    mostraPagina(<Impostazioni />);
+    fireEvent.click(await screen.findByRole("button", { name: "Esci" }));
+    expect(await screen.findByRole("heading", { name: "Uscire da PEAQ?" })).toBeTruthy();
+    fireEvent.click(pulsante("Esci"));
+    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/welcome", replace: true }]));
+  });
+});
+
+describe("privacy · scarica i miei dati", () => {
+  let salvato: { nome: string; file: Blob } | null;
+  const leggi = (b: Blob) => new Promise<Record<string, unknown>>((ok) => { const r = new FileReader(); r.onload = () => ok(JSON.parse(String(r.result)) as Record<string, unknown>); r.readAsText(b); });
+  beforeEach(() => {
+    salvato = null;
+    let ultimo: Blob | null = null;
+    // Il browser vero salva il file nei download: qui si guarda che file sarebbe, con quale nome.
+    URL.createObjectURL = vi.fn((b: Blob) => { ultimo = b; return "blob:finto"; });
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { if (this.download && ultimo) salvato = { nome: this.download, file: ultimo }; });
+    quandoRpc("my_privacy", [{ public_profile: true, show_in_rankings: true, accept_followers: true, photo_consent: false }]);
+    quandoRpc("list_blocked", []);
+    quandoRpc("my_details", [{ first_name: "Elena", last_name: "Bianchi", emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
+    quandoRpc("list_following", [{ user_id: "u2", username: "marcot" }]);
+    quandoRpc("list_followers", []);
+    tabella("athlete_ratings", [{ user_id: "io", discipline: "run", rating: 312, league: "collina" }]);
+    tabella("results", [{ user_id: "io", event_id: "g1", status: "finished", position_wave: 3 }]);
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("salva subito un file con i miei dati: profilo, rating, risultati, dati personali, chi seguo", async () => {
+    mostraPagina(<Privacy />);
+    fireEvent.click(await screen.findByRole("button", { name: "Scarica i miei dati" }));
+    expect((await screen.findByText(/^File salvato su questo dispositivo/)).textContent).toContain("I file dei documenti non sono inclusi.");
+    expect(salvato!.nome).toBe(`peaq-elenab-${new Date().toISOString().slice(0, 10)}.json`);
+    const file = await leggi(salvato!.file);
+    expect(file).toMatchObject({ app: "PEAQ Race", user_id: "io", email: "elena@example.com", not_read: [] });
+    const data = file["data"] as Record<string, unknown>;
+    expect(data["athlete_profiles"]).toEqual([{ user_id: "io", username: "elenab", bib_number: 236, discipline: "run" }]);
+    expect(data["athlete_ratings"]).toEqual([{ user_id: "io", discipline: "run", rating: 312, league: "collina" }]);
+    expect(data["results"]).toHaveLength(1);
+    expect(data["athlete_details"]).toMatchObject({ first_name: "Elena", emergency_contact_name: "Marta Rossi" });
+    expect(data["following"]).toEqual(["marcot"]);
+    // Pagamenti, crediti, iscrizioni: ci sono anche quando sono vuoti, così si vede che sono stati letti.
+    for (const parte of ["registrations", "payments", "race_credits", "notifications", "followers", "blocked"]) expect(data[parte]).toEqual([]);
+  });
+
+  it("se una parte non si legge il file si salva lo stesso, la elenca, e la pagina lo dice", async () => {
+    quandoRpc("list_followers", erroreDb("Failed to fetch"));
+    mostraPagina(<Privacy />);
+    fireEvent.click(await screen.findByRole("button", { name: "Scarica i miei dati" }));
+    expect(await screen.findByText(/^File salvato, ma alcune parti non si sono potute leggere/)).toBeTruthy();
+    const file = await leggi(salvato!.file);
+    expect(file["not_read"]).toEqual(["followers"]);
+    expect(file["data"]).not.toHaveProperty("followers");
+  });
+
+  it("senza connessione non salva un file vuoto: dice l'errore", async () => {
+    mostraPagina(<Privacy />);
+    const scarica = await screen.findByRole("button", { name: "Scarica i miei dati" });
+    senzaConnessione();
+    fireEvent.click(scarica);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(salvato).toBeNull();
+  });
+
+  it("gli interruttori della privacy si salvano al tocco, tutti insieme", async () => {
+    quandoRpc("save_privacy", null);
+    mostraPagina(<Privacy />);
+    fireEvent.click(await screen.findByRole("switch", { name: /Foto e video delle gare/ }));
+    await waitFor(() => expect(chiamate("save_privacy")).toEqual([{ _public_profile: true, _show_in_rankings: true, _accept_followers: true, _photo_consent: true }]));
+    expect(screen.getByRole("switch", { name: /Foto e video delle gare/ }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("se il salvataggio fallisce l'interruttore torna com'era e compare l'errore", async () => {
+    quandoRpc("save_privacy", erroreDb("Failed to fetch"));
+    mostraPagina(<Privacy />);
+    fireEvent.click(await screen.findByRole("switch", { name: /Profilo pubblico/ }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /Profilo pubblico/ }).getAttribute("aria-checked")).toBe("true");
+  });
+});
