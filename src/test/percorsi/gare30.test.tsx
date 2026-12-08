@@ -204,6 +204,9 @@ describe("programma, regole e calendario", () => {
     mostraPagina(<Regole />);
     expect(screen.getByRole("heading", { name: "Partenze" })).toBeTruthy();
     expect(screen.getByText(/Due assenze in 6 mesi: una settimana senza iscrizioni\./)).toBeTruthy();
+    // Regole versione 4 (8 dicembre): margine di retrocessione di 50 punti e partenze piccole unite.
+    expect(screen.getByText(/Si retrocede solo 50 punti sotto la soglia\./)).toBeTruthy();
+    expect(screen.getByText(/meno di 5 atleti, si può unire a quella della lega più vicina/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Gara pilota · staffetta del 31 gennaio" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Staffetta" })).toBeTruthy();
   });

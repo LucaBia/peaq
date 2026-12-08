@@ -792,9 +792,9 @@ const it = {
       sections: [
         { t: "Chi partecipa", d: "Gare brevi di corsa e di bici, organizzate da PEAQ. Si partecipa dai 18 anni in su." },
         { t: "Rating e leghe", d: "Hai un rating da 0 a 1000 per ogni sport: corsa e bici sono separati. Il rating decide la lega: Valle (0–199), Collina (200–349), Passo (350–499), Cresta (500–649), Vetta (650–799), PEAQ (800 e oltre)." },
-        { t: "Partenze", d: "Si parte per lega, con chi va come te. Ti iscrivi solo con la tua lega; nelle gare con una sola partenza partono tutti insieme. In griglia sta davanti chi ha il rating più alto." },
+        { t: "Partenze", d: "Si parte per lega, con chi va come te. Ti iscrivi solo con la tua lega; nelle gare con una sola partenza partono tutti insieme. Se alla chiusura delle iscrizioni una partenza ha meno di 5 atleti, si può unire a quella della lega più vicina. In griglia sta davanti chi ha il rating più alto." },
         { t: "Come cambia il rating", d: "Conta l'ordine d'arrivo tra chi parte insieme, non il tempo. Chi si ritira è ultimo. Servono almeno 5 classificati nella partenza: con meno, solo XP. Chi non parte o è squalificato non cambia rating." },
-        { t: "Protezioni", d: "Dopo una promozione hai 3 gare senza retrocedere. Si retrocede solo 25 punti sotto la soglia. Il rating non scende mai più di 100 punti sotto quello di partenza." },
+        { t: "Protezioni", d: "Dopo una promozione hai 3 gare senza retrocedere. Si retrocede solo 50 punti sotto la soglia. Il rating non scende mai più di 100 punti sotto quello di partenza." },
         { t: "Iscrizioni", d: "Aprono 4 settimane prima e chiudono 24 ore prima del via; dalla Tappa 3 apri un giorno prima, dalla Tappa 15 due giorni prima. Annulli gratis fino a 48 ore prima (24 ore dalla Tappa 6); dopo puoi annullare, ma senza rimborso." },
         { t: "Lista d'attesa", d: "Se la gara è piena entri in lista d'attesa. Quando si libera un posto hai 12 ore per prenderlo, poi passa al successivo." },
         { t: "Gare saltate", d: "Se non parti e non avevi annullato, è un'assenza. Due assenze in 6 mesi: una settimana senza iscrizioni." },
@@ -1904,9 +1904,9 @@ const en: AppDict = {
       sections: [
         { t: "Who can race", d: "Short running and cycling races, organised by PEAQ. You can take part from 18 years old." },
         { t: "Rating and leagues", d: "You have a rating from 0 to 1000 for each sport: running and cycling are separate. The rating sets your league: Valle (0–199), Collina (200–349), Passo (350–499), Cresta (500–649), Vetta (650–799), PEAQ (800 and up)." },
-        { t: "Starts", d: "You start by league, with those who go like you. You sign up only with your own league; in races with a single start everyone starts together. On the grid, the highest rating is in front." },
+        { t: "Starts", d: "You start by league, with those who go like you. You sign up only with your own league; in races with a single start everyone starts together. If a start has fewer than 5 athletes when signups close, it can be merged with the start of the nearest league. On the grid, the highest rating is in front." },
         { t: "How the rating changes", d: "What counts is the finishing order among those who start together, not the time. Those who drop out are last. A start needs at least 5 classified athletes: with fewer, only XP. Not starting or being disqualified doesn't change the rating." },
-        { t: "Protections", d: "After a promotion you have 3 races without relegation. You are relegated only 25 points below the threshold. Your rating never drops more than 100 points below your starting one." },
+        { t: "Protections", d: "After a promotion you have 3 races without relegation. You are relegated only 50 points below the threshold. Your rating never drops more than 100 points below your starting one." },
         { t: "Signups", d: "They open 4 weeks before and close 24 hours before the start; from Stage 3 you get in a day earlier, from Stage 15 two days earlier. Cancelling is free up to 48 hours before (24 hours from Stage 6); after that you can cancel, but without a refund." },
         { t: "Waiting list", d: "If the race is full you join the waiting list. When a spot frees up you have 12 hours to take it, then it goes to the next one." },
         { t: "Missed races", d: "If you don't start and hadn't cancelled, it's an absence. Two absences in 6 months: one week without signups." },
