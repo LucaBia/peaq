@@ -42,7 +42,19 @@ Fatte per andare avanti costruendo le schermate di Figma che mancavano. Se una n
 - **Pagina web pubblica del club**: mostra a tutti nome, città, sport, numero di membri, posizione e punteggio; niente nomi dei membri. Da aggiungere alla Privacy.
 - **Privacy e Termini**: da aggiungere il link di pagamento esterno e il contatto di emergenza obbligatorio, prima della prima gara a pagamento.
 
-Non costruito perché manca una regola: avviso e conteggio delle assenze, posizioni in griglia, unione delle partenze piccole, «Chi partecipa», pettorale consegnato e ritiri segnati sul posto, sospensione di un utente, premi automatici degli inviti.
+## Da confermare: scelte applicate l'8 dicembre (Eventi e pannello)
+
+- **«4 in lista d'attesa» visibile a tutti** nella pagina di una gara piena (è in Figma; è solo un numero).
+- **Annullare l'iscrizione solo dal menu «…»** quando si è già iscritti (come in Figma); con il pagamento in attesa il pulsante resta anche in basso.
+- **Giorni neri del calendario**: solo le gare con il posto confermato, non quelle in lista d'attesa o da pagare.
+- **Ricerca delle gare**: solo per nome e luogo; niente filtri per distanza, periodo o tipo.
+- **Risultati da CSV**: se il file ha i tempi e nessun posto, i posti si ricavano dai tempi, partenza per partenza (pari tempo, stesso posto); i tempi non si salvano. Serve per la gara pilota: da confermare come regola per le altre gare.
+- **Messaggio agli iscritti**: va a chi ha un posto (anche chi deve ancora pagare o ha già un risultato), non alla lista d'attesa; 500 caratteri; solo dentro l'app; nessun limite di frequenza.
+- **«Da sistemare» nel pannello**: avvisa per iscrizioni chiuse a meno di 30 giorni dal via, gara sotto il minimo a meno di 48 ore, risultati mancanti negli ultimi 90 giorni. I 30 e i 90 giorni sono una scelta per andare avanti.
+- **Lista di controllo della gara**: è un aiuto, non blocca la pubblicazione (Figma dice che dovrebbe bloccarla).
+- **Numeri da 1 a 100**: la nota «tenuto per…» è un promemoria per il team, non blocca l'assegnazione.
+
+Non costruito perché manca una regola: «Chi partecipa» e amici iscritti, programma della giornata, «Aggiungi al calendario», sospensione di un account e modifica a mano del rating, reclami sui risultati, creazione e unione automatica delle partenze, contenuti (FAQ e regolamento) dal pannello, avviso e conteggio delle assenze, posizioni in griglia, pettorale consegnato e ritiri segnati sul posto, premi automatici degli inviti.
 
 ## App: ancora da decidere
 

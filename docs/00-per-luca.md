@@ -1,12 +1,12 @@
 # PEAQ Race · note per Luca
 
-Aggiornate al 7 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06`.
+Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06`.
 
 ## In breve
 
-- `Giometto` è avanti a `main` e `main` non è cambiato: il merge è diretto, senza conflitti. Dal 7 dicembre contiene anche iscrizione a pagamento, risultati, lobby, check-in e club (sotto, «Novità del 7 dicembre»).
+- `Giometto` è avanti a `main` e `main` non è cambiato: il merge è diretto, senza conflitti. Dal 7 e 8 dicembre contiene anche iscrizione a pagamento, risultati, lobby, check-in, club, viste degli Eventi e pannello admin completo (sotto, «Novità del 7 e 8 dicembre»).
 - Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–23. Il sito pubblicato da `main` gira già su questo database e funziona; con il merge si allineano anche app e pannello.
-- Build, `tsc` e 189 test passano.
+- Build, `tsc` e 267 test passano.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): già pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
 ## Da fare, in ordine
@@ -17,7 +17,7 @@ Aggiornate al 7 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 4. **`types.ts`**: rigenerarlo, poi togliere i cast scritti a mano:
    - in `lib/app`: `stats.ts` (`athlete_stats`), `events.ts` (`set_photo_consent` e `route_url` in `EventRow`), `account.ts` (`accept_legal`), `athlete.ts` (`forget_my_documents`, `consent_at`, `new_followers`);
    - in `lib/admin`: `extra.ts` (`admin_documents_to_delete`, `admin_delete_document`, `as never` su `events`);
-   - nei file nuovi del 7 dicembre: `lib/app/registration.ts`, `results.ts`, `lobby.ts`, `clubs.ts`, `lib/admin/payments.ts`, `lobby.ts`, `clubs.ts`, più le colonne nuove (`payment_url`, fasce dei km, `notifications.stage`, interruttori delle notifiche).
+   - nei file nuovi del 7 e 8 dicembre: `lib/app/registration.ts`, `results.ts`, `lobby.ts`, `clubs.ts`, `events.ts` (`events_summary`), `account.ts` (`my_event_messages`), `lib/admin/payments.ts`, `lobby.ts`, `clubs.ts`, `results.ts`, `overview.ts`, `people.ts`, `messages.ts`, più le colonne nuove (`payment_url`, fasce dei km, `notifications.stage` e `body`, interruttori delle notifiche).
 5. **Dopo la pubblicazione**, rendere obbligatorio il consenso ai certificati. Prima non si poteva, perché il sito vecchio non lo invia:
    `alter policy "Athletes add pending documents" on public.athlete_documents with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null and consent_at is not null and (storage_path is null or storage_path like auth.uid()::text || '/%'));`
 6. **Supabase › Authentication**: attivare «Secure password change».
@@ -55,6 +55,8 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le p
 | `21` | Lobby: `lobby_state`, `lobby_read`, `lobby_send`, `lobby_report`, `lobby_grids`, funzioni admin; check-in con il QR (`admin_check_in_code`). Gli atleti non leggono più `lobby_messages` dalla tabella |
 | `22` | Club: colonne nuove su `clubs`, tre tabelle nuove, 23 funzioni atleta, `public_club` per `anon`, 7 funzioni admin |
 | `23` | «Non lo so»: fasce dei km e **`game_rules` versione 3** (uguale alla 2 più `start.weekly`); avviso di nuova Tappa; `following_ranking`; quattro interruttori delle notifiche |
+| `24` | `events_summary` (sola lettura): posti presi, lista d'attesa e date di apertura e chiusura per le viste degli Eventi |
+| `25` | Pannello: `admin_results_history`, `admin_attention`, `admin_athlete_extra`, `admin_search`, `admin_reserved_numbers`, `admin_note_number`; messaggio agli iscritti (`admin_notify_event`, `admin_event_messages`, `my_event_messages`, tipo `event_message` e colonna `notifications.body`) |
 
 Del tuo schema sono cambiati:
 - `events`: colonne, trigger e policy;
@@ -72,11 +74,11 @@ Pagine in `src/routes/_authenticated/`, componenti in `src/components/app/` e `a
   - testi in `docs/legale/`, letti da `lib/legal.ts` (`LEGAL_PUBLISHED` acceso);
   - versione accettata in `lib/app/legalVersion.ts`: cambiandola, tutti riaccettano.
 - **Caratteri**: serviti dall'app con i pacchetti `@fontsource`, non da Google Fonts.
-- **Browser**: salva `peaq-lang`, `peaq-invite` (30 giorni) e `peaq-next` (pagina da riaprire dopo l'accesso, 24 ore). Il codice invito va anche nei metadati dell'account (`invite_code`).
+- **Browser**: salva `peaq-lang`, `peaq-invite` (30 giorni), `peaq-next` (pagina da riaprire dopo l'accesso, 24 ore), `peaq-events-view` (manifesti o lista) e, per la sola scheda, `peaq-events-back`; l'elenco completo è nella Cookie Policy. Il codice invito va anche nei metadati dell'account (`invite_code`).
 - **Tuoi file cambiati**: `admin.*.tsx`, `components/admin/ui.tsx`, `lib/admin/api.ts` (tolte le funzioni non usate), `lib/app/i18n.tsx`, `app.events.tsx`, `app.index.tsx`, `.env.example`, `README.md` (tolta una riga di prompt rimasta).
 - **Kit `src/components/ui/`** (shadcn di Lovable): si usano solo `switch` e `sonner`; gli altri file e le loro dipendenze si possono togliere se Lovable non li usa.
 
-## Novità del 7 dicembre
+## Novità del 7 e 8 dicembre
 
 Schermate di Figma che mancavano, ognuna in file nuovi.
 
@@ -87,11 +89,16 @@ Schermate di Figma che mancavano, ognuna in file nuovi.
 | Lobby e giorno di gara | `/app/events/$eventId/lobby`, `checkin`, `/admin/raceday/$eventId`, schede Lobby e Giorno di gara | `Lobby.tsx`, `lib/app/lobby.ts`, `qr.ts`, `components/admin/EventLobby.tsx`, `RaceDay.tsx` |
 | Club | `/app/clubs…`, `/club/$slug` (pubblica), `/admin/clubs` | `Clubs.tsx`, `ClubPage.tsx`, `ClubWeb.tsx`, `lib/app/clubs.ts`, `lib/admin/clubs.ts` |
 | Registrazione, profilo, classifiche | «Non lo so», chiusura della registrazione, scelta città, «Seguiti», avviso di Tappa, «Scarica i miei dati» | `onboarding/ClosingStep.tsx`, `RankingCity.tsx`, `StageNotice.tsx`, `lib/app/export.ts` |
+| Eventi | `/app/events` con lista, calendario (`?view=calendar&m=`) e ricerca (`?view=search&q=`); menu «…» ed etichette di stato nella pagina gara | `EventsBrowse.tsx`, `EventMenu.tsx`, `lib/app/eventViews.ts` |
+| Pannello | `/admin` («Da sistemare»), `/admin/search`, `/admin/numbers`, `/admin/notifications`; nella gara le schede Panoramica (ora la prima) e Partenze, in Risultati l'import da CSV e le correzioni; scheda atleta completa | `EventOverview.tsx`, `EventStarts.tsx`, `ResultsImport.tsx`, `ResultsCorrections.tsx`, `lib/admin/importResults.ts`, `overview.ts`, `starts.ts`, `people.ts`, `messages.ts` |
 
 - I file di route con `$eventId_` (trattino basso) sono pagine a sé, non figlie della pagina gara.
 - Pacchetto nuovo: `qrcode-generator` (disegno del QR).
 - `CLUBS_OPEN` in `lib/app/clubs.ts` spegne tutti gli ingressi ai club.
 - Le offerte della lista d'attesa scadute si chiudono alla prima azione sulla gara: manca un lavoro pianificato.
+- «Annulla l'iscrizione» sta nel menu «…» della gara (come in Figma); con il pagamento in attesa resta anche in basso.
+- CSV dei risultati: colonne `pettorale` o `nome_utente`, `esito`, `posto`, `giro`, `tempo`. Con i tempi e senza posti, i posti si ricavano dai tempi (serve per la gara pilota); i tempi non si salvano. Il file riempie il modulo: salvataggio e calcolo restano quelli di prima.
+- Il messaggio agli iscritti arriva solo dentro l'app (Notifiche). Il sito pubblicato da `main` non conosce il tipo `event_message` e lo salta: non mandarne prima del merge.
 
 ## Punteggio
 
@@ -106,8 +113,8 @@ Calcolo nel database, regole in `game_rules` (versione 3, cioè la 2 più le fas
 
 ## Da sapere
 
-- **Non c'è ancora**: pagamento dentro l'app (oggi link esterno segnato a mano), notifiche push, chat in tempo reale (la lobby si rilegge ogni 10 secondi), risultati da CSV, correzione di un risultato, premi degli inviti automatici, conteggio delle assenze, lettura del QR da iPhone (su Safari si cerca per nome o pettorale).
-- **Non provato dal vivo**: accesso con Apple e Google, check-in, pubblicazione dei risultati, e tutti i flussi del 7 dicembre (iscrizione a pagamento, lista d'attesa, chat, club): provati solo con le prove a secco e i test.
+- **Non c'è ancora**: pagamento dentro l'app (oggi link esterno segnato a mano), notifiche push, chat in tempo reale (la lobby si rilegge ogni 10 secondi), correzione di un solo risultato (si annulla la pubblicazione, si corregge e si ripubblica), filtri della ricerca gare, «Aggiungi al calendario», premi degli inviti automatici, conteggio delle assenze, lettura del QR da iPhone (su Safari si cerca per nome o pettorale).
+- **Non provato dal vivo**: accesso con Apple e Google, check-in, pubblicazione dei risultati, e tutti i flussi del 7 e 8 dicembre (iscrizione a pagamento, lista d'attesa, chat, club, import da CSV, messaggio agli iscritti): provati solo con le prove a secco e i test.
 - **Casi rari del punteggio**:
   - due pubblicazioni nello stesso istante;
   - annullare una pubblicazione non ripristina tutto (rating con «lega scelta», km, +100 della prima gara).
