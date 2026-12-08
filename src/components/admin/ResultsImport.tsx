@@ -125,7 +125,7 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
 
           <div className="flex justify-end">
             <button type="button" disabled={count === 0} onClick={() => onApply(importDrafts(good, { elimination, missingAsDns }), count)} className={btnPrimary}>
-              {count === 0 ? ti.applyNone : fmt(ti.apply, { n: count })}
+              {count === 0 ? ti.applyNone : count === 1 ? ti.apply1 : fmt(ti.apply, { n: count })}
             </button>
           </div>
         </>

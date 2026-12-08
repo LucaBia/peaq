@@ -28,7 +28,7 @@ const pulsante = (name: string | RegExp) => screen.getByRole("button", { name })
 const conConferma = (ui: React.ReactNode) => mostraPagina(<>{ui}<ConfirmHost /></>);
 /**
  * La finestra «sei sicuro?»: il testo della domanda (con spazi normali negli importi), e la risposta.
- * `hidden: true` perché da dentro un foglio aperto la finestra risulta nascosta: vedi la prova segnata `it.fails` nei pagamenti.
+ * `hidden: true` per trovarla anche quando un foglio aperto la nasconde.
  */
 const finestra = () => screen.findByRole("alertdialog", { hidden: true });
 const domanda = async () => (await finestra()).querySelector("p")!.textContent!.replace(/[\u00a0\u202f]/g, " ");
@@ -76,41 +76,29 @@ describe("admin · pagamenti", () => {
     expect(chiamate("admin_list_payments")).toEqual([undefined]);
   });
 
-  it("«Segna pagato»: il metodo è un'etichetta facoltativa, poi una conferma, poi il database", async () => {
+  it("«Segna pagato»: il foglio è la conferma, il metodo è un'etichetta facoltativa, poi il database", async () => {
     quandoRpc("admin_set_payment", (a) => { lista[0] = pagamento("p1", a!["_status"] as string, { method_label: a!["_method"] ?? null, registration_status: "confirmed" }); return null; });
     conConferma(<PaymentsPanel />);
     fireEvent.click(await screen.findByRole("button", { name: "Segna pagato" }));
-    expect(await screen.findByText(`${eur(1000)} di elenab per Night 10K.`)).toBeTruthy();
+    expect(await screen.findByText(`${eur(1000)} di elenab per Night 10K. Segnandolo come arrivato, la sua iscrizione viene confermata.`)).toBeTruthy();
+    expect(funzioniChiamate()).not.toContain("admin_set_payment");
     fireEvent.change(document.getElementById("pay-method")!, { target: { value: " Satispay " } });
     fireEvent.click(pulsante("Segna come pagato"));
-    expect(await domanda()).toContain(`Segnare come arrivati ${eur(1000)} di elenab? La sua iscrizione viene confermata.`);
-    expect(funzioniChiamate()).not.toContain("admin_set_payment");
-    await rispondi(true);
     await waitFor(() => expect(chiamate("admin_set_payment")).toEqual([{ _payment_id: "p1", _status: "paid", _method: "Satispay" }]));
     // L'elenco viene riletto: ora è pagato, con il suo metodo, e non ha più azioni.
     expect(await screen.findByText("Satispay")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Segna pagato" })).toBeNull();
   });
 
-  /*
-   * DIFETTO DELL'APP (components/admin/Payments.tsx riga 147, con components/admin/confirm.tsx e il foglio `Sheet` di
-   * components/app/ui.tsx). È l'unico punto del pannello dove la domanda «sei sicuro?» viene fatta da dentro un foglio
-   * aperto. Finché il foglio è aperto, la libreria del foglio (vaul / Radix Dialog) nasconde il resto della pagina ai
-   * lettori di schermo (aria-hidden) e toglie i tocchi a tutto ciò che sta fuori dal foglio (pointer-events: none sul
-   * body): la finestra di conferma è fuori dal foglio, quindi compare ma non si può usare. In un browser vero il primo
-   * tocco su «Conferma» non conferma: chiude il foglio (vale come tocco fuori dal foglio); solo un secondo tocco segna
-   * il pagamento. Da provare dal vivo. La prova qui sotto dice come dovrebbe essere: finché l'app non viene corretta
-   * fallisce, per questo è segnata `it.fails`.
-   */
-  it.fails("DIFETTO · «Segna pagato»: la domanda di conferma deve potersi usare mentre il foglio è aperto", async () => {
+  // Da dentro un foglio aperto una seconda finestra non si può usare (il foglio nasconde e spegne ciò che sta fuori):
+  // per questo «Segna pagato» non apre nessuna domanda, il foglio stesso è la conferma.
+  it("«Segna pagato» non apre una seconda finestra sopra il foglio", async () => {
+    quandoRpc("admin_set_payment", null);
     conConferma(<PaymentsPanel />);
     fireEvent.click(await screen.findByRole("button", { name: "Segna pagato" }));
     fireEvent.click(await screen.findByRole("button", { name: "Segna come pagato" }));
-    const f = await finestra();
-    // Non deve essere nascosta ai lettori di schermo…
-    expect(f.closest("[aria-hidden=true]")).toBeNull();
-    // …e i tocchi fuori dal foglio (dove sta la finestra) non devono essere spenti.
-    expect(document.body.style.pointerEvents).not.toBe("none");
+    await waitFor(() => expect(funzioniChiamate()).toContain("admin_set_payment"));
+    expect(screen.queryByRole("alertdialog", { hidden: true })).toBeNull();
   });
 
   it("«Non arrivato» avvisa che il posto torna libero; «Annulla» non tocca niente", async () => {
@@ -205,8 +193,7 @@ describe("admin · importa i risultati da CSV", () => {
     expect(fuori).toContain("Riga 6 · #151 · esito non riconosciuto");
     expect(screen.getByText("Iscritti non nel file: 3")).toBeTruthy();
     expect(screen.getByText("#236 elenab, #151 giuliar, #410 paolov")).toBeTruthy();
-    // (Il testo oggi dice «1 risultati»: vedi la prova segnata `it.fails` in fondo a questo gruppo.)
-    expect(pulsante(/^Riempi il modulo con 1 risultat/)).not.toBeDisabled();
+    expect(pulsante("Riempi il modulo con 1 risultato")).not.toBeDisabled();
     fireEvent.click(screen.getByRole("switch", { name: /Segna «Non partito» chi manca dal file/ }));
     fireEvent.click(pulsante("Riempi il modulo con 4 risultati"));
     expect(applica).toHaveBeenCalledWith({ u1: { status: "finished", place: "1", lap: "" }, u2: { status: "dns", place: "", lap: "" }, u3: { status: "dns", place: "", lap: "" }, u4: { status: "dns", place: "", lap: "" } }, 4);
@@ -222,13 +209,7 @@ describe("admin · importa i risultati da CSV", () => {
     expect(await screen.findByRole("button", { name: "Nessuna riga da usare" })).toBeDisabled();
   });
 
-  /*
-   * DIFETTO DELL'APP, piccolo (solo testo, solo pannello admin): con un solo elemento i testi restano al plurale.
-   * lib/app/i18n.tsx `admin.import.apply` («Riempi il modulo con 1 risultati») e `admin.import.applied`; lo stesso in
-   * `admin.notify.send`, `recipients` e `sent` («Manda a 1 atleti», «Lo ricevono 1 atleti»). Altrove l'app ha le due
-   * forme (`athletes1` / `athletesN`). La prova dice come dovrebbe essere, per questo è segnata `it.fails`.
-   */
-  it.fails("DIFETTO · con una sola riga il pulsante è al singolare: «1 risultato»", async () => {
+  it("con una sola riga il pulsante è al singolare: «1 risultato»", async () => {
     pannello();
     carica(csv("uno.csv", "pettorale;esito;posto\n204;arrivato;1\n"));
     expect(await screen.findByRole("button", { name: "Riempi il modulo con 1 risultato" })).toBeTruthy();

@@ -41,11 +41,11 @@ function MessagesPage() {
     onError: (e) => { const c = messageError(e); setErr(c === "noRecipients" ? tn.errNoRecipients : c === "notFound" ? tn.errNotFound : c === "tooLong" ? tn.tooLong : c === "empty" ? tn.needText : t.admin.saveError); },
   });
   const problem = messageProblem(chosen?.id ?? null, body, recipients);
-  const label = problem ? tn[problem] : fmt(tn.send, { n: recipients ?? "…" });
+  const label = problem ? tn[problem] : recipients === 1 ? tn.send1 : fmt(tn.send, { n: recipients ?? "…" });
   function submit() {
     if (problem || !chosen || send.isPending) return;
     setErr(null); setSentTo(null);
-    void askConfirm(fmt(tn.confirm, { n: recipients ?? "…", e: chosen.title, m: body.trim() })).then((ok) => { if (ok) send.mutate(); });
+    void askConfirm(fmt(recipients === 1 ? tn.confirm1 : tn.confirm, { n: recipients ?? "…", e: chosen.title, m: body.trim() })).then((ok) => { if (ok) send.mutate(); });
   }
 
   return (
@@ -62,12 +62,12 @@ function MessagesPage() {
                 </select>
               </FormField>
               {chosen && (regs.isError ? <Notice tone="error">{t.admin.loadError}</Notice> : recipients === null ? null
-                : <Notice>{recipients === 0 ? tn.recipientsNone : fmt(tn.recipients, { n: recipients })}</Notice>)}
+                : <Notice>{recipients === 0 ? tn.recipientsNone : recipients === 1 ? tn.recipients1 : fmt(tn.recipients, { n: recipients })}</Notice>)}
               <FormField id="msg-body" label={tn.text} note={`${body.trim().length}/${MESSAGE_MAX}`} hint={tn.textHint}>
                 <Textarea id="msg-body" value={body} onChange={(e) => { setBody(e.target.value); setErr(null); setSentTo(null); }} rows={5} aria-invalid={body.trim().length > MESSAGE_MAX} />
               </FormField>
               {err && <Notice tone="error">{err}</Notice>}
-              {sentTo != null && <Notice tone="success">{fmt(tn.sent, { n: sentTo })}</Notice>}
+              {sentTo != null && <Notice tone="success">{sentTo === 1 ? tn.sent1 : fmt(tn.sent, { n: sentTo })}</Notice>}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <button type="submit" disabled={!!problem || send.isPending} className={btnPrimary}><Send className="size-4" aria-hidden />{label}</button>
                 {chosen && <Link to="/admin/events/$eventId" params={{ eventId: chosen.id }} className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2">{t.admin.events.open}: {chosen.title}</Link>}
@@ -84,7 +84,7 @@ function MessagesPage() {
             <ul className="max-h-[32rem] divide-y overflow-y-auto">
               {(sent.data ?? []).map((m) => (
                 <li key={m.id} className="px-5 py-3">
-                  <p className="text-xs text-muted-foreground">{[when(m.created_at, lang), m.event_title, m.recipients != null ? fmt(tn.to, { n: m.recipients }) : null, m.actor_username ? fmt(tn.by, { u: m.actor_username }) : null].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-muted-foreground">{[when(m.created_at, lang), m.event_title, m.recipients != null ? m.recipients === 1 ? tn.to1 : fmt(tn.to, { n: m.recipients }) : null, m.actor_username ? fmt(tn.by, { u: m.actor_username }) : null].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 whitespace-pre-line text-sm">{m.body}</p>
                 </li>
               ))}

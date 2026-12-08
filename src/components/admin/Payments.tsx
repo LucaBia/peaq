@@ -133,7 +133,10 @@ export function PaymentsPanel({ eventId, initialQuery }: { eventId?: string | un
   );
 }
 
-/** Sheet to mark a payment as arrived, with how it was paid (a free label, optional); `payment` null keeps it closed. */
+/**
+ * Sheet to mark a payment as arrived, with how it was paid (a free label, optional); `payment` null keeps it closed.
+ * The sheet is the confirmation: a second dialog on top of an open sheet can't be used (the sheet hides what is outside it).
+ */
 function MarkPaid({ payment, busy, texts, onClose, onPaid }: { payment: Payment | null; busy: boolean; texts: { p: string; u: string; e: string } | null; onClose: () => void; onPaid: (method: string) => void }) {
   const { t } = useAppLang();
   const tp = t.admin.payments;
@@ -144,7 +147,7 @@ function MarkPaid({ payment, busy, texts, onClose, onPaid }: { payment: Payment 
       <form className="space-y-4 px-6 pb-2" onSubmit={(e) => {
         e.preventDefault();
         if (!texts || busy) return;
-        void askConfirm(fmt(tp.paidConfirm, texts)).then((ok) => { if (ok) { onPaid(method); setMethod(""); } });
+        onPaid(method); setMethod("");
       }}>
         <p className="text-sm text-muted-foreground">{texts ? fmt(tp.paidBody, texts) : ""}</p>
         <FormField id="pay-method" label={tp.methodLabel} note={t.admin.events.optional} hint={tp.methodHint}>

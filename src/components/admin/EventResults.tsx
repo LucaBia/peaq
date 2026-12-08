@@ -132,7 +132,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
         <ResultsImport athletes={rows} elimination={elimination} fileSlug={slug} onClose={() => setImportOpen(false)}
           onApply={(drafts, n) => { setErr(null); setEdits((e) => ({ ...e, ...drafts })); setImported(n); setImportOpen(false); }} />
       )}
-      {imported != null && !published && <div className="mb-4"><Notice tone="success">{fmt(t.admin.import.applied, { n: imported })}</Notice></div>}
+      {imported != null && !published && <div className="mb-4"><Notice tone="success">{imported === 1 ? t.admin.import.applied1 : fmt(t.admin.import.applied, { n: imported })}</Notice></div>}
       {!published && issues.length > 0 && (
         <div role="status" className="mb-4 rounded-2xl bg-amber-500/15 p-4 text-sm text-amber-900">
           <p>{tr.placesWarn}</p>
