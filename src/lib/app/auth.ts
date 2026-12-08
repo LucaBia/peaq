@@ -74,7 +74,8 @@ export const authService = {
   },
   /** `invite`: the code of the sign-up link, kept on the new account so it counts even if the email is opened in another browser. */
   async signUp(email: string, password: string, invite?: string | null) {
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: confirmUrl(), ...(invite ? { data: { invite_code: invite } } : {}) } });
+    // `lang` picks the language of the access emails (docs/email): the confirmation one is written right after this call.
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: confirmUrl(), data: { lang: lang(), ...(invite ? { invite_code: invite } : {}) } } });
     if (error) throw error;
     // Supabase hides existing accounts by returning a user with no identities.
     if (data.user && data.user.identities?.length === 0) throw { code: "user_already_exists" };
@@ -96,6 +97,20 @@ export const authService = {
   async updateEmail(email: string) {
     const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: `${origin()}/confirm?lang=${lang()}` });
     if (error) throw error;
+  },
+  /**
+   * The language of the access emails (docs/email) is kept on the account as `lang`: a password reset asked from the
+   * login page then arrives in the language last used in the app (accounts made before, or with Apple and Google, get
+   * it at their next visit). Written only when it changes; a failure is harmless (the email stays in Italian).
+   */
+  async keepEmailLang() {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const user = data.session?.user;
+      const l = lang();
+      if (!user || user.user_metadata?.["lang"] === l) return;
+      await supabase.auth.updateUser({ data: { lang: l } });
+    } catch { /* no network or no session: tried again at the next visit */ }
   },
   async updatePassword(password: string) {
     const { error } = await supabase.auth.updateUser({ password });

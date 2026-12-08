@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calendar, ChevronRight, Trophy, User } from "lucide-react";
 import { SuspendedScreen } from "@/components/app/Suspended";
@@ -27,8 +27,10 @@ export const Route = createFileRoute("/_authenticated/app")({
 });
 
 function AppLayout() {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const { user } = Route.useRouteContext();
+  // The access emails (docs/email) follow the language of the app: it is kept on the account when it changes.
+  useEffect(() => { void authService.keepEmailLang(); }, [lang]);
   const qc = useQueryClient();
   const legal = useQuery({ queryKey: ["legal", user.id], queryFn: () => accountService.legalVersion(user.id) });
   // A suspended account (docs/sql/31) sees only the screen that says so. A failed read never blocks the app.

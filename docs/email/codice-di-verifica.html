@@ -1,0 +1,59 @@
+{{- $en := false -}}{{- with .Data -}}{{- with .lang -}}{{- if eq . "en" -}}{{- $en = true -}}{{- end -}}{{- end -}}{{- end -}}
+<!doctype html>
+<html lang="{{ if $en }}en{{ else }}it{{ end }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>PEAQ Race</title>
+</head>
+<body style="margin:0;padding:0;background:#F4F5F8;">
+{{ if $en }}
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your PEAQ Race verification code.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F5F8;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
+          <tr><td style="padding:32px 32px 0;">
+            <img src="https://peaqrace.com/email/peaq-race.png" width="167" height="32" alt="peaq race" style="display:block;border:0;outline:none;text-decoration:none;font-family:Arial, Helvetica, sans-serif;font-size:22px;font-weight:bold;color:#0B0E14;">
+          </td></tr>
+          <tr><td style="padding:24px 32px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="width:28px;height:5px;background:#82D25A;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#F5C800;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#F58214;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#E1232D;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#3CB4F0;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#0C3EF2;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>
+          <tr><td style="padding:16px 32px 0;font-family:Arial, Helvetica, sans-serif;">
+            <h1 style="margin:0;font-size:26px;line-height:32px;font-weight:bold;color:#0B0E14;">Your verification code</h1>
+            <p style="margin:12px 0 0;font-size:16px;line-height:24px;color:#3A4150;">To confirm it's you, type this code in the app:</p>
+          </td></tr>
+          <tr><td style="padding:20px 32px 0;">
+            <div style="display:inline-block;padding:14px 24px;border:2px solid #0C3EF2;border-radius:14px;font-family:'Courier New', Courier, monospace;font-size:30px;font-weight:bold;letter-spacing:8px;color:#0B0E14;">{{ .Token }}</div>
+          </td></tr>
+          <tr><td style="padding:20px 32px 0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:20px;color:#5B6270;">The code is valid for a few minutes. If you didn't ask for this, ignore this email.</td></tr>
+          <tr><td style="padding:28px 32px 32px;font-family:Arial, Helvetica, sans-serif;font-size:12px;line-height:18px;color:#5B6270;">
+            <div style="border-top:1px solid #E6E8E0;padding-top:16px;"><strong style="color:#0B0E14;">PEAQ Race · running and cycling races split by league</strong><br>peaqrace.com · help: peaqrace@gmail.com</div>
+          </td></tr>
+      </table>
+    </td></tr>
+  </table>
+{{ else }}
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Il tuo codice di verifica PEAQ Race.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4F5F8;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
+          <tr><td style="padding:32px 32px 0;">
+            <img src="https://peaqrace.com/email/peaq-race.png" width="167" height="32" alt="peaq race" style="display:block;border:0;outline:none;text-decoration:none;font-family:Arial, Helvetica, sans-serif;font-size:22px;font-weight:bold;color:#0B0E14;">
+          </td></tr>
+          <tr><td style="padding:24px 32px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="width:28px;height:5px;background:#82D25A;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#F5C800;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#F58214;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#E1232D;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#3CB4F0;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td><td style="width:4px;font-size:0;line-height:0;">&nbsp;</td><td style="width:28px;height:5px;background:#0C3EF2;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr>
+          <tr><td style="padding:16px 32px 0;font-family:Arial, Helvetica, sans-serif;">
+            <h1 style="margin:0;font-size:26px;line-height:32px;font-weight:bold;color:#0B0E14;">Il tuo codice di verifica</h1>
+            <p style="margin:12px 0 0;font-size:16px;line-height:24px;color:#3A4150;">Per confermare che sei tu, scrivi questo codice nell'app:</p>
+          </td></tr>
+          <tr><td style="padding:20px 32px 0;">
+            <div style="display:inline-block;padding:14px 24px;border:2px solid #0C3EF2;border-radius:14px;font-family:'Courier New', Courier, monospace;font-size:30px;font-weight:bold;letter-spacing:8px;color:#0B0E14;">{{ .Token }}</div>
+          </td></tr>
+          <tr><td style="padding:20px 32px 0;font-family:Arial, Helvetica, sans-serif;font-size:13px;line-height:20px;color:#5B6270;">Il codice vale pochi minuti. Se la richiesta non è tua, ignora questa email.</td></tr>
+          <tr><td style="padding:28px 32px 32px;font-family:Arial, Helvetica, sans-serif;font-size:12px;line-height:18px;color:#5B6270;">
+            <div style="border-top:1px solid #E6E8E0;padding-top:16px;"><strong style="color:#0B0E14;">PEAQ Race · gare di corsa e bici divise per lega</strong><br>peaqrace.com · per aiuto peaqrace@gmail.com</div>
+          </td></tr>
+      </table>
+    </td></tr>
+  </table>
+{{ end }}
+</body>
+</html>

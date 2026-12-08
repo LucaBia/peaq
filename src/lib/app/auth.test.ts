@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls: { fn: string; args: unknown }[] = [];
+const session: { user: { user_metadata: Record<string, unknown> } | null } = { user: null };
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: {
     signUp: async (args: unknown) => { calls.push({ fn: "signUp", args }); return { data: { user: { identities: [{}] } }, error: null }; },
     resend: async (args: unknown) => { calls.push({ fn: "resend", args }); return { error: null }; },
+    getSession: async () => ({ data: { session: session.user ? { user: session.user } : null } }),
+    updateUser: async (args: unknown) => { calls.push({ fn: "updateUser", args }); return { data: {}, error: null }; },
   } },
 }));
 
@@ -39,6 +42,28 @@ describe("il link della gara viaggia nell'email di conferma", () => {
     keepNextFromLink(`?lang=it&next=${encodeURIComponent(GARA)}`);
     expect(takeNext()).toBe(GARA);
     expect(takeNext()).toBeNull();
+  });
+
+  it("la registrazione salva la lingua sull'account, per l'email di conferma (docs/email)", async () => {
+    localStorage.setItem("peaq-lang", "en");
+    await authService.signUp("elena@example.com", "unaPasswordLunga1", "ABC123");
+    expect((calls[0]!.args as { options: { data: unknown } }).options.data).toEqual({ lang: "en", invite_code: "ABC123" });
+    calls.length = 0;
+    localStorage.removeItem("peaq-lang");
+    await authService.signUp("luca@example.com", "unaPasswordLunga1");
+    expect((calls[0]!.args as { options: { data: unknown } }).options.data).toEqual({ lang: "it" });
+  });
+
+  it("la lingua delle email segue quella dell'app: si scrive sull'account solo quando cambia", async () => {
+    session.user = { user_metadata: { lang: "it" } };
+    await authService.keepEmailLang();
+    expect(calls).toEqual([]);
+    localStorage.setItem("peaq-lang", "en");
+    await authService.keepEmailLang();
+    expect(calls).toEqual([{ fn: "updateUser", args: { data: { lang: "en" } } }]);
+    session.user = null; calls.length = 0;
+    await authService.keepEmailLang();
+    expect(calls).toEqual([]);
   });
 
   it("un indirizzo fuori dall'app, o il solo profilo, non viene tenuto", () => {
