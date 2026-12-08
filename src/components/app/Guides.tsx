@@ -171,9 +171,14 @@ export function StageGuide({ level, xp, credits = [], creditsError = false }: { 
           <span className="absolute -right-12 -top-16 size-48 rounded-full bg-primary" aria-hidden />
           <span className="absolute right-24 top-6 size-14 rounded-full bg-primary/55" aria-hidden />
           <p className={cn(label, "relative")}>{g.yours}</p>
-          <p className="font-display relative mt-1 text-[7rem] leading-[0.92]">{level}</p>
-          <p className="relative mt-3 text-[1.1875rem] font-semibold tabular-nums">{mine} / {next} {t.app.xp}</p>
-          <p className="relative text-[0.8125rem] text-white/85">{fmt(g.toNext, { n: left, s: level + 1 })}</p>
+          {/* The XP on the right of the number, as in Figma B7. */}
+          <div className="relative mt-1 flex items-end justify-between gap-4">
+            <p className="font-display text-[7rem] leading-[0.92]">{level}</p>
+            <div className="pb-3 text-right">
+              <p className="text-[1.1875rem] font-semibold tabular-nums">{mine} / {next} {t.app.xp}</p>
+              <p className="text-[0.8125rem] text-white/85">{fmt(g.toNext, { n: left, s: level + 1 })}</p>
+            </div>
+          </div>
           <div className="relative mt-3 h-2.5 rounded-full bg-white/[0.22]" role="progressbar" aria-valuenow={mine} aria-valuemax={next} aria-label={t.app.xp}>
             <div className="h-2.5 min-w-2.5 rounded-full bg-white" style={{ width: `${Math.min(100, (mine / next) * 100)}%` }} />
           </div>
