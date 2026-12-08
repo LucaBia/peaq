@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { AppFrame, LangSwitch, Notice, PrimaryButton, Progress, TopBar } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { takeNext } from "@/lib/app/auth";
-import { useAppLang } from "@/lib/app/i18n";
+import { useAppLang, appDict } from "@/lib/app/i18n";
 import { OnboardingCtx, type Draft } from "@/components/app/onboarding/context";
 import { PersonalStep } from "@/components/app/onboarding/PersonalStep";
 import { DisciplineStep } from "@/components/app/onboarding/DisciplineStep";
@@ -19,7 +19,7 @@ import { ClosingStep } from "@/components/app/onboarding/ClosingStep";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [
-    { title: "Crea il tuo profilo atleta — PEAQ" }, { name: "description", content: "Completa il tuo profilo atleta PEAQ e scegli il tuo numero permanente." },
+    { title: appDict.it.titles.onboarding }, { name: "description", content: "Completa il tuo profilo atleta PEAQ e scegli il tuo numero permanente." },
     { property: "og:title", content: "Crea il tuo profilo atleta — PEAQ" }, { property: "og:description", content: "Completa il tuo profilo atleta PEAQ e scegli il tuo numero permanente." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),

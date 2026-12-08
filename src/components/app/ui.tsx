@@ -26,7 +26,7 @@ export function LangSwitch() {
   return (
     <div role="group" aria-label={t.common.language} className="flex rounded-full border p-0.5 text-xs font-medium">
       {(["it", "en"] as const).map((l) => (
-        <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
+        <button key={l} type="button" lang={l} aria-label={l === "it" ? "IT, italiano" : "EN, English"} onClick={() => setLang(l)} aria-pressed={lang === l}
           className={cn("relative min-h-8 min-w-11 rounded-full px-3 uppercase transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{l}</button>
       ))}
     </div>
@@ -348,7 +348,7 @@ export function BackHeader({ title, to, onBack }: { title: string; to?: string; 
     <header className="pt-safe flex items-center gap-1 px-2 pb-2">
       {to ? <Link to={to} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></Link>
         : <button type="button" onClick={onBack} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></button>}
-      <h1 className="truncate text-[1.75rem] font-medium tracking-tight">{title}</h1>
+      <h1 className="truncate text-[1.75rem] font-normal tracking-tight">{title}</h1>
     </header>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { adminClubs, type AdminClubMember, type AdminClubPost, type ContentReportStatus } from "@/lib/admin/clubs";
@@ -11,7 +12,7 @@ import { actionCls, btnOutline, btnPrimary } from "@/components/admin/extra";
 import { FormField, Input, Section, Textarea } from "@/components/admin/form";
 import { Notice, Sheet } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/clubs_/$clubId")({ component: ClubDetailPage });
+export const Route = createFileRoute("/_authenticated/admin/clubs_/$clubId")({ head: () => ({ meta: [{ title: appDict.it.titles.adminClub }, { name: "robots", content: "noindex" }] }), component: ClubDetailPage });
 
 /** What the reason sheet is about to do. Every action of this page asks why and ends in the activity log. */
 type Ask = { k: "status"; status: ClubStatus } | { k: "rename" } | { k: "captain"; m: AdminClubMember } | { k: "post"; p: AdminClubPost };

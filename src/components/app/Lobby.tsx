@@ -7,7 +7,7 @@ import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, F
 import { toast } from "sonner";
 import { dateParts, isPilotRelay, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { useUnits } from "@/lib/app/units";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { socialLinks } from "@/lib/app/contacts";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
 import {
@@ -20,7 +20,7 @@ import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
 import { Bib } from "./Bib";
 import { SUPPORT_EMAIL } from "./Settings";
-import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
+import { ButtonLink, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
 /** The sections of the lobby, as in Figma D1: «Gara» is race day, with the code for the check-in. */
 export type LobbyTab = "chat" | "briefing" | "grids" | "race";
@@ -51,7 +51,7 @@ function Header({ eventId, title }: { eventId: string; title: string }) {
   return (
     <header className="pt-safe flex items-center gap-1 px-2 pb-2">
       <Link to="/app/events/$eventId" params={{ eventId }} aria-label={t.lobby.backToEvent} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
-      <h1 className="truncate text-[1.375rem] font-medium tracking-tight">{title}</h1>
+      <h1 className="truncate text-[1.75rem] font-normal tracking-tight">{title}</h1>
     </header>
   );
 }
@@ -197,7 +197,7 @@ function Closed({ title, body, eventId }: { title: string; body: string; eventId
     <div className={cn(card, "space-y-3")}>
       <h2 className="text-xl font-bold tracking-tight">{title}</h2>
       <p className="text-muted-foreground">{body}</p>
-      <Link to="/app/events/$eventId" params={{ eventId }}><PrimaryButton variant="outline" tabIndex={-1}>{t.lobby.backToEvent}</PrimaryButton></Link>
+      <ButtonLink to="/app/events/$eventId" params={{ eventId }} variant="outline">{t.lobby.backToEvent}</ButtonLink>
     </div>
   );
 }
@@ -212,7 +212,7 @@ function Cancelled({ state }: { state: LobbyState }) {
         <p className="mt-1 text-sm">{t.lobby.cancelledBody}</p>
         {state.refund && <p className="mt-2 text-sm font-medium">{t.lobby.cancelledRefund}</p>}
       </div>
-      <div className="mt-auto pt-4"><Link to="/app/events"><PrimaryButton tabIndex={-1}>{t.lobby.findAnother}</PrimaryButton></Link></div>
+      <div className="mt-auto pt-4"><ButtonLink to="/app/events">{t.lobby.findAnother}</ButtonLink></div>
     </>
   );
 }
@@ -460,7 +460,7 @@ function GridsTab({ eventId }: { eventId: string }) {
 }
 
 function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Grid; mine: boolean; open: boolean; ratings?: boolean; onToggle: () => void }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const when = useWhen();
   // One league: its colour (black text on the light ones, white on Cresta and PEAQ). Several: black with a dot each.
   const single = g.leagues.length === 1 ? g.leagues[0]! : null;
@@ -472,7 +472,7 @@ function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Gri
   const hidden = Math.max(0, g.total - g.athletes.length);
   // My place on the grid (docs/sql/30): «Parti dalla 3ª fila · 5° su 14», two athletes per row as in Figma.
   const myPos = g.positions ? g.athletes.find((a) => a.me)?.position ?? null : null;
-  const where = myPos ? fmt(t.gare30.grid.rowPos, { n: gridRow(myPos), p: myPos, t: Math.max(g.total, myPos) }) : null;
+  const where = myPos ? fmt(t.gare30.grid.rowPos, { n: gridRow(myPos), p: ordinal(myPos, lang), t: Math.max(g.total, myPos) }) : null;
   const followingText = friends === 1 ? t.lobby.following1 : fmt(t.lobby.followingN, { n: friends });
   const id = `grid-${g.number}`;
   return (

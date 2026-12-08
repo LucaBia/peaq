@@ -1,8 +1,8 @@
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { OutingForm } from "@/components/app/ClubOutings";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { ButtonLink, Notice } from "@/components/app/ui";
 import { CLUBS_OPEN } from "@/lib/app/clubs";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { outingError, outingInput, outingsService, type OutingInput } from "@/lib/app/outings";
@@ -29,7 +29,7 @@ function Page() {
   if (!o || !o.canManage) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={outing.isError ? "error" : "muted"}>{outing.isError ? t.common.networkError : o ? t.outing.err.closed : t.outing.notFound}</Notice>
-      <Link to="/app/clubs/$clubId" params={{ clubId }} className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.outing.backToClub}</PrimaryButton></Link>
+      <ButtonLink to="/app/clubs/$clubId" params={{ clubId }}>{t.outing.backToClub}</ButtonLink>
     </div>
   );
   return <OutingForm clubId={clubId} clubSport={o.clubSport} initial={outingInput(o)} editing busy={save.isPending} error={save.isError ? outingError(save.error) : null} onSave={(i) => save.mutate(i)} />;

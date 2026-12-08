@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Trophy, X } from "lucide-react";
 import { paceSuffix, useUnits } from "@/lib/app/units";
-import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang, type AppDict } from "@/lib/app/i18n";
 import { dateParts, type AppEvent } from "@/lib/app/events";
 import { initials, type RankEntry } from "@/lib/app/rankings";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { Bib } from "./Bib";
 import { athletesLabel, cap, groupName, HiddenNote, RaceList } from "./RaceRanking";
-import { BackHeader, Notice, PrimaryButton } from "./ui";
+import { BackHeader, ButtonLink, Notice } from "./ui";
 
 const card = "rounded-[1.75rem] border-[1.5px] p-5";
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -85,7 +85,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
   const promoted = changed?.kind === "up" ? changed.league : null;
   const xpLabel = (l: XpLine) =>
     l.k === "km" ? (r.km != null ? fmt(t.res.xp.km, { n: dec(r.km) }) : t.ev.distance)
-    : l.k === "podium" ? (r.place ? fmt(t.res.xp.podium, { n: r.place }) : t.res.xp.podiumAny)
+    : l.k === "podium" ? (r.place ? fmt(t.res.xp.podium, { n: ordinal(r.place, lang) }) : t.res.xp.podiumAny)
     : l.k === "rating" ? (delta != null ? fmt(t.res.xp.rating, { n: signed(delta) }) : t.res.ratingCol)
     : t.res.xp[l.k];
   const more = "inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline";
@@ -93,7 +93,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <header className="pt-safe flex items-center justify-between gap-2 pb-2 pl-6 pr-2">
-        <h1 ref={heading} tabIndex={-1} className="truncate text-[1.625rem] font-medium tracking-tight outline-none">{t.res.title}</h1>
+        <h1 ref={heading} tabIndex={-1} className="truncate text-[1.75rem] font-normal tracking-tight outline-none">{t.res.title}</h1>
         <Link to="/app/events/$eventId" params={{ eventId: e.id }} aria-label={t.res.backToRace} className={cn("flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted", ring)}><X className="size-6" aria-hidden /></Link>
       </header>
 
@@ -106,7 +106,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
           </div>
           {r.status === "finished" && r.place ? (
             <div className="mt-1 flex items-center gap-4">
-              <p className="text-[5rem] font-medium leading-none tabular-nums">{r.place}°</p>
+              <p className="text-[5rem] font-medium leading-none tabular-nums">{ordinal(r.place, lang)}</p>
               <div className="min-w-0 flex-1">
                 <p className={cn("text-[0.8125rem] font-medium uppercase tracking-[0.1em]", !medal && "text-muted-foreground")}>{r.place === 1 ? t.res.first : r.place === 2 ? t.res.second : r.place === 3 ? t.res.third : t.res.position}</p>
                 {n != null && <p className={cn("text-sm", medal && soft)}>{fmt(t.res.ofGroup, { n })}</p>}
@@ -195,7 +195,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
           </section>
         )}
 
-        {r.status === "finished" && <Link to="/app/events/$eventId/share" params={{ eventId: e.id }} className="block"><PrimaryButton tabIndex={-1}>{t.res.share}</PrimaryButton></Link>}
+        {r.status === "finished" && <ButtonLink to="/app/events/$eventId/share" params={{ eventId: e.id }}>{t.res.share}</ButtonLink>}
 
         {groups && groups.length > 0 && (
           <section className="space-y-2 pt-2">
@@ -211,7 +211,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
         )}
 
         {/* «Chiudi» as in Figma E1: back to the race page, like the cross at the top. */}
-        <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="block"><PrimaryButton variant="ghost" tabIndex={-1}>{t.common.close}</PrimaryButton></Link>
+        <ButtonLink to="/app/events/$eventId" params={{ eventId: e.id }} variant="ghost">{t.common.close}</ButtonLink>
       </div>
     </main>
   );
@@ -219,7 +219,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
 
 /** First, second and third of my start, by name: the same people as the top of the list, never their times. */
 function Podium({ group }: { group: RaceGroup }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const [a, b, c] = podiumOf(group);
   if (!a && !b && !c) return null;
   // Drawn 2-1-3 like a podium: a plain list (not numbered by the screen reader), each name with its place in words.
@@ -227,7 +227,7 @@ function Podium({ group }: { group: RaceGroup }) {
     <li key={place} className="flex min-w-0 flex-1 flex-col items-center">
       {r && <>
         <span className={cn("flex items-center justify-center rounded-full font-medium", place === 1 ? "size-14 border-2 border-[#f5b800] bg-[#fff6d6]" : "size-12 bg-muted")} aria-hidden>{initials(r.username)}</span>
-        <span className="mt-1.5 w-full truncate text-center text-[0.9375rem] font-medium"><span className="sr-only">{fmt(t.res.podiumPlace, { n: place })}: </span>{r.me ? t.rank.you : r.username}</span>
+        <span className="mt-1.5 w-full truncate text-center text-[0.9375rem] font-medium"><span className="sr-only">{fmt(t.res.podiumPlace, { n: ordinal(place, lang) })}: </span>{r.me ? t.rank.you : r.username}</span>
       </>}
       <span aria-hidden className={cn("mt-2 flex w-full items-center justify-center rounded-t-xl text-xl font-medium text-black", place === 1 ? "h-[4.5rem] bg-[#f5b800]" : place === 2 ? "h-[3.25rem] bg-[#d5d9e0]" : "h-9 bg-[#dfa06b]")}>{place}</span>
     </li>
@@ -311,9 +311,9 @@ export function CityMoveScreen({ event: e, result: r, move, today, userId, athle
   /** Today's city ranking around me (lib/app/results `around`); null when I am not in it or it could not be read. */
   today: { near: RankEntry[]; mine: RankEntry; ahead: RankEntry | undefined } | null; userId: string; athleteLinks: boolean;
 }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const league = r.leagueAfter;
-  const full = <Link to="/app/rankings" className="block"><PrimaryButton tabIndex={-1}>{t.res.fullRanking}</PrimaryButton></Link>;
+  const full = <ButtonLink to="/app/rankings">{t.res.fullRanking}</ButtonLink>;
   const avatar = (x: RankEntry, cls: string) => <span className={cn("flex shrink-0 items-center justify-center rounded-full border-2 bg-white font-medium text-black", cls)} style={{ borderColor: `var(--league-${x.league})` }} aria-hidden>{initials(x.username)}</span>;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
@@ -360,7 +360,7 @@ export function CityMoveScreen({ event: e, result: r, move, today, userId, athle
             {today.ahead && (
               <div className="flex items-center gap-3 rounded-3xl border p-4">
                 {avatar(today.ahead, "size-10 text-sm")}
-                <div className="min-w-0 flex-1"><p className={cn(cap, "text-muted-foreground")}>{t.rank.nextToBeat}</p><p className="truncate font-medium">{today.ahead.username} · {today.ahead.rank}°</p></div>
+                <div className="min-w-0 flex-1"><p className={cn(cap, "text-muted-foreground")}>{t.rank.nextToBeat}</p><p className="truncate font-medium">{today.ahead.username} · {ordinal(today.ahead.rank, lang)}</p></div>
                 <p className="shrink-0 text-sm font-medium">{today.ahead.rating - today.mine.rating === 1 ? t.res.pointAhead1 : today.ahead.rating > today.mine.rating ? fmt(t.rank.pointsAhead, { n: today.ahead.rating - today.mine.rating }) : t.rank.sameRating}</p>
               </div>
             )}

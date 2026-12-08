@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { adminPeople, NOTE_MAX, NUMBER_BANDS, numberBand, numberState, type NumberFilter, type ReservedNumber } from "@/lib/admin/people";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -9,7 +10,7 @@ import { actionCls, btnPrimary, Chips } from "@/components/admin/extra";
 import { FormField, Textarea } from "@/components/admin/form";
 import { Notice, Sheet } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/numbers")({ component: NumbersPage });
+export const Route = createFileRoute("/_authenticated/admin/numbers")({ head: () => ({ meta: [{ title: appDict.it.titles.adminNumbers }, { name: "robots", content: "noindex" }] }), component: NumbersPage });
 
 /**
  * The bibs from 1 to 100 (Figma «Admin» F8c): who has each one and a note of the team («tenuto per…»), in two bands

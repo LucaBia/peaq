@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { decodeCsv, importDrafts, importTemplateCsv, matchImport, parseCsv, timeLabel, type ImportAthlete, type ImportDraft, type ImportResult } from "@/lib/admin/importResults";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { Notice } from "@/components/app/ui";
 import { Badge, cellCls, headCls, Panel } from "./ui";
 import { btnOutline, btnPrimary } from "./extra";
@@ -19,7 +19,7 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
   athletes: ImportAthlete[]; elimination: boolean; fileSlug: string;
   onApply: (drafts: Record<string, ImportDraft>, count: number) => void; onClose: () => void;
 }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const ti = t.admin.import, tr = t.admin.results;
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<string | null>(null);
@@ -117,7 +117,7 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
                       <td className={`${cellCls} tabular-nums`}>{r.athlete!.bib_number ?? "—"}</td>
                       <td className={`${cellCls} font-medium`}>{r.athlete!.username ?? "—"}</td>
                       <td className={cellCls}>{outcome[r.status!]}</td>
-                      <td className={`${cellCls} tabular-nums`}>{r.place != null ? `${r.place}°` : "—"}</td>
+                      <td className={`${cellCls} tabular-nums`}>{r.place != null ? ordinal(r.place, lang) : "—"}</td>
                       {times && <td className={`${cellCls} tabular-nums`}>{r.timeMs != null ? timeLabel(r.timeMs) : "—"}</td>}
                       {elimination && <td className={`${cellCls} tabular-nums`}>{r.lap ?? "—"}</td>}
                     </tr>

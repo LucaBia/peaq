@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
 import { adminExtra, day, when } from "@/lib/admin/extra";
@@ -14,7 +15,7 @@ import { btnOutline, btnPrimary, Card, RowLink, Stat } from "@/components/admin/
 import { Notice } from "@/components/app/ui";
 
 // Was a redirect to /admin/users; now the overview from the Figma page «Admin» (Dashboard).
-export const Route = createFileRoute("/_authenticated/admin/")({ component: OverviewPage });
+export const Route = createFileRoute("/_authenticated/admin/")({ head: () => ({ meta: [{ title: appDict.it.titles.adminOverview }, { name: "robots", content: "noindex" }] }), component: OverviewPage });
 
 function OverviewPage() {
   const { t, lang } = useAppLang();

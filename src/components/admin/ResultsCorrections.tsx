@@ -1,6 +1,6 @@
 import { when } from "@/lib/admin/extra";
 import { signed, type CorrectionRow, type ResultsHistory } from "@/lib/admin/results";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Notice } from "@/components/app/ui";
 import { cellCls } from "./ui";
@@ -76,14 +76,14 @@ export function ResultsCorrections({ log, published }: { log: ResultsHistory; pu
  * the published ones underneath when they change, and the rating the athlete has now before and after.
  */
 export function CorrectionCells({ f }: { f: CorrectionRow }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const tr = t.admin.results, tf = t.regole4.correct;
   const delta = f.rating_after - f.rating_before, oldDelta = f.old_rating_after != null ? f.old_rating_after - f.rating_before : null;
   const was = (show: boolean, v: string) => show && <span className="block text-xs font-normal text-muted-foreground">{fmt(tf.was, { v })}</span>;
   const nowMoves = f.rating_now != null && f.rating_now_after != null && f.rating_now !== f.rating_now_after;
   return (
     <>
-      <td className={`${cellCls} tabular-nums`}>{f.place != null ? `${f.place}°` : "—"}{was(f.place !== f.old_place, f.old_place != null ? `${f.old_place}°` : "—")}</td>
+      <td className={`${cellCls} tabular-nums`}>{f.place != null ? ordinal(f.place, lang) : "—"}{was(f.place !== f.old_place, f.old_place != null ? ordinal(f.old_place, lang) : "—")}</td>
       <td className={`${cellCls} whitespace-nowrap tabular-nums`}>
         {f.rated ? <>{f.rating_before} → <span className="font-semibold">{f.rating_after}</span>{delta !== 0 && <span className={cn("ml-1.5 text-xs", delta > 0 ? "text-success" : "text-destructive")}>{signed(delta)}</span>}</>
           : <span title={tr.notRatedWhy}>{f.rating_before} <span className="text-xs text-muted-foreground">{tr.notRated}</span></span>}

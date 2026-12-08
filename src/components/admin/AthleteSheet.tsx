@@ -6,7 +6,7 @@ import { PAYMENTS_PATH } from "@/lib/admin/payments";
 import { adminPeople, creditState } from "@/lib/admin/people";
 import { inviteLink } from "@/lib/app/account";
 import { euros } from "@/lib/app/registration";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { Notice, Sheet } from "@/components/app/ui";
 import { Badge, Spinner } from "./ui";
 import { btnOutline, LeagueChip } from "./extra";
@@ -37,7 +37,7 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
   const outcome: Record<string, string> = { dnf: tres.stDnf, dns: tres.stDns, dsq: tres.stDsq };
   const resultOf = (eventId: string) => x?.results.find((r) => r.event_id === eventId);
   const resultText = (r: NonNullable<ReturnType<typeof resultOf>>) =>
-    [r.status === "finished" ? (r.place != null ? fmt(tx.place, { p: r.place }) : tres.stFinished) : outcome[r.status] ?? r.status,
+    [r.status === "finished" ? (r.place != null ? fmt(tx.place, { p: ordinal(r.place, lang) }) : tres.stFinished) : outcome[r.status] ?? r.status,
       r.rating_before != null && r.rating_after != null && r.rating_before !== r.rating_after ? fmt(tx.rating, { a: r.rating_before, b: r.rating_after }) : null].filter(Boolean).join(" · ");
   const answer = (sport: "run" | "bike") => {
     const w = x?.answers, start = x?.start_ratings[sport];

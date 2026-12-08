@@ -3,8 +3,8 @@ import { dateParts, RACE_TZ } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
 import { CalendarX, ChevronRight, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
-import { BackHeader, PrimaryButton, Segmented } from "./ui";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { BackHeader, ButtonLink, Segmented } from "./ui";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import type { AppNotification } from "@/lib/app/account";
 import type { AppEvent } from "@/lib/app/events";
@@ -77,7 +77,7 @@ export function RacesScreen({ upcoming, results, mine = {} }: { upcoming: AppEve
               return (
                 <li key={i} className={row}>
                   {/* Who retired or didn't start has a dash here and the word in the line below. */}
-                  <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? `${place}°` : "–"}</span>
+                  <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? ordinal(place, lang) : "–"}</span>
                   <span className="min-w-0 flex-1"><span className={title}>{r.eventTitle ?? "—"}</span><span className={meta}>{line.filter(Boolean).join(" · ")}</span></span>
                 </li>
               );
@@ -138,7 +138,7 @@ export function useStatCells(sport: StatSport, st: SportStats, rating: number | 
     [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
     [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, ""],
     [u.units.distance === "mi" ? t.profilo.units.racedMi : s.km, st.races ? u.distanceNumber(st.km) : s.none, st.races ? fmt(t.profilo.units.avg, { n: u.distance(st.km / st.races) }) : ""],
-    [s.avgPlace, st.avgPlace ? `${st.avgPlace}°` : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
+    [s.avgPlace, st.avgPlace ? ordinal(st.avgPlace, lang) : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
     [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === rating ? s.today : peak ? raceOn(peak.eventTitle, peak.at, true) : ""],
     [s.best, st.best ? `+${st.best.delta}` : s.none, st.best ? raceOn(st.best.eventTitle, st.best.at) : ""],
   ];
@@ -200,7 +200,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
           {cells.map(([label, value, note]) => <div key={label}><p className={cap}>{label}</p><p className="mt-1 text-[1.625rem] font-medium leading-tight tabular-nums">{value}</p>{note && <p className="truncate text-[0.8125rem] text-muted-foreground">{note}</p>}</div>)}
           {st.races === 0 && <p className="col-span-2 border-t pt-4 text-[0.9375rem] text-muted-foreground">{s.empty}</p>}
         </section>
-        {st.races === 0 && <Link to="/app/events" className="block"><PrimaryButton tabIndex={-1}>{t.inbox.find}</PrimaryButton></Link>}
+        {st.races === 0 && <ButtonLink to="/app/events">{t.inbox.find}</ButtonLink>}
         {/* Right under the numbers, as in Figma B2. */}
         <Link to="/app/races" className={cn(link, "px-1 text-[0.9375rem] text-primary")}>{t.races.all}<ChevronRight className="size-4" aria-hidden /></Link>
         {records.length > 0 && (
@@ -288,7 +288,7 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
       </div>
       {/* No link to the notification switches here: they are for the phone app's push and don't change this list. */}
       <div className="pb-safe space-y-2 px-4">
-        <Link to="/app/events" className="block"><PrimaryButton tabIndex={-1}>{t.inbox.find}</PrimaryButton></Link>
+        <ButtonLink to="/app/events">{t.inbox.find}</ButtonLink>
       </div>
     </main>
   );

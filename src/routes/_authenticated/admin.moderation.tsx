@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
 import { adminExtra, errorCode, type Report, type ReportStatus, when } from "@/lib/admin/extra";
@@ -10,7 +11,7 @@ import { actionCls, Chips } from "@/components/admin/extra";
 import { LobbyReported } from "@/components/admin/EventLobby";
 import { Notice } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/moderation")({ component: ModerationPage });
+export const Route = createFileRoute("/_authenticated/admin/moderation")({ head: () => ({ meta: [{ title: appDict.it.titles.adminModeration }, { name: "robots", content: "noindex" }] }), component: ModerationPage });
 
 /** A report with what docs/sql/31 adds: the reason, the details and whether the athlete is suspended now (missing before that script). */
 type ReportRow = Report & { reason?: string | null; details?: string | null; reported_suspended?: boolean | null };

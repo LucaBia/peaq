@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, ChevronRight, ImageOff, Plus } from "lucide-react";
 import { adminExtra, signupFromApp, signupIsOpen, when, type AdminEvent } from "@/lib/admin/extra";
@@ -9,7 +10,7 @@ import { AdminSearch, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } f
 import { btnPrimary, Chips, EventStatusBadge } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/events")({ component: EventsPage });
+export const Route = createFileRoute("/_authenticated/admin/events")({ head: () => ({ meta: [{ title: appDict.it.titles.adminEvents }, { name: "robots", content: "noindex" }] }), component: EventsPage });
 
 type Filter = "all" | "published" | "draft" | "cancelled";
 

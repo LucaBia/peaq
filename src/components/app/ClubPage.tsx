@@ -8,13 +8,13 @@ import {
 } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import type { NextRace, Outing } from "@/lib/app/outings";
-import { initials, LEAGUE_TEXT } from "@/lib/app/rankings";
-import { leagueColorVar, leagueInk } from "@/lib/app/rating";
+import { initials } from "@/lib/app/rankings";
+import { leagueColorVar, leagueInk, LEAGUE_TEXT } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { clubTint, NextRaceCard, OutingCards } from "./ClubOutings";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
-import { BackHeader, BottomBar, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
+import { BackHeader, BottomBar, ButtonLink, Loading, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
 export type ClubTab = "board" | "ranking";
 export type PostAction = "delete" | "pin" | "unpin" | "hide";
@@ -30,7 +30,7 @@ const sheetRow = "flex min-h-14 w-full items-center text-left text-[1.0625rem] d
 const linkBtn = "block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** A group of the club score drawn after a «+» or «=» (Figma G4), with the sign in front. */
 const sign = "relative flex flex-col-reverse pl-5 before:absolute before:left-0 before:top-1 before:text-lg before:text-muted-foreground";
-const Spinner = () => <div className="flex justify-center py-10"><Loader2 className="size-7 animate-spin text-muted-foreground" aria-hidden /></div>;
+const Spinner = () => <Loading className="py-10" />;
 
 function Person({ name, league, className }: { name: string; league?: string | null; className?: string }) {
   return <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full border-2 bg-muted font-medium", className)} style={league ? { borderColor: `var(--league-${league})` } : undefined}>{initials(name)}</span>;
@@ -144,7 +144,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           </ul>
         )}
 
-        <Segmented label={tc.tabs} value={tab} onChange={onTab} options={[{ value: "board", label: tc.board }, { value: "ranking", label: tc.ranking }]} />
+        <Segmented look="white" label={tc.tabs} value={tab} onChange={onTab} options={[{ value: "board", label: tc.board }, { value: "ranking", label: tc.ranking }]} />
 
         {tab === "board" ? (
           <>
@@ -473,7 +473,7 @@ export function ReportScreen({ clubId, clubName, isPost, busy, error, sent, onSe
           <p className="mt-2 text-sm text-muted-foreground">{tc.reportSentSub}</p>
         </div>
       </main>
-      <BottomBar><Link to="/app/clubs" className={linkBtn}><PrimaryButton variant="outline" tabIndex={-1}>{tc.backToClubs}</PrimaryButton></Link></BottomBar>
+      <BottomBar><ButtonLink to="/app/clubs" variant="outline">{tc.backToClubs}</ButtonLink></BottomBar>
     </>
   );
   return (
@@ -508,7 +508,7 @@ export function InviteScreen({ invite, busy, error, onJoin }: { invite: ClubInvi
   if (!invite) return (
     <>
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">{head}<div className="px-8 pt-12 text-center"><h2 className="text-xl font-semibold">{tc.inviteGone}</h2><p className="mt-2 text-sm text-muted-foreground">{tc.inviteGoneSub}</p></div></main>
-      <BottomBar><Link to="/app/clubs" className={linkBtn}><PrimaryButton variant="outline" tabIndex={-1}>{tc.backToClubs}</PrimaryButton></Link></BottomBar>
+      <BottomBar><ButtonLink to="/app/clubs" variant="outline">{tc.backToClubs}</ButtonLink></BottomBar>
     </>
   );
   const already = invite.myClubId === invite.id, other = invite.myClubId != null && !already;
@@ -532,9 +532,9 @@ export function InviteScreen({ invite, busy, error, onJoin }: { invite: ClubInvi
         </div>
       </main>
       <BottomBar>
-        {already ? <Link to="/app/clubs/$clubId" params={{ clubId: invite.id }} className={linkBtn}><PrimaryButton tabIndex={-1}>{tc.goToClub}</PrimaryButton></Link>
+        {already ? <ButtonLink to="/app/clubs/$clubId" params={{ clubId: invite.id }}>{tc.goToClub}</ButtonLink>
           : <PrimaryButton type="button" disabled={other} loading={!!busy} onClick={onJoin}>{other ? tc.inOtherClub : tc.joinClub}</PrimaryButton>}
-        <Link to={other ? "/app/clubs/$clubId" : "/app/clubs"} params={other ? { clubId: invite.myClubId! } : {}} className={linkBtn}><PrimaryButton variant="outline" tabIndex={-1}>{other ? tc.goToClub : tc.notNow}</PrimaryButton></Link>
+        <ButtonLink to={other ? "/app/clubs/$clubId" : "/app/clubs"} params={other ? { clubId: invite.myClubId! } : {}} variant="outline">{other ? tc.goToClub : tc.notNow}</ButtonLink>
       </BottomBar>
     </>
   );

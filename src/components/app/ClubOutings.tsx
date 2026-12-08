@@ -8,7 +8,8 @@ import {
   OUTING_DETAILS_MAX, OUTING_PLACE_MAX, OUTING_TITLE_MAX, outingDay, outingError, outingNeed, outingWhen,
   type NextRace, type Outing, type OutingDetail, type OutingErrorKey, type OutingInput,
 } from "@/lib/app/outings";
-import { initials, LEAGUE_TEXT } from "@/lib/app/rankings";
+import { initials } from "@/lib/app/rankings";
+import { LEAGUE_TEXT } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { clubLabel } from "./Clubs";

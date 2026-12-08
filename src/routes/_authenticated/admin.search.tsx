@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Search } from "lucide-react";
 import { z } from "zod";
@@ -14,7 +15,7 @@ import { BibSheet, btnPrimary, Card, EventStatusBadge } from "@/components/admin
 import { fieldCls } from "@/components/admin/form";
 import { Notice } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/search")({ validateSearch: z.object({ q: z.string().max(80).optional() }), component: SearchPage });
+export const Route = createFileRoute("/_authenticated/admin/search")({ head: () => ({ meta: [{ title: appDict.it.titles.adminSearch }, { name: "robots", content: "noindex" }] }), validateSearch: z.object({ q: z.string().max(80).optional() }), component: SearchPage });
 
 const rowCls = "flex min-h-13 w-full items-center justify-between gap-3 border-b px-5 py-3 text-left text-sm transition-colors last:border-0 hover:bg-muted";
 

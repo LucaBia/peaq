@@ -1,8 +1,8 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { ClubForm } from "@/components/app/Clubs";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { ButtonLink, Notice } from "@/components/app/ui";
 import { CLUBS_OPEN, clubError, clubLinkLabel, clubsService, type ClubInput } from "@/lib/app/clubs";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 
@@ -24,7 +24,7 @@ function Page() {
   if (!c || c.status !== "active" || c.myRole !== "captain") return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={club.isError ? "error" : "muted"}>{club.isError ? t.common.networkError : c ? t.club.err.forbidden : t.club.notFound}</Notice>
-      <Link to="/app/clubs" className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.club.backToClubs}</PrimaryButton></Link>
+      <ButtonLink to="/app/clubs">{t.club.backToClubs}</ButtonLink>
     </div>
   );
   return (

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { z } from "zod";
@@ -12,7 +13,7 @@ import { btnPrimary, Card } from "@/components/admin/extra";
 import { fieldCls, FormField, Section, Textarea } from "@/components/admin/form";
 import { Notice } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/notifications")({ validateSearch: z.object({ event: z.string().uuid().optional() }), component: MessagesPage });
+export const Route = createFileRoute("/_authenticated/admin/notifications")({ head: () => ({ meta: [{ title: appDict.it.titles.adminMessages }, { name: "robots", content: "noindex" }] }), validateSearch: z.object({ event: z.string().uuid().optional() }), component: MessagesPage });
 
 /**
  * «Messaggio agli iscritti di una gara» (Figma «Admin» F10b, the only part of the notifications that is priority 1):

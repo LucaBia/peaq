@@ -1,8 +1,8 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { AthleteScreen } from "@/components/app/AthleteProfile";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { ButtonLink, Notice } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
@@ -37,7 +37,7 @@ function Page() {
   if (!athlete.data) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={athlete.isError ? "error" : "muted"}>{athlete.isError ? t.common.networkError : t.soc.notFound}</Notice>
-      <Link to="/app"><PrimaryButton tabIndex={-1}>{t.common.back}</PrimaryButton></Link>
+      <ButtonLink to="/app">{t.common.back}</ButtonLink>
     </div>
   );
   return <AthleteScreen athlete={athlete.data} isMe={userId === user.id} busy={toggle.isPending} error={toggle.isError} mine={mine} onToggle={() => toggle.mutate()}

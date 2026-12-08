@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileCheck, Trash2 } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
@@ -13,7 +14,7 @@ import { MembershipRequests } from "@/components/admin/MembershipRequests";
 import { askConfirm } from "@/components/admin/confirm";
 import { Notice } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/documents")({ component: DocsPage });
+export const Route = createFileRoute("/_authenticated/admin/documents")({ head: () => ({ meta: [{ title: appDict.it.titles.adminDocuments }, { name: "robots", content: "noindex" }] }), component: DocsPage });
 
 const FILTERS = ["all", "pending", "approved", "rejected"] as const;
 type Filter = (typeof FILTERS)[number];

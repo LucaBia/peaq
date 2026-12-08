@@ -1,9 +1,9 @@
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { z } from "zod";
 import { ClubScreen, ClubStopped, type ClubActions } from "@/components/app/ClubPage";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { ButtonLink, Notice, PrimaryButton } from "@/components/app/ui";
 import { CLUBS_OPEN, clubsService, roleAfter } from "@/lib/app/clubs";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { outingsService } from "@/lib/app/outings";
@@ -40,7 +40,7 @@ function Page() {
   if (!club.data) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={club.isError ? "error" : "muted"}>{club.isError ? t.common.networkError : t.club.notFound}</Notice>
-      {club.isError ? <PrimaryButton onClick={() => club.refetch()}>{t.common.retry}</PrimaryButton> : <Link to="/app/clubs" className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.club.backToClubs}</PrimaryButton></Link>}
+      {club.isError ? <PrimaryButton onClick={() => club.refetch()}>{t.common.retry}</PrimaryButton> : <ButtonLink to="/app/clubs">{t.club.backToClubs}</ButtonLink>}
     </div>
   );
   const c = club.data;

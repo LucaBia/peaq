@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { useUnits } from "@/lib/app/units";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { dateParts, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, startLeagues, type AppEvent, type EventFriend, type MyResult } from "@/lib/app/events";
 import { lastEventsSearch, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
@@ -49,7 +49,7 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
     <main className="pt-safe flex flex-1 flex-col px-4 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-3 pl-2 pt-4">
         {/* Page title of the tabs (docs/04-design.md): 28 Regular, as in Figma C1. */}
-        <h1 className="text-[1.75rem] font-medium tracking-tight">{t.app.eventsTitle}</h1>
+        <h1 className="text-[1.75rem] font-normal tracking-tight">{t.app.eventsTitle}</h1>
         <ViewSwitch layout={layout} view={search.view} onLayout={setLayout} onView={(view) => setSearch(view ? { view } : {})} />
       </div>
       {onRetry ? (
@@ -170,7 +170,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
         <Link to="/app/events" search={back} aria-label={t.ev.backToEvents} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
         <div className="min-w-0 flex-1">
           {/* Regular, as in Figma C2, and the size of the other pages with the back arrow (BackHeader). */}
-          <h1 className="truncate text-[1.375rem] font-medium leading-[2.75rem] tracking-tight">{e.title}</h1>
+          <h1 className="truncate text-[1.75rem] font-normal leading-[2.75rem] tracking-tight">{e.title}</h1>
           {/* Rounded like a pill on one line, and still tidy if a long label wraps. */}
           {shownPill && <p className={cn(label, "-mt-0.5 mb-1 w-fit rounded-[0.6875rem] px-2.5 py-1", pillTone[shownPill.tone])}>{shownPill.text}</p>}
         </div>
@@ -317,9 +317,9 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
 
 /** My published result: place among those I started with, rating before and after, XP. */
 function ResultCard({ r, eventId }: { r: MyResult; eventId: string }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const delta = r.ratingBefore != null && r.ratingAfter != null ? r.ratingAfter - r.ratingBefore : null;
-  const headline = r.status === "finished" ? (r.place ? fmt(t.ev.resultPlace, { n: r.place }) : t.ev.resultTitle) : r.status === "dnf" ? t.ev.resultDnf : r.status === "dns" ? t.ev.resultDns : t.ev.resultDsq;
+  const headline = r.status === "finished" ? (r.place ? fmt(t.ev.resultPlace, { n: ordinal(r.place, lang) }) : t.ev.resultTitle) : r.status === "dnf" ? t.ev.resultDnf : r.status === "dns" ? t.ev.resultDns : t.ev.resultDsq;
   const raced = r.status === "finished" || r.status === "dnf";
   return (
     <section className="rounded-3xl border p-5">

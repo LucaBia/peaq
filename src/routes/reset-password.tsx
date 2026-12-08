@@ -1,8 +1,8 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AuthScreen } from "@/components/app/AuthScreen";
-import { Body, BottomBar, Field, Notice, PasswordInput, PrimaryButton, Title } from "@/components/app/ui";
+import { Body, BottomBar, ButtonLink, Field, Notice, PasswordInput, PrimaryButton, Title } from "@/components/app/ui";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { usePageTitle } from "@/lib/app/pageTitle";
 import { authService, mapAuthError } from "@/lib/app/auth";
@@ -56,7 +56,7 @@ function Reset() {
   if (state === "invalid") return (
     <AuthScreen backTo="/auth">
       <Body><Title bars>{t.auth.resetTitle}</Title><Notice tone="error">{t.auth.resetInvalid}</Notice></Body>
-      <BottomBar><Link to="/forgot-password"><PrimaryButton tabIndex={-1}>{t.auth.forgotCta}</PrimaryButton></Link></BottomBar>
+      <BottomBar><ButtonLink to="/forgot-password">{t.auth.forgotCta}</ButtonLink></BottomBar>
     </AuthScreen>
   );
   return (

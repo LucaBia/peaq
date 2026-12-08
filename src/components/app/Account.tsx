@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { accountService, detailsProblem, inviteLink, type Details, type Privacy } from "@/lib/app/account";
 import { PerfFields, StartEstimate } from "./onboarding/PerformanceStep";
-import { BackHeader, Field, Notice, OptionList, PasswordInput, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput } from "./ui";
+import { BackHeader, Field, Loading, Notice, OptionList, PasswordInput, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput } from "./ui";
 import { athleteService, errorCode, lockedDay, type Discipline, type Performance } from "@/lib/app/athlete";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { countryName } from "@/lib/app/countries";
@@ -101,7 +101,7 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: c
       </Sheet>
       <Sheet open={sheet === "city"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.city}>
         <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCity} />
-        {cities.isLoading ? <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+        {cities.isLoading ? <Loading />
           : cities.isError ? <div className="px-6"><Notice tone="error">{t.common.networkError}</Notice></div>
           : <OptionList options={(cities.data ?? []).map((c) => ({ value: c.id, label: c.name, sub: [c.region, countryName(c.country_code, lang)].filter(Boolean).join(" · ") }))}
               value={city.id} onSelect={(v) => { const c = cities.data!.find((x) => x.id === v)!; setCity({ id: v, label: `${c.name}${c.region ? `, ${c.region}` : ""}` }); setSheet(null); }} />}

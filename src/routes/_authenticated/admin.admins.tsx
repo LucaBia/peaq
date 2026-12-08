@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Shield, UserPlus, X } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
@@ -10,7 +11,7 @@ import { askConfirm } from "@/components/admin/confirm";
 import { actionCls, btnOutline, btnPrimary, PickList } from "@/components/admin/extra";
 import { Notice, SearchBox, Sheet } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/admins")({ component: AdminsPage });
+export const Route = createFileRoute("/_authenticated/admin/admins")({ head: () => ({ meta: [{ title: appDict.it.titles.adminAdmins }, { name: "robots", content: "noindex" }] }), component: AdminsPage });
 
 function AdminsPage() {
   const { t } = useAppLang();

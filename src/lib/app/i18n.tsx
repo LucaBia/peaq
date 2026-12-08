@@ -130,7 +130,7 @@ const it = {
     closed: "Conferme chiuse per ora", closedNow: "Le conferme sono state chiuse.", started: "La gara è già partita", startedNow: "La gara è già partita: non si può più cambiare la presenza.", fullNow: "Posti finiti", removed: "Non sei più tra gli iscritti a questa gara.",
     emptyAll: "Nessuna gara in programma per ora.", past: "Gare passate",
     cancelTitle: "Annullare la presenza?", cancelBody: "Il tuo posto torna libero.", cancelBodyClosed: "Le conferme sono chiuse: se annulli non potrai rientrare da solo.", cancelBodyFull: "La gara è al completo: se annulli, il posto può prenderlo un altro.", cancelYes: "Sì, annulla la presenza", cancelNo: "Resto in gara",
-    resultTitle: "Il tuo risultato", resultPlace: "{n}° nella tua partenza", resultDnf: "Ritirato", resultDns: "Non partito", resultDsq: "Squalificato",
+    resultTitle: "Il tuo risultato", resultPlace: "{n} nella tua partenza", resultDnf: "Ritirato", resultDns: "Non partito", resultDsq: "Squalificato",
     resultRating: "Rating", resultXp: "XP", resultLeague: "Lega", resultPromoted: "Promosso in {league}", resultNoRating: "Il rating non cambia: servono almeno 5 atleti classificati nella stessa partenza.",
     confirm: "Conferma la presenza", chooseTitle: "Con quale lega parti?", chooseFirst: "Scegli una partenza", confirmCta: "Conferma",
     confirmed: "Presenza confermata", confirmedHi: "Ci sei, {name}!", confirmedHiNoName: "Ci sei!", confirmedWith: "Parti con {league}", confirmedTbd: "Ti avvisiamo appena c'è la data.", confirmedDated: "Ci vediamo {date} alle {time}.", checkedIn: "Check-in fatto. Buona gara!", resultSoon: "Il tuo risultato comparirà qui appena viene pubblicato.",
@@ -149,7 +149,7 @@ const it = {
     menuKomoot: "Apri il percorso in Komoot", menuKomootSub: "Per guardarlo o salvarlo sull'orologio",
     menuReport: "Segnala un problema", menuReportSub: "Dati sbagliati, sicurezza, altro", menuReportSubject: "Segnalazione · {race}",
     menuCancelSub: "Prima ti diciamo cosa succede al tuo posto",
-    pillWaitingN: "Sei {n}° in lista d'attesa", pillEarly: "Per te dal {date}",
+    pillWaitingN: "Sei {n} in lista d'attesa", pillEarly: "Per te dal {date}",
     offOpens: "Le iscrizioni aprono {date} alle {time}", offEarly: "Per te aprono {date} alle {time} · per tutti {all}", offClosedSince: "Iscrizioni chiuse da {date} alle {time}",
     offerTitle: "Si è liberato un posto", offerTime: "Tempo per confermare", offerLeft: "{h} h {m} m",
     offerBody: "Qualcuno ha annullato e tu eri il primo in lista. Prendi il posto entro le {time} di {date}, o il posto va al prossimo in lista.",
@@ -160,7 +160,7 @@ const it = {
     offNotOpen: "Per te le iscrizioni aprono {date} alle {time}", offClosed: "Iscrizioni chiuse", offPaused: "Iscrizioni chiuse per ora",
     halfNote: "Metà prezzo con il tuo credito: {p} invece di {full}.", closesNote: "Iscrizioni aperte fino a {date} alle {time}.",
     fullNote: "Posti finiti ({a}/{b}). In lista d'attesa paghi solo se entri.",
-    waitingNote: "Sei {n}° in lista d'attesa. Ti avvisiamo se si libera un posto: paghi solo se entri.", waitingNoteAny: "Sei in lista d'attesa. Ti avvisiamo se si libera un posto: paghi solo se entri.",
+    waitingNote: "Sei {n} in lista d'attesa. Ti avvisiamo se si libera un posto: paghi solo se entri.", waitingNoteAny: "Sei in lista d'attesa. Ti avvisiamo se si libera un posto: paghi solo se entri.",
     waitingClosedNote: "Sei in lista d'attesa, ma le iscrizioni ora sono chiuse: finché restano chiuse non vengono offerti posti.",
     pendingNote: "Il posto è tuo. Paga {p} dal link: si apre in un'altra pagina. PEAQ conferma il pagamento e la tua iscrizione diventa definitiva.",
     yourLeague: "La tua lega", registeredTag: "Iscritto",
@@ -289,7 +289,7 @@ const it = {
     sheetBody: "Segnala un profilo falso o offensivo, oppure blocca chi non vuoi più vedere. Chi è bloccato non può seguirti né vedere il tuo profilo.",
     report: "Segnala il profilo", block: "Blocca {name}", reported: "Segnalazione inviata: la guardiamo e rispondiamo entro 48 ore.", actionError: "Non siamo riusciti a completare l'operazione. Riprova.", notAccepting: "Questo atleta non accetta nuovi follower.",
     topLeague: "Lega più alta", you: "Tu", ahead: "Hai {p} più di {name}", behind: "{name} ha {p} più di te", same: "Avete lo stesso rating", pt1: "1 punto", ptN: "{n} punti",
-    followsYou: "Ti segue", bibOf: "Pettorale {n}", statsTitle: "Statistiche", rankIn: "{n}° a {city}", lastRaces: "Le sue ultime gare",
+    followsYou: "Ti segue", bibOf: "Pettorale {n}", statsTitle: "Statistiche", rankIn: "{n} a {city}", lastRaces: "Le sue ultime gare",
     noRacesTitle: "Ancora nessuna gara", noRaces: "Le statistiche di {name} arrivano dopo la prima gara.", since: "Su PEAQ da {d}",
   },
   set: {
@@ -345,13 +345,13 @@ const it = {
   res: {
     title: "Risultato della gara", backToRace: "Torna alla gara", notOut: "Il tuo risultato non è ancora stato pubblicato.",
     first: "Primo posto", second: "Secondo posto", third: "Terzo posto", position: "Posizione", ofGroup: "su {n} nella tua partenza",
-    league: "Lega", time: "Tempo", finishTime: "Tempo finale", pace: "Ritmo", speed: "Velocità media", podiumPlace: "{n}° posto", perKm: "{t}/km", athletes1: "1 atleta", athletesN: "{n} atleti",
+    league: "Lega", time: "Tempo", finishTime: "Tempo finale", pace: "Ritmo", speed: "Velocità media", podiumPlace: "{n} posto", perKm: "{t}/km", athletes1: "1 atleta", athletesN: "{n} atleti",
     dnfNote: "Ti sei ritirato: in classifica sei dopo chi è arrivato.", dnsNote: "Non sei partito: rating e XP restano come prima.", dsqNote: "Squalifica: rating e XP restano come prima.",
     podiumTitle: "Podio", start: "Partenza {leagues}", oneStart: "Partenza unica", and: " e ",
     ratingFromTo: "Rating da {a} a {b}", promoted: "Promosso in {league}", relegated: "Retrocesso in {league}",
     cityOf: "Classifica di {city}", cityAny: "Classifica della città", placesUp1: "1 posizione", placesUpN: "{n} posizioni", samePlace: "stessa posizione", entered: "Sei entrato in classifica",
     xpTitle: "XP guadagnati", xpTotal: "+{n} XP",
-    xp: { finished: "Gara finita", dnf: "Ritirato", km: "{n} km", podium: "{n}° nella tua partenza", podiumAny: "Podio", rating: "Punti di rating ({n})", first_race: "Prima gara", promotion: "Promozione di lega" },
+    xp: { finished: "Gara finita", dnf: "Ritirato", km: "{n} km", podium: "{n} nella tua partenza", podiumAny: "Podio", rating: "Punti di rating ({n})", first_race: "Prima gara", promotion: "Promozione di lega" },
     stage: "Tappa {n}", stageUp: "Sei salito!", stageXp: "{a} / {b} XP",
     open: "Vedi il risultato", share: "Condividi il risultato", ranking: "Classifica della gara", fullTitle: "Risultati completi", allStarts: "Tutte le partenze",
     rankTitle: "Risultati", all: "Tutti", filter: "Filtra per partenza", pos: "Pos", ratingCol: "Rating", dnfShort: "Rit.", youTag: "{name} (tu)",
@@ -379,6 +379,10 @@ const it = {
     help: "Aiuto — PEAQ", faq: "FAQ — PEAQ", rules: "Regolamento — PEAQ", absences: "Gare saltate — PEAQ", people: "Chi partecipa — PEAQ", races: "Le mie gare — PEAQ", stats: "I miei numeri — PEAQ", stage: "Tappa — PEAQ",
     rating: "Come funziona il rating — PEAQ", leagues: "Le leghe — PEAQ", league: "Lega — PEAQ", units: "Unità — PEAQ",
     privacyPolicy: "Informativa sulla privacy — PEAQ", termsOfService: "Termini di servizio — PEAQ", cookiePolicy: "Cookie policy — PEAQ",
+    lobby: "Lobby — PEAQ", checkin: "Check-in — PEAQ",
+    adminActivity: "Admin · Registro attività — PEAQ", adminAdmins: "Admin · Amministratori — PEAQ", adminClubs: "Admin · Club — PEAQ", adminClub: "Admin · Dettaglio club — PEAQ", adminDiscounts: "Admin · Sconti — PEAQ", adminDocuments: "Admin · Documenti — PEAQ",
+    adminEvents: "Admin · Gare — PEAQ", adminEvent: "Admin · Modifica gara — PEAQ", adminOverview: "Admin · Panoramica — PEAQ", adminModeration: "Admin · Segnalazioni — PEAQ", adminMessages: "Admin · Messaggi — PEAQ", adminNumbers: "Admin · Pettorali — PEAQ",
+    adminPayments: "Admin · Pagamenti — PEAQ", adminRaceday: "Admin · Giorno di gara — PEAQ", adminSearch: "Admin · Ricerca — PEAQ", adminUsers: "Admin · Utenti — PEAQ",
   },
   /** Gara pilota: la gara vera è una riga di `events`; qui restano il regolamento, il tutorial e l'esempio della landing. */
   pilot: {
@@ -457,7 +461,7 @@ const it = {
   club: {
     titles: { list: "Club — PEAQ", club: "Club — PEAQ", create: "Crea un club — PEAQ", publicDesc: "Un club di PEAQ Race: gare brevi di corsa e bici in città." },
     title: "Club", tabAthletes: "Atleti", tabClubs: "Club", scope: "Atleti o club",
-    yourClub: "Il tuo club", members1: "1 membro", membersN: "{n} membri", youAre: "tu sei {n}°", ofClubs1: "su 1 club", ofClubsN: "su {n} club", pts: "{n} pt",
+    yourClub: "Il tuo club", members1: "1 membro", membersN: "{n} membri", youAre: "tu sei {n}", ofClubs1: "su 1 club", ofClubsN: "su {n} club", pts: "{n} pt",
     toPass: "{n} per superare {name}", toReach: "{n} punti al #{rank} · {name}", lead: "Primo a {city} · {n} punti di vantaggio", leadNoCity: "Primo · {n} punti di vantaggio", first: "Primo in classifica",
     toReach1: "1 punto al #{rank} · {name}", lead1: "Primo a {city} · 1 punto di vantaggio", leadNoCity1: "Primo · 1 punto di vantaggio",
     notRanked: "non in classifica", need1: "Invita 1 altro membro per entrare in classifica", needN: "Invita altri {n} membri per entrare in classifica",
@@ -775,7 +779,7 @@ const it = {
       warning: "Non sei partito a {race} e non avevi annullato", warningAny: "Hai saltato una gara senza annullare",
       pause: "Iscrizioni in pausa per una settimana: hai saltato 2 gare senza annullare",
     },
-    grid: { pos: "P{n}", row: "Parti dalla {n}ª fila", rowPos: "Parti dalla {n}ª fila · {p}° su {t}", posOf: "Posizione {n}: {name}" },
+    grid: { pos: "P{n}", row: "Parti dalla {n}ª fila", rowPos: "Parti dalla {n}ª fila · {p} su {t}", posOf: "Posizione {n}: {name}" },
     people: {
       title: "Chi partecipa", sub: "{race} · {n} iscritti", sub1: "{race} · 1 iscritto", all: "Tutti · {n}", following: "Seguiti · {n}", club: "{club} · {n}",
       followTag: "Segui già", filter: "Mostra", note: "Vedi solo chi segui e i membri del tuo club, se hanno il profilo pubblico.",
@@ -1074,7 +1078,7 @@ const it = {
       mergeNote: "A iscrizioni chiuse, una partenza con meno di 5 atleti si unisce alla lega più vicina che ha una partenza (a parità, quella sopra): lo conferma l'admin. Le partenze si cambiano anche a mano dai «Dettagli», prima che ci siano risultati.",
     },
     ax: {
-      loadError: "Risultati, pagamenti, crediti e inviti non letti.", place: "{p}° posto", rating: "rating {a} → {b}",
+      loadError: "Risultati, pagamenti, crediti e inviti non letti.", place: "{p} posto", rating: "rating {a} → {b}",
       payments: "Pagamenti", noPayments: "Nessun pagamento.", openPayments: "Apri in Pagamenti", noEvent: "gara eliminata",
       credits: "Crediti", noCredits: "Nessun credito.", free: "Gara gratis", half: "Gara a metà prezzo",
       src: { invite: "da un invito", stage_reward: "premio della Tappa {n}", invited_first_race: "prima gara da invitato" },
@@ -1262,7 +1266,7 @@ const en: AppDict = {
     closed: "Confirmations closed for now", closedNow: "Confirmations have been closed.", started: "The race has already started", startedNow: "The race has already started: your spot can no longer be changed.", fullNow: "No spots left", removed: "You are no longer on the list for this race.",
     emptyAll: "No races scheduled for now.", past: "Past races",
     cancelTitle: "Cancel your spot?", cancelBody: "Your spot becomes free again.", cancelBodyClosed: "Confirmations are closed: if you cancel you won't be able to get back in on your own.", cancelBodyFull: "The race is full: if you cancel, someone else can take your spot.", cancelYes: "Yes, cancel my spot", cancelNo: "I'm staying in",
-    resultTitle: "Your result", resultPlace: "Place {n} in your start", resultDnf: "Did not finish", resultDns: "Did not start", resultDsq: "Disqualified",
+    resultTitle: "Your result", resultPlace: "{n} in your start", resultDnf: "Did not finish", resultDns: "Did not start", resultDsq: "Disqualified",
     resultRating: "Rating", resultXp: "XP", resultLeague: "League", resultPromoted: "Promoted to {league}", resultNoRating: "The rating doesn't change: at least 5 classified athletes are needed in the same start.",
     confirm: "Confirm you're coming", chooseTitle: "Which league do you start with?", chooseFirst: "Pick a start", confirmCta: "Confirm",
     confirmed: "You're confirmed", confirmedHi: "You're in, {name}!", confirmedHiNoName: "You're in!", confirmedWith: "You start with {league}", confirmedTbd: "We'll let you know as soon as the date is set.", confirmedDated: "See you on {date} at {time}.", checkedIn: "Check-in done. Have a great race!", resultSoon: "Your result will show up here as soon as it is published.",
@@ -1279,7 +1283,7 @@ const en: AppDict = {
     menuKomoot: "Open the route in Komoot", menuKomootSub: "To look at it or save it on your watch",
     menuReport: "Report a problem", menuReportSub: "Wrong info, safety, other", menuReportSubject: "Report · {race}",
     menuCancelSub: "We tell you first what happens to your spot",
-    pillWaitingN: "You are number {n} on the waiting list", pillEarly: "For you from {date}",
+    pillWaitingN: "You are {n} on the waiting list", pillEarly: "For you from {date}",
     offOpens: "Signup opens {date} at {time}", offEarly: "For you signup opens {date} at {time} · for everyone {all}", offClosedSince: "Signup closed since {date} at {time}",
     offerTitle: "A spot has freed up", offerTime: "Time left to confirm", offerLeft: "{h} h {m} m",
     offerBody: "Someone cancelled and you were first on the list. Take the spot by {time} on {date}, or it goes to the next one.",
@@ -1290,7 +1294,7 @@ const en: AppDict = {
     offNotOpen: "Signups open for you on {date} at {time}", offClosed: "Signups closed", offPaused: "Signups closed for now",
     halfNote: "Half price with your credit: {p} instead of {full}.", closesNote: "Signups open until {date} at {time}.",
     fullNote: "All spots taken ({a}/{b}). On the waiting list you pay only if you get in.",
-    waitingNote: "You're number {n} on the waiting list. We'll tell you if a spot frees up: you pay only if you get in.", waitingNoteAny: "You're on the waiting list. We'll tell you if a spot frees up: you pay only if you get in.",
+    waitingNote: "You're {n} on the waiting list. We'll tell you if a spot frees up: you pay only if you get in.", waitingNoteAny: "You're on the waiting list. We'll tell you if a spot frees up: you pay only if you get in.",
     waitingClosedNote: "You're on the waiting list, but signups are closed now: no spots are offered while they stay closed.",
     pendingNote: "The spot is yours. Pay {p} from the link: it opens in another page. PEAQ confirms the payment and your signup becomes final.",
     yourLeague: "Your league", registeredTag: "Signed up",
@@ -1418,7 +1422,7 @@ const en: AppDict = {
     sheetBody: "Report a fake or offensive profile, or block someone you no longer want to see. Blocked athletes can't follow you or see your profile.",
     report: "Report profile", block: "Block {name}", reported: "Report sent: we look at it and reply within 48 hours.", actionError: "We couldn't complete that. Please try again.", notAccepting: "This athlete isn't accepting new followers.",
     topLeague: "Top league", you: "You", ahead: "You're {p} ahead of {name}", behind: "{name} is {p} ahead of you", same: "You have the same rating", pt1: "1 point", ptN: "{n} points",
-    followsYou: "Follows you", bibOf: "Bib {n}", statsTitle: "Stats", rankIn: "#{n} in {city}", lastRaces: "Their latest races",
+    followsYou: "Follows you", bibOf: "Bib {n}", statsTitle: "Stats", rankIn: "{n} in {city}", lastRaces: "Their latest races",
     noRacesTitle: "No races yet", noRaces: "{name}'s stats will show up after the first race.", since: "On PEAQ since {d}",
   },
   set: {
@@ -1473,13 +1477,13 @@ const en: AppDict = {
   res: {
     title: "Race result", backToRace: "Back to the race", notOut: "Your result hasn't been published yet.",
     first: "First place", second: "Second place", third: "Third place", position: "Position", ofGroup: "of {n} in your start",
-    league: "League", time: "Time", finishTime: "Finish time", pace: "Pace", speed: "Avg speed", podiumPlace: "Place {n}", perKm: "{t}/km", athletes1: "1 athlete", athletesN: "{n} athletes",
+    league: "League", time: "Time", finishTime: "Finish time", pace: "Pace", speed: "Avg speed", podiumPlace: "{n} place", perKm: "{t}/km", athletes1: "1 athlete", athletesN: "{n} athletes",
     dnfNote: "You did not finish: in the ranking you come after those who did.", dnsNote: "You did not start: rating and XP stay as they were.", dsqNote: "Disqualified: rating and XP stay as they were.",
     podiumTitle: "Podium", start: "{leagues} start", oneStart: "Single start", and: " and ",
     ratingFromTo: "Rating from {a} to {b}", promoted: "Promoted to {league}", relegated: "Relegated to {league}",
     cityOf: "{city} ranking", cityAny: "City ranking", placesUp1: "1 place", placesUpN: "{n} places", samePlace: "same place", entered: "You're in the ranking",
     xpTitle: "XP earned", xpTotal: "+{n} XP",
-    xp: { finished: "Race finished", dnf: "Did not finish", km: "{n} km", podium: "Place {n} in your start", podiumAny: "Podium", rating: "Rating points ({n})", first_race: "First race", promotion: "League promotion" },
+    xp: { finished: "Race finished", dnf: "Did not finish", km: "{n} km", podium: "{n} in your start", podiumAny: "Podium", rating: "Rating points ({n})", first_race: "First race", promotion: "League promotion" },
     stage: "Stage {n}", stageUp: "You moved up!", stageXp: "{a} / {b} XP",
     open: "See your result", share: "Share result", ranking: "Race ranking", fullTitle: "Full results", allStarts: "All starts",
     rankTitle: "Results", all: "All", filter: "Filter by start", pos: "Pos", ratingCol: "Rating", dnfShort: "DNF", youTag: "{name} (you)",
@@ -1506,6 +1510,10 @@ const en: AppDict = {
     help: "Help — PEAQ", faq: "FAQ — PEAQ", rules: "Rules — PEAQ", absences: "Missed races — PEAQ", people: "Who's in — PEAQ", races: "My races — PEAQ", stats: "My numbers — PEAQ", stage: "Stage — PEAQ",
     rating: "How the rating works — PEAQ", leagues: "The leagues — PEAQ", league: "League — PEAQ", units: "Units — PEAQ",
     privacyPolicy: "Privacy policy — PEAQ", termsOfService: "Terms of service — PEAQ", cookiePolicy: "Cookie policy — PEAQ",
+    lobby: "Lobby — PEAQ", checkin: "Check-in — PEAQ",
+    adminActivity: "Admin · Activity log — PEAQ", adminAdmins: "Admin · Administrators — PEAQ", adminClubs: "Admin · Clubs — PEAQ", adminClub: "Admin · Club details — PEAQ", adminDiscounts: "Admin · Discounts — PEAQ", adminDocuments: "Admin · Documents — PEAQ",
+    adminEvents: "Admin · Races — PEAQ", adminEvent: "Admin · Edit race — PEAQ", adminOverview: "Admin · Overview — PEAQ", adminModeration: "Admin · Reports — PEAQ", adminMessages: "Admin · Messages — PEAQ", adminNumbers: "Admin · Bibs — PEAQ",
+    adminPayments: "Admin · Payments — PEAQ", adminRaceday: "Admin · Race day — PEAQ", adminSearch: "Admin · Search — PEAQ", adminUsers: "Admin · Users — PEAQ",
   },
   pilot: {
     title: "PEAQ pilot race", place: "Le Chiuse, Padua", when: "Sunday 31 January 2027",
@@ -1581,7 +1589,7 @@ const en: AppDict = {
   club: {
     titles: { list: "Clubs — PEAQ", club: "Club — PEAQ", create: "Create a club — PEAQ", publicDesc: "A PEAQ Race club: short running and cycling races in the city." },
     title: "Club", tabAthletes: "Athletes", tabClubs: "Clubs", scope: "Athletes or clubs",
-    yourClub: "Your club", members1: "1 member", membersN: "{n} members", youAre: "you are {n}°", ofClubs1: "of 1 club", ofClubsN: "of {n} clubs", pts: "{n} pts",
+    yourClub: "Your club", members1: "1 member", membersN: "{n} members", youAre: "you are {n}", ofClubs1: "of 1 club", ofClubsN: "of {n} clubs", pts: "{n} pts",
     toPass: "{n} to pass {name}", toReach: "{n} points to #{rank} · {name}", lead: "First in {city} · {n} points ahead", leadNoCity: "First · {n} points ahead", first: "First in the ranking",
     toReach1: "1 point to #{rank} · {name}", lead1: "First in {city} · 1 point ahead", leadNoCity1: "First · 1 point ahead",
     notRanked: "not ranked yet", need1: "Invite 1 more member to enter the rankings", needN: "Invite {n} more members to enter the rankings",
@@ -1896,7 +1904,7 @@ const en: AppDict = {
       warning: "You didn't start at {race} and hadn't cancelled", warningAny: "You missed a race without cancelling",
       pause: "Signups paused for a week: you missed 2 races without cancelling",
     },
-    grid: { pos: "P{n}", row: "You start in row {n}", rowPos: "You start from row {n} · place {p} of {t}", posOf: "Position {n}: {name}" },
+    grid: { pos: "P{n}", row: "You start in row {n}", rowPos: "You start from row {n} · {p} of {t}", posOf: "Position {n}: {name}" },
     people: {
       title: "Who's in", sub: "{race} · {n} signed up", sub1: "{race} · 1 signed up", all: "All · {n}", following: "Following · {n}", club: "{club} · {n}",
       followTag: "Following", filter: "Show", note: "You only see who you follow and the members of your club, if their profile is public.",
@@ -2196,7 +2204,7 @@ const en: AppDict = {
       mergeNote: "Once signups are closed, a start with fewer than 5 athletes merges with the nearest league that has a start (at the same distance, the one above): an admin confirms it. Starts can also be changed by hand from “Details”, before there are results.",
     },
     ax: {
-      loadError: "Results, payments, credits and invites not read.", place: "place {p}", rating: "rating {a} → {b}",
+      loadError: "Results, payments, credits and invites not read.", place: "{p} place", rating: "rating {a} → {b}",
       payments: "Payments", noPayments: "No payments.", openPayments: "Open in Payments", noEvent: "race deleted",
       credits: "Credits", noCredits: "No credits.", free: "Free race", half: "Half-price race",
       src: { invite: "from an invite", stage_reward: "Stage {n} reward", invited_first_race: "first race as a guest" },
@@ -2258,6 +2266,17 @@ export const appDict = { it, en };
 
 export function fmt(s: string, vars: Record<string, string | number>) {
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+}
+
+/**
+ * A place written out: «5°» in Italian, «5th» in English (1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd, 101st…).
+ * The texts with a place take it already written («{n}» is `ordinal(n, lang)`), not the bare number.
+ */
+export function ordinal(n: number, lang: AppLang): string {
+  if (lang === "it") return `${n}°`;
+  const last2 = Math.abs(n) % 100, last = last2 % 10;
+  const suffix = last2 >= 11 && last2 <= 13 ? "th" : last === 1 ? "st" : last === 2 ? "nd" : last === 3 ? "rd" : "th";
+  return `${n}${suffix}`;
 }
 
 const Ctx = createContext<{ lang: AppLang; t: AppDict; setLang: (l: AppLang) => void }>({ lang: "it", t: it, setLang: () => {} });

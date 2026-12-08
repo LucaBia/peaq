@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Home, LocateFixed } from "lucide-react";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { initials, pointsToPass, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { LEAGUE_FLOOR, LEAGUES, leagueRange, nextLeague, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -58,7 +58,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
   /** `all` is another city: the athlete is not on this mountain. */
   away?: { city: string; onHome: () => void } | undefined;
 }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const meRef = useRef<HTMLDivElement>(null);
   const empty = all.length === 0;
   const myRating = away ? undefined : me.ratings[sport];
@@ -129,7 +129,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
                 ) : e.userId === me.userId ? (
                   <Climber key={e.userId} index={k} size={46} innerRef={meRef}
                     avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-base font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
-                    <span className="flex h-10 min-w-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}><span className="shrink-0 uppercase">{t.rank.you}</span><span className="min-w-0 truncate">&nbsp;· {e.rank}° · {e.rating}</span></span>
+                    <span className="flex h-10 min-w-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}><span className="shrink-0 uppercase">{t.rank.you}</span><span className="min-w-0 truncate">&nbsp;· {ordinal(e.rank, lang)} · {e.rating}</span></span>
                   </Climber>
                 ) : (
                   <Climber key={e.userId} index={k}
@@ -141,7 +141,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
                       : e === behind ? <span className={cn(label, "absolute -top-3 left-2 z-10 rounded bg-black px-1 leading-4 text-white")}>{t.rank.chasing}</span> : undefined}>
                     {/* The pill stays 30px tall; the link reaches 46px with an invisible band above and below (44pt rule). */}
                     <AthleteLink id={e.userId} on={athleteLinks} className={cn(pill, "relative before:absolute before:inset-x-0 before:-inset-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")} style={e === ahead ? { boxShadow: `0 0 0 2px ${BLUE}` } : undefined}>
-                      {e.rank > 3 && <span className="shrink-0 font-medium" style={{ color: INK }}>{e.rank}°</span>}
+                      {e.rank > 3 && <span className="shrink-0 font-medium" style={{ color: INK }}>{ordinal(e.rank, lang)}</span>}
                       <span className="max-w-24 truncate font-medium" style={{ color: INK }}>{e.username}</span><span className="shrink-0 tabular-nums text-muted-foreground">{e.rating}</span>
                     </AthleteLink>
                   </Climber>
@@ -161,7 +161,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
               <p className="truncate font-semibold">{fmt(t.rank.awayTitle, { city: away.city })}</p>
               <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{t.rank.awaySub}</p>
             </> : mine ? <>
-              <p className="flex items-baseline gap-1.5"><span className="font-display text-[1.625rem] leading-none" style={{ color: INK }}>{mine.rank}°</span>{amongFollowed ? <span className="truncate text-[0.9375rem] font-semibold">{t.rank.amongFollowed}</span> : me.city && <span className="truncate text-[0.9375rem] font-semibold">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
+              <p className="flex items-baseline gap-1.5"><span className="font-display text-[1.625rem] leading-none" style={{ color: INK }}>{ordinal(mine.rank, lang)}</span>{amongFollowed ? <span className="truncate text-[0.9375rem] font-semibold">{t.rank.amongFollowed}</span> : me.city && <span className="truncate text-[0.9375rem] font-semibold">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
               <p className="truncate text-[0.8125rem] text-muted-foreground">{ahead ? fmt(pointsToPass(ahead.rating, mine.rating) === 1 ? t.rank.toPass1 : t.rank.toPass, { n: pointsToPass(ahead.rating, mine.rating), name: ahead.username }) : t.rank.first}</p>
             </> : <>
               <p className="truncate font-semibold">{t.rank.notRankedTitle}</p>

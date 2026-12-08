@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, List, Loader2, Mountain } from "lucide-react";
-import { fmt, useAppLang } from "@/lib/app/i18n";
-import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
-import { initials, LEAGUE_TEXT, ratingGap, type FollowEntry, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
+import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
+import { initials, ratingGap, type FollowEntry, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { ScopeTabs } from "./Clubs";
 import { RankingsMountain } from "./RankingsMountain";
-import { Notice, PrimaryButton, Segmented } from "./ui";
+import { ButtonLink, Notice, PrimaryButton, Segmented } from "./ui";
 
 /** What the list shows: everyone in the city, one league, or «Seguiti» (you and who you follow, from every city). */
 type Filter = League | "all" | "following";
@@ -99,7 +99,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
   me: RankMe; sport: RankSport; all: RankEntry[]; mine: RankEntry | undefined; athleteLinks: boolean; filter: Filter; onFilter: (f: Filter) => void;
   following: RankFollowing | undefined; followed: FollowEntry[] | undefined; away: RankAway | undefined;
 }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const shown = filter === "all" || filter === "following" ? all : all.filter((e) => e.league === filter);
   const ahead = mine ? all.filter((e) => e.rank < mine.rank).at(-1) : undefined;
   const podium = [shown[1], shown[0], shown[2]] as const;
@@ -121,7 +121,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
       {mine && ahead && (
         <div className="mt-3 flex items-center gap-3 rounded-3xl border p-4">
           <Avatar entry={ahead} className="size-9 text-sm" />
-          <div className="min-w-0 flex-1"><p className={cn(label, "text-muted-foreground")}>{t.rank.nextToBeat}</p><p className="truncate font-medium">{ahead.username} · {ahead.rank}°</p></div>
+          <div className="min-w-0 flex-1"><p className={cn(label, "text-muted-foreground")}>{t.rank.nextToBeat}</p><p className="truncate font-medium">{ahead.username} · {ordinal(ahead.rank, lang)}</p></div>
           <p className="text-[0.9375rem] font-medium">{ahead.rating - mine.rating === 1 ? t.rank.pointsAhead1 : ahead.rating > mine.rating ? fmt(t.rank.pointsAhead, { n: ahead.rating - mine.rating }) : t.rank.sameRating}</p>
         </div>
       )}
@@ -172,7 +172,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
           <div className="px-4 pb-4 pt-6 text-center">
             <h2 className="text-lg font-medium">{t.rank.emptyTitle}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t.rank.emptySub}</p>
-            <Link to="/app/events" className="mt-5 block"><PrimaryButton tabIndex={-1}>{t.rank.seePilot}</PrimaryButton></Link>
+            <ButtonLink to="/app/events" className="mt-5">{t.rank.seePilot}</ButtonLink>
           </div>
         </div>
       )) : shown.length > 3 && (

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { ScrollText } from "lucide-react";
 import { adminExtra, type Activity, when } from "@/lib/admin/extra";
@@ -7,7 +8,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { AdminSearch, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
 import { Notice } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/activity")({ component: ActivityPage });
+export const Route = createFileRoute("/_authenticated/admin/activity")({ head: () => ({ meta: [{ title: appDict.it.titles.adminActivity }, { name: "robots", content: "noindex" }] }), component: ActivityPage });
 
 const LIMIT = 200;
 const details = (d: Activity["details"]) =>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,7 @@ import { AthleteSheet } from "@/components/admin/AthleteSheet";
 import { actionCls, BibSheet, Chips } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/users")({ component: UsersPage });
+export const Route = createFileRoute("/_authenticated/admin/users")({ head: () => ({ meta: [{ title: appDict.it.titles.adminUsers }, { name: "robots", content: "noindex" }] }), component: UsersPage });
 
 function UsersPage() {
   const { t, lang } = useAppLang();

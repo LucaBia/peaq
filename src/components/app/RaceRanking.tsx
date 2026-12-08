@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+;
 import { Loader2 } from "lucide-react";
 import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
@@ -9,7 +9,7 @@ import { clubHex } from "@/lib/app/clubs";
 import { hiddenIn, myGroup, onlyClub, signed, type RaceClub, type RaceGroup } from "@/lib/app/results";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
-import { BackHeader, Notice, PrimaryButton } from "./ui";
+import { BackHeader, ButtonLink, Notice, PrimaryButton } from "./ui";
 
 export const cap = "text-[0.6875rem] font-medium uppercase tracking-[0.08em]";
 
@@ -35,8 +35,8 @@ export function Problem({ eventId, tone = "muted", onRetry, children }: { eventI
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={tone}>{children}</Notice>
       {onRetry ? <PrimaryButton onClick={onRetry}>{t.common.retry}</PrimaryButton>
-        : eventId ? <Link to="/app/events/$eventId" params={{ eventId }} className="block"><PrimaryButton tabIndex={-1}>{t.res.backToRace}</PrimaryButton></Link>
-        : <Link to="/app/events" className="block"><PrimaryButton tabIndex={-1}>{t.ev.backToEvents}</PrimaryButton></Link>}
+        : eventId ? <ButtonLink to="/app/events/$eventId" params={{ eventId }}>{t.res.backToRace}</ButtonLink>
+        : <ButtonLink to="/app/events">{t.ev.backToEvents}</ButtonLink>}
     </div>
   );
 }

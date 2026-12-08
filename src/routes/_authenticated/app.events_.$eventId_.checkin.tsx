@@ -1,8 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CheckinScreen, type LobbyMe } from "@/components/app/Lobby";
 import { Spinner } from "@/components/app/RaceRanking";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { ButtonLink, Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import type { EventDiscipline } from "@/lib/app/events";
 import { appDict, useAppLang } from "@/lib/app/i18n";
@@ -10,7 +10,7 @@ import { lobbyService } from "@/lib/app/lobby";
 
 // The code to show to the staff on race day, on a page of its own: one tap from the race page (Figma D3).
 export const Route = createFileRoute("/_authenticated/app/events_/$eventId_/checkin")({
-  head: () => ({ meta: [{ title: `${appDict.it.lobby.checkinTitle} — PEAQ` }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.checkin }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 
@@ -28,7 +28,7 @@ function Page() {
   if (!state.data) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={state.isError ? "error" : "muted"}>{state.isError ? t.common.networkError : t.ev.notFound}</Notice>
-      {state.isError ? <PrimaryButton variant="outline" onClick={() => state.refetch()}>{t.common.retry}</PrimaryButton> : <Link to="/app/events"><PrimaryButton tabIndex={-1}>{t.ev.backToEvents}</PrimaryButton></Link>}
+      {state.isError ? <PrimaryButton variant="outline" onClick={() => state.refetch()}>{t.common.retry}</PrimaryButton> : <ButtonLink to="/app/events">{t.ev.backToEvents}</ButtonLink>}
     </div>
   );
   return <CheckinScreen eventId={eventId} state={state.data} me={me} />;

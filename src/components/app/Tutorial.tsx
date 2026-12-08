@@ -3,7 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { Bib } from "./Bib";
 import { LeagueScale } from "./Guides";
 import { BottomBar, PrimaryButton } from "./ui";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { leagueColorVar, leagueInk, PROVISIONAL_BASELINE, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,7 @@ function Slide({ title, items, visual, away }: { title: string; items: ReactNode
 export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASELINE.rating, league = PROVISIONAL_BASELINE.league, onDone, onSkip, fromHelp }: {
   bib: number; username: string; discipline: "run" | "bike" | "both"; rating?: number | undefined; league?: League | undefined; onDone: () => void; onSkip: () => void; fromHelp?: boolean;
 }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const s = t.ob.intro;
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
@@ -110,7 +110,7 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
           <div className="w-full max-w-64 space-y-2">
             <div className="rounded-2xl p-4" style={{ background: "linear-gradient(135deg, #ffde6b, #f5b800)", color: "#1f1700" }}>
               <p className="text-xs">{t.pilot.title}</p>
-              <div className="mt-1 flex items-end gap-3"><span className="text-5xl font-light leading-none">1°</span><span><span className={cn(cap, "block uppercase tracking-[0.08em]")}>{s.s6.first}</span><span className="block text-xs">{s.s6.of}</span></span></div>
+              <div className="mt-1 flex items-end gap-3"><span className="text-5xl font-light leading-none">{ordinal(1, lang)}</span><span><span className={cn(cap, "block uppercase tracking-[0.08em]")}>{s.s6.first}</span><span className="block text-xs">{s.s6.of}</span></span></div>
             </div>
             <div className="grid grid-cols-3 items-end gap-2 rounded-2xl bg-background p-3 pb-0 text-center shadow-sm">
               {([[2, "h-7", "#d5d9e0"], [1, "h-11", "#f5b800"], [3, "h-5", "#dfa06b"]] as const).map(([n, h, c]) => <div key={n} className={cn(cap, "flex items-center justify-center rounded-t-md text-[#1f1700]", h)} style={{ background: c }}>{n}</div>)}

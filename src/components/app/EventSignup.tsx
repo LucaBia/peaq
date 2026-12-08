@@ -4,7 +4,7 @@ import { Check, ChevronRight, ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { dateParts, hasRules, startLeagues, type AppEvent, type EventSummary } from "@/lib/app/events";
 import { offerLeft } from "@/lib/app/eventViews";
-import { fmt, useAppLang, type AppDict, type AppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang, type AppDict, type AppLang } from "@/lib/app/i18n";
 import { lobbyPhaseAt } from "@/lib/app/lobby";
 import type { League } from "@/lib/app/rating";
 import {
@@ -56,7 +56,7 @@ export function registerPill(t: AppDict, lang: AppLang, state: SignupState | nul
   switch (state) {
     case "confirmed": case "checked_in": return { tone: "success", text: t.reg.registeredTag };
     case "pending_payment": return { tone: "info", text: t.races.mine.toPay };
-    case "waiting": case "waiting_closed": return { tone: "info", text: r.waitingPosition ? fmt(t.ev.pillWaitingN, { n: r.waitingPosition }) : t.races.mine.waiting };
+    case "waiting": case "waiting_closed": return { tone: "info", text: r.waitingPosition ? fmt(t.ev.pillWaitingN, { n: ordinal(r.waitingPosition, lang) }) : t.races.mine.waiting };
     case "offered": return { tone: "info", text: t.ev.tagOffered };
     case "full": return { tone: "danger", text: [t.ev.tagFull, `${r.taken} / ${r.capacity ?? r.taken}`, summary && summary.waiting > 0 ? fmt(t.ev.waitingN, { n: summary.waiting }) : null].filter(Boolean).join(" · ") };
     // "For you from…" only when my Tappa really opens signup before the others.
@@ -150,7 +150,7 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
   const note =
     state === "open" ? (price.credit === "half_price" ? fmt(tr.halfNote, { p: euros(price.cents, lang), full: euros(r.priceCents, lang) }) : null)
     : state === "full" ? fmt(tr.fullNote, { a: r.taken, b: r.capacity ?? r.taken })
-    : state === "waiting" ? (r.waitingPosition ? fmt(tr.waitingNote, { n: r.waitingPosition }) : tr.waitingNoteAny)
+    : state === "waiting" ? (r.waitingPosition ? fmt(tr.waitingNote, { n: ordinal(r.waitingPosition, lang) }) : tr.waitingNoteAny)
     : state === "waiting_closed" ? tr.waitingClosedNote
     : state === "pending_payment" ? fmt(tr.pendingNote, { p: mine })
     : null;

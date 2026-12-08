@@ -5,7 +5,7 @@ import { adminCorrections, adminResults, correctionChanges, type CorrectionRow, 
 import { errorCode, type AdminEvent } from "@/lib/admin/extra";
 import { placeIssues } from "@/lib/admin/places";
 import { proposedOutcome, withdrawals } from "@/lib/admin/raceday";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Notice } from "@/components/app/ui";
 import { Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
@@ -30,7 +30,7 @@ const control = "h-11 rounded-xl border border-input bg-background px-3 text-sm 
  * next to the published results, shown with the old values, and published (or thrown away) as a whole.
  */
 export function EventResults({ event }: { event: AdminEvent }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const tr = t.admin.results, tf = t.regole4.correct;
   const qc = useQueryClient();
   const elimination = event.format === "elimination";
@@ -254,7 +254,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
                         )}
                       </td>
                       <td className={cellCls}>
-                        {!edit ? (r.eliminated_lap != null ? fmt(tr.lapN, { n: r.eliminated_lap }) : r.entered_place != null ? `${r.entered_place}°` : "—") : (
+                        {!edit ? (r.eliminated_lap != null ? fmt(tr.lapN, { n: r.eliminated_lap }) : r.entered_place != null ? ordinal(r.entered_place, lang) : "—") : (
                           <div className="flex items-center gap-2">
                             {(finished || !elimination) && (
                               <input value={d.place} disabled={busy || !finished} onChange={(e) => set(r, { place: e.target.value.replace(/\D/g, "").slice(0, 3), ...(elimination ? { lap: "" } : {}) })}
@@ -268,7 +268,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
                         )}
                       </td>
                       {f ? <CorrectionCells f={f} /> : <>
-                      <td className={`${cellCls} tabular-nums`}>{r.place != null ? `${r.place}°` : "—"}</td>
+                      <td className={`${cellCls} tabular-nums`}>{r.place != null ? ordinal(r.place, lang) : "—"}</td>
                       <td className={`${cellCls} whitespace-nowrap tabular-nums`}>
                         {r.rating_before == null ? "—" : r.rated ? (
                           <>{r.rating_before} → <span className="font-semibold">{r.rating_after}</span>{delta != null && delta !== 0 && <span className={cn("ml-1.5 text-xs", delta > 0 ? "text-success" : "text-destructive")}>{delta > 0 ? `+${delta}` : delta}</span>}</>

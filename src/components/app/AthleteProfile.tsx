@@ -7,7 +7,7 @@ import { RatingChart, useStatCells } from "./Stats";
 import { ReportReasonForm, reportErrorText } from "./ReportReason";
 import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 import { useUnits } from "@/lib/app/units";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { pointsToPass } from "@/lib/app/rankings";
 import type { AthletePublic } from "@/lib/app/social";
@@ -141,7 +141,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
           <section className="rounded-[1.75rem] p-5 text-black" style={{ background: tint(them.league, 16) }}>
             <div className="flex min-h-7 items-center justify-between gap-3">
               <h2 className="text-sm text-black/65">{sport === "run" ? t.app.runRating : t.app.bikeRating}</h2>
-              {rank && a.city && <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-semibold">{fmt(t.soc.rankIn, { n: rank, city: a.city })}</span>}
+              {rank && a.city && <span className="rounded-full bg-white/85 px-3 py-1 text-xs font-semibold">{fmt(t.soc.rankIn, { n: ordinal(rank, lang), city: a.city })}</span>}
             </div>
             <div className="mt-1 flex items-center justify-between gap-3">
               <span className="text-7xl font-light tabular-nums leading-none">{them.rating}</span>
@@ -223,7 +223,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
                       return (
                         <li key={i} className="flex min-h-[4.25rem] items-center gap-3.5 px-4 py-3">
                           {/* The place in a round badge: black for the podium. Who retired has a dash, and the word below. */}
-                          <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? `${place}°` : "–"}</span>
+                          <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? ordinal(place, lang) : "–"}</span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium">{r.eventTitle ?? "—"}</span>
                             <span className="block truncate text-sm text-muted-foreground">{day(r.at)}{r.distanceM ? ` · ${km(r.distanceM)}` : ""}{r.status !== "finished" ? ` · ${t.races.status[r.status as "dnf"] ?? r.status}` : ""}</span>

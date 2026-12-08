@@ -4,10 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { EventsList } from "@/components/app/Events";
 import { byRelevance, eventsService } from "@/lib/app/events";
 import { parseEventsSearch, rememberEventsSearch, savedLayout, saveLayout, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
+import { appDict } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/events")({
   head: () => ({ meta: [
-    { title: "Eventi — PEAQ" }, { name: "description", content: "Le gare PEAQ in programma." },
+    { title: appDict.it.titles.events }, { name: "description", content: "Le gare PEAQ in programma." },
     { property: "og:title", content: "Eventi — PEAQ" }, { property: "og:description", content: "Le gare PEAQ in programma." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),

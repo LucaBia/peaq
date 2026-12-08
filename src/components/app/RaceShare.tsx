@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ImagePlus, Loader2 } from "lucide-react";
-import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang, type AppDict } from "@/lib/app/i18n";
 import { RACE_TZ, type AppEvent } from "@/lib/app/events";
 import { leagueColorVar } from "@/lib/app/rating";
 import { clock, shareFileName, signed, type MyRaceResult, type RaceGroup } from "@/lib/app/results";
@@ -17,7 +17,7 @@ export function shareCard(e: AppEvent, r: MyRaceResult, me: { bib: number | null
   return {
     header: [e.title, e.location, day].filter(Boolean).join(" · "),
     bib: { number: me.bib, username: me.username, league, label: `${t.leagues[league]} · ${t.disc[r.sport]}` },
-    big: r.place ? `${r.place}°` : "—",
+    big: r.place ? ordinal(r.place, lang) : "—",
     sub: group?.leagues.length ? fmt(t.res.inStart, { leagues: leaguesLabel(group.leagues, t) }) : t.res.inMyStart,
     stats: [
       ...(r.timeMs != null ? [{ value: clock(r.timeMs), label: t.res.time }] : []),

@@ -1,9 +1,9 @@
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { ManageScreen } from "@/components/app/ClubPage";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { ButtonLink, Notice } from "@/components/app/ui";
 import { CLUBS_OPEN, clubLink, clubsService, shareOrCopy } from "@/lib/app/clubs";
 import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
 
@@ -26,7 +26,7 @@ function Page() {
   if (!c || c.status !== "active" || (c.myRole !== "captain" && c.myRole !== "vice")) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={club.isError ? "error" : "muted"}>{club.isError ? t.common.networkError : c ? t.club.err.forbidden : t.club.notFound}</Notice>
-      <Link to="/app/clubs" className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1}>{t.club.backToClubs}</PrimaryButton></Link>
+      <ButtonLink to="/app/clubs">{t.club.backToClubs}</ButtonLink>
     </div>
   );
   const share = async () => {
