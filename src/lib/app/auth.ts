@@ -37,15 +37,33 @@ export function rememberNext(path: string) {
   if (!safeNext(path) || path === "/app") return;
   try { localStorage.setItem(NEXT_KEY, JSON.stringify({ path, at: Date.now() })); } catch { /* no storage: the app opens on the profile */ }
 }
-/** The page waiting after login, once: null when there is none, it is older than a day or it is not an app page. */
-export function takeNext(): string | null {
+/** The page waiting after login, left in place: null when there is none, it is older than a day or it is not an app page. */
+export function peekNext(): string | null {
   try {
     const raw = localStorage.getItem(NEXT_KEY);
     if (!raw) return null;
-    localStorage.removeItem(NEXT_KEY);
     const { path, at } = JSON.parse(raw) as { path?: unknown; at?: unknown };
     return typeof at === "number" && Date.now() - at < NEXT_HOURS * 3_600_000 ? safeNext(path) : null;
   } catch { return null; }
+}
+/** The page waiting after login, once (it is taken away). */
+export function takeNext(): string | null {
+  const next = peekNext();
+  try { localStorage.removeItem(NEXT_KEY); } catch { /* no storage: nothing was kept */ }
+  return next;
+}
+/**
+ * The confirmation email is often opened in another browser (a race link from WhatsApp, the email in Gmail): the page
+ * waiting rides along in the link of the email (`next`), and the confirmation page keeps it in the new browser.
+ */
+const confirmUrl = () => {
+  const next = peekNext();
+  return `${origin()}/confirm?lang=${lang()}${next ? `&next=${encodeURIComponent(next)}` : ""}`;
+};
+/** On the confirmation page: keep the page that came with the email link (only an app page, as rememberNext checks). */
+export function keepNextFromLink(search: string) {
+  const next = new URLSearchParams(search).get("next");
+  if (next) rememberNext(next);
 }
 
 export const authService = {
@@ -56,7 +74,7 @@ export const authService = {
   },
   /** `invite`: the code of the sign-up link, kept on the new account so it counts even if the email is opened in another browser. */
   async signUp(email: string, password: string, invite?: string | null) {
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: `${origin()}/confirm?lang=${lang()}`, ...(invite ? { data: { invite_code: invite } } : {}) } });
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: confirmUrl(), ...(invite ? { data: { invite_code: invite } } : {}) } });
     if (error) throw error;
     // Supabase hides existing accounts by returning a user with no identities.
     if (data.user && data.user.identities?.length === 0) throw { code: "user_already_exists" };
@@ -67,7 +85,7 @@ export const authService = {
     if (error) throw error;
   },
   async resendConfirmation(email: string) {
-    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${origin()}/confirm?lang=${lang()}` } });
+    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: confirmUrl() } });
     if (error) throw error;
   },
   async requestReset(email: string) {

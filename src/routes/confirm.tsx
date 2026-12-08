@@ -6,6 +6,7 @@ import { Body, BottomBar, PrimaryButton, Title } from "@/components/app/ui";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { usePageTitle } from "@/lib/app/pageTitle";
 import { supabase } from "@/integrations/supabase/client";
+import { keepNextFromLink } from "@/lib/app/auth";
 
 export const Route = createFileRoute("/confirm")({
   head: () => ({ meta: [
@@ -28,6 +29,8 @@ function Confirm() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1) + "&" + window.location.search.slice(1));
     if (params.get("error") || params.get("error_code")) { setFailed(true); return; }
+    // The race link someone opened before signing up, carried by the email: the sign-up ends on it in this browser too.
+    keepNextFromLink(window.location.search);
     let done = false;
     const go = () => { if (!done) { done = true; nav({ to: "/onboarding", replace: true }); } };
     const { data } = supabase.auth.onAuthStateChange((_e, s) => { if (s) go(); });

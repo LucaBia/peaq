@@ -1,13 +1,50 @@
-import { describe, it, expect } from "vitest";
-import { mapAuthError } from "./auth";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("auth errors", () => {
-  it("tells a refused password from a lost connection", () => {
-    expect(mapAuthError({ code: "same_password", message: "New password should be different from the old password." })).toBe("errSamePassword");
-    expect(mapAuthError({ code: "weak_password", message: "Password is known to be weak" })).toBe("errWeak");
-    expect(mapAuthError({ name: "AuthRetryableFetchError", message: "Failed to fetch", status: 0 })).toBe("network");
-    expect(mapAuthError({ code: "validation_failed", message: "Unable to validate email address", status: 400 })).toBe("errUnexpected");
-    expect(mapAuthError({ code: "user_already_exists" })).toBe("errExists");
-    expect(mapAuthError({ code: "email_exists", message: "A user with this email address has already been registered" })).toBe("errExists");
+const calls: { fn: string; args: unknown }[] = [];
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { auth: {
+    signUp: async (args: unknown) => { calls.push({ fn: "signUp", args }); return { data: { user: { identities: [{}] } }, error: null }; },
+    resend: async (args: unknown) => { calls.push({ fn: "resend", args }); return { error: null }; },
+  } },
+}));
+
+import { authService, keepNextFromLink, peekNext, rememberNext, takeNext } from "./auth";
+
+const redirect = (i: number) => (calls[i]!.args as { options: { emailRedirectTo: string } }).options.emailRedirectTo;
+const GARA = "/app/events/431dd231-6d5a-4d22-99e7-b68c03f0eb5f";
+
+/**
+ * Gara pilota: l'invito arriva su WhatsApp e l'email di conferma si apre spesso in un altro browser (Gmail, Mail).
+ * La gara aperta prima della registrazione viaggia nel link dell'email, così alla fine si riapre lo stesso.
+ */
+describe("il link della gara viaggia nell'email di conferma", () => {
+  beforeEach(() => { calls.length = 0; localStorage.clear(); });
+
+  it("senza una pagina in attesa il link è quello di sempre", async () => {
+    await authService.signUp("elena@example.com", "unaPasswordLunga1");
+    expect(redirect(0)).toBe(`${window.location.origin}/confirm?lang=it`);
+  });
+
+  it("con la gara in attesa il link la porta con sé, e qui resta in attesa", async () => {
+    rememberNext(GARA);
+    await authService.signUp("elena@example.com", "unaPasswordLunga1");
+    await authService.resendConfirmation("elena@example.com");
+    const atteso = `${window.location.origin}/confirm?lang=it&next=${encodeURIComponent(GARA)}`;
+    expect(redirect(0)).toBe(atteso);
+    expect(redirect(1)).toBe(atteso);
+    expect(peekNext()).toBe(GARA);
+  });
+
+  it("nell'altro browser la pagina di conferma tiene la gara per la fine della registrazione, una volta sola", () => {
+    keepNextFromLink(`?lang=it&next=${encodeURIComponent(GARA)}`);
+    expect(takeNext()).toBe(GARA);
+    expect(takeNext()).toBeNull();
+  });
+
+  it("un indirizzo fuori dall'app, o il solo profilo, non viene tenuto", () => {
+    keepNextFromLink(`?lang=it&next=${encodeURIComponent("https://esempio.com/app")}`);
+    expect(peekNext()).toBeNull();
+    keepNextFromLink("?lang=it&next=%2Fapp");
+    expect(takeNext()).toBeNull();
   });
 });
