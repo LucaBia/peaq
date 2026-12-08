@@ -1,9 +1,34 @@
 /**
  * Leagues, colours and the few numbers the screens need. Ratings, leagues, XP and Stages are computed by the database
- * (docs/sql/11-sistema-di-punteggio.sql, rules version 2 in `game_rules`): keep the constants here equal to those rules.
+ * (docs/sql/11-sistema-di-punteggio.sql, now with rules version 4 in `game_rules`, docs/sql/29): keep the constants here
+ * equal to those rules. A new version of `game_rules` does not update the app by itself.
  */
 export const LEAGUES = ["valle", "collina", "passo", "cresta", "vetta", "peaq"] as const;
 export type League = (typeof LEAGUES)[number];
+
+/**
+ * The numbers of rules version 4 (8 December 2026) that the texts and the panel repeat. The copy in the database wins;
+ * src/test/percorsi/regole4.test.tsx checks that the guide, the Stage page and the tutorial say these numbers.
+ */
+export const GAME_RULES = {
+  version: 4,
+  /** Starts: under this many classified (finished or retired) the rating doesn't move, only XP. */
+  minClassified: 5,
+  /** The first races that move the rating move it faster (K 120 instead of 60). */
+  firstRaces: 3,
+  /** +5 to who finishes, in the first 5 races that move the rating. */
+  welcomePoints: 5, welcomeRaces: 5,
+  /** Never more than 100 below the start rating. */
+  floorBelowStart: 100,
+  /** After a promotion 3 races without relegation; then relegated only 50 below the league threshold. */
+  protectedRaces: 3, relegationMargin: 50,
+  /** XP: 1 per rating point gained, at most 50 a race; promotion +150; finished 100, retired 30, first race 100. */
+  xpPerRatingPoint: 1, ratingXpCap: 50, promotionXp: 150, finishedXp: 100, dnfXp: 30, firstRaceXp: 100,
+  /** A start with fewer athletes than this, at closing, is proposed for merging with the nearest league. */
+  mergeBelow: 5,
+  /** Invites: a free race (at most 3 a calendar year) and 100 XP to who invites, when the friend finishes their first race. */
+  inviteFreeRacesPerYear: 3, inviteXp: 100,
+} as const;
 
 /** Shown only while the athlete has no rating row yet: who skips the pace question starts from 250 (Collina). */
 export const PROVISIONAL_BASELINE = { rating: 250, league: "collina" as League, placementRaces: 3 };

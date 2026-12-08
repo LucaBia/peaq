@@ -1,6 +1,7 @@
 /**
  * Regole di gioco: copia di `game_rules` versione 3 del database
- * (docs/sql/11-sistema-di-punteggio.sql per la versione 2, docs/sql/23-non-lo-so-e-avvisi.sql per `start.weekly`).
+ * (docs/sql/11-sistema-di-punteggio.sql per la versione 2, docs/sql/23-non-lo-so-e-avvisi.sql per `start.weekly`),
+ * e in fondo la versione 4 (docs/sql/29), che è quella attiva dall'8 dicembre.
  * Qui non si decide niente: è la fotografia dei numeri di oggi, in un oggetto, per poter provare varianti nella simulazione.
  */
 export const LEGHE = ["valle", "collina", "passo", "cresta", "vetta", "peaq"] as const;
@@ -112,3 +113,18 @@ export function variante(base: Regole, modifica: Modifica): Regole {
   unisci(copia, modifica as Record<string, unknown>);
   return copia as unknown as Regole;
 }
+
+/**
+ * Regole versione 4 (decisioni dell'8 dicembre 2026, docs/sql/29-regole-v4-e-risultati.sql): come la 3, con 1 XP per punto
+ * di rating (massimo 50), retrocessione 50 punti sotto la soglia, +5 di benvenuto nelle prime 5 gare con rating.
+ * Le altre novità della versione 4 non sono numeri del calcolo: le partenze piccole unite sono in ipotesi.ts
+ * (`IPOTESI_V4`); il tempo dichiarato bloccato e i premi degli inviti la simulazione non li prova.
+ */
+export const REGOLE_V4: Regole = variante(REGOLE_V3, {
+  version: 4,
+  rating: { welcome_races: 5 },
+  league: { relegation_margin: 50 },
+  xp: { per_rating_point: 1, rating_cap: 50 },
+});
+/** Le differenze per tornare alla versione 3 (per le varianti «prima»). */
+export const DA_V4_A_V3: Modifica = { version: 3, rating: { welcome_races: 10 }, league: { relegation_margin: 25 }, xp: { per_rating_point: 2, rating_cap: 100 } };

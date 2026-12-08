@@ -253,3 +253,28 @@ Cosa non c'è nella simulazione:
 - furbi più organizzati (amici che si mettono d'accordo, due account).
 
 I numeri piccoli (città da 100 atleti, atleti in PEAQ) cambiano molto da una città simulata all'altra: valgono come ordine di grandezza.
+
+## Con le regole versione 4
+
+Aggiunto l'8 dicembre, dopo le decisioni di Giovanni (`docs/06-decisioni-aperte.md`, «Decise l'8 dicembre»; database: `docs/sql/29-regole-v4-e-risultati.sql`). Stessa simulazione, stessi atleti finti: «prima» è la versione 3 con una partenza per lega, «dopo» è la versione 4 (1 XP per punto di rating fino a 50, retrocessione 50 punti sotto la soglia, +5 nelle prime 5 gare con rating) con le partenze sotto i 5 iscritti unite alla lega più vicina (a parità, quella sopra). Da adesso `bun run simula` usa la versione 4; la 3 resta come variante nelle tabelle.
+
+| Cosa | Città | Prima (v3) | Dopo (v4) |
+|---|---|---|---|
+| Gare corse senza rating | 100 / 300 / 1.000 atleti | 31,6% / 3,8% / 1,7% | 1,6% / 0,4% / 0,3% |
+| Ordine giusto a fine anno | 100 / 1.000 | 0,941 / 0,960 | 0,949 / 0,960 |
+| Rating medio in un anno | 1.000 | +26 | +21 |
+| Su e giù ogni 100 atleti | 100 / 1.000 | 5,3 / 7,8 | 1,4 / 2,7 |
+| Retrocessioni ogni 100 atleti | 1.000 | 16 | 6 |
+| Distacco tra veloci e lenti nella partenza (ultimi 3 mesi) | 100 / 1.000 | 10,6 / 10,2 min | 14,9 / 11,1 min |
+| In Vetta o PEAQ a fine anno | 1.000 | 3,7% | 3,2% |
+| Chi dichiara 70': vantaggio in XP sull'onesto | 1.000 | +39% | +31% |
+| XP di un onesto forte in un anno | 1.000 | 1.571 | 1.431 |
+| XP di una gara (la prima / le altre) | 1.000 | 286 / 163 | 266 / 148 |
+| Alla Tappa 5 nel primo anno | 1.000 | 30% | 25% |
+
+Lettura:
+- **Le partenze unite risolvono il problema del lancio**: in una città da 100 atleti quasi tutte le gare muovono il rating. Il prezzo è quello previsto: partenze meno omogenee dove ci sono pochi atleti (da 10,6 a 14,9 minuti di distacco).
+- **Il margine di 50 ferma il su e giù** (da 7,8 a 2,7 ogni 100) senza peggiorare l'ordine della classifica.
+- **Il rating medio sale meno** (+21 invece di +26) perché i +5 durano 5 gare. Di riflesso un po' più di atleti restano fermi sul pavimento (5% invece di 3%).
+- **Barare conviene meno ma conviene ancora**: il vantaggio in XP di chi si dichiara lento scende da +39% a +31%, i podi restano gli stessi (4,3 contro 0,5 dell'onesto). Anche gli onesti prendono circa il 9% di XP in meno, quindi le Tappe arrivano un po' più tardi (la 10 dopo circa 24 gare invece di 22).
+- Non simulati: il tempo dichiarato bloccato dopo la prima gara corsa (nella simulazione nessuno corregge il tempo) e i premi degli inviti.

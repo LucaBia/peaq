@@ -77,25 +77,28 @@ describe("le guide dicono le regole di docs/01-prodotto-e-regole.md", () => {
   it("premi delle Tappe: gli stessi dieci, alle stesse Tappe", () => {
     expect(g.stage.prizes.map((p) => `${p.s} ${p.t}`)).toEqual([
       "2 Prossima gara a metà prezzo", "3 Iscrizione anticipata di 24 h", "5 Priorità in lista d'attesa", "6 Annulli gratis fino a 24 h prima", "8 Una gara a metà prezzo",
-      "10 Maglia PEAQ in regalo", "12 Una gara gratis", "15 Iscrizione anticipata di 48 h", "18 Un'altra gara gratis", "20 Numero di pettorale da 1 a 100",
+      "10 Maglia PEAQ in regalo", "12 Una gara gratis", "15 Iscrizione anticipata di 48 h", "18 Un'altra gara gratis", "20 Numero di pettorale da 51 a 100",
     ]);
     expect(appDict.en.guide.stage.prizes.map((p) => p.s)).toEqual(g.stage.prizes.map((p) => p.s));
   });
 
-  it("come si guadagnano gli XP: 100 a gara finita, 5 o 1 per km, 60/40/25 sul podio, 2 per punto di rating, i bonus", () => {
+  it("come si guadagnano gli XP (regole versione 4): 100 a gara finita, 5 o 1 per km, 60/40/25 sul podio, 1 per punto di rating fino a 50, i bonus", () => {
     expect(Object.fromEntries(g.stage.earn.map((e) => [e.t, e.v]))).toEqual({
-      "Gara finita": "+100", "Ogni km di gara (corsa / bici)": "+5 / +1", "Podio nella tua partenza": "+60 / +40 / +25", "Punti rating guadagnati": "+2 l'uno",
-      "Prima gara in assoluto": "+100", "Promozione di lega": "+150", "Partito ma non arrivato": "+30", "Ogni mese di fila con una gara": "+50",
+      "Gara finita": "+100", "Ogni km di gara (corsa / bici)": "+5 / +1", "Podio nella tua partenza": "+60 / +40 / +25", "Punti rating guadagnati": "+1 l'uno (max 50)",
+      "Prima gara in assoluto": "+100", "Promozione di lega": "+150", "Partito ma non arrivato": "+30",
     });
     expect(appDict.en.guide.stage.earn.map((e) => e.v)).toEqual(g.stage.earn.map((e) => e.v.replace("l'uno", "each")));
   });
 
-  it("protezioni del rating: 3 gare senza retrocedere, 25 punti sotto la soglia, mai più di 100 sotto la partenza, +5 nelle prime 10", () => {
+  it("protezioni del rating (regole versione 4): 3 gare senza retrocedere, 50 punti sotto la soglia, mai più di 100 sotto la partenza, +5 nelle prime 5 gare con rating", () => {
     const testo = g.rating.items.map((x) => x.d).join(" ");
     expect(testo).toContain("Dopo una promozione non puoi retrocedere per 3 gare");
-    expect(testo).toContain("retrocedi solo 25 punti sotto la soglia della lega");
+    expect(testo).toContain("retrocedi solo 50 punti sotto la soglia della lega");
     expect(testo).toContain("non scende mai più di 100 sotto quello di partenza");
-    expect(testo).toContain("Nelle prime 10 gare hai anche +5 per ogni arrivo");
+    expect(testo).toContain("almeno 5 classificati");
+    expect(testo).toContain("Nelle prime 3 gare che muovono il rating si muove più in fretta");
+    expect(testo).toContain("Nelle prime 5 hai anche +5 se arrivi al traguardo");
+    expect(testo).toContain("il tempo dichiarato si può correggere fino alla tua prima gara");
     expect(testo).toContain("Conta solo la posizione, non il tempo");
   });
 

@@ -104,8 +104,8 @@ begin
 
   -- ══ 3. L'ADMIN CREA LE GARE. La gratuita nasce in bozza (gli atleti non la vedono), poi viene pubblicata con le conferme aperte.
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
-  insert into public.events (title, discipline, starts_at, status, signup_mode, distance_m, city_id, location)
-  values ('Percorso · gara gratuita', 'run', now() + interval '10 hours', 'draft', 'choose_league', 5000, city_p, 'Argine di prova') returning id into ev1;
+  insert into public.events (title, discipline, starts_at, status, signup_mode, distance_m, city_id, location, capacity)
+  values ('Percorso · gara gratuita', 'run', now() + interval '10 hours', 'draft', 'choose_league', 5000, city_p, 'Argine di prova', 40) returning id into ev1;
   perform public.admin_set_event_waves(ev1, jsonb_build_array(
     jsonb_build_object('leagues', jsonb_build_array('valle', 'collina'), 'starts_at', now() + interval '10 hours'),
     jsonb_build_object('leagues', jsonb_build_array('passo'), 'starts_at', now() + interval '10 hours 5 minutes')));

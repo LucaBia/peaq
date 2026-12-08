@@ -22,7 +22,7 @@ Aggiornato al 29 novembre 2026. Le decisioni più recenti vincono su quelle vecc
 | Vetta | 650–799 | #3CB4F0 | nero |
 | PEAQ | 800+ | #0C3EF2 (blu dell'app) | bianco |
 
-Protezioni scritte nell'app («Come funziona il rating», 21 novembre): dopo una promozione 3 gare senza retrocedere; si retrocede solo 25 punti sotto la soglia; mai più di 100 punti sotto il rating di partenza; +5 per ogni arrivo nelle prime 10 gare.
+Protezioni scritte nell'app («Come funziona il rating», 21 novembre; numeri della versione 4, 8 dicembre): dopo una promozione 3 gare senza retrocedere; si retrocede solo 50 punti sotto la soglia; mai più di 100 punti sotto il rating di partenza; +5 a chi arriva nelle prime 5 gare con rating. Il tempo dichiarato si può correggere fino alla prima gara corsa in quello sport.
 
 ## Rating di partenza (18 novembre)
 
@@ -42,11 +42,11 @@ Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion (�
 
 ## XP e Tappe
 
-- XP (10 novembre): 100 a gara finita + 5 per km di corsa o 1 per km di bici + 60 / 40 / 25 per il podio + 2 per ogni punto di rating guadagnato.
-- Dettagli nel calcolo (regole versione 2): gli XP dei punti di rating valgono al massimo 100 a gara; il podio è quello del proprio gruppo di partenza; chi si ritira prende 30 XP più i km fatti.
-- Bonus (18 novembre): prima gara +100 (dopo la prima gara si arriva subito alla Tappa 2), promozione +150, +50 XP per ogni mese di fila con almeno una gara (quest'ultimo non è ancora nel calcolo).
+- XP (10 novembre): 100 a gara finita + 5 per km di corsa o 1 per km di bici + 60 / 40 / 25 per il podio + 1 per ogni punto di rating guadagnato (versione 4, 8 dicembre; prima 2).
+- Dettagli nel calcolo (regole versione 2): gli XP dei punti di rating valgono al massimo 50 a gara (versione 4; prima 100); il podio è quello del proprio gruppo di partenza; chi si ritira prende 30 XP più i km fatti.
+- Bonus (18 novembre): prima gara +100 (dopo la prima gara si arriva subito alla Tappa 2), promozione +150. Il +50 XP per ogni mese di fila è tolto dalla v1 (8 dicembre).
 - Tappe: dalla Tappa n alla n+1 servono 200 + 50 × (n − 1) XP (200 per la 2, 250 per la 3, …).
-- Premi delle Tappe: 2 prossima gara a metà prezzo · 3 iscrizione anticipata di 24 h · 5 priorità in lista d'attesa · 6 annullamento gratis fino a 24 h prima · 8 una gara a metà prezzo · 10 maglia PEAQ in regalo · 12 una gara gratis · 15 iscrizione anticipata di 48 h · 18 un'altra gara gratis · 20 numero di pettorale da 1 a 100.
+- Premi delle Tappe: 2 prossima gara a metà prezzo · 3 iscrizione anticipata di 24 h · 5 priorità in lista d'attesa · 6 annullamento gratis fino a 24 h prima · 8 una gara a metà prezzo · 10 maglia PEAQ in regalo · 12 una gara gratis · 15 iscrizione anticipata di 48 h · 18 un'altra gara gratis · 20 numero di pettorale da 51 a 100 (da 1 a 50 ad amici, 8 dicembre).
 - Sconti e gare gratis non sono codici: sono crediti sull'utente, validi 12 mesi da quando si ricevono (2 dicembre), applicati al pagamento (il migliore si applica da solo; la gara gratis con un interruttore; il codice sconto si inserisce a mano).
 
 ## Inviti

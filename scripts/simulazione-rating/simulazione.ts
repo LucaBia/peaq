@@ -7,6 +7,26 @@ import type { Ipotesi } from "./ipotesi";
 import { calcolaGruppo, statoIniziale, tappaPerXp, type Dichiarazione, type Esito, type StatoAtleta, type Voce } from "./motore";
 import { CREDITI_DELLE_TAPPE, LEGHE, type Lega, type Regole } from "./regole";
 
+/**
+ * Partenze piccole unite con la regola della versione 4 (docs/sql/29, proposta nel pannello «Partenze»): una partenza
+ * con meno di `sotto` iscritti si unisce alla lega più vicina che ha una partenza; a parità di distanza, quella sopra.
+ * Si parte dalla più bassa e si ripete finché nessuna è sotto, o resta una partenza sola. I gruppi sono in ordine di lega.
+ */
+export function unisciAllaPiuVicina<T>(gruppi: { leghe: Lega[]; iscritti: T[] }[], sotto: number): { leghe: Lega[]; iscritti: T[] }[] {
+  const g = gruppi.map((x) => ({ leghe: [...x.leghe], iscritti: [...x.iscritti] }));
+  const pos = (l: Lega) => LEGHE.indexOf(l);
+  for (;;) {
+    if (g.length < 2) return g;
+    const i = g.findIndex((x) => x.iscritti.length < sotto);
+    if (i < 0) return g;
+    const sotto_ = i > 0 ? pos(g[i]!.leghe[0]!) - pos(g[i - 1]!.leghe[g[i - 1]!.leghe.length - 1]!) : Infinity;
+    const sopra = i < g.length - 1 ? pos(g[i + 1]!.leghe[0]!) - pos(g[i]!.leghe[g[i]!.leghe.length - 1]!) : Infinity;
+    const j = sopra <= sotto_ ? i + 1 : i - 1;
+    const [a, b] = [Math.min(i, j), Math.max(i, j)];
+    g.splice(a, 2, { leghe: [...g[a]!.leghe, ...g[b]!.leghe], iscritti: [...g[a]!.iscritti, ...g[b]!.iscritti] });
+  }
+}
+
 export type GruppoDichiarazione = "giusto" | "piu_lento" | "piu_veloce" | "non_lo_so" | "salta";
 /** Comportamenti «furbi» provati su un piccolo gruppo di atleti forti. */
 export type Strategia = "onesto" | "dichiara_lento" | "si_ritira" | "lento_e_si_ritira" | "sceglie_le_gare";
@@ -197,7 +217,10 @@ export function simulaStagione(p: Parametri): Stagione {
     // 2. Partenze: una per lega; se l'ipotesi lo chiede, le leghe vicine con pochi iscritti partono insieme.
     let gruppi: { leghe: Lega[]; iscritti: Atleta[] }[] = [];
     let corrente: { leghe: Lega[]; iscritti: Atleta[] } | null = null;
-    for (const lega of LEGHE) {
+    if (ip.unisciSotto !== null && ip.unisciRegola === "piu_vicina") {
+      gruppi = unisciAllaPiuVicina(LEGHE.filter((l) => perLega.has(l)).map((l) => ({ leghe: [l], iscritti: perLega.get(l)! })), ip.unisciSotto);
+    }
+    for (const lega of ip.unisciRegola === "piu_vicina" && ip.unisciSotto !== null ? [] : LEGHE) {
       const lista = perLega.get(lega);
       if (!lista) continue;
       if (ip.unisciSotto === null) {

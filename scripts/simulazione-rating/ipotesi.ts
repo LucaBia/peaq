@@ -58,6 +58,11 @@ export interface Ipotesi {
    * (il database lo permette: una partenza può avere più leghe). Oggi non è una regola: `null`.
    */
   unisciSotto: number | null;
+  /**
+   * Come si uniscono: «in_fila» (la prova dell'8 dicembre) mette insieme le leghe dal basso finché il gruppo arriva al
+   * numero; «piu_vicina» è la regola della versione 4: la partenza piccola va con la lega più vicina, a parità quella sopra.
+   */
+  unisciRegola: "in_fila" | "piu_vicina";
   /** Prezzo di una gara in centesimi: serve solo a dare un ordine di grandezza al costo dei premi. */
   prezzoCentesimi: number;
 }
@@ -98,8 +103,12 @@ export const IPOTESI: Ipotesi = {
 
   postiPerPartenza: 40,
   unisciSotto: null,
+  unisciRegola: "in_fila",
   prezzoCentesimi: 1500,
 };
+
+/** Il calendario con le regole versione 4: le partenze con meno di 5 iscritti si uniscono alla lega più vicina. */
+export const IPOTESI_V4: Ipotesi = { ...IPOTESI, unisciSotto: 5, unisciRegola: "piu_vicina" };
 
 /** Le città simulate: quanti atleti registrati e quante giornate di gara in un anno. */
 export interface Citta {
