@@ -42,7 +42,7 @@ function Page() {
   });
   const unhide = useMutation({ mutationFn: (id: string) => clubsService.hide("club", id, false), onSettled: () => qc.invalidateQueries({ queryKey: ["clubs"] }) });
 
-  if (athlete.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (athlete.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   if (athlete.isError || !profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => athlete.refetch()}>{t.common.retry}</PrimaryButton></div>;
   return (
     <ClubsScreen city={city.data?.name ?? null} sport={sport} onSport={(s) => nav({ to: "/app/clubs", search: { sport: s }, replace: true })}

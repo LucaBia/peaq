@@ -77,12 +77,14 @@ export function outingNeed(i: OutingInput, now = Date.now()): OutingNeed | null 
 /** The form filled with a saved outing (to edit it). */
 export const outingInput = (o: Outing): OutingInput => ({ title: o.title, when: toRomeInput(o.startsAt), meetingPoint: o.meetingPoint, details: o.details ?? "", sport: o.sport, route: o.routeUrl ?? "" });
 
+/** «gio 12 nov» in Italian, «Thu 12 Nov» in English, in Italy (the day of an outing or of the next race together, Figma G3). */
+export function outingDay(iso: string, lang: "it" | "en"): string {
+  return new Date(iso).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { timeZone: RACE_TZ, weekday: "short", day: "numeric", month: "short" }).replace(/[.,]/g, "");
+}
 /** «gio 12 nov · 19:00» in Italian, «Thu 12 Nov · 19:00» in English, on a clock in Italy. */
 export function outingWhen(iso: string, lang: "it" | "en"): string {
-  const d = new Date(iso), loc = lang === "it" ? "it-IT" : "en-GB";
-  const day = d.toLocaleDateString(loc, { timeZone: RACE_TZ, weekday: "short", day: "numeric", month: "short" }).replace(/[.,]/g, "");
-  const time = d.toLocaleTimeString(loc, { timeZone: RACE_TZ, hour: "2-digit", minute: "2-digit" });
-  return `${day} · ${time}`;
+  const time = new Date(iso).toLocaleTimeString(lang === "it" ? "it-IT" : "en-GB", { timeZone: RACE_TZ, hour: "2-digit", minute: "2-digit" });
+  return `${outingDay(iso, lang)} · ${time}`;
 }
 
 export type OutingErrorKey = "forbidden" | "notFound" | "closed" | "tooMany" | "clubNotActive" | "past" | "route" | "generic";

@@ -62,8 +62,8 @@ describe("club · crea", () => {
 
     expect(await screen.findByRole("heading", { name: "Corsa Navigli è online" })).toBeTruthy();
     expect(chiamate("create_club")).toEqual([{ _name: "Corsa Navigli", _city_id: "it-milano", _sport: "run", _entry_mode: "request", _color: "blue", _whatsapp: null, _instagram: "https://instagram.com/corsanavigli", _strava: null }]);
-    // Il club entra in classifica da 3 membri: dice quanti ne mancano e dà il link di invito da condividere.
-    expect(screen.getByText("Sei il capitano. Invita altri 2 membri per entrare in classifica.")).toBeTruthy();
+    // Il club entra in classifica da 3 membri: dice quanti ne mancano, in quale classifica (Figma G7b), e dà il link di invito.
+    expect(screen.getByText("Sei il capitano. Invita altri 2 membri per entrare nella classifica di Milano.")).toBeTruthy();
     expect(screen.getByText("1 / 3")).toBeTruthy();
     fireEvent.click(pulsante("Condividi il link di invito"));
     await waitFor(() => expect(copia).toHaveBeenCalledTimes(1));
@@ -208,7 +208,9 @@ describe("club · classifica dei membri e ruoli", () => {
     expect(chiamate("club_member_ranking")[0]).toEqual({ _club_id: "k1", _discipline: "run" });
     const righe = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(righe[0]).toContain("elisab");
-    expect(righe[1]).toContain("Tu · elenab");
+    // La mia riga, come in Figma G4: il nome e sotto «Cresta · tu».
+    expect(righe[1]).toContain("elenab");
+    expect(righe[1]).toContain("Cresta · tu");
     expect(righe[2]).toContain("senza rating");
   });
 

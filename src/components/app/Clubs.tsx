@@ -75,18 +75,20 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
   const podium = [ranked[1], ranked[0], ranked[2]] as const;
   const rest = inClub ? ranked.slice(3) : ranked;
 
+  // The row of my club: a light blue (4%, not Figma's 8%, so the grey text on it keeps 4.5:1).
   const row = (c: ClubRow) => (
-    <li key={c.id} className={cn("flex items-center gap-3 py-3", c.mine && "-mx-2 rounded-2xl bg-primary/8 px-2")}>
+    <li key={c.id} className={cn("flex items-center gap-3 py-3", c.mine && "-mx-2 rounded-2xl bg-primary/[0.04] px-2")}>
       <span className="w-6 shrink-0 text-center font-medium tabular-nums">{c.rank ?? "–"}</span>
       <Link to="/app/clubs/$clubId" params={{ clubId: c.id }} search={{ sport }} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-        <Crest name={c.name} color={c.color} className="size-9 text-xs" />
+        <Crest name={c.name} color={c.color} className="size-8 text-xs" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{c.name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{membersText(t, c.members)} · {tc.entry[c.entry]}</span>
+          {/* Who can join only matters to who can join (Figma G2); in a club, the members alone (G1). */}
+          <span className="block truncate text-xs text-muted-foreground">{inClub ? membersText(t, c.members) : `${membersText(t, c.members)} · ${tc.entry[c.entry]}`}</span>
         </span>
         {c.score != null && (
           <span className="shrink-0 text-right">
-            <span className="block font-semibold tabular-nums">{thousands(c.score, lang)}</span>
+            <span className="block text-lg font-medium tabular-nums">{thousands(c.score, lang)}</span>
             <WeekMove move={weekMove(weekRanks?.[c.id], c.rank)} />
           </span>
         )}
@@ -105,8 +107,8 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <div className="pt-safe bg-background px-4 pb-3">
         <div className="flex items-center gap-2 pl-2 pt-4">
-          <h1 className="flex-1 text-[1.75rem] font-bold tracking-tight">{t.app.rankTitle}</h1>
-          {city && <span className="max-w-28 truncate rounded-full border px-3 py-1.5 text-sm font-medium">{city}</span>}
+          <h1 className="flex-1 text-[1.75rem] font-medium tracking-tight">{t.app.rankTitle}</h1>
+          {city && <span className="max-w-28 truncate rounded-full border px-3 py-1.5 text-base font-medium">{city}</span>}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Segmented label={t.rank.sport} value={sport} onChange={onSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} />
@@ -124,7 +126,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
             </Link>)
         : mine === null && (
           <section className={cn(clubCard, "p-5")}>
-            <h2 className="text-lg font-semibold">{tc.noClubTitle}</h2>
+            <h2 className="text-xl font-medium">{tc.noClubTitle}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{tc.noClubSub}</p>
             <Link to="/app/clubs/new" className="mt-4 block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><PrimaryButton tabIndex={-1} className="h-12 text-base">{tc.createCta}</PrimaryButton></Link>
           </section>
@@ -133,7 +135,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
         {!clubs ? (onRetry ? <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onRetry}>{t.common.retry}</PrimaryButton></div>
           : <div className="flex justify-center py-10"><Loader2 className="size-7 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>)
         : clubs.length === 0 ? (
-          <div className="px-6 py-10 text-center"><h2 className="text-lg font-bold">{tc.empty}</h2><p className="mt-2 text-sm text-muted-foreground">{fmt(tc.emptySub, { n: minMembers })}</p></div>
+          <div className="px-6 py-10 text-center"><h2 className="text-lg font-medium">{tc.empty}</h2><p className="mt-2 text-sm text-muted-foreground">{fmt(tc.emptySub, { n: minMembers })}</p></div>
         ) : (
           <>
             <div className="px-2 pt-1">
@@ -144,7 +146,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
               <ol className={cn(clubCard, "grid grid-cols-3 items-end gap-2 p-4 text-center")}>
                 {podium.map((c, i) => {
                   const place = [2, 1, 3][i]!;
-                  const body = c && <><p className="mt-3 w-full truncate text-sm font-semibold">{c.name}</p><p className="text-xs text-muted-foreground">{membersText(t, c.members)}</p><p className="text-lg font-bold tabular-nums">{thousands(c.score ?? 0, lang)}</p></>;
+                  const body = c && <><p className="mt-3 w-full truncate text-[0.9375rem] font-medium">{c.name}</p><p className="text-xs text-muted-foreground">{membersText(t, c.members)}</p><p className="text-lg font-medium tabular-nums">{thousands(c.score ?? 0, lang)}</p></>;
                   const crest = (
                     <span className="relative">
                       {c ? <Crest name={c.name} color={c.color} className={place === 1 ? "size-[4.25rem] text-xl" : "size-14 text-base"} /> : <span className="flex size-14 items-center justify-center rounded-full border-2 border-dashed text-muted-foreground" aria-hidden>?</span>}
@@ -153,7 +155,10 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
                   );
                   return (
                     <li key={i} className="min-w-0">
-                      {c ? <Link to="/app/clubs/$clubId" params={{ clubId: c.id }} search={{ sport }} className={cn("flex min-w-0 flex-col items-center rounded-2xl px-1 py-2 focus-visible:outline-2 focus-visible:outline-ring", c.mine && "bg-primary/8")}>{crest}{body}</Link>
+                      {/* My club on the podium: light blue and «Il tuo club» on top (Figma G1). */}
+                      {c ? <Link to="/app/clubs/$clubId" params={{ clubId: c.id }} search={{ sport }} className={cn("flex min-w-0 flex-col items-center rounded-2xl px-1 py-2 focus-visible:outline-2 focus-visible:outline-ring", c.mine && "bg-primary/[0.04]")}>
+                          {c.mine && <span className={cn(clubLabel, "mb-2 max-w-full truncate rounded-full bg-primary px-2 py-0.5 text-primary-foreground")}>{tc.yourClub}</span>}{crest}{body}
+                        </Link>
                         : <div className="flex flex-col items-center py-2">{crest}</div>}
                     </li>
                   );
@@ -170,7 +175,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
           </>
         )}
 
-        {hidden.length > 0 && <button type="button" onClick={() => setHiddenOpen(true)} className="mx-auto flex min-h-11 items-center px-3 text-sm font-medium text-muted-foreground underline underline-offset-2">{fmt(tc.hiddenClubs, { n: hidden.length })}</button>}
+        {hidden.length > 0 && <button type="button" onClick={() => setHiddenOpen(true)} className="mx-auto flex min-h-11 items-center px-3 text-sm font-medium text-muted-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">{fmt(tc.hiddenClubs, { n: hidden.length })}</button>}
       </div>
 
       <Sheet open={hiddenOpen && hidden.length > 0} onOpenChange={setHiddenOpen} title={tc.hiddenTitle}>
@@ -179,7 +184,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
             <li key={h.id} className="flex items-center gap-3 py-3">
               <Crest name={h.name} color={h.color} className="size-9 text-xs" />
               <span className="min-w-0 flex-1 truncate font-medium">{h.name}</span>
-              <button type="button" onClick={() => onUnhide?.(h.id)} className="min-h-11 shrink-0 rounded-full border-[1.5px] px-4 text-sm font-medium">{tc.showAgain}</button>
+              <button type="button" onClick={() => onUnhide?.(h.id)} aria-label={`${tc.showAgain}: ${h.name}`} className="min-h-11 shrink-0 rounded-full border-[1.5px] px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{tc.showAgain}</button>
             </li>
           ))}
         </ul>
@@ -210,19 +215,20 @@ function MyClubCard({ club, detail, sport }: { club: ClubRow; detail?: ClubDetai
     <Link to="/app/clubs/$clubId" params={{ clubId: club.id }} search={{ sport }} className="relative block overflow-hidden rounded-3xl p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={clubGradient(club.color)}>
       <div className="flex items-start gap-3">
         <Crest name={club.name} color={club.color} invert className="size-12 text-[1.0625rem]" />
+        {/* Full white on the club colour: white at 85–90% (Figma) stays under 4.5:1 on green and teal. */}
         <div className="min-w-0 flex-1">
-          <p className={cn(clubLabel, "text-white/85")}>{tc.yourClub}</p>
+          <p className={clubLabel}>{tc.yourClub}</p>
           <p className="truncate text-xl font-semibold leading-tight">{club.name}</p>
-          <p className="mt-0.5 text-xs text-white/90">{[membersText(t, club.members), d?.myPlace != null && fmt(tc.youAre, { n: d.myPlace })].filter(Boolean).join(" · ")}</p>
+          <p className="mt-0.5 text-xs">{[membersText(t, club.members), d?.myPlace != null && fmt(tc.youAre, { n: d.myPlace })].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-[2rem] font-semibold leading-none tabular-nums">{club.rank != null ? `#${club.rank}` : "–"}</p>
-          <p className="mt-1 text-xs text-white/90">{club.rank == null ? tc.notRanked : d ? (d.rankedClubs === 1 ? tc.ofClubs1 : fmt(tc.ofClubsN, { n: d.rankedClubs })) : ""}</p>
+          <p className="text-[2.125rem] font-semibold leading-none tabular-nums">{club.rank != null ? `#${club.rank}` : "–"}</p>
+          <p className="mt-1 text-xs">{club.rank == null ? tc.notRanked : d ? (d.rankedClubs === 1 ? tc.ofClubs1 : fmt(tc.ofClubsN, { n: d.rankedClubs })) : ""}</p>
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/30 pt-3 text-[0.8125rem]">
         <span className="font-medium tabular-nums">{club.score != null ? fmt(tc.pts, { n: thousands(club.score, lang) }) : "–"}</span>
-        <span className="truncate text-white/90">{club.rank == null ? (missing === 1 ? tc.need1 : fmt(tc.needN, { n: missing })) : d?.above ? fmt(tc.toPass, { n: d.above.gap, name: d.above.name }) : club.rank === 1 ? tc.first : ""}</span>
+        <span className="truncate font-medium">{club.rank == null ? (missing === 1 ? tc.need1 : fmt(tc.needN, { n: missing })) : d?.above ? fmt(tc.toPass, { n: d.above.gap, name: d.above.name }) : club.rank === 1 ? tc.first : ""}</span>
       </div>
     </Link>
   );
@@ -306,7 +312,7 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
 
       <Sheet open={sheet} onOpenChange={setSheet} title={tc.city}>
         <SearchBox value={q} onChange={setQ} placeholder={tc.citySearch} />
-        {cities.isLoading ? <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
+        {cities.isLoading ? <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>
           : cities.isError ? <div className="px-6"><Notice tone="error">{t.common.networkError}</Notice></div>
           : <OptionList options={(cities.data ?? []).map((c) => ({ value: c.id, label: c.name, sub: [c.region, countryName(c.country_code, lang)].filter(Boolean).join(" · ") }))}
               value={v.cityId} onSelect={(id) => { const c = cities.data!.find((x) => x.id === id)!; set({ cityId: id, cityLabel: `${c.name}${c.region ? `, ${c.region}` : ""}` }); setSheet(false); }} />}
@@ -316,10 +322,11 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
 }
 
 /** Right after creating a club (Figma G7b): how many members are missing to enter the ranking, and the invite link to share. */
-export function ClubCreated({ name, color, members, minMembers, clubId, onShare, shareState }: { name: string; color: ClubColor; members: number; minMembers: number; clubId: string; onShare: () => void; shareState?: "copied" | "failed" | null }) {
+export function ClubCreated({ name, color, members, minMembers, clubId, city, onShare, shareState }: { name: string; color: ClubColor; members: number; minMembers: number; clubId: string; /** The ranking it will enter (Figma G7b: «…nella classifica di Milano»). */ city?: string | null; onShare: () => void; shareState?: "copied" | "failed" | null }) {
   const { t } = useAppLang();
   const tc = t.club;
   const missing = membersMissing(members, minMembers);
+  const sub = missing === 0 ? tc.createdSub0 : city ? fmt(missing === 1 ? tc.createdSub1In : tc.createdSubNIn, { n: missing, city }) : missing === 1 ? tc.createdSub1 : fmt(tc.createdSubN, { n: missing });
   return (
     <>
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">
@@ -328,8 +335,8 @@ export function ClubCreated({ name, color, members, minMembers, clubId, onShare,
           <section className="relative overflow-hidden rounded-3xl px-6 pb-8 pt-8 text-center" style={clubGradient(color)}>
             <Peaks />
             <span className="relative mx-auto flex size-20 items-center justify-center rounded-full bg-white" style={{ color: clubHex(color) }}><Check className="size-10" strokeWidth={3} aria-hidden /></span>
-            <h2 className="relative mt-5 text-2xl font-semibold">{fmt(tc.createdTitle, { name })}</h2>
-            <p className="relative mt-2 text-[0.9375rem] text-white/90">{missing === 0 ? tc.createdSub0 : missing === 1 ? tc.createdSub1 : fmt(tc.createdSubN, { n: missing })}</p>
+            <h2 className="relative mt-5 text-[1.625rem] font-medium leading-tight">{fmt(tc.createdTitle, { name })}</h2>
+            <p className="relative mt-2 text-base">{sub}</p>
           </section>
           <section className={cn(clubCard, "p-5")}>
             <div className="flex items-baseline justify-between gap-3"><p className={cn(clubLabel, "text-muted-foreground")}>{tc.createdProgress}</p><p className="font-semibold tabular-nums">{Math.min(members, minMembers)} / {minMembers}</p></div>
