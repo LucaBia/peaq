@@ -1,17 +1,19 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { AppEvent, EventSummary, MyReg } from "@/lib/app/events";
-import { AppLangProvider } from "@/lib/app/i18n";
+import { appDict, AppLangProvider } from "@/lib/app/i18n";
+import type { Registration } from "@/lib/app/registration";
 import { EventDetail, EventsList, type Rsvp } from "./Events";
+import { lobbyInBar, OfferCard, RegisterBar, registerPill } from "./EventSignup";
 
 /** Renders a screen inside a router (its links need one), the language provider and a query client. */
-async function show(ui: ReactNode) {
+async function show(ui: ReactNode, opts: { /** False when the screen opens straight on a sheet, which hides the page behind it. */ page?: boolean } = {}) {
   const router = createRouter({ routeTree: createRootRoute({ component: () => <>{ui}</> }), history: createMemoryHistory({ initialEntries: ["/"] }) });
   render(<QueryClientProvider client={new QueryClient()}><AppLangProvider><RouterProvider router={router as never} /></AppLangProvider></QueryClientProvider>);
-  await screen.findByRole("main");
+  if (opts.page !== false) await screen.findByRole("main");
 }
 // Far in the future, so the races are "to come" whenever the tests run.
 const race = (over: Partial<AppEvent>): AppEvent => ({
@@ -101,5 +103,55 @@ describe("race page (Figma C2, C6, menu)", () => {
     await show(<EventDetail event={night} bib={236} rsvp={rsvp({ status: "confirmed" })} bar={null} pill={{ tone: "info", text: "Sei 5° in lista d'attesa" }} />);
     expect(screen.getByText("Sei 5° in lista d'attesa")).toBeTruthy();
     expect(screen.queryByText("Presenza confermata")).toBeNull();
+  });
+});
+
+describe("race with full signup: label, lobby bar, offered spot (Figma C2, C6, «Posto liberato»)", () => {
+  const far = "2031-01-14T18:15:00Z";
+  const reg = (over: Partial<Registration>): Registration => ({
+    status: null, league: null, taken: 34, capacity: 60, priceCents: 1000, myPriceCents: null, halfCredits: 0, freeCredits: 0,
+    opensAt: "2030-12-16T18:15:00Z", closesAt: "2031-01-13T18:15:00Z", refundUntil: "2031-01-12T18:15:00Z", offeredUntil: null, waitingPosition: null,
+    paymentStatus: null, paymentUrl: null, emergencyName: null, emergencyPhone: null, ...over,
+  });
+  const t = appDict.it;
+  const sum = (over: Partial<EventSummary>): EventSummary => ({ taken: 60, waiting: 0, opensAt: null, opensAtAll: null, closesAt: null, ...over });
+
+  it("says where I stand under the title", () => {
+    expect(registerPill(t, "it", "confirmed", reg({ status: "confirmed" }))).toEqual({ tone: "success", text: "Iscritto" });
+    expect(registerPill(t, "it", "waiting", reg({ status: "waiting", waitingPosition: 5 }))).toEqual({ tone: "info", text: "Sei 5° in lista d'attesa" });
+    expect(registerPill(t, "it", "full", reg({ taken: 60 }), sum({ waiting: 4 }))).toEqual({ tone: "danger", text: "Esaurito · 60/60 · 4 in lista d'attesa" });
+    expect(registerPill(t, "it", "full", reg({ taken: 60 }))).toEqual({ tone: "danger", text: "Esaurito · 60/60" });
+    // "For you" only with a real head start on the others.
+    expect(registerPill(t, "it", "not_open", reg({}), sum({ opensAtAll: "2030-12-17T18:15:00Z" }))).toEqual({ tone: "muted", text: "Per te dal 16 dic" });
+    expect(registerPill(t, "it", "not_open", reg({}), sum({ opensAtAll: "2030-12-16T18:15:00Z" }))).toEqual({ tone: "muted", text: "Iscrizioni dal 16 dic" });
+    expect(registerPill(t, "it", "closed", reg({}))?.text).toBe("Iscrizioni chiuse");
+    expect(registerPill(t, "it", "open", reg({}))).toBeNull();
+    expect(registerPill(t, "it", null, null)).toBeNull();
+  });
+  it("signed up, lobby not open yet: no bar, and the cancel sheet opens when the page asks (the \"…\" menu)", async () => {
+    const bar = (leaving: boolean) => <main><RegisterBar event={race({ startsAt: far })} reg={reg({ status: "confirmed", myPriceCents: 1000, paymentStatus: "paid" })} saving={false} onStart={() => {}} onCancel={() => {}} leaving={leaving} onLeaving={() => {}} /></main>;
+    expect(lobbyInBar("confirmed", race({ startsAt: far }))).toBe(false);
+    await show(bar(false));
+    expect(screen.queryByRole("button", { name: "Annulla l'iscrizione" })).toBeNull();
+    cleanup();
+    await show(bar(true), { page: false });
+    expect(await screen.findByRole("heading", { name: "Annullare l'iscrizione?" })).toBeTruthy();
+    expect(screen.getByText(/PEAQ ti rimborsa/)).toBeTruthy();
+  });
+  it("signed up with the lobby open: the bar is the lobby", async () => {
+    const soon = race({ startsAt: new Date(Date.now() + 3 * 3_600_000).toISOString() });
+    expect(lobbyInBar("confirmed", soon)).toBe(true);
+    await show(<main><RegisterBar event={soon} reg={reg({ status: "confirmed" })} saving={false} onStart={() => {}} onCancel={() => {}} /></main>);
+    expect(screen.getByRole("link", { name: t.lobby.enter })).toBeTruthy();
+  });
+  it("before the opening: my date, and the one for everyone when mine is earlier", async () => {
+    await show(<main><RegisterBar event={race({ startsAt: far })} reg={reg({})} saving={false} onStart={() => {}} onCancel={() => {}} opensAtAll="2030-12-17T18:15:00Z" /></main>);
+    expect(screen.getByRole("button", { name: "Per te aprono lunedì 16 dic alle 19:15 · per tutti martedì 17 dic" })).toBeDisabled();
+  });
+  it("offered spot: the time left to take it", async () => {
+    const until = new Date(Date.now() + 11 * 3_600_000 + 42 * 60_000 + 30_000).toISOString();
+    await show(<main><OfferCard reg={reg({ status: "offered", offeredUntil: until })} /></main>);
+    expect(screen.getByRole("heading", { name: "Si è liberato un posto" })).toBeTruthy();
+    expect(screen.getByText("11 h 42 m")).toBeTruthy();
   });
 });
