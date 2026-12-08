@@ -7,7 +7,7 @@ const it = {
     continue: "Avanti", back: "Indietro", skip: "Salta", retry: "Riprova", loading: "Caricamento…",
     close: "Chiudi", noResults: "Nessun risultato", networkError: "Connessione assente o errore del server. I tuoi dati sono al sicuro: riprova.",
     language: "Lingua", comingSoon: "In arrivo", show: "Mostra", hide: "Nascondi",
-    notFound: "Pagina non trovata", notFoundSub: "Il link è sbagliato o la pagina non c'è più.", crash: "La pagina non si è caricata", crashSub: "Qualcosa è andato storto da parte nostra. Riprova o torna alla pagina iniziale.", home: "Torna alla pagina iniziale",
+    notFound: "Pagina non trovata", notFoundSub: "Il link è sbagliato o la pagina non c'è più.", crash: "Qualcosa è andato storto", crashSub: "Controlla la connessione e riprova. Non hai perso niente.", home: "Torna alla pagina iniziale",
   },
   auth: {
     email: "Email", password: "Password", confirmPassword: "Conferma password", show: "Mostra password", hide: "Nascondi password",
@@ -371,6 +371,7 @@ const it = {
     email: "Email — PEAQ", password: "Cambia password — PEAQ", privacy: "Privacy — PEAQ", language: "Lingua — PEAQ", invite: "Invita un amico — PEAQ",
     help: "Aiuto — PEAQ", faq: "FAQ — PEAQ", rules: "Regolamento — PEAQ", absences: "Gare saltate — PEAQ", people: "Chi partecipa — PEAQ", races: "Le mie gare — PEAQ", stats: "I miei numeri — PEAQ", stage: "Tappa — PEAQ",
     rating: "Come funziona il rating — PEAQ", leagues: "Le leghe — PEAQ", league: "Lega — PEAQ", units: "Unità — PEAQ",
+    privacyPolicy: "Informativa sulla privacy — PEAQ", termsOfService: "Termini di servizio — PEAQ", cookiePolicy: "Cookie policy — PEAQ",
   },
   /** Gara pilota: la gara vera è una riga di `events`; qui restano il regolamento, il tutorial e l'esempio della landing. */
   pilot: {
@@ -1125,10 +1126,10 @@ export type AppDict = typeof it;
 
 const en: AppDict = {
   common: {
-    continue: "Next", back: "Back", skip: "Skip", retry: "Retry", loading: "Loading…",
+    continue: "Next", back: "Back", skip: "Skip", retry: "Try again", loading: "Loading…",
     close: "Close", noResults: "No results", networkError: "No connection or server error. Your data is safe: try again.",
     language: "Language", comingSoon: "Coming soon", show: "Show", hide: "Hide",
-    notFound: "Page not found", notFoundSub: "The link is wrong or the page no longer exists.", crash: "This page didn't load", crashSub: "Something went wrong on our end. Try again or go back to the home page.", home: "Go to the home page",
+    notFound: "Page not found", notFoundSub: "The link is wrong or the page no longer exists.", crash: "Something went wrong", crashSub: "Check your connection and try again. Nothing you did was lost.", home: "Go to the home page",
   },
   auth: {
     email: "Email", password: "Password", confirmPassword: "Confirm password", show: "Show password", hide: "Hide password",
@@ -1488,6 +1489,7 @@ const en: AppDict = {
     email: "Email — PEAQ", password: "Change password — PEAQ", privacy: "Privacy — PEAQ", language: "Language — PEAQ", invite: "Invite a friend — PEAQ",
     help: "Help — PEAQ", faq: "FAQ — PEAQ", rules: "Rules — PEAQ", absences: "Missed races — PEAQ", people: "Who's racing — PEAQ", races: "My races — PEAQ", stats: "My numbers — PEAQ", stage: "Stage — PEAQ",
     rating: "How the rating works — PEAQ", leagues: "The leagues — PEAQ", league: "League — PEAQ", units: "Units — PEAQ",
+    privacyPolicy: "Privacy policy — PEAQ", termsOfService: "Terms of service — PEAQ", cookiePolicy: "Cookie policy — PEAQ",
   },
   pilot: {
     title: "PEAQ pilot race", place: "Le Chiuse, Padua", when: "Sunday 31 January 2027",
