@@ -80,6 +80,10 @@ PEAQ è un gioco tra atleti: alcune informazioni sono pubbliche per tutti gli ut
 
 I messaggi nella chat della lobby li vedono gli iscritti a quella gara. I post nella bacheca del club li vedono i membri del club. Le classifiche dei club mostrano i club e i loro punteggi.
 
+Oltre che nella classifica della tua città, compari come «ospite» nelle classifiche delle altre città dove hai corso una gara negli ultimi 6 mesi (con lo stesso rating). Chi ha fatto l'accesso vede nel tuo profilo anche la tua prossima gara (nome, data e città), se hai un posto confermato: puoi nasconderla in Impostazioni › Privacy con l'interruttore «Mostra la mia prossima gara».
+
+> ⚖️ La prossima gara dice dove sarà una persona in un certo giorno: va bene visibile in partenza (interruttore acceso) o meglio chiedere un sì esplicito?
+
 > ⚖️ Profilo pubblico di partenza con nome e cognome visibili: va bene come impostazione predefinita (privacy by default, art. 25) o meglio partire con il nome nascosto?
 
 ## 4. Perché usiamo i tuoi dati e su quale base giuridica
@@ -131,7 +135,7 @@ Alcuni fornitori (Supabase, Cloudflare, Resend, Apple, Google) sono società sta
 | Dati | Per quanto tempo |
 |---|---|
 | Account e profilo | Finché hai un account. Se lo elimini, li cancelliamo entro 30 giorni, salvo quanto segue |
-| Numero di pettorale | Resta bloccato per 1 anno dopo l'eliminazione dell'account, poi torna libero; non è collegato a nessun altro tuo dato |
+| Numero di pettorale | Torna libero subito dopo l'eliminazione dell'account e può essere scelto da un altro atleta; non è collegato a nessun altro tuo dato |
 | Risultati delle gare | Per sempre nelle classifiche storiche, ma **senza il tuo nome**: dopo l'eliminazione compari come «atleta anonimo» |
 | Certificato medico e tessera (file e dati) | Fino a 30 giorni dopo la scadenza o dopo un rifiuto, poi li cancelliamo |
 | Tessera richiesta tramite PEAQ | Per l'anno di validità della tessera e per gli obblighi verso l'ente sportivo |
