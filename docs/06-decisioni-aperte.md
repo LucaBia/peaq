@@ -103,9 +103,9 @@ Dettagli e numeri in `docs/07-simulazione-rating.md`. Nessuna è applicata.
 - Nessun limite di frequenza su segui, blocca e segnala.
 - Stima dei tempi (Luca).
 
-## Decise l'8 dicembre (da costruire)
+## Decise l'8 dicembre (costruite l'8 dicembre sera)
 
-Risposte di Giovanni alle 37 domande dell'8 dicembre. Dove c'è «da costruire», l'app oggi non lo fa ancora.
+Risposte di Giovanni alle 37 domande dell'8 dicembre. Tutte costruite (script 29, 30, 31) tranne l'avviso automatico di Stripe, che arriva quando c'è l'account. «Da costruire» resta scritto solo come storia.
 
 - **Strava**: «peaqrace» è un club (strava.com/clubs/peaqrace).
 - **Certificato e tessera**: per la pilota e le gare tra amici niente; per le gare con rating decide UISP: chiedere prima della Gravel Crit di marzo.
@@ -139,6 +139,25 @@ Risposte di Giovanni alle 37 domande dell'8 dicembre. Dove c'è «da costruire»
 - **Città e classifiche**: ognuno ha una città di casa, cambiabile al massimo ogni 6 mesi; compare anche, con il segno «ospite», nelle classifiche delle città dove ha corso negli ultimi 6 mesi. Il rating è uno solo: lo muove una gara in qualsiasi città (da costruire).
 - **Nome e cognome**: facoltativi alla registrazione, obbligatori alla prima conferma o iscrizione a una gara; visibili solo all'organizzazione (da costruire).
 - **Frecce ▲▼ della classifica dei club**: ogni lunedì si salva la classifica; le frecce mostrano il cambio rispetto al lunedì prima (da costruire).
+
+### Scelte prese costruendole (da confermare)
+
+- **Nome e cognome**: nel database il controllo è spento finché il sito vecchio è online; l'app nuova li chiede già. Servono anche per entrare in lista d'attesa.
+- **Partenze unite**: la proposta compare a iscrizioni chiuse per partenze da 1 a 4 atleti; si unisce alla lega più vicina con una partenza, a parità quella sopra; prende l'orario della partenza in cui entra.
+- **Correzione con gare dopo**: la lega segue il nuovo rating senza XP di promozione; le gare protette non cambiano.
+- **Premio dell'invito**: una volta sola; annullare la pubblicazione non lo toglie; nessun avviso a chi invita (quella notifica non esiste ancora).
+- **Assenze**: la settimana di pausa parte dal giorno della gara saltata; blocca anche lista d'attesa e posti offerti; cambiare lega di un posto che si ha resta permesso.
+- **Gara annullata**: il messaggio va a chi aveva un posto (anche un'offerta valida), non a chi era solo in lista d'attesa.
+- **Griglie**: 2 atleti per fila, come Figma; le posizioni contano anche chi ha il profilo nascosto.
+- **«Chi partecipa»**: il filtro si chiama «Seguiti» (Figma: «Amici»).
+- **Calendario**: durata fissa di 2 ore.
+- **Ritirato**: solo per chi ha fatto il check-in; annullare il check-in toglie anche il ritiro.
+- **Sospensione**: il sospeso non vede il motivo; le iscrizioni già prese restano; un admin non si può sospendere.
+- **Limiti**: contati nelle ultime 24 ore; le segnalazioni di profili, lobby, club e post contano insieme.
+- **Città**: il primo cambio dopo la registrazione è libero; «ospite» vale per sport; un admin può sempre cambiarla.
+- **Frecce dei club**: confronto con la prima lettura della settimana (da lunedì); chi apre per primo vede «–».
+- **Prossima gara**: solo posti confermati in gare future con data; interruttore acceso in partenza.
+- **Privacy**: aggiornata (pettorale libero subito, classifiche da ospite, prossima gara). Da decidere se farla riaccettare a tutti (`LEGAL_VERSION`).
 
 ## Decise il 2 dicembre (dopo il controllo)
 

@@ -5,14 +5,14 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 ## In breve
 
 - `Giometto` è avanti a `main` e `main` non è cambiato: il merge è diretto, senza conflitti. Dal 7 e 8 dicembre contiene anche iscrizione a pagamento, risultati, lobby, check-in, club, viste degli Eventi e pannello admin completo (sotto, «Novità del 7 e 8 dicembre»).
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–28. Il sito pubblicato da `main` gira già su questo database e funziona; con il merge si allineano anche app e pannello.
-- Build, `tsc` e 531 test passano.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–31. Il sito pubblicato da `main` gira già su questo database e funziona; con il merge si allineano anche app e pannello.
+- Build, `tsc` e 607 test passano.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): già pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
 ## Da fare, in ordine
 
 1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable).
-2. **Lovable**: allinearlo agli script 01–28, eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
+2. **Lovable**: allinearlo agli script 01–31, eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
 3. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare il sito.
 4. **`types.ts`**: rigenerarlo, poi togliere i cast scritti a mano:
    - in `lib/app`: `stats.ts` (`athlete_stats`), `events.ts` (`set_photo_consent` e `route_url` in `EventRow`), `account.ts` (`accept_legal`), `athlete.ts` (`forget_my_documents`, `consent_at`, `new_followers`);
@@ -21,6 +21,8 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
    - nei file nuovi del 7 e 8 dicembre: `lib/app/registration.ts`, `results.ts`, `lobby.ts`, `clubs.ts`, `events.ts` (`events_summary`), `account.ts` (`my_event_messages`), `lib/admin/payments.ts`, `lobby.ts`, `clubs.ts`, `results.ts`, `overview.ts`, `people.ts`, `messages.ts`, più le colonne nuove (`payment_url`, fasce dei km, `notifications.stage` e `body`, interruttori delle notifiche).
 5. **Dopo la pubblicazione**, rendere obbligatorio il consenso ai certificati. Prima non si poteva, perché il sito vecchio non lo invia:
    `alter policy "Athletes add pending documents" on public.athlete_documents with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null and consent_at is not null and (storage_path is null or storage_path like auth.uid()::text || '/%') and organization is distinct from 'PEAQ');`
+   Sempre dopo la pubblicazione, accendere nel database **nome e cognome obbligatori** alla prima gara (l'app nuova li chiede già; il sito vecchio no):
+   `create or replace function public.peaq_name_required() returns boolean language sql immutable set search_path = public as $$ select true $$;`
 6. **Supabase › Authentication**: attivare «Secure password change».
 7. **Controllo online**:
    - pagine Privacy, Termini e Cookie;
@@ -39,7 +41,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 
 ## Database
 
-Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le prove a secco sono in `docs/sql/prove/` (10–28): creano dati finti, annullano tutto e usano l'admin `giometto`. `percorso-completo.sql` rifà tutta la storia in una volta (registrazione, gara, pagamento, lobby, check-in, risultati, club, elimina account; 96 controlli, valori attesi in fondo al file): eseguito l'8 dicembre, tutti uguali. Da rieseguire dopo ogni modifica alle funzioni.
+Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le prove a secco sono in `docs/sql/prove/` (10–31): creano dati finti, annullano tutto e usano l'admin `giometto`. `percorso-completo.sql` rifà tutta la storia in una volta (registrazione, gara, pagamento, lobby, check-in, risultati, club, elimina account; 96 controlli, valori attesi in fondo al file): eseguito l'8 dicembre, tutti uguali. Da rieseguire dopo ogni modifica alle funzioni.
 
 | Script | Contenuto |
 |---|---|
@@ -61,6 +63,9 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le p
 | `26` | Uscite di club (`club_outings`, `club_outing_participants`, crea/modifica/annulla/«Ci sono»), `club_next_race`, `event_my_club` («Il mio club» nella classifica della gara), `admin_club_outings` |
 | `27` | Codici sconto (`discount_codes`, `discount_redemptions`, `check_discount_code`, funzioni admin). **`register_for_event` tolta e ricreata** con `_code text default null`: le chiamate per nome del sito vecchio funzionano. Stessa firma per `peaq_close_registration` ed `event_registration` (due chiavi in più) |
 | `28` | Interruttori `chat_messages` e `club_posts`; `athlete_documents.sport` (certificato di atletica o ciclismo) ed ente `PEAQ`; richieste della tessera (`membership_requests`, `request_membership`, `withdraw_membership_request`, `admin_list_membership_requests`, `admin_handle_membership_request`); `forget_my_documents` toglie anche le richieste |
+| `29` | **`game_rules` versione 4** (1 XP per punto, massimo 50; retrocessione 50 sotto la soglia; +5 nelle prime 5 gare; tempo dichiarato bloccato dopo la prima gara; chiavi `invite`, `starts.merge_below`). Calcolo in `peaq_compute_core`. Partenze unite (`admin_merge_starts`), correzione di una sola gara (`admin_save_correction`, `admin_correction_preview`, `admin_publish_correction`, `admin_discard_correction`), lista di controllo in `events_guard` (`publish_incomplete`), premi degli inviti automatici (`peaq_invite_reward`). Ricreate con la stessa firma: `peaq_compute_event`, `peaq_performance_start`, `admin_publish_results`, `admin_unpublish_results`, `accept_invite`, `events_guard` |
+| `30` | Gara annullata → messaggio agli iscritti; assenze (`my_absences`, avvisi `absence_warning` e `absence_pause`, pausa di 7 giorni dopo 2 in 6 mesi); posizioni in griglia in `lobby_grids`; «Chi partecipa» (`event_friends`); `events.day_schedule`, `events.race_rules`; ritirati sul posto (`registrations.withdrawn_at`, `admin_set_withdrawn`, `admin_withdrawals`); `peaq_name_required()` (spento, vedi sopra). `confirm_presence` e `register_for_event` ricreate con la stessa firma |
+| `31` | Sospensione (`admin_suspension`, trigger sulle tabelle), motivo delle segnalazioni (`report_athlete`, `lobby_report`, `admin_list_reports` tolte e ricreate con parametri facoltativi), limiti 50 «segui» e 20 segnalazioni in 24 ore, prossima gara nel profilo (`show_next_race`), città di casa ogni 6 mesi e classifiche da ospite (`city_ranking_guests`), frecce dei club (`save_club_week`, `club_week_moves`), avviso della tessera, `admin_attention` (la vecchia diventa `peaq_attention_base`) |
 
 Del tuo schema sono cambiati:
 - `events`: colonne, trigger e policy;
@@ -107,18 +112,18 @@ Schermate di Figma che mancavano, ognuna in file nuovi.
 
 ## Punteggio
 
-Calcolo nel database, regole in `game_rules` (versione 3, cioè la 2 più le fasce di «Non lo so»): per cambiarle si aggiunge una versione. Dal pannello: Risultati › «Salva e calcola» › «Pubblica i risultati».
+Calcolo nel database, regole in `game_rules` (versione 4 dall'8 dicembre; ogni gara salva la versione usata): per cambiarle si aggiunge una versione. Dal pannello: Risultati › «Salva e calcola» › «Pubblica i risultati».
 
 | Cosa | Regola |
 |---|---|
 | Partenza | Corsa: 10 km in 35' = 600, −15 al minuto (150–600). Bici: 2,0 W/kg = 150, +180 per W/kg. Chi salta: 250 |
 | Variazione | K / (N − 1) × (reale − atteso); K = 60, 120 nelle prime 3 gare; almeno 5 classificati |
-| Correttivi | +5 nelle prime 10 gare; minimo partenza − 100; promozione subito con 3 gare protette; retrocessione 25 sotto la soglia |
-| XP e Tappe | 100 a gara, 5/km corsa, 1/km bici, podio 60/40/25, 2 per punto (max 100), +100 prima gara, +150 promozione · Tappa: 200 + 50 × (n − 1) |
+| Correttivi | +5 nelle prime 5 gare con rating, solo a chi arriva; minimo partenza − 100; promozione subito con 3 gare protette; retrocessione 50 sotto la soglia; tempo dichiarato bloccato dopo la prima gara |
+| XP e Tappe | 100 a gara, 5/km corsa, 1/km bici, podio 60/40/25, 1 per punto (max 50), +100 prima gara, +150 promozione, +100 a chi ha invitato quando l'invitato finisce la prima gara · Tappa: 200 + 50 × (n − 1) |
 
 ## Da sapere
 
-- **Non c'è ancora**: pagamento dentro l'app (oggi link esterno segnato a mano), notifiche push, chat in tempo reale (la lobby si rilegge ogni 10 secondi), correzione di un solo risultato (si annulla la pubblicazione, si corregge e si ripubblica), filtri della ricerca gare, «Aggiungi al calendario», premi degli inviti automatici, conteggio delle assenze, lettura del QR da iPhone (su Safari si cerca per nome o pettorale).
+- **Non c'è ancora**: pagamento dentro l'app (oggi link esterno segnato a mano), notifiche push, chat in tempo reale (la lobby si rilegge ogni 10 secondi), filtri della ricerca gare, avviso a chi invita quando riceve il premio, lettura del QR da iPhone (su Safari si cerca per nome o pettorale).
 - **Non provato dal vivo**: accesso con Apple e Google, check-in, pubblicazione dei risultati, e tutti i flussi del 7 e 8 dicembre (iscrizione a pagamento, lista d'attesa, chat, club, import da CSV, messaggio agli iscritti): provati solo con le prove a secco e i test.
 - **Casi rari del punteggio**:
   - due pubblicazioni nello stesso istante;
@@ -133,6 +138,7 @@ Calcolo nel database, regole in `game_rules` (versione 3, cioè la 2 più le fas
   - le email di accesso sono solo in italiano e con i vecchi colori;
   - lint: 4875 errori di sola formattazione.
 - **Prove dell'interfaccia**: `src/test/percorsi/` monta le schermate con un database finto (`src/test/dbFinto.ts`) e percorre i flussi di atleta e admin; `regole.test.ts` controlla parole vietate e chiavi uguali in italiano e inglese.
+- **Annullare una pubblicazione** non toglie il premio dell'invito (credito e +100 XP restano).
+- **Classifica dei club, frecce**: l'istantanea della settimana la scrive la prima lettura del lunedì; con `pg_cron` attivo si può fare con un lavoro pianificato (vedi intestazione dello script 31).
 - **Simulazione del rating**: `bun run simula` (15 secondi, niente database) rifà un anno di gare finte con lo stesso calcolo del database, copiato in `scripts/simulazione-rating/motore.ts`; rapporto in `docs/07`. Se cambia il calcolo nel database va aggiornata anche la copia.
-- **Varco nel rating di partenza**: si ricalcola a ogni cambio del tempo dichiarato finché `rated_races = 0`, quindi anche dopo una gara corsa in una partenza con meno di 5 classificati.
 - **Regole copiate nel codice**: soglie, XP e premi sono anche nel codice dell'app; una nuova versione di `game_rules` non aggiorna l'interfaccia.
