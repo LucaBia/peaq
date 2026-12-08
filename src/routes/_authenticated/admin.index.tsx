@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
-import { adminExtra, day, signupIsOpen, when } from "@/lib/admin/extra";
+import { adminExtra, day, when } from "@/lib/admin/extra";
+import { cn } from "@/lib/utils";
 import { adminAttention, attentionCount } from "@/lib/admin/overview";
 import { PAYMENTS_PATH } from "@/lib/admin/payments";
 import { euros } from "@/lib/app/registration";
@@ -109,18 +110,27 @@ function OverviewPage() {
               ) : upcoming.length === 0 ? (
                 <EmptyState>{to.nextEmpty}</EmptyState>
               ) : (
-                upcoming.map((e) => (
-                  <Link key={e.id} to="/admin/events/$eventId" params={{ eventId: e.id }} className="flex min-h-13 items-center justify-between gap-3 border-b px-5 py-3 text-sm transition-colors last:border-0 hover:bg-muted">
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{e.title}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{[e.date_tbd ? t.admin.events.dateTbd : when(e.starts_at, lang), e.location].filter(Boolean).join(" · ")}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-                      <Badge tone={signupIsOpen(e) ? "success" : "neutral"}>{fmt(to.athletesN, { n: `${counts.isSuccess ? taken.get(e.id) ?? 0 : "—"}${e.capacity != null ? `/${e.capacity}` : ""}` })}</Badge>
-                      <ArrowRight className="size-4" aria-hidden />
-                    </span>
-                  </Link>
-                ))
+                upcoming.map((e) => {
+                  // As in Figma F0: places taken out of the places, with a bar (orange once full). The words say it all,
+                  // the bar only repeats it: no colour that means something on its own.
+                  const n = counts.isSuccess ? taken.get(e.id) ?? 0 : null;
+                  const share = n != null && e.capacity ? Math.min(100, Math.round((n / e.capacity) * 100)) : null;
+                  return (
+                    <Link key={e.id} to="/admin/events/$eventId" params={{ eventId: e.id }} className="flex min-h-13 items-center justify-between gap-3 border-b px-5 py-3 text-sm transition-colors last:border-0 hover:bg-muted">
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{e.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{[e.date_tbd ? t.admin.events.dateTbd : when(e.starts_at, lang), e.location].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-3 text-muted-foreground">
+                        <span className="flex flex-col items-end gap-1.5">
+                          <span className="whitespace-nowrap tabular-nums text-foreground">{fmt(to.athletesN, { n: `${n ?? "—"}${e.capacity != null ? ` / ${e.capacity}` : ""}` })}</span>
+                          {share != null && <span className="h-1.5 w-24 overflow-hidden rounded-full bg-muted" aria-hidden><span className={cn("block h-full rounded-full", share >= 100 ? "bg-amber-500" : "bg-primary")} style={{ width: `${share}%` }} /></span>}
+                        </span>
+                        <ArrowRight className="size-4" aria-hidden />
+                      </span>
+                    </Link>
+                  );
+                })
               )}
             </Card>
           </div>

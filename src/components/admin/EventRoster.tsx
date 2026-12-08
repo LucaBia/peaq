@@ -145,7 +145,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
             <p className="mt-1 text-4xl font-bold tabular-nums leading-none">{present}</p>
           </div>
           {leagues.length > 0 && (
-            <div className="col-span-full flex flex-wrap gap-2" aria-label={tr.byLeague}>
+            <div role="group" className="col-span-full flex flex-wrap gap-2" aria-label={tr.byLeague}>
               {leagues.map((l) => <LeagueChip key={l} league={l}>{t.leagues[l]} · {inside.filter((r) => r.league === l).length}</LeagueChip>)}
               {adrift > 0 && <Badge tone="warning">{tr.noStart} · {adrift}</Badge>}
             </div>

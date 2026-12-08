@@ -120,7 +120,8 @@ export function PickList<V extends string>({ label, options, value, onSelect, di
         <li key={o.value}>
           <button type="button" aria-pressed={value === undefined ? undefined : value === o.value} disabled={disabled} onClick={() => onSelect(o.value)}
             className={cn("flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left hover:bg-muted disabled:opacity-60", value === o.value && "bg-[#ebf0ff]")}>
-            <span className="min-w-0"><span className="block truncate text-base">{o.label}</span>{o.sub && <span className="block truncate text-sm text-muted-foreground">{o.sub}</span>}</span>
+            {/* On the pale blue of the chosen row the usual grey stops at 4.3:1: a darker grey there. */}
+            <span className="min-w-0"><span className="block truncate text-base">{o.label}</span>{o.sub && <span className={cn("block truncate text-sm", value === o.value ? "text-[#4a4f5c]" : "text-muted-foreground")}>{o.sub}</span>}</span>
             {value === o.value && <Check className="size-5 shrink-0 text-primary" aria-hidden />}
           </button>
         </li>

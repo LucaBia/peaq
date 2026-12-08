@@ -424,7 +424,8 @@ function RouteField({ value, onChange }: { value: string; onChange: (v: string) 
   const tour = komootTour(value), wrong = !!value.trim() && !tour;
   return (
     <FormField id="ev-route" label={te.fRoute} note={te.optional} hint={wrong ? <span className="text-destructive">{te.errRoute}</span> : te.fRouteHint}>
-      <Input id="ev-route" type="url" inputMode="url" placeholder="https://www.komoot.com/tour/…" aria-invalid={wrong} value={value} onChange={(e) => onChange(e.target.value)} maxLength={500} />
+      {/* With the map under it the field is not alone in FormField: it points to its hint (or error) itself. */}
+      <Input id="ev-route" type="url" inputMode="url" placeholder="https://www.komoot.com/tour/…" aria-invalid={wrong} aria-describedby="ev-route-hint" value={value} onChange={(e) => onChange(e.target.value)} maxLength={500} />
       {tour && (
         <div className="mt-3 overflow-hidden rounded-xl border">
           <iframe src={komootEmbedUrl(tour)} title={te.routePreview} className="block h-[30rem] w-full" loading="lazy" referrerPolicy="no-referrer" />

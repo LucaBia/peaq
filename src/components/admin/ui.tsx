@@ -113,7 +113,8 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
         "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
         tone === "neutral" && "bg-muted text-muted-foreground",
         tone === "success" && "bg-success/12 text-[#166534]",
-        tone === "warning" && "bg-amber-500/15 text-amber-700",
+        // amber-800, not 700: on the pale amber the 700 stops at 4.46:1, under the 4.5:1 of the rule.
+        tone === "warning" && "bg-amber-500/15 text-amber-800",
         tone === "danger" && "bg-destructive/12 text-destructive",
       )}
     >

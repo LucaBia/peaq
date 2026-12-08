@@ -55,7 +55,8 @@ function NumbersPage() {
                   <li key={n.num}>
                     <button type="button" onClick={() => setOpen(n)} aria-label={fmt(tn.openOf, { n: n.num, s: [label[state], n.username, n.reason].filter(Boolean).join(", ") })}
                       className={cn("flex min-h-16 w-full flex-col justify-center rounded-xl border bg-background px-3 py-2 text-left transition-colors hover:border-foreground", state === "given" && "border-primary bg-[#ebf0ff]", state === "held" && "border-amber-500 bg-amber-500/10")}>
-                      <span className="flex items-baseline justify-between gap-2"><span className="text-lg font-bold tabular-nums leading-none">{n.num}</span><span className="text-xs text-muted-foreground">{label[state]}</span></span>
+                      {/* On the pale blue of a given number the usual grey stops at 4.3:1: a darker grey there. */}
+                      <span className="flex items-baseline justify-between gap-2"><span className="text-lg font-bold tabular-nums leading-none">{n.num}</span><span className={cn("text-xs", state === "given" ? "text-[#4a4f5c]" : "text-muted-foreground")}>{label[state]}</span></span>
                       <span className="mt-1 block truncate text-xs">{n.username ?? n.reason ?? " "}</span>
                     </button>
                   </li>

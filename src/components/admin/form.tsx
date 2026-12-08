@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import { cloneElement, isValidElement, type InputHTMLAttributes, type ReactElement, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,17 +24,28 @@ export function Section({ title, sub, children, className }: { title: string; su
  * A label above its control; `note` marks the field (for example "optional"), `hint` explains it.
  * With `group` the children are a set of buttons, not one control: the label becomes plain text with that id, and the
  * set names itself with `aria-labelledby` (a `<label for>` would point to nothing).
+ * The hint (or the error written in its place) has the id `${id}-hint`: a single field inside gets it in
+ * `aria-describedby`, so a screen reader reads it with the field; a field wrapped in something else can point to it itself.
  */
 export function FormField({ id, label, note, hint, children, className, group }: { id: string; label: string; note?: string; hint?: ReactNode; children: ReactNode; className?: string; group?: boolean }) {
   const labelCls = "mb-1.5 flex items-baseline justify-between gap-2 text-sm font-medium";
   const noteEl = note && <span className="text-xs font-normal text-muted-foreground">{note}</span>;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const field = !group && hintId && isField(children)
+    ? cloneElement(children, { "aria-describedby": [children.props["aria-describedby"], hintId].filter(Boolean).join(" ") })
+    : children;
   return (
     <div className={className}>
       {group ? <p id={id} className={labelCls}>{label}{noteEl}</p> : <label htmlFor={id} className={labelCls}>{label}{noteEl}</label>}
-      {children}
-      {hint && <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p>}
+      {field}
+      {hint && <p id={hintId} className="mt-1.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
+}
+
+/** A lone input, textarea or select (ours or the browser's): the element that should carry `aria-describedby`. */
+function isField(node: ReactNode): node is ReactElement<{ "aria-describedby"?: string }> {
+  return isValidElement(node) && (node.type === Input || node.type === Textarea || node.type === "input" || node.type === "textarea" || node.type === "select");
 }
 
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
@@ -83,7 +94,8 @@ export function ChoiceCards<T extends string>({ labelledBy, value, onChange, opt
           className={cn("rounded-xl border p-4 text-left transition-colors", value === o.value ? "border-primary bg-[#ebf0ff]" : "bg-background hover:border-foreground")}
         >
           <span className={cn("block text-sm font-semibold", value === o.value && "text-primary")}>{o.label}</span>
-          <span className="mt-1 block text-xs text-muted-foreground">{o.sub}</span>
+          {/* On the pale blue of the chosen card the usual grey stops at 4.3:1: a darker grey there. */}
+          <span className={cn("mt-1 block text-xs", value === o.value ? "text-[#4a4f5c]" : "text-muted-foreground")}>{o.sub}</span>
         </button>
       ))}
     </div>

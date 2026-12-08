@@ -75,12 +75,13 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
           {good.placesFromTime && <Notice>{ti.fromTime}</Notice>}
 
           {left.length > 0 && (
+            // On the pale red the usual grey stops at 4.2:1: the secondary text is a darker grey here.
             <div role="status" className="rounded-2xl bg-destructive/10 p-4 text-sm">
               <p className="font-semibold text-destructive">{ti.problemsTitle}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{ti.problemsSub}</p>
+              <p className="mt-0.5 text-xs text-[#4a4f5c]">{ti.problemsSub}</p>
               <ul className="mt-2 space-y-1">
                 {left.map((r) => (
-                  <li key={r.line}><span className="font-medium tabular-nums">{fmt(ti.line, { n: r.line })}</span>{(r.bib || r.username) && <span className="text-muted-foreground"> · {[r.bib && `#${r.bib}`, r.username].filter(Boolean).join(" ")}</span>} · {ti.issue[r.issue!]}</li>
+                  <li key={r.line}><span className="font-medium tabular-nums">{fmt(ti.line, { n: r.line })}</span>{(r.bib || r.username) && <span className="text-[#4a4f5c]"> · {[r.bib && `#${r.bib}`, r.username].filter(Boolean).join(" ")}</span>} · {ti.issue[r.issue!]}</li>
                 ))}
               </ul>
             </div>
