@@ -1,13 +1,14 @@
 # PEAQ Race · note per Luca
 
-Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06`, simulazione del rating in `docs/07`.
+Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06`, simulazione del rating in `docs/07`, confronto con Figma in `docs/08`.
 
 ## In breve
 
 - `Giometto` è avanti a `main`, che non è cambiato: il merge è diretto, senza conflitti.
 - Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–33. Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento, lobby e check-in, club, regole di gioco versione 4.
-- Build, `tsc` e 635 test passano. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
+- Build, `tsc` e 675 test passano.
+- 9 dicembre: tutte le pagine dell'app e del pannello confrontate con Figma (italiano e inglese) e controllate per l'accessibilità; le differenze chiare sono corrette, le scelte rimaste sono in `docs/08`. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
 ## Da fare, in ordine
@@ -67,9 +68,12 @@ Pagine in `src/routes/_authenticated/`, componenti in `src/components/app/` e `a
 - **Termini e Privacy**: testi in `docs/legale/`; versione in `lib/app/legalVersion.ts` (cambiandola, tutti riaccettano).
 - **Browser**: chiavi salvate elencate nella Cookie Policy (`peaq-lang`, `peaq-units`, `peaq-events-view`…).
 - **Spegnere i club**: `CLUBS_OPEN` in `lib/app/clubs.ts`.
-- **Logo**: dall'8 dicembre è quello ufficiale di Figma («Grafica · Stili app» › «Tavola · logo»): linee di Betty e «peaq race» in Arimo. `Wordmark` (linee e scritta) e `LogoSymbol` (solo linee, schermate di avvio) in `components/peaq/core.tsx`; aggiornati anche `public/favicon.svg` e `public/og.jpg`. La scritta è provvisoria: Giovanni ne sta scegliendo una nuova.
+- **Logo**: dall'8 dicembre è quello ufficiale di Figma («Grafica · Stili app» › «Tavola · logo»): linee di Betty e «peaq race» in Arimo. `Wordmark` (linee e scritta) e `LogoSymbol` (solo linee, schermate di avvio) in `components/peaq/logo.tsx` (esportati anche da `core.tsx`); aggiornati anche `public/favicon.svg` e `public/og.jpg`. La scritta è provvisoria: Giovanni ne sta scegliendo una nuova.
 - **Prove**: `src/test/percorsi/` percorre i flussi di atleta e admin con un database finto; `regole.test.ts` controlla parole vietate e chiavi IT/EN; `registro.test.ts` che ogni azione del registro abbia la sua etichetta.
 - **Kit `src/components/ui/`** (shadcn di Lovable): si usano solo `switch` e `sonner`.
+- **Componenti comuni** (`components/app/ui.tsx`, dal 9 dicembre): `ButtonLink` per un link con l'aspetto del pulsante (mai più un `PrimaryButton` dentro un `Link`), `Loading` per la rotella con «Caricamento…» per i lettori di schermo, `Segmented look="white"`. Titoli delle pagine a 28 Regular come Figma.
+- **Colori e posti**: testo nel colore di una lega su bianco solo con `LEAGUE_TEXT` (`lib/app/rating.ts`, tonalità scure); interruttori spenti e caselle vuote con `--control` #8A8F9C (3,2:1); i posti con `ordinal(n, lang)` di `lib/app/i18n.tsx` («5°» in italiano, «5th» in inglese).
+- **Titoli nel browser**: tutti dal dizionario (`titles.*`, anche le pagine admin, con `noindex`) tramite `lib/app/pageTitle.ts`. La barra delle schede è solo testo, come Figma.
 
 ## Punteggio
 
