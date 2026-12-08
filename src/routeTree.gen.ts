@@ -33,7 +33,10 @@ import { Route as AuthenticatedAdminClubsRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminDocumentsRouteImport } from './routes/_authenticated/admin.documents'
 import { Route as AuthenticatedAdminEventsRouteImport } from './routes/_authenticated/admin.events'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
+import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin.notifications'
+import { Route as AuthenticatedAdminNumbersRouteImport } from './routes/_authenticated/admin.numbers'
 import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authenticated/admin.payments'
+import { Route as AuthenticatedAdminSearchRouteImport } from './routes/_authenticated/admin.search'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAthletesRouteImport } from './routes/_authenticated/app.athletes'
@@ -207,10 +210,28 @@ const AuthenticatedAdminModerationRoute =
     path: '/moderation',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminNotificationsRoute =
+  AuthenticatedAdminNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminNumbersRoute =
+  AuthenticatedAdminNumbersRouteImport.update({
+    id: '/numbers',
+    path: '/numbers',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminPaymentsRoute =
   AuthenticatedAdminPaymentsRouteImport.update({
     id: '/payments',
     path: '/payments',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminSearchRoute =
+  AuthenticatedAdminSearchRouteImport.update({
+    id: '/search',
+    path: '/search',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
@@ -505,7 +526,10 @@ export interface FileRoutesByFullPath {
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/admin/events': typeof AuthenticatedAdminEventsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/admin/numbers': typeof AuthenticatedAdminNumbersRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
+  '/admin/search': typeof AuthenticatedAdminSearchRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/clubs': typeof AuthenticatedAppClubsRoute
@@ -577,7 +601,10 @@ export interface FileRoutesByTo {
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/admin/events': typeof AuthenticatedAdminEventsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/admin/numbers': typeof AuthenticatedAdminNumbersRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
+  '/admin/search': typeof AuthenticatedAdminSearchRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/app/clubs': typeof AuthenticatedAppClubsRoute
@@ -653,7 +680,10 @@ export interface FileRoutesById {
   '/_authenticated/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/_authenticated/admin/events': typeof AuthenticatedAdminEventsRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
+  '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/_authenticated/admin/numbers': typeof AuthenticatedAdminNumbersRoute
   '/_authenticated/admin/payments': typeof AuthenticatedAdminPaymentsRoute
+  '/_authenticated/admin/search': typeof AuthenticatedAdminSearchRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/app/athletes': typeof AuthenticatedAppAthletesRoute
   '/_authenticated/app/clubs': typeof AuthenticatedAppClubsRoute
@@ -729,7 +759,10 @@ export interface FileRouteTypes {
     | '/admin/documents'
     | '/admin/events'
     | '/admin/moderation'
+    | '/admin/notifications'
+    | '/admin/numbers'
     | '/admin/payments'
+    | '/admin/search'
     | '/admin/users'
     | '/app/athletes'
     | '/app/clubs'
@@ -801,7 +834,10 @@ export interface FileRouteTypes {
     | '/admin/documents'
     | '/admin/events'
     | '/admin/moderation'
+    | '/admin/notifications'
+    | '/admin/numbers'
     | '/admin/payments'
+    | '/admin/search'
     | '/admin/users'
     | '/app/athletes'
     | '/app/clubs'
@@ -876,7 +912,10 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/documents'
     | '/_authenticated/admin/events'
     | '/_authenticated/admin/moderation'
+    | '/_authenticated/admin/notifications'
+    | '/_authenticated/admin/numbers'
     | '/_authenticated/admin/payments'
+    | '/_authenticated/admin/search'
     | '/_authenticated/admin/users'
     | '/_authenticated/app/athletes'
     | '/_authenticated/app/clubs'
@@ -1117,11 +1156,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminModerationRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/notifications': {
+      id: '/_authenticated/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AuthenticatedAdminNotificationsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/numbers': {
+      id: '/_authenticated/admin/numbers'
+      path: '/numbers'
+      fullPath: '/admin/numbers'
+      preLoaderRoute: typeof AuthenticatedAdminNumbersRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/payments': {
       id: '/_authenticated/admin/payments'
       path: '/payments'
       fullPath: '/admin/payments'
       preLoaderRoute: typeof AuthenticatedAdminPaymentsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/search': {
+      id: '/_authenticated/admin/search'
+      path: '/search'
+      fullPath: '/admin/search'
+      preLoaderRoute: typeof AuthenticatedAdminSearchRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/users': {
@@ -1470,7 +1530,10 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminDocumentsRoute: typeof AuthenticatedAdminDocumentsRoute
   AuthenticatedAdminEventsRoute: typeof AuthenticatedAdminEventsRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
+  AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
+  AuthenticatedAdminNumbersRoute: typeof AuthenticatedAdminNumbersRoute
   AuthenticatedAdminPaymentsRoute: typeof AuthenticatedAdminPaymentsRoute
+  AuthenticatedAdminSearchRoute: typeof AuthenticatedAdminSearchRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminClubsClubIdRoute: typeof AuthenticatedAdminClubsClubIdRoute
@@ -1485,7 +1548,10 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminDocumentsRoute: AuthenticatedAdminDocumentsRoute,
   AuthenticatedAdminEventsRoute: AuthenticatedAdminEventsRoute,
   AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
+  AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
+  AuthenticatedAdminNumbersRoute: AuthenticatedAdminNumbersRoute,
   AuthenticatedAdminPaymentsRoute: AuthenticatedAdminPaymentsRoute,
+  AuthenticatedAdminSearchRoute: AuthenticatedAdminSearchRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminClubsClubIdRoute: AuthenticatedAdminClubsClubIdRoute,

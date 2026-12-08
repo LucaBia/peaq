@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RACE_TZ } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Flag, Ticket, Trophy } from "lucide-react";
+import { ChevronRight, Flag, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
 import { BackHeader, PrimaryButton, Segmented } from "./ui";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -173,24 +173,25 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
 
 /**
  * Notifications opened from the bell (Figma B5): who started following, the races whose results were published,
- * a spot offered from the waiting list of a race (12 hours to take it: docs/sql/19) and the new Stages reached (docs/sql/23).
+ * a spot offered from the waiting list of a race (12 hours to take it: docs/sql/19), the new Stages reached (docs/sql/23)
+ * and the messages PEAQ writes to the athletes of a race (docs/sql/25).
  * A kind this version doesn't know is skipped, so a new one in the database never shows as something else.
  */
 export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   const { t, lang } = useAppLang();
   const when = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: RACE_TZ });
-  const known = items.filter((n) => n.kind === "new_follower" || n.kind === "race_result" || n.kind === "waitlist_offer" || n.kind === "new_stage");
+  const known = items.filter((n) => n.kind === "new_follower" || n.kind === "race_result" || n.kind === "waitlist_offer" || n.kind === "new_stage" || (n.kind === "event_message" && !!n.body));
   const row = "flex min-h-16 items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
   if (known.length > 0) return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
       <ul className="mx-4 mb-8 mt-2 divide-y overflow-hidden rounded-3xl border">
         {known.map((n) => {
-          const result = n.kind === "race_result", offer = n.kind === "waitlist_offer", stage = n.kind === "new_stage";
+          const result = n.kind === "race_result", offer = n.kind === "waitlist_offer", stage = n.kind === "new_stage", message = n.kind === "event_message";
           const inner = <>
-            <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || offer || stage ? "bg-muted" : "bg-primary text-white")} aria-hidden>{result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
+            <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || offer || stage || message ? "bg-muted" : "bg-primary text-white")} aria-hidden>{message ? <Megaphone className="size-5" /> : result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
-              <span className="block">{stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
+              <span className="block">{message ? <><span className="block font-medium">{n.event_title ? fmt(t.inbox.message, { race: n.event_title }) : t.inbox.messageAny}</span><span className="block whitespace-pre-line text-[0.9375rem]">{n.body}</span></> : stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
               <span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span>
             </span>
             {/* The dot is only a colour: screen readers get the word, read as part of the row. */}
@@ -199,7 +200,8 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
           return (
             <li key={n.id}>
               {/* A result opens its own page, an offered spot the race page; without the race (deleted) fall back to the list of my races. */}
-              {stage ? <Link to="/app/stage" className={cn(row, tap)}>{inner}</Link>
+              {message ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <div className={row}>{inner}</div>)
+                : stage ? <Link to="/app/stage" className={cn(row, tap)}>{inner}</Link>
                 : result ? (n.event_id ? <Link to="/app/events/$eventId/result" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
                 : offer ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
                 : n.actor_id ? <Link to="/app/athletes/$userId" params={{ userId: n.actor_id }} className={cn(row, tap)}>{inner}</Link>

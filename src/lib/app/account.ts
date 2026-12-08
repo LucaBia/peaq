@@ -15,8 +15,10 @@ export type Privacy = { public_profile: boolean; show_in_rankings: boolean; acce
  * Other kinds can arrive before the app knows them.
  */
 export type AppNotification = {
-  id: string; kind: "new_follower" | "race_result" | "waitlist_offer" | "new_stage" | (string & {}); actor_id: string | null; actor_username: string | null;
+  id: string; kind: "new_follower" | "race_result" | "waitlist_offer" | "new_stage" | "event_message" | (string & {}); actor_id: string | null; actor_username: string | null;
   event_id: string | null; event_title: string | null; unread: boolean; created_at: string;
+  /** Only for `event_message`: the text an admin wrote to the athletes of a race (docs/sql/25). */
+  body?: string | null;
 };
 
 /** The phone rule of `save_details`: digits with the usual separators, an optional + in front, six digits at least; 30 characters is what the column holds. */
@@ -95,7 +97,12 @@ export const accountService = {
   /** The database enforces these: a hidden profile can't be opened or followed, and can stay out of the rankings. */
   async privacy(): Promise<Privacy> { return (await rows<Privacy>(fn("my_privacy")))[0] ?? { public_profile: true, show_in_rankings: true, accept_followers: true, photo_consent: false }; },
   async savePrivacy(p: Privacy) { await run("save_privacy", { _public_profile: p.public_profile, _show_in_rankings: p.show_in_rankings, _accept_followers: p.accept_followers, _photo_consent: p.photo_consent }); },
-  async notifications(): Promise<AppNotification[]> { return rows<AppNotification>(fn("my_notifications")); },
+  /** The text of a message from PEAQ comes from its own function: without it (database before docs/sql/25) the list still loads. */
+  async notifications(): Promise<AppNotification[]> {
+    const [list, texts] = await Promise.all([rows<AppNotification>(fn("my_notifications")), rows<{ id: string; body: string | null }>("my_event_messages" as DbFunction).catch(() => [])]);
+    const body = new Map(texts.map((m) => [m.id, m.body]));
+    return list.map((n) => (n.kind === "event_message" ? { ...n, body: body.get(n.id) ?? null } : n));
+  },
   async markNotificationsRead() { await run("mark_notifications_read"); },
   /**
    * The newest «Nuova Tappa» notice not read yet (docs/sql/23), or null. Read from the athlete's own notifications,
