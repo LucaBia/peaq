@@ -6,7 +6,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 
 - `Giometto` è avanti a `main` e `main` non è cambiato: il merge è diretto, senza conflitti. Dal 7 e 8 dicembre contiene anche iscrizione a pagamento, risultati, lobby, check-in, club, viste degli Eventi e pannello admin completo (sotto, «Novità del 7 e 8 dicembre»).
 - Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–25. Il sito pubblicato da `main` gira già su questo database e funziona; con il merge si allineano anche app e pannello.
-- Build, `tsc` e 293 test passano.
+- Build, `tsc` e 443 test passano (più 2 `it.fails` che segnano due difetti noti, sotto in «Da sapere»).
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): già pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
 ## Da fare, in ordine
@@ -38,7 +38,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 
 ## Database
 
-Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le prove a secco sono in `docs/sql/prove/` (10–25): creano dati finti, annullano tutto e usano l'admin `giometto`.
+Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le prove a secco sono in `docs/sql/prove/` (10–25): creano dati finti, annullano tutto e usano l'admin `giometto`. `percorso-completo.sql` rifà tutta la storia in una volta (registrazione, gara, pagamento, lobby, check-in, risultati, club, elimina account; 96 controlli, valori attesi in fondo al file): eseguito l'8 dicembre, tutti uguali. Da rieseguire dopo ogni modifica alle funzioni.
 
 | Script | Contenuto |
 |---|---|
@@ -127,6 +127,8 @@ Calcolo nel database, regole in `game_rules` (versione 3, cioè la 2 più le fas
   - certificati vecchi e segnalazioni oltre 2 anni si cancellano dal pannello: manca un lavoro pianificato;
   - le email di accesso sono solo in italiano e con i vecchi colori;
   - lint: 4875 errori di sola formattazione.
+- **Prove dell'interfaccia**: `src/test/percorsi/` monta le schermate con un database finto (`src/test/dbFinto.ts`) e percorre i flussi di atleta e admin; `regole.test.ts` controlla parole vietate e chiavi uguali in italiano e inglese.
+- **Difetti trovati dalle prove, non corretti**: in `Payments.tsx` la conferma di «Segna pagato» si apre dentro il foglio e in jsdom risulta non toccabile (da provare in un browser vero); plurali con un solo elemento («1 risultati», «1 atleti») nei testi del pannello.
 - **Simulazione del rating**: `bun run simula` (15 secondi, niente database) rifà un anno di gare finte con lo stesso calcolo del database, copiato in `scripts/simulazione-rating/motore.ts`; rapporto in `docs/07`. Se cambia il calcolo nel database va aggiornata anche la copia.
 - **Varco nel rating di partenza**: si ricalcola a ogni cambio del tempo dichiarato finché `rated_races = 0`, quindi anche dopo una gara corsa in una partenza con meno di 5 classificati.
 - **Regole copiate nel codice**: soglie, XP e premi sono anche nel codice dell'app; una nuova versione di `game_rules` non aggiorna l'interfaccia.
