@@ -44,10 +44,11 @@ export function RatingGuide() {
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={g.title} to="/app" />
-      <ol className="space-y-3 px-4 pb-8 pt-2">
+      <ol className="space-y-3 px-4 pt-2">
         {g.items.map((it, i) => (
           <li key={it.t} className="flex gap-3 rounded-[1.75rem] border-[1.5px] p-5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground" aria-hidden>{i + 1}</span>
+            {/* The last card («Ritirato o assente?») has a red number, as in Figma B8. */}
+            <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-primary-foreground", i === g.items.length - 1 ? "bg-destructive" : "bg-primary")} aria-hidden>{i + 1}</span>
             <div className="min-w-0 flex-1">
               <h2 className="pt-0.5 text-[1.1875rem] font-medium leading-snug">{it.t}</h2>
               <p className="mt-1 text-[0.9375rem] text-muted-foreground">{it.d}</p>
@@ -55,8 +56,9 @@ export function RatingGuide() {
             </div>
           </li>
         ))}
-        <li className="px-2 pt-1 text-sm text-muted-foreground">{g.note}</li>
       </ol>
+      {/* Outside the list: it is a note, not an eighth point. */}
+      <p className="px-6 pb-8 pt-4 text-sm text-muted-foreground">{g.note}</p>
     </main>
   );
 }
@@ -88,10 +90,10 @@ export function LeaguesGuide({ current }: { current?: League | null | undefined 
             <Link to="/app/leagues/$league" params={{ league: l }} className="relative flex aspect-square flex-col justify-between overflow-hidden rounded-3xl p-4 transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: leagueColorVar(l), color: leagueInk(l) }}>
               <Ridge i={i} />
               <div className="relative flex flex-col items-start gap-1.5">
-                <span className="whitespace-nowrap text-xs font-semibold">{fmt(g.range, { r: leagueRange(l) })}</span>
+                <span className="whitespace-nowrap text-[0.8125rem] font-semibold">{fmt(g.range, { r: leagueRange(l) })}</span>
                 {current === l && <span className={cn(label, here)}>{g.here}</span>}
               </div>
-              <div className="relative"><h2 className="text-2xl font-bold leading-tight">{t.leagues[l]}</h2><p className="text-xs">{g.tag[l]}</p></div>
+              <div className="relative"><h2 className="text-[1.875rem] font-bold leading-tight">{t.leagues[l]}</h2><p className="text-[0.8125rem] font-medium">{g.tag[l]}</p></div>
             </Link>
           </li>
         ))}
@@ -106,7 +108,8 @@ export function LeagueGuide({ league, current }: { league: League; current?: Lea
   const g = t.guide.leagues, x = t.guide.league.items[league];
   const i = LEAGUES.indexOf(league), prev = LEAGUES[i - 1], next = LEAGUES[i + 1];
   const color = `var(--league-${league})`;
-  const nav = "inline-flex min-h-11 items-center gap-1 font-semibold underline-offset-4 hover:underline";
+  // Blue links to the leagues next to it, as in Figma B2d.
+  const nav = "inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.leagues[league]} to="/app/leagues" />
@@ -117,13 +120,13 @@ export function LeagueGuide({ league, current }: { league: League; current?: Lea
             <span className="text-[0.8125rem] font-semibold">{fmt(g.range, { r: leagueRange(league) })}</span>
             {current === league && <span className={cn(label, here)}>{g.here}</span>}
           </div>
-          <h2 className="relative mt-1 text-[2rem] font-bold leading-[1.1]">{g.tag[league]}</h2>
+          <h2 className="relative mt-1 text-[2.125rem] font-bold leading-[1.1]">{g.tag[league]}</h2>
         </section>
 
         <section>
           <h3 className={cn(label, "px-4 text-muted-foreground")}>{t.guide.league.who}</h3>
           <ul className="mt-2 space-y-3 rounded-3xl border p-5">
-            {x.who.map((w) => <li key={w} className="flex items-start gap-3 text-[0.9375rem]"><span className="mt-2 size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />{w}</li>)}
+            {x.who.map((w) => <li key={w} className="flex items-start gap-3 text-[0.9375rem] font-medium"><span className="mt-2 size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />{w}</li>)}
           </ul>
         </section>
 
@@ -181,7 +184,7 @@ export function StageGuide({ level, xp, credits = [], creditsError = false }: { 
 
         <section>
           <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{g.prizesTitle}</h2>
-          <ol className="mt-2 px-1">
+          <ol className="mt-3 rounded-[1.75rem] border-[1.5px] px-5 py-2">
             {g.prizes.map((p, i) => {
               const done = level >= p.s, isNext = p === nextPrize;
               return (
@@ -216,9 +219,18 @@ export function StageGuide({ level, xp, credits = [], creditsError = false }: { 
           </section>
         )}
 
+        {/* Figma B7 «Card invito»: to «Invita un amico», where the link to share is. */}
+        <Link to="/app/invite" className="flex items-center gap-4 rounded-[1.75rem] bg-primary/[0.08] p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <span className="min-w-0 flex-1">
+            <span className="block text-xl font-medium">{g.invite.title}</span>
+            <span className="mt-1 block text-[0.8125rem]">{g.invite.body}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-0.5 text-[0.9375rem] font-medium text-primary">{g.invite.cta}<ChevronRight className="size-4" aria-hidden /></span>
+        </Link>
+
         <section>
           <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{g.earnTitle}</h2>
-          <ul className="mt-3 space-y-3 px-1">
+          <ul className="mt-3 space-y-3 rounded-[1.75rem] border-[1.5px] p-5">
             {g.earn.map((e) => <li key={e.t} className="flex items-baseline justify-between gap-4"><span>{e.t}</span><span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{e.v}</span></li>)}
           </ul>
         </section>

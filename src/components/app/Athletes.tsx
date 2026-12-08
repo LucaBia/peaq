@@ -9,12 +9,16 @@ import { BackHeader, Notice, PrimaryButton, SearchBox, Segmented } from "./ui";
 
 type Tab = "followers" | "following";
 
-function FollowButton({ on, busy, onClick }: { on: boolean; busy?: boolean | undefined; onClick: () => void }) {
+/**
+ * «Segui» / «Segui già». The words say the state (so no aria-pressed: a toggle must keep the same name); the athlete's
+ * name is added for screen readers, otherwise a list reads «Segui, Segui, Segui» without saying whom.
+ */
+function FollowButton({ on, busy, name, onClick }: { on: boolean; busy?: boolean | undefined; name: string; onClick: () => void }) {
   const { t } = useAppLang();
   return (
-    <button type="button" onClick={onClick} disabled={busy} aria-pressed={on}
+    <button type="button" onClick={onClick} disabled={busy}
       className={cn("min-h-11 shrink-0 rounded-full px-4 text-sm font-medium transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", on ? "border bg-background" : "bg-primary text-primary-foreground")}>
-      {on ? t.soc.followingBtn : t.soc.follow}
+      {on ? t.soc.followingBtn : t.soc.follow}<span className="sr-only"> {name}</span>
     </button>
   );
 }
@@ -46,11 +50,11 @@ function Rows({ list, meId, busyId, onToggle }: { list: AthleteRow[]; meId: stri
           <Link to="/app/athletes/$userId" params={{ userId: a.userId }} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium" aria-hidden>{initials(a.username)}</span>
             <span className="min-w-0">
-              <span className="block truncate text-[1.0625rem]">{a.username}</span>
+              <span className="block truncate text-[1.0625rem] font-medium">{a.username}</span>
               <span className="block truncate text-xs text-muted-foreground">{[a.bib && `#${a.bib}`, a.league && t.leagues[a.league], a.discipline && t.disc[a.discipline], a.city].filter(Boolean).join(" · ")}</span>
             </span>
           </Link>
-          {a.userId !== meId && <FollowButton on={a.following} busy={busyId === a.userId} onClick={() => onToggle(a)} />}
+          {a.userId !== meId && <FollowButton on={a.following} busy={busyId === a.userId} name={a.username} onClick={() => onToggle(a)} />}
         </li>
       ))}
     </ul>

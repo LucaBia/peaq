@@ -86,7 +86,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
   const history = stats?.points[sport] ?? [], shown = history.slice(-10), last = history.at(-1);
   const races = (stats?.results ?? []).filter((r) => r.sport === sport);
   const st = summarize(races, history, them?.rating ?? null);
-  const cells = useStatCells(sport, st, them?.rating ?? null);
+  const cells = useStatCells(sport, st, them?.rating ?? null, history);
   const rank = stats?.cityRank[sport];
   const nextXp = xpForNextStage(a.level), stageXp = xpInStage(a.level, a.xp);
   const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ }) : "—");
@@ -124,7 +124,8 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
             ))}
           </dl>
           {!isMe && (
-            <button type="button" onClick={onToggle} disabled={busy} aria-pressed={a.following}
+            // The words say the state («Segui» / «Segui già»): no aria-pressed, a toggle must keep the same name.
+            <button type="button" onClick={onToggle} disabled={busy}
               className={cn("mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full text-base font-semibold transition-colors active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 a.following ? "bg-muted text-foreground" : "bg-primary text-primary-foreground")}>
               {a.following && <Check className="size-[1.125rem]" aria-hidden />}{a.following ? t.soc.followingBtn : t.soc.follow}
@@ -144,7 +145,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
             </div>
             <div className="mt-1 flex items-center justify-between gap-3">
               <span className="text-7xl font-light tabular-nums leading-none">{them.rating}</span>
-              <span className="rounded-full px-6 py-2.5 font-semibold" style={{ background: leagueColorVar(them.league), color: leagueInk(them.league) }}>{t.leagues[them.league]}</span>
+              <span className="rounded-full px-6 py-2.5 text-xl font-medium leading-6" style={{ background: leagueColorVar(them.league), color: leagueInk(them.league) }}>{t.leagues[them.league]}</span>
             </div>
             <div className="mt-5 h-2.5 rounded-full bg-black/10" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: leagueColorVar(them.league) }} /></div>
             <p className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
@@ -178,7 +179,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
         )}
 
         <h2 className={heading}>{t.soc.statsTitle}</h2>
-        {stats === undefined ? <div className="h-56 animate-pulse rounded-[1.75rem] bg-muted/60" aria-busy="true" aria-label={t.common.loading} />
+        {stats === undefined ? <div role="status" className="h-56 animate-pulse rounded-[1.75rem] bg-muted/60"><span className="sr-only">{t.common.loading}</span></div>
           : stats === null ? (
             <div className="space-y-3">
               <Notice tone="error">{t.common.networkError}</Notice>

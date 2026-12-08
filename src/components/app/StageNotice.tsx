@@ -28,7 +28,7 @@ export function StageNoticeScreen({ stage, level, xp, busy, onDone }: { stage: n
         {prize && (
           <section className="mt-10 w-full rounded-3xl border p-5 text-left">
             <h2 className="text-xs uppercase tracking-[0.08em] text-muted-foreground">{t.prof.stageUnlocked}</h2>
-            <p className="mt-1 text-[1.375rem] leading-tight">{prize.t}</p>
+            <p className="mt-1 text-[1.375rem] font-medium leading-tight">{prize.t}</p>
           </section>
         )}
       </div>

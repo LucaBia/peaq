@@ -5,7 +5,7 @@ import { CalendarX, ChevronRight, Flag, IdCard, Megaphone, Ticket, Trophy } from
 import { Bib } from "./Bib";
 import { BackHeader, PrimaryButton, Segmented } from "./ui";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
+import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import type { AppNotification } from "@/lib/app/account";
 import type { AppEvent } from "@/lib/app/events";
 import { mineLabel } from "@/lib/app/registration";
@@ -19,10 +19,12 @@ const cap = "text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted
 const clock = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(s % 60).padStart(2, "0")}`; };
 /** Best finishing time for each race distance. */
 function bestTimes(results: RaceResult[]) {
-  const best = new Map<number, { km: number; ms: number; title: string }>();
-  for (const r of results) if (r.status === "finished" && r.timeMs && r.distanceM) { const km = r.distanceM / 1000, b = best.get(km); if (!b || r.timeMs < b.ms) best.set(km, { km, ms: r.timeMs, title: r.eventTitle ?? "" }); }
+  const best = new Map<number, { km: number; ms: number; title: string; at: string | null }>();
+  for (const r of results) if (r.status === "finished" && r.timeMs && r.distanceM) { const km = r.distanceM / 1000, b = best.get(km); if (!b || r.timeMs < b.ms) best.set(km, { km, ms: r.timeMs, title: r.eventTitle ?? "", at: r.at }); }
   return [...best.values()].sort((a, b) => a.km - b.km);
 }
+/** "7 giu", "7 Jun": the day of a race in the short form of the chart and of the notes (Figma B2). */
+const shortDay = (s: string, lang: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: RACE_TZ });
 
 /**
  * "Le mie gare" (Figma B3): what is coming up and what has been raced. `mine` is the status of my registration to each
@@ -57,15 +59,17 @@ export function RatingChart({ points }: { points: RatingPoint[] }) {
   const { t, lang } = useAppLang();
   const [sel, setSel] = useState<number | null>(null);
   const vals = points.map((p) => p.rating), lo = Math.min(...vals) - 30, hi = Math.max(...vals) + 30;
-  const x = (i: number) => (points.length === 1 ? 180 : 12 + (i * 336) / (points.length - 1)), y = (v: number) => 150 - ((v - lo) / (hi - lo)) * 140;
-  const day = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: RACE_TZ });
+  // The line starts after the league names on the left (Figma B2), so the first point never covers them.
+  const x = (i: number) => (points.length === 1 ? 200 : 52 + (i * 296) / (points.length - 1)), y = (v: number) => 150 - ((v - lo) / (hi - lo)) * 140;
+  const day = (s: string) => shortDay(s, lang);
   const p = sel != null ? points[sel] : undefined;
   return (
     <div>
       {/* A group, not an image: each point is a button that the keyboard reaches and a screen reader reads (race, date, rating). */}
       <svg viewBox="0 0 360 160" className="mt-3 w-full" role="group" aria-label={t.stats.chart}>
+        {/* Each threshold with the league that starts there, in its colour readable on white (Figma B2: «Cresta» above 500). */}
         {LEAGUES.filter((l) => LEAGUE_FLOOR[l] > lo && LEAGUE_FLOOR[l] < hi).map((l) => (
-          <g key={l} aria-hidden><line x1="0" x2="360" y1={y(LEAGUE_FLOOR[l])} y2={y(LEAGUE_FLOOR[l])} stroke="#b9bdc7" strokeWidth="1.5" strokeDasharray="4 4" /><text x="358" y={y(LEAGUE_FLOOR[l]) - 4} textAnchor="end" fontSize="11" fill="#6b7080">{LEAGUE_FLOOR[l]}</text></g>
+          <g key={l} aria-hidden><line x1="0" x2="360" y1={y(LEAGUE_FLOOR[l])} y2={y(LEAGUE_FLOOR[l])} stroke="#b9bdc7" strokeWidth="1.5" strokeDasharray="4 4" /><text x="2" y={y(LEAGUE_FLOOR[l]) - 4} fontSize="11" fill={LEAGUE_TEXT[l]}>{t.leagues[l]}</text><text x="358" y={y(LEAGUE_FLOOR[l]) - 4} textAnchor="end" fontSize="11" fill="#6b7080">{LEAGUE_FLOOR[l]}</text></g>
         ))}
         <polyline points={points.map((q, i) => `${x(i)},${y(q.rating)}`).join(" ")} fill="none" stroke="black" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden />
         {points.map((q, i) => <circle key={i} cx={x(i)} cy={y(q.rating)} r={sel === i ? 6 : 4} fill={sel === i ? "var(--primary)" : "black"} aria-hidden />)}
@@ -83,19 +87,25 @@ export function RatingChart({ points }: { points: RatingPoint[] }) {
   );
 }
 
-/** The six numbers of "Gare e risultati" as label, value and note: the same on one's own page and on another athlete's. */
-export function useStatCells(sport: StatSport, st: SportStats, rating: number | null): [string, string, string][] {
+/**
+ * The six numbers of "Gare e risultati" as label, value and note: the same on one's own page and on another athlete's.
+ * `points` (the rating history of the sport) gives the day and the race of the highest rating, as in Figma B2.
+ */
+export function useStatCells(sport: StatSport, st: SportStats, rating: number | null, points: RatingPoint[] = []): [string, string, string][] {
   const { t, lang } = useAppLang();
   const s = t.stats;
   // Km or miles as chosen in Settings › Units; decimals as the app's language writes them (3,5 km, 3.5 km).
   const u = useUnits(lang);
+  // The latest race after which the rating was the highest; none when the highest is the one before the first race.
+  const peak = st.maxRating != null ? points.filter((p) => p.rating === st.maxRating).at(-1) : undefined;
+  const raceOn = (title: string | null, at: string, dayFirst = false) => (dayFirst ? [shortDay(at, lang), title] : [title, shortDay(at, lang)]).filter(Boolean).join(" · ");
   return [
     [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
     [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, ""],
     [u.units.distance === "mi" ? t.profilo.units.racedMi : s.km, st.races ? u.distanceNumber(st.km) : s.none, st.races ? fmt(t.profilo.units.avg, { n: u.distance(st.km / st.races) }) : ""],
     [s.avgPlace, st.avgPlace ? `${st.avgPlace}°` : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
-    [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === rating ? s.today : ""],
-    [s.best, st.best ? `+${st.best.delta}` : s.none, st.best?.eventTitle ?? ""],
+    [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === rating ? s.today : peak ? raceOn(peak.eventTitle, peak.at, true) : ""],
+    [s.best, st.best ? `+${st.best.delta}` : s.none, st.best ? raceOn(st.best.eventTitle, st.best.at) : ""],
   ];
 }
 
@@ -117,7 +127,8 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
   const gain = shown.reduce((sum, p) => sum + p.delta, 0);
   const records = bestTimes(results.filter((x) => x.sport === sport));
   const span = next ? (r ? Math.min(1, Math.max(0, (r.rating - LEAGUE_FLOOR[league]) / (LEAGUE_FLOOR[next] - LEAGUE_FLOOR[league]))) : 0) : 1;
-  const cells = useStatCells(sport, st, r?.rating ?? null);
+  const cells = useStatCells(sport, st, r?.rating ?? null, all);
+  const link = "flex min-h-11 items-center gap-1 font-medium underline-offset-4 hover:underline";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={s.title} to="/app" />
@@ -127,19 +138,19 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
 
         {r && (
           <section className={card}>
-            <p className="text-sm text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</p>
+            <p className="text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</p>
             <div className="mt-1 flex items-center justify-between gap-3">
               <span className="text-7xl font-light tabular-nums leading-none">{r.rating}</span>
-              <span className="rounded-full px-6 py-2.5 font-semibold" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{t.leagues[league]}</span>
+              <span className="rounded-full px-6 py-2.5 text-xl font-medium leading-6" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{t.leagues[league]}</span>
             </div>
-            <p className="mt-4 text-sm font-semibold">{next ? fmt(t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</p>
+            <p className="mt-4">{next ? fmt(t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</p>
             <div className="mt-2 h-2.5 rounded-full bg-[#e0e0e0]" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: `var(--league-${league})` }} /></div>
           </section>
         )}
 
         <section className={card}>
           <div className="flex items-start justify-between gap-3">
-            <div><h2 className={cap}>{s.chart}</h2>{all.length > 0 && <p className="mt-1 text-lg font-semibold">{fmt(shown.length === 1 ? s.chartDelta1 : s.chartDelta, { n: `${gain > 0 ? "+" : ""}${gain}`, k: shown.length })}</p>}</div>
+            <div><h2 className="text-[0.9375rem] text-muted-foreground">{s.chart}</h2>{all.length > 0 && <p className="mt-1 font-medium">{fmt(shown.length === 1 ? s.chartDelta1 : s.chartDelta, { n: `${gain > 0 ? "+" : ""}${gain}`, k: shown.length })}</p>}</div>
             {all.length > 5 && (
               <div role="group" aria-label={s.chart} className="flex gap-1.5">
                 {([[true, s.last5], [false, s.all]] as const).map(([v, l]) => <button key={l} type="button" onClick={() => setLast5(v)} aria-pressed={last5 === v} className={cn("min-h-11 rounded-full border-[1.5px] px-4 text-sm font-medium", last5 === v ? "border-foreground bg-foreground text-background" : "border-border")}>{l}</button>)}
@@ -151,21 +162,22 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
 
         <h2 className="px-1 pt-3 text-2xl font-bold tracking-tight">{s.racesTitle}</h2>
         <section className={cn(card, "grid grid-cols-2 gap-x-4 gap-y-5")}>
-          {cells.map(([label, value, note]) => <div key={label}><p className={cap}>{label}</p><p className="mt-1 text-[1.625rem] leading-tight tabular-nums">{value}</p>{note && <p className="truncate text-[0.8125rem] text-muted-foreground">{note}</p>}</div>)}
+          {cells.map(([label, value, note]) => <div key={label}><p className={cap}>{label}</p><p className="mt-1 text-[1.625rem] font-medium leading-tight tabular-nums">{value}</p>{note && <p className="truncate text-[0.8125rem] text-muted-foreground">{note}</p>}</div>)}
           {st.races === 0 && <p className="col-span-2 border-t pt-4 text-[0.9375rem] text-muted-foreground">{s.empty}</p>}
         </section>
         {st.races === 0 && <Link to="/app/events" className="block"><PrimaryButton tabIndex={-1}>{t.inbox.find}</PrimaryButton></Link>}
+        {/* Right under the numbers, as in Figma B2. */}
+        <Link to="/app/races" className={cn(link, "px-1 text-[0.9375rem] text-primary")}>{t.races.all}<ChevronRight className="size-4" aria-hidden /></Link>
         {records.length > 0 && (
-          <section className={card}>
-            <h2 className="text-xl font-semibold">{s.records}</h2>
-            <ul className="mt-2 divide-y">{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{u.distance(x.km, u.units.distance === "km" ? 3 : 2)}</span><span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{x.title}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
+          <section>
+            <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{s.records}</h2>
+            <ul className={cn(card, "mt-3 divide-y py-2")}>{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{u.distance(x.km, u.units.distance === "km" ? 3 : 2)}</span><span className="min-w-0 flex-1 truncate text-[0.9375rem]">{[x.title, x.at && shortDay(x.at, lang)].filter(Boolean).join(" · ")}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
           </section>
         )}
 
         <nav className="space-y-1 px-1 pt-2">
-          <Link to="/app/races" className="flex min-h-11 items-center gap-1 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.races.all}<ChevronRight className="size-4" aria-hidden /></Link>
-          <Link to="/app/leagues" className="flex min-h-11 items-center gap-1 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{s.leagues}<ChevronRight className="size-4" aria-hidden /></Link>
-          <Link to="/app/rating" className="flex min-h-11 items-center gap-1 font-medium underline-offset-4 hover:underline">{s.how}<ChevronRight className="size-4" aria-hidden /></Link>
+          <Link to="/app/leagues" className={cn(link, "text-[0.9375rem] text-primary")}>{s.leagues}<ChevronRight className="size-4" aria-hidden /></Link>
+          <Link to="/app/rating" className={link}>{s.how}<ChevronRight className="size-4" aria-hidden /></Link>
         </nav>
       </div>
     </main>
