@@ -1,12 +1,12 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AthletesScreen } from "@/components/app/Athletes";
 import { RatingGuide, StageGuide } from "@/components/app/Guides";
 import { ProfileScreen, type ProfileRating } from "@/components/app/Profile";
-import { StatsScreen } from "@/components/app/Stats";
+import { RacesScreen, StatsScreen } from "@/components/app/Stats";
 import type { RaceResult, RatingPoint } from "@/lib/app/stats";
 import type { AthleteRow } from "@/lib/app/social";
-import { mostra } from "@/test/aiuti";
+import { gara, mostra } from "@/test/aiuti";
 
 /**
  * Area B dopo il confronto con Figma (9 dicembre): Profilo (B1), I miei numeri (B2), Tappa (B7), Come funziona il
@@ -60,6 +60,31 @@ describe("I miei numeri (Figma B2)", () => {
     const giu = { ...points, run: [...points.run, { at: "2026-11-02T08:00:00Z", rating: 600, delta: -12, eventTitle: "Navigli 8K" }] };
     await mostra(<StatsScreen bib={236} username="giometto" ratings={[{ discipline: "run", rating: 600, league: "cresta" }]} points={giu} results={results} />);
     expect(screen.getByText("12 ott · Colli Euganei 10K")).toBeTruthy();
+  });
+});
+
+describe("Le mie gare (Figma B3)", () => {
+  it("prossime: il giorno sul riquadro e lo stato con i colori della scheda Eventi (verde mio, blu ancora aperto)", async () => {
+    const night = gara({ id: "e1", title: "Night 10K", startsAt: "2031-11-10T18:15:00Z", location: "Milano", distanceM: 10000, signup: "register" });
+    const grappa = gara({ id: "e2", title: "Monte Grappa Hill Run", startsAt: "2031-11-15T08:00:00Z", location: "Bassano", signup: "register" });
+    await mostra(<RacesScreen upcoming={[night, grappa]} results={[]} mine={{ e1: "confirmed", e2: "waiting" }} />);
+    const riga = screen.getByRole("link", { name: /Night 10K/ });
+    expect(riga.textContent).toContain("10nov");
+    expect(riga.textContent).toContain("Milano · 10 km");
+    expect(screen.getByText("Iscritto").className).toContain("bg-success");
+    expect(screen.getByText("In lista d'attesa").className).toContain("bg-primary");
+  });
+
+  it("fatte: il posto nel cerchio, distanza e tempo per le proprie gare, la parola per chi si è ritirato", async () => {
+    const fatte: RaceResult[] = [
+      { sport: "run", status: "finished", position: 3, distanceM: 10000, timeMs: 2_478_000, eventTitle: "Colli Euganei 10K", at: "2026-10-12T08:00:00Z" },
+      { sport: "run", status: "dnf", position: null, distanceM: 8000, timeMs: null, eventTitle: "Padova Night Run", at: "2026-09-28T18:00:00Z" },
+    ];
+    await mostra(<RacesScreen upcoming={[]} results={fatte} />);
+    fireEvent.click(screen.getByRole("button", { name: "Fatte" }));
+    expect(screen.getByText("3°")).toBeTruthy();
+    expect(screen.getByText("12 ott 2026 · Corsa · 10 km · 41:18")).toBeTruthy();
+    expect(screen.getByText("28 set 2026 · Corsa · 8 km · Ritirato")).toBeTruthy();
   });
 });
 

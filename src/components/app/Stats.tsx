@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RACE_TZ } from "@/lib/app/events";
+import { dateParts, RACE_TZ } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
 import { CalendarX, ChevronRight, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
@@ -28,13 +28,18 @@ const shortDay = (s: string, lang: string) => new Date(s).toLocaleDateString(lan
 
 /**
  * "Le mie gare" (Figma B3): what is coming up and what has been raced. `mine` is the status of my registration to each
- * upcoming race: one that is not a confirmed spot yet (to pay, waiting list, spot offered) says so under its name.
+ * upcoming race, as a tag under its name with the colours of the Events list: green when the spot is mine (Iscritto,
+ * or Confermato for a race that is only confirmed), blue while something is still open (to pay, waiting list, offered).
+ * Upcoming races have the day on a tile; races done have the place in a round badge (black for the podium) and, being
+ * my own results, distance and time.
  */
 export function RacesScreen({ upcoming, results, mine = {} }: { upcoming: AppEvent[]; results: RaceResult[]; mine?: Record<string, string> | undefined }) {
   const { t, lang } = useAppLang();
+  const { meters } = useUnits(lang);
   const [tab, setTab] = useState<"next" | "done">("next");
   const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ }) : t.ev.dateTbd);
-  const row = "flex min-h-16 items-center justify-between gap-3 px-5 py-2.5";
+  const row = "flex min-h-16 items-center gap-3.5 px-4 py-3";
+  const title = "block truncate text-[1.0625rem] font-medium", meta = "block text-[0.8125rem] text-muted-foreground";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.races.title} to="/app" />
@@ -42,11 +47,41 @@ export function RacesScreen({ upcoming, results, mine = {} }: { upcoming: AppEve
         <Segmented label={t.races.title} value={tab} onChange={setTab} options={[{ value: "next", label: t.races.next }, { value: "done", label: t.races.done }]} />
         {tab === "next" ? (upcoming.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></p> : (
           <ul className="divide-y overflow-hidden rounded-3xl border">
-            {upcoming.map((e) => <li key={e.id}><Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "hover:bg-muted/50")}><span className="min-w-0"><span className="block truncate font-medium">{e.title}</span><span className="block text-sm text-muted-foreground">{day(e.startsAt)} · {e.location}</span>{mineLabel(mine[e.id]) && <span className="mt-1 inline-block rounded-full bg-[#ebf0ff] px-2.5 py-0.5 text-xs font-semibold text-primary">{t.races.mine[mineLabel(mine[e.id])!]}</span>}</span><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link></li>)}
+            {upcoming.map((e) => {
+              const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
+              const status = mine[e.id], open = mineLabel(status);
+              const tag = open ? t.races.mine[open] : status === "confirmed" || status === "checked_in" ? (e.signup === "register" ? t.reg.registeredTag : t.ev.tagConfirmed) : null;
+              const line = d ? [d.weekday.slice(0, 3), d.time, e.location, e.distanceM ? meters(e.distanceM) : null] : [t.ev.dateTbd, e.location];
+              return (
+                <li key={e.id}>
+                  <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "min-h-24 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}>
+                    <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-muted leading-none">
+                      {d ? <><span className="text-2xl font-bold tabular-nums">{d.day}</span><span className="mt-1 text-[0.6875rem] font-bold uppercase text-muted-foreground">{d.month}</span></> : <span className="text-2xl font-bold" aria-hidden>?</span>}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={title}>{e.title}</span>
+                      <span className={meta}>{line.filter(Boolean).join(" · ")}</span>
+                      {tag && <span className={cn("mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em]", open ? "bg-primary text-primary-foreground" : "bg-success text-white")}>{tag}</span>}
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )) : results.length === 0 ? <p className="px-1 text-muted-foreground">{t.races.noneDone}</p> : (
           <ul className="divide-y overflow-hidden rounded-3xl border">
-            {results.map((r, i) => <li key={i} className={row}><span className="min-w-0"><span className="block truncate font-medium">{r.eventTitle ?? "—"}</span><span className="block text-sm text-muted-foreground">{day(r.at)} · {t.ev[r.sport]}</span></span><span className="shrink-0 text-right font-semibold">{r.status === "finished" && r.position ? `${r.position}°` : t.races.status[r.status as "dnf"] ?? r.status}</span></li>)}
+            {results.map((r, i) => {
+              const place = r.status === "finished" ? r.position : null;
+              const line = [day(r.at), t.ev[r.sport], r.distanceM ? meters(r.distanceM) : null, r.status === "finished" && r.timeMs ? clock(r.timeMs) : null, r.status !== "finished" ? t.races.status[r.status as "dnf"] ?? r.status : null];
+              return (
+                <li key={i} className={row}>
+                  {/* Who retired or didn't start has a dash here and the word in the line below. */}
+                  <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? `${place}°` : "–"}</span>
+                  <span className="min-w-0 flex-1"><span className={title}>{r.eventTitle ?? "—"}</span><span className={meta}>{line.filter(Boolean).join(" · ")}</span></span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
