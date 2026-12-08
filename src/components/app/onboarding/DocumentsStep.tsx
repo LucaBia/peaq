@@ -5,7 +5,10 @@ import { useAppLang } from "@/lib/app/i18n";
 import { athleteService } from "@/lib/app/athlete";
 import { useOb } from "./context";
 
-/** Step 5. The cards and their forms live in ../Documents, shared with Settings › Documents. */
+/**
+ * Step 5 (Figma A9c): two cards, medical certificate and membership card, that open in place; the card one also lets
+ * the athlete ask for the PEAQ card there. The cards and their forms live in ../Documents, shared with Settings › Documents.
+ */
 export function DocumentsStep() {
   const { t } = useAppLang();
   const { userId, data, goTo, refresh } = useOb();
@@ -24,7 +27,7 @@ export function DocumentsStep() {
         <Title sub={t.ob.doc.sub}>{t.ob.doc.title}</Title>
         <div className="space-y-4">
           <FriendlyNote />
-          <DocumentsForm userId={userId} initial={data.documents} onDocs={(d) => setCount(d.length)} />
+          <DocumentsForm userId={userId} initial={data.documents} onDocs={(d) => setCount(d.length)} compact />
           {err && <Notice tone="error">{t.common.networkError}</Notice>}
         </div>
       </Body>

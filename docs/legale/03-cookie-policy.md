@@ -16,6 +16,7 @@ PEAQ usa **solo strumenti tecnici**, necessari a far funzionare il sito e l'app.
 |---|---|---|---|
 | `sb-[…]-auth-token` | Memoria locale del browser | Ti tiene connesso al tuo account (Supabase) | Finché esci dall'account |
 | `peaq-lang` | Memoria locale del browser | Ricorda la lingua che hai scelto (italiano o inglese) | Finché non la cancelli |
+| `peaq-units` | Memoria locale del browser | Ricorda le unità che hai scelto (km o miglia, kg o libbre) | Finché non la cancelli |
 | `peaq-invite` | Memoria locale del browser | Ricorda il codice dell'amico che ti ha invitato, finché crei l'account | 30 giorni |
 | `peaq-next` | Memoria locale del browser | Riapre la pagina che avevi aperto (per esempio una gara) dopo l'accesso | 24 ore |
 | `peaq-invite-done-[…]` | Memoria locale del browser | Ricorda che il codice dell'amico è già stato usato, per non riproporlo | Finché non la cancelli |

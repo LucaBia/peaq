@@ -4,11 +4,13 @@ import { Check, ChevronRight, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import type { NotifChoices } from "@/lib/app/athlete";
+import type { DocumentRow, NotifChoices } from "@/lib/app/athlete";
+import { CERT_SPORTS, docState, latestDoc } from "@/lib/app/documents";
+import { useUnits, type Units } from "@/lib/app/units";
 import { cn } from "@/lib/utils";
 import { BackHeader, Notice, PrimaryButton, Sheet } from "./ui";
 
-type Doc = { doc_type: string; status: string; expires_on: string | null };
+type Doc = Pick<DocumentRow, "doc_type" | "status" | "expires_on" | "created_at"> & { sport?: string | null };
 
 function Group({ title, children }: { title?: string; children: ReactNode }) {
   return <section>{title && <h2 className="px-4 pb-2 text-sm text-muted-foreground">{title}</h2>}<div className="divide-y overflow-hidden rounded-3xl border">{children}</div></section>;
@@ -18,12 +20,12 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
 export const SUPPORT_EMAIL = "peaqrace@gmail.com";
 
 /** One line of a settings list: a link when it has `to`, an outside link (email) when it has `href`, a button when it has `onClick`, plain information otherwise. */
-function Row({ label, value, to, href, onClick }: { label: string; value?: ReactNode; to?: string; href?: string; onClick?: () => void }) {
+function Row({ label, value, to, search, href, onClick }: { label: string; value?: ReactNode; to?: string; search?: Record<string, string>; href?: string; onClick?: () => void }) {
   const cls = "flex min-h-14 w-full items-center gap-3 px-5 py-2 text-left";
   const tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
   const inner = <><span className="flex-1 text-[1.0625rem]">{label}</span>{value != null && <span className="max-w-[55%] truncate text-sm text-muted-foreground">{value}</span>}{(to || href || onClick) && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}</>;
   if (href) return <a href={href} onClick={onClick} className={cn(cls, tap)}>{inner}</a>;
-  return to ? <Link to={to} className={cn(cls, tap)}>{inner}</Link> : onClick ? <button type="button" onClick={onClick} className={cn(cls, tap)}>{inner}</button> : <div className={cls}>{inner}</div>;
+  return to ? <Link to={to} search={search as never} className={cn(cls, tap)}>{inner}</Link> : onClick ? <button type="button" onClick={onClick} className={cn(cls, tap)}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
 
 /** Settings (Figma B4): only the rows that work today; the others arrive with their pages. */
@@ -39,11 +41,15 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
     setDel("busy");
     try { await onDelete?.(); } catch (e) { setDel(String((e as { message?: string })?.message).includes("admin_cannot_delete") ? "admin" : "error"); }
   }
-  const doc = (type: string, none: string) => {
-    const d = documents.filter((x) => x.doc_type === type).at(-1);
+  const { units } = useUnits(lang);
+  // Of the two certificates (athletics, cycling) the row says the best news: a valid one, else one being checked, …
+  const doc = (type: "medical_certificate" | "membership_card", none: string) => {
+    const all = (type === "medical_certificate" ? CERT_SPORTS.map((s) => latestDoc(documents as DocumentRow[], type, s)) : [latestDoc(documents as DocumentRow[], type)]).filter((d) => !!d);
+    const order = ["approved", "pending", "expired", "rejected"] as const;
+    const d = all.map((x) => ({ x, s: docState(x) })).sort((a, b) => order.indexOf(a.s as "approved") - order.indexOf(b.s as "approved"))[0];
     if (!d) return none;
-    if (d.status === "approved" && d.expires_on) return fmt(t.set.validUntil, { d: new Date(d.expires_on).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) });
-    return t.ob.doc.status[d.status as "pending"];
+    if (d.s === "approved" && d.x.expires_on) return fmt(t.set.validUntil, { d: new Date(`${d.x.expires_on}T12:00:00Z`).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) });
+    return t.ob.doc.status[d.s as "pending"];
   };
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
@@ -54,11 +60,12 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
           <Row label={t.set.username} value={username} />
           <Row label={t.acc.personal} value={t.acc.personalValue} to="/app/personal" />
           <Row label={t.set.sports} value={discipline ? t.disc[discipline] : "—"} to="/app/sports" />
-          <Row label={t.set.medical} value={doc("medical_certificate", t.set.notAdded)} to="/app/documents" />
-          <Row label={t.set.membership} value={doc("membership_card", t.set.notAddedF)} to="/app/documents" />
+          <Row label={t.set.medical} value={doc("medical_certificate", t.set.notAdded)} to="/app/documents" search={{ doc: "medical" }} />
+          <Row label={t.set.membership} value={doc("membership_card", t.set.notAddedF)} to="/app/documents" search={{ doc: "card" }} />
         </Group>
         <Group title={t.set.app}>
           <Row label={t.set.notifications} to="/app/notifications" />
+          <Row label={t.profilo.units.title} value={`${units.distance} · ${units.weight}`} to="/app/units" />
           <Row label={t.set.language} value={lang === "it" ? "Italiano" : "English"} to="/app/language" />
         </Group>
         <Group title={t.set.account}>
@@ -97,13 +104,14 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
 export type NotifPrefs = NotifChoices;
 
 /**
- * Notifications (Figma B4.6): the three choices of the sign-up, «new followers» (inbox only) and the four of
- * docs/sql/23, one switch each; every tap is saved at once. Chat and club are not here: they arrive with lobby and clubs.
+ * Notifications (Figma B4.6, in its order): the three choices of the sign-up, «new followers» (inbox only), the four of
+ * docs/sql/23 and the two of docs/sql/28 (chat, club), one switch each; every tap is saved at once.
  */
 export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs: NotifPrefs; error: boolean; saving?: boolean; onChange: (p: NotifPrefs) => void }) {
   const { t } = useAppLang();
-  const rows = [["new_events", t.set.notif.newEvents], ["lobby_opening", t.set.notif.lobby], ["results", t.set.notif.results], ["new_followers", t.set.notif.newFollowers],
-    ["rank_passes", t.set.notif.rankPasses], ["friends_signup", t.set.notif.friends], ["weekly_summary", t.set.notif.weekly], ["news_offers", t.set.notif.news]] as const;
+  const rows = [["new_events", t.set.notif.newEvents], ["lobby_opening", t.set.notif.lobby], ["chat_messages", t.profilo.notif.chat], ["results", t.set.notif.results],
+    ["new_followers", t.set.notif.newFollowers], ["news_offers", t.set.notif.news], ["club_posts", t.profilo.notif.club],
+    ["rank_passes", t.set.notif.rankPasses], ["friends_signup", t.set.notif.friends], ["weekly_summary", t.set.notif.weekly]] as const;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.set.notifications} to="/app/settings" />
@@ -117,6 +125,38 @@ export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs:
         </div>
         <p className="px-4 text-sm text-muted-foreground">{t.ob.notif.note} {t.set.notif.inApp}</p>
         {error && <Notice tone="error">{t.common.networkError}</Notice>}
+      </div>
+    </main>
+  );
+}
+
+/**
+ * Units (Figma B4.7): km or miles, kg or pounds. Saved in this browser like the language; only how distances and
+ * weights are shown changes (src/lib/app/units.ts).
+ */
+export function UnitsScreen() {
+  const { t, lang } = useAppLang();
+  const tu = t.profilo.units;
+  const { units, setUnits } = useUnits(lang);
+  const group = <K extends keyof Units>(key: K, title: string, options: readonly (readonly [Units[K], string])[]) => (
+    <section>
+      <h2 className="px-4 pb-2 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground">{title}</h2>
+      <div role="radiogroup" aria-label={title} className="divide-y overflow-hidden rounded-3xl border">
+        {options.map(([v, name]) => (
+          <button key={v} type="button" role="radio" aria-checked={units[key] === v} onClick={() => setUnits({ ...units, [key]: v })} className="flex min-h-14 w-full items-center justify-between gap-3 px-5 text-left text-[1.0625rem] hover:bg-muted/50">
+            {name}{units[key] === v && <Check className="size-5 text-primary" aria-hidden />}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+  return (
+    <main className="flex flex-1 flex-col animate-in fade-in duration-300">
+      <BackHeader title={tu.title} to="/app/settings" />
+      <div className="space-y-5 px-4 pb-8 pt-2">
+        {group("distance", tu.distance, [["km", tu.km], ["mi", tu.mi]] as const)}
+        {group("weight", tu.weight, [["kg", tu.kg], ["lb", tu.lb]] as const)}
+        <p className="px-4 text-sm text-muted-foreground">{tu.hint}</p>
       </div>
     </main>
   );

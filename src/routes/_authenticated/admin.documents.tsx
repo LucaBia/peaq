@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileCheck, Trash2 } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
 import { adminExtra, day, type DocumentToDelete } from "@/lib/admin/extra";
+import { adminMembership } from "@/lib/admin/membership";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
 import { actionCls, Chips } from "@/components/admin/extra";
+import { MembershipRequests } from "@/components/admin/MembershipRequests";
 import { askConfirm } from "@/components/admin/confirm";
 import { Notice } from "@/components/app/ui";
 
@@ -47,14 +49,21 @@ function DocsPage() {
     }
   }
 
-  const typeLabel = (x: string) => (x === "medical_certificate" ? td.tMedical : td.tMembership);
+  const list = docs.data ?? [];
+  // Which certificate (docs/sql/28): athletics or cycling. Empty before the script: then no sport is shown.
+  const medIds = list.filter((d) => d.doc_type === "medical_certificate").map((d) => d.id);
+  const sports = useQuery({ queryKey: ["admin", "documents", "sports", medIds], queryFn: () => adminMembership.certificateSports(medIds), enabled: medIds.length > 0 });
+  const typeLabel = (x: string, id?: string) => {
+    if (x !== "medical_certificate") return td.tMembership;
+    const s = id ? sports.data?.[id] : undefined;
+    return s ? `${td.tMedical} · ${t.profilo.doc.sportName[s]}` : td.tMedical;
+  };
   const statusBadge = (s: string) =>
     s === "approved" ? <Badge tone="success">{td.stApproved}</Badge>
     : s === "rejected" ? <Badge tone="danger">{td.stRejected}</Badge>
     : s === "expired" ? <Badge tone="danger">{td.stExpired}</Badge>
     : <Badge tone="warning">{td.stPending}</Badge>;
   const filterLabel = (f: Filter) => (f === "all" ? td.all : f === "pending" ? td.pending : f === "approved" ? td.approved : td.rejected);
-  const list = docs.data ?? [];
 
   return (
     <>
@@ -91,7 +100,7 @@ function DocsPage() {
                     <span className="block text-xs font-normal text-muted-foreground">{d.email}</span>
                   </td>
                   <td className={cellCls}>
-                    {typeLabel(d.doc_type)}
+                    {typeLabel(d.doc_type, d.id)}
                     {d.card_number && <span className="block text-xs text-muted-foreground">{d.card_number}</span>}
                   </td>
                   <td className={cellCls}>{d.organization ?? "—"}</td>
@@ -115,6 +124,7 @@ function DocsPage() {
           </table>
         </Panel>
       )}
+      <MembershipRequests />
       <ToDelete />
     </>
   );

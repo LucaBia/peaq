@@ -9,13 +9,17 @@ export type Progression = T["athlete_progression"]["Row"];
 /** The weekly bands of «Non lo so» (docs/sql/23) are not in the generated types yet. */
 export type Performance = T["athlete_performance"]["Row"] & { run_weekly_band?: number | null; bike_weekly_band?: number | null };
 export type PrivateInfo = T["athlete_private"]["Row"];
-export type DocumentRow = T["athlete_documents"]["Row"];
+/** `sport` (docs/sql/28): which medical certificate (run = athletics, bike = cycling); not in the generated types yet. */
+export type DocumentRow = T["athlete_documents"]["Row"] & { sport?: "run" | "bike" | null };
 export type City = T["cities"]["Row"];
 export type Discipline = "run" | "bike" | "both";
 /** The four switches added by docs/sql/23 (Figma B4.6): off until the athlete turns them on. */
 export const NOTIF_EXTRA = ["rank_passes", "friends_signup", "weekly_summary", "news_offers"] as const;
-/** The notification switches. `new_followers` (docs/sql/17) and the four of docs/sql/23 are not in the generated types yet. */
-export type NotifChoices = { new_events: boolean; lobby_opening: boolean; results: boolean; new_followers: boolean } & Record<(typeof NOTIF_EXTRA)[number], boolean>;
+/** The two switches added by docs/sql/28 (Figma B4.6: chat, club): off until the athlete turns them on, like those of 23. */
+export const NOTIF_28 = ["chat_messages", "club_posts"] as const;
+type Extra = (typeof NOTIF_EXTRA)[number] | (typeof NOTIF_28)[number];
+/** The notification switches. `new_followers` (docs/sql/17) and those of docs/sql/23 and 28 are not in the generated types yet. */
+export type NotifChoices = { new_events: boolean; lobby_opening: boolean; results: boolean; new_followers: boolean } & Record<Extra, boolean>;
 
 /** Error codes raised by our database functions. */
 export function errorCode(e: unknown): string {
@@ -74,7 +78,12 @@ export const athleteService = {
     ok(await supabase.from("onboarding_progress").upsert({ user_id: userId, current_step: step, draft: draft as never, updated_at: new Date().toISOString() }));
   },
   /** Called only once the athlete has ticked the consent box: the moment is saved with the document. */
-  async uploadDocument(userId: string, v: { type: "medical_certificate" | "membership_card"; file?: File | null; expiresOn?: string; organization?: string; cardNumber?: string }) {
+  /**
+   * `sport` (docs/sql/28) says which certificate it is: athletics for running, cycling for the bike. Until 28 is in the
+   * database the column is missing: an athletics certificate is saved without it (no sport reads as athletics), a
+   * cycling one is refused, so it never passes for the other.
+   */
+  async uploadDocument(userId: string, v: { type: "medical_certificate" | "membership_card"; sport?: "run" | "bike"; file?: File | null; expiresOn?: string; organization?: string; cardNumber?: string }) {
     let path: string | null = null;
     if (v.file) {
       const ext = v.file.name.split(".").pop()?.toLowerCase() ?? "pdf";
@@ -83,12 +92,15 @@ export const athleteService = {
       if (up.error) throw up.error;
     }
     // consent_at (docs/sql/17): the athlete ticked the consent box to send it. Not in the generated types yet.
-    const r = await supabase.from("athlete_documents").insert({
+    const base = {
       user_id: userId, doc_type: v.type, storage_path: path, expires_on: v.expiresOn || null,
       organization: v.organization || null, card_number: v.cardNumber?.trim() || null, consent_at: new Date().toISOString(),
-    } as never).select().single();
+    };
+    const sport = v.type === "medical_certificate" ? v.sport ?? "run" : null;
+    let r = await supabase.from("athlete_documents").insert((sport ? { ...base, sport } : base) as never).select().single();
+    if (r.error && sport === "run" && /sport/.test(r.error.message) && /column|schema cache/i.test(r.error.message)) r = await supabase.from("athlete_documents").insert(base as never).select().single();
     if (r.error) { if (path) await supabase.storage.from("athlete-documents").remove([path]); throw r.error; }
-    return r.data;
+    return r.data as DocumentRow;
   },
   /**
    * Removes a document: the row first, and its file only once the row is really gone. The database lets an athlete
@@ -131,24 +143,30 @@ export const athleteService = {
     const { error } = await supabase.rpc("delete_my_account");
     if (error) throw error;
   },
-  /** `new_followers` (docs/sql/17) is on when nothing was saved yet, as in the database; the four of docs/sql/23 are off. */
+  /** `new_followers` (docs/sql/17) is on when nothing was saved yet, as in the database; those of docs/sql/23 and 28 are off. */
   async loadNotifications(userId: string): Promise<NotifChoices> {
     const p = ok(await supabase.from("notification_preferences").select("*").eq("user_id", userId).maybeSingle()) as Partial<Record<keyof NotifChoices, boolean | null>> | null;
-    const extra = Object.fromEntries(NOTIF_EXTRA.map((k) => [k, p?.[k] ?? false])) as Record<(typeof NOTIF_EXTRA)[number], boolean>;
+    const extra = Object.fromEntries([...NOTIF_EXTRA, ...NOTIF_28].map((k) => [k, p?.[k] ?? false])) as Record<Extra, boolean>;
     if (!p) return { new_events: false, lobby_opening: false, results: false, new_followers: true, ...extra };
     return { new_events: !!p.new_events, lobby_opening: !!p.lobby_opening, results: !!p.results, new_followers: p.new_followers ?? true, ...extra };
   },
   /**
-   * Without `new_followers` (the sign-up step) the saved value stays as it is. Until docs/sql/23 is in the database the
-   * four new switches can't be saved: the others are saved without them, and turning a new one on is an error.
+   * Without `new_followers` (the sign-up step) the saved value stays as it is. Until docs/sql/28 (or 23) is in the
+   * database its switches can't be saved: the others are saved without them, and turning one of those on is an error.
    */
   async saveNotifications(userId: string, p: Pick<NotifChoices, "new_events" | "lobby_opening" | "results"> & Partial<NotifChoices>) {
     const row = (v: object) => ({ user_id: userId, ...v, decided_at: new Date().toISOString() }) as never;
+    const missing = (e: { message: string }) => /column|schema cache/i.test(e.message);
+    const without = (keys: readonly string[]) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.includes(k)));
+    const lost = (keys: readonly string[]) => keys.some((k) => p[k as keyof NotifChoices] === true);
     const first = await supabase.from("notification_preferences").upsert(row(p));
     if (!first.error) return;
-    if (!NOTIF_EXTRA.some((k) => k in p) || !/column|schema cache/i.test(first.error.message)) throw first.error;
-    const { rank_passes, friends_signup, weekly_summary, news_offers, ...old } = p;
-    ok(await supabase.from("notification_preferences").upsert(row(old)));
-    if (rank_passes || friends_signup || weekly_summary || news_offers) throw first.error;
+    if (!missing(first.error) || ![...NOTIF_EXTRA, ...NOTIF_28].some((k) => k in p)) throw first.error;
+    // First without the switches of 28 (the database may have 23 only), then without those of 23 too.
+    const second = await supabase.from("notification_preferences").upsert(row(without(NOTIF_28)));
+    if (!second.error) { if (lost(NOTIF_28)) throw first.error; return; }
+    if (!missing(second.error)) throw second.error;
+    ok(await supabase.from("notification_preferences").upsert(row(without([...NOTIF_28, ...NOTIF_EXTRA]))));
+    if (lost([...NOTIF_28, ...NOTIF_EXTRA])) throw first.error;
   },
 };

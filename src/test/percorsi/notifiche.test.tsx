@@ -89,19 +89,25 @@ describe("campanella", () => {
 });
 
 describe("impostazioni · notifiche", () => {
-  const scelte: NotifPrefs = { new_events: true, lobby_opening: true, results: true, new_followers: true, rank_passes: false, friends_signup: false, weekly_summary: false, news_offers: false };
+  const scelte: NotifPrefs = { new_events: true, lobby_opening: true, results: true, new_followers: true, rank_passes: false, friends_signup: false, weekly_summary: false, news_offers: false, chat_messages: false, club_posts: false };
 
-  it("otto interruttori: i quattro nuovi partono spenti, e ogni tocco chiede di salvare tutta la scelta", () => {
+  it("dieci interruttori nell'ordine di Figma: i sei nuovi partono spenti, e ogni tocco chiede di salvare tutta la scelta", () => {
     const cambia = vi.fn();
     mostraPagina(<NotificationsScreen prefs={scelte} error={false} onChange={cambia} />);
-    const acceso = (name: string) => screen.getByRole("switch", { name }).getAttribute("aria-checked");
-    expect(screen.getAllByRole("switch")).toHaveLength(8);
-    for (const voce of ["Nuove gare", "Apertura della lobby", "Risultati disponibili", "Nuovi follower"]) expect(acceso(voce)).toBe("true");
-    for (const voce of ["Sorpassi in classifica", "Amici iscritti a una gara", "Riepilogo del lunedì", "Novità e offerte PEAQ"]) expect(acceso(voce)).toBe("false");
-    fireEvent.click(screen.getByRole("switch", { name: "Risultati disponibili" }));
+    // Nome e stato di ogni interruttore letti una volta sola: cercarli uno a uno per nome (dieci) è lento.
+    const tutti = screen.getAllByRole("switch"), nomi = tutti.map((s) => s.closest("label")!.textContent);
+    expect(nomi).toEqual(["Nuove gare", "Apertura della lobby", "Messaggi in chat", "Risultati disponibili",
+      "Nuovi follower", "Novità e offerte PEAQ", "Post e richieste del club", "Sorpassi in classifica", "Amici iscritti a una gara", "Riepilogo del lunedì"]);
+    const accesi = Object.fromEntries(tutti.map((s, i) => [nomi[i], s.getAttribute("aria-checked")]));
+    for (const voce of ["Nuove gare", "Apertura della lobby", "Risultati disponibili", "Nuovi follower"]) expect(accesi[voce]).toBe("true");
+    for (const voce of ["Sorpassi in classifica", "Amici iscritti a una gara", "Riepilogo del lunedì", "Novità e offerte PEAQ", "Messaggi in chat", "Post e richieste del club"]) expect(accesi[voce]).toBe("false");
+    const tocca = (voce: string) => fireEvent.click(tutti[nomi.indexOf(voce)]!);
+    tocca("Risultati disponibili");
     expect(cambia).toHaveBeenLastCalledWith({ ...scelte, results: false });
-    fireEvent.click(screen.getByRole("switch", { name: "Riepilogo del lunedì" }));
+    tocca("Riepilogo del lunedì");
     expect(cambia).toHaveBeenLastCalledWith({ ...scelte, weekly_summary: true });
+    tocca("Messaggi in chat");
+    expect(cambia).toHaveBeenLastCalledWith({ ...scelte, chat_messages: true });
   });
 
   it("mentre salva gli interruttori sono fermi, e un errore si vede", () => {
