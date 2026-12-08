@@ -56,6 +56,22 @@ Fatte per andare avanti costruendo le schermate di Figma che mancavano. Se una n
 
 Non costruito perché manca una regola: «Chi partecipa» e amici iscritti, programma della giornata, «Aggiungi al calendario», sospensione di un account e modifica a mano del rating, reclami sui risultati, creazione e unione automatica delle partenze, contenuti (FAQ e regolamento) dal pannello, avviso e conteggio delle assenze, posizioni in griglia, pettorale consegnato e ritiri segnati sul posto, premi automatici degli inviti.
 
+## Da confermare: scelte applicate l'8 dicembre sera (ultime schermate di Figma)
+
+- **Uscite di club**: le creano capitano e vice; campi come Figma (cosa, quando entro 90 giorni, ritrovo, distanza e passo, sport, giro Komoot facoltativo); al massimo 10 in programma per club; si cambiano o si annullano solo prima dell'inizio; un'uscita annullata resta visibile con «Annullata». Tolti «Fissa in alto» e «Avvisa i membri» (le notifiche dei club non esistono). Chi partecipa lo vedono i membri, con le stesse regole di privacy dell'elenco dei membri.
+- **«Prossima gara insieme»** in bacheca: la prima gara futura dello sport del club con almeno 2 membri iscritti; solo il numero, visibile anche a chi guarda un club aperto.
+- **«Il mio club» nella classifica della gara**: ognuno tiene il posto della sua partenza (Figma li numera di seguito).
+- **Codice sconto**: non si somma a un credito, vale lo sconto migliore (a parità il codice, così il credito resta; la gara gratis, se scelta, vince sempre). Si usa solo con un posto libero (non in lista d'attesa né nelle gare gratuite). Torna usabile se l'iscrizione si chiude con rimborso. Percentuale arrotondata al centesimo per eccesso. Nessun limite ai tentativi: usare codici lunghi.
+- **Ricevuta**: «la manda il servizio del link di pagamento, PEAQ non manda ricevute» (Figma: «arriva via email»).
+- **Giorno di gara**: «Pronto al via» negli ultimi 15 minuti prima della propria partenza, «Gara in corso» fino a 6 ore dopo il via; il tocco su «In griglia» non si salva. «Minimo raggiunto» senza «gara confermata» (niente controlla il minimo).
+- **Condividi**: pettorale oppure una foto scelta dall'atleta, che resta nel telefono; un sito non può aprire direttamente le Storie di Instagram, quindi c'è la condivisione del telefono.
+- **Profili social** nel briefing: instagram.com/peaqrace, tiktok.com/@peaqrace, strava.com/clubs/peaqrace (Strava: da verificare se club o profilo).
+- **Tessera PEAQ**: si chiedono nome e cognome, data e luogo di nascita, codice fiscale (obbligatorio: chi non è italiano oggi non può chiederla), residenza, più due consensi mai già spuntati. L'ente non è nominato. Niente pagamento: un admin la segna «fatta» con il numero (scadenza tra un anno se non scritta) o «rifiutata» con il motivo. Tolte da Figma le promesse che l'app non mantiene («il costo si aggiunge alla prossima iscrizione», «te lo ricordiamo un mese prima», «entro 24 ore»). I dati della richiesta restano finché esiste l'account.
+- **Certificati**: uno per sport (atletica, ciclismo); quelli già caricati senza sport valgono per l'atletica; la scadenza è obbligatoria.
+- **Unità**: km o miglia, kg o libbre, salvate nel browser; registrazione, soglie e XP restano in km.
+
+Non fatte: frecce ▲▼ della classifica dei club (manca lo storico delle posizioni); avviso nelle notifiche quando la tessera è pronta; richieste di tessera in «Da sistemare».
+
 ## Proposte dalla simulazione del rating (8 dicembre)
 
 Dettagli e numeri in `docs/07-simulazione-rating.md`. Nessuna è applicata.

@@ -5,21 +5,22 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 ## In breve
 
 - `Giometto` è avanti a `main` e `main` non è cambiato: il merge è diretto, senza conflitti. Dal 7 e 8 dicembre contiene anche iscrizione a pagamento, risultati, lobby, check-in, club, viste degli Eventi e pannello admin completo (sotto, «Novità del 7 e 8 dicembre»).
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–25. Il sito pubblicato da `main` gira già su questo database e funziona; con il merge si allineano anche app e pannello.
-- Build, `tsc` e 445 test passano.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–28. Il sito pubblicato da `main` gira già su questo database e funziona; con il merge si allineano anche app e pannello.
+- Build, `tsc` e 531 test passano.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): già pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
 ## Da fare, in ordine
 
 1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable).
-2. **Lovable**: allinearlo agli script 01–25, eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
+2. **Lovable**: allinearlo agli script 01–28, eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
 3. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare il sito.
 4. **`types.ts`**: rigenerarlo, poi togliere i cast scritti a mano:
    - in `lib/app`: `stats.ts` (`athlete_stats`), `events.ts` (`set_photo_consent` e `route_url` in `EventRow`), `account.ts` (`accept_legal`), `athlete.ts` (`forget_my_documents`, `consent_at`, `new_followers`);
    - in `lib/admin`: `extra.ts` (`admin_documents_to_delete`, `admin_delete_document`, `as never` su `events`);
+   - dell'8 dicembre sera: `lib/app/outings.ts`, `results.ts` (`event_my_club`), `registration.ts` (`check_discount_code`, `_code`), `lib/admin/discounts.ts`, `lib/app/membership.ts`, `lib/admin/membership.ts`, `lib/app/documents.ts` (`sport`), le colonne `chat_messages` e `club_posts`;
    - nei file nuovi del 7 e 8 dicembre: `lib/app/registration.ts`, `results.ts`, `lobby.ts`, `clubs.ts`, `events.ts` (`events_summary`), `account.ts` (`my_event_messages`), `lib/admin/payments.ts`, `lobby.ts`, `clubs.ts`, `results.ts`, `overview.ts`, `people.ts`, `messages.ts`, più le colonne nuove (`payment_url`, fasce dei km, `notifications.stage` e `body`, interruttori delle notifiche).
 5. **Dopo la pubblicazione**, rendere obbligatorio il consenso ai certificati. Prima non si poteva, perché il sito vecchio non lo invia:
-   `alter policy "Athletes add pending documents" on public.athlete_documents with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null and consent_at is not null and (storage_path is null or storage_path like auth.uid()::text || '/%'));`
+   `alter policy "Athletes add pending documents" on public.athlete_documents with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null and consent_at is not null and (storage_path is null or storage_path like auth.uid()::text || '/%') and organization is distinct from 'PEAQ');`
 6. **Supabase › Authentication**: attivare «Secure password change».
 7. **Controllo online**:
    - pagine Privacy, Termini e Cookie;
@@ -38,7 +39,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 
 ## Database
 
-Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le prove a secco sono in `docs/sql/prove/` (10–25): creano dati finti, annullano tutto e usano l'admin `giometto`. `percorso-completo.sql` rifà tutta la storia in una volta (registrazione, gara, pagamento, lobby, check-in, risultati, club, elimina account; 96 controlli, valori attesi in fondo al file): eseguito l'8 dicembre, tutti uguali. Da rieseguire dopo ogni modifica alle funzioni.
+Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le prove a secco sono in `docs/sql/prove/` (10–28): creano dati finti, annullano tutto e usano l'admin `giometto`. `percorso-completo.sql` rifà tutta la storia in una volta (registrazione, gara, pagamento, lobby, check-in, risultati, club, elimina account; 96 controlli, valori attesi in fondo al file): eseguito l'8 dicembre, tutti uguali. Da rieseguire dopo ogni modifica alle funzioni.
 
 | Script | Contenuto |
 |---|---|
@@ -57,6 +58,9 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Le p
 | `23` | «Non lo so»: fasce dei km e **`game_rules` versione 3** (uguale alla 2 più `start.weekly`); avviso di nuova Tappa; `following_ranking`; quattro interruttori delle notifiche |
 | `24` | `events_summary` (sola lettura): posti presi, lista d'attesa e date di apertura e chiusura per le viste degli Eventi |
 | `25` | Pannello: `admin_results_history`, `admin_attention`, `admin_athlete_extra`, `admin_search`, `admin_reserved_numbers`, `admin_note_number`; messaggio agli iscritti (`admin_notify_event`, `admin_event_messages`, `my_event_messages`, tipo `event_message` e colonna `notifications.body`) |
+| `26` | Uscite di club (`club_outings`, `club_outing_participants`, crea/modifica/annulla/«Ci sono»), `club_next_race`, `event_my_club` («Il mio club» nella classifica della gara), `admin_club_outings` |
+| `27` | Codici sconto (`discount_codes`, `discount_redemptions`, `check_discount_code`, funzioni admin). **`register_for_event` tolta e ricreata** con `_code text default null`: le chiamate per nome del sito vecchio funzionano. Stessa firma per `peaq_close_registration` ed `event_registration` (due chiavi in più) |
+| `28` | Interruttori `chat_messages` e `club_posts`; `athlete_documents.sport` (certificato di atletica o ciclismo) ed ente `PEAQ`; richieste della tessera (`membership_requests`, `request_membership`, `withdraw_membership_request`, `admin_list_membership_requests`, `admin_handle_membership_request`); `forget_my_documents` toglie anche le richieste |
 
 Del tuo schema sono cambiati:
 - `events`: colonne, trigger e policy;
@@ -98,6 +102,7 @@ Schermate di Figma che mancavano, ognuna in file nuovi.
 - Le offerte della lista d'attesa scadute si chiudono alla prima azione sulla gara: manca un lavoro pianificato.
 - «Annulla l'iscrizione» sta nel menu «…» della gara (come in Figma); con il pagamento in attesa resta anche in basso.
 - CSV dei risultati: colonne `pettorale` o `nome_utente`, `esito`, `posto`, `giro`, `tempo`. Con i tempi e senza posti, i posti si ricavano dai tempi (serve per la gara pilota); i tempi non si salvano. Il file riempie il modulo: salvataggio e calcolo restano quelli di prima.
+- **Schermate dell'8 dicembre sera** (ultime di Figma «App Finale»): uscite di club (`ClubOutings.tsx`, route `app.clubs_.$clubId_.outings.*`), «Il mio club» in `RaceRanking.tsx`, codice sconto in `EventSignup.tsx` e `/admin/discounts` (`Discounts.tsx`), giorno di gara dopo il check-in e briefing in `Lobby.tsx`, foto in `RaceShare.tsx`, `/app/units` (`lib/app/units.ts`, chiave `peaq-units`), Tessera PEAQ in `/app/documents?doc=peaq` (`Membership.tsx`) e nel pannello in Documenti (`MembershipRequests.tsx`), profili social in `lib/app/contacts.ts`.
 - Il messaggio agli iscritti arriva solo dentro l'app (Notifiche). Il sito pubblicato da `main` non conosce il tipo `event_message` e lo salta: non mandarne prima del merge.
 
 ## Punteggio
