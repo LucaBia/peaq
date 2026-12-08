@@ -27,6 +27,8 @@ function ClubDetailPage() {
   const [name, setName] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const club = useQuery({ queryKey: ["admin", "club", clubId], queryFn: () => adminClubs.detail(clubId) });
+  // Outings (docs/sql/26): until the block runs the section is not there.
+  const outings = useQuery({ queryKey: ["admin", "club", clubId, "outings"], queryFn: () => adminClubs.outings(clubId), retry: false });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "club", clubId] }); qc.invalidateQueries({ queryKey: ["admin", "clubs"] }); };
   const fail = (e: unknown) => setErr(/name_taken/.test(errorCode(e)) ? ta.nameTaken : /already_open/.test(errorCode(e)) ? ta.alreadyOpen : t.admin.saveError);
   const apply = useMutation({
@@ -122,6 +124,25 @@ function ClubDetailPage() {
             </ul>
           )}
         </Section>
+
+        {outings.data && (
+          <Section title={t.outing.admin.title} sub={t.outing.admin.sub} className="lg:col-span-2">
+            {outings.data.length === 0 ? <p className="text-sm text-muted-foreground">{t.outing.admin.none}</p> : (
+              <ul className="-my-3 divide-y">
+                {outings.data.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{o.title}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{[when(o.starts_at, lang), o.meeting_point, ta.sport[o.sport], o.created_by && fmt(t.outing.admin.by, { u: o.created_by })].filter(Boolean).join(" · ")}</p>
+                    </div>
+                    {o.status === "cancelled" && <Badge>{t.outing.admin.cancelled}</Badge>}
+                    <span className="shrink-0 text-sm tabular-nums">{fmt(t.outing.admin.going, { n: o.going })}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
 
         <Section title={ta.reports} className="lg:col-span-2">
           {c.reports.length === 0 ? <p className="text-sm text-muted-foreground">{ta.noReports}</p> : (

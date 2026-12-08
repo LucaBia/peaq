@@ -6,6 +6,7 @@ import { ClubScreen, ClubStopped, type ClubActions } from "@/components/app/Club
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { CLUBS_OPEN, clubsService, roleAfter } from "@/lib/app/clubs";
 import { appDict, useAppLang } from "@/lib/app/i18n";
+import { outingsService } from "@/lib/app/outings";
 import { SOCIAL_OPEN } from "@/lib/app/social";
 
 /** The page of a club (Figma G3, G3b, G4, G5b, G6, G6b, G10, G12). "clubs_" keeps it a sibling of the list. */
@@ -29,6 +30,9 @@ function Page() {
   const discipline = club.data?.discipline;
   const members = useQuery({ queryKey: ["clubs", "members", clubId, discipline ?? null], queryFn: () => clubsService.members(clubId, discipline), enabled: active });
   const posts = useQuery({ queryKey: ["clubs", "board", clubId], queryFn: () => clubsService.board(clubId), enabled: active && !!club.data?.boardOpen });
+  // Outings and the next race together (docs/sql/26): if they can't be read (block not run yet, no network) the board shows without them.
+  const outings = useQuery({ queryKey: ["clubs", "outings", clubId], queryFn: () => outingsService.list(clubId), enabled: active && club.data?.myRole != null, retry: false });
+  const nextRace = useQuery({ queryKey: ["clubs", "next-race", clubId], queryFn: () => outingsService.nextRace(clubId), enabled: active && !!club.data?.boardOpen, retry: false });
   const refresh = () => qc.invalidateQueries({ queryKey: ["clubs"] });
   const go = (next: { tab?: "board" | "ranking"; sport?: "run" | "bike" }) => nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab, ...(sport ? { sport } : {}), ...next }, replace: true });
 
@@ -56,6 +60,7 @@ function Page() {
     <ClubScreen club={c} meId={user.id} inOtherClub={!!mine.data && mine.data.id !== c.id} athleteLinks={SOCIAL_OPEN}
       members={members.data} onMembersRetry={members.isError && !members.data ? () => members.refetch() : undefined}
       posts={posts.data} onPostsRetry={posts.isError && !posts.data ? () => posts.refetch() : undefined}
-      tab={tab} onTab={(v) => go({ tab: v })} onSport={(s) => go({ sport: s })} actions={actions} />
+      tab={tab} onTab={(v) => go({ tab: v })} onSport={(s) => go({ sport: s })} actions={actions}
+      outings={outings.data} nextRace={nextRace.data} onGoing={(o, going) => after(outingsService.setGoing(o.id, going))} />
   );
 }
