@@ -7,7 +7,7 @@ import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, F
 import { toast } from "sonner";
 import { dateParts, isPilotRelay, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { useUnits } from "@/lib/app/units";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { socialLinks } from "@/lib/app/contacts";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
 import {
@@ -460,7 +460,7 @@ function GridsTab({ eventId }: { eventId: string }) {
 }
 
 function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Grid; mine: boolean; open: boolean; ratings?: boolean; onToggle: () => void }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const when = useWhen();
   // One league: its colour (black text on the light ones, white on Cresta and PEAQ). Several: black with a dot each.
   const single = g.leagues.length === 1 ? g.leagues[0]! : null;
@@ -472,7 +472,7 @@ function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Gri
   const hidden = Math.max(0, g.total - g.athletes.length);
   // My place on the grid (docs/sql/30): «Parti dalla 3ª fila · 5° su 14», two athletes per row as in Figma.
   const myPos = g.positions ? g.athletes.find((a) => a.me)?.position ?? null : null;
-  const where = myPos ? fmt(t.gare30.grid.rowPos, { n: gridRow(myPos), p: myPos, t: Math.max(g.total, myPos) }) : null;
+  const where = myPos ? fmt(t.gare30.grid.rowPos, { n: gridRow(myPos), p: ordinal(myPos, lang), t: Math.max(g.total, myPos) }) : null;
   const followingText = friends === 1 ? t.lobby.following1 : fmt(t.lobby.followingN, { n: friends });
   const id = `grid-${g.number}`;
   return (

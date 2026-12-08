@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarX, ChevronRight, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
 import { BackHeader, ButtonLink, Segmented } from "./ui";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import type { AppNotification } from "@/lib/app/account";
 import type { AppEvent } from "@/lib/app/events";
@@ -77,7 +77,7 @@ export function RacesScreen({ upcoming, results, mine = {} }: { upcoming: AppEve
               return (
                 <li key={i} className={row}>
                   {/* Who retired or didn't start has a dash here and the word in the line below. */}
-                  <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? `${place}°` : "–"}</span>
+                  <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? ordinal(place, lang) : "–"}</span>
                   <span className="min-w-0 flex-1"><span className={title}>{r.eventTitle ?? "—"}</span><span className={meta}>{line.filter(Boolean).join(" · ")}</span></span>
                 </li>
               );
@@ -138,7 +138,7 @@ export function useStatCells(sport: StatSport, st: SportStats, rating: number | 
     [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
     [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, ""],
     [u.units.distance === "mi" ? t.profilo.units.racedMi : s.km, st.races ? u.distanceNumber(st.km) : s.none, st.races ? fmt(t.profilo.units.avg, { n: u.distance(st.km / st.races) }) : ""],
-    [s.avgPlace, st.avgPlace ? `${st.avgPlace}°` : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
+    [s.avgPlace, st.avgPlace ? ordinal(st.avgPlace, lang) : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
     [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === rating ? s.today : peak ? raceOn(peak.eventTitle, peak.at, true) : ""],
     [s.best, st.best ? `+${st.best.delta}` : s.none, st.best ? raceOn(st.best.eventTitle, st.best.at) : ""],
   ];
