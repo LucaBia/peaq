@@ -51,7 +51,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
           <path d="M0 120 L0 96 L120 70 L200 92 L290 60 L400 84 L400 120Z" fill="black" opacity="0.1" />
         </svg>
         <header className="pt-safe relative flex items-center justify-between px-6 pb-1 text-left">
-          <h1 className="text-[1.75rem] font-medium tracking-tight">{t.prof.title}</h1>
+          <h1 className="text-[1.75rem] font-normal tracking-tight">{t.prof.title}</h1>
           <div className="-mr-2 flex items-center">{actions}</div>
         </header>
         {/* The words before the number are only for screen readers: a paragraph can't take a name of its own (aria-label). */}

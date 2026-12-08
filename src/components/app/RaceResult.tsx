@@ -93,7 +93,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <header className="pt-safe flex items-center justify-between gap-2 pb-2 pl-6 pr-2">
-        <h1 ref={heading} tabIndex={-1} className="truncate text-[1.625rem] font-medium tracking-tight outline-none">{t.res.title}</h1>
+        <h1 ref={heading} tabIndex={-1} className="truncate text-[1.75rem] font-normal tracking-tight outline-none">{t.res.title}</h1>
         <Link to="/app/events/$eventId" params={{ eventId: e.id }} aria-label={t.res.backToRace} className={cn("flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted", ring)}><X className="size-6" aria-hidden /></Link>
       </header>
 

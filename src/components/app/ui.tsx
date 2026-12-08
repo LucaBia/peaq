@@ -348,7 +348,7 @@ export function BackHeader({ title, to, onBack }: { title: string; to?: string; 
     <header className="pt-safe flex items-center gap-1 px-2 pb-2">
       {to ? <Link to={to} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></Link>
         : <button type="button" onClick={onBack} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></button>}
-      <h1 className="truncate text-[1.75rem] font-medium tracking-tight">{title}</h1>
+      <h1 className="truncate text-[1.75rem] font-normal tracking-tight">{title}</h1>
     </header>
   );
 }

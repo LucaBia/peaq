@@ -49,7 +49,7 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
     <main className="pt-safe flex flex-1 flex-col px-4 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-3 pl-2 pt-4">
         {/* Page title of the tabs (docs/04-design.md): 28 Regular, as in Figma C1. */}
-        <h1 className="text-[1.75rem] font-medium tracking-tight">{t.app.eventsTitle}</h1>
+        <h1 className="text-[1.75rem] font-normal tracking-tight">{t.app.eventsTitle}</h1>
         <ViewSwitch layout={layout} view={search.view} onLayout={setLayout} onView={(view) => setSearch(view ? { view } : {})} />
       </div>
       {onRetry ? (
@@ -170,7 +170,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
         <Link to="/app/events" search={back} aria-label={t.ev.backToEvents} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
         <div className="min-w-0 flex-1">
           {/* Regular, as in Figma C2, and the size of the other pages with the back arrow (BackHeader). */}
-          <h1 className="truncate text-[1.375rem] font-medium leading-[2.75rem] tracking-tight">{e.title}</h1>
+          <h1 className="truncate text-[1.75rem] font-normal leading-[2.75rem] tracking-tight">{e.title}</h1>
           {/* Rounded like a pill on one line, and still tidy if a long label wraps. */}
           {shownPill && <p className={cn(label, "-mt-0.5 mb-1 w-fit rounded-[0.6875rem] px-2.5 py-1", pillTone[shownPill.tone])}>{shownPill.text}</p>}
         </div>

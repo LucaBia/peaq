@@ -51,7 +51,7 @@ function Header({ eventId, title }: { eventId: string; title: string }) {
   return (
     <header className="pt-safe flex items-center gap-1 px-2 pb-2">
       <Link to="/app/events/$eventId" params={{ eventId }} aria-label={t.lobby.backToEvent} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
-      <h1 className="truncate text-[1.375rem] font-medium tracking-tight">{title}</h1>
+      <h1 className="truncate text-[1.75rem] font-normal tracking-tight">{title}</h1>
     </header>
   );
 }
