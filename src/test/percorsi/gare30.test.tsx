@@ -111,7 +111,8 @@ describe("gare saltate", () => {
     expect(await screen.findByRole("heading", { name: /^Iscrizioni in pausa fino a \S+ \d+ \S+$/ })).toBeTruthy();
     expect(screen.getByText("Hai saltato 2 gare senza annullare.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Perché?" }).getAttribute("href")).toBe("/app/absences");
-    expect(await screen.findByRole("button", { name: /^Iscrizioni in pausa fino a/ })).toBeDisabled();
+    // Il nome comincia con quello che c'è scritto sul pulsante, poi dice perché è spento.
+    expect(await screen.findByRole("button", { name: /^Iscriviti · Iscrizioni in pausa fino a/ })).toBeDisabled();
     expect(screen.getByText(/^Di nuovo disponibile da /)).toBeTruthy();
     expect(screen.queryByRole("button", { name: nome(`Iscriviti · ${eur(1000)}`) })).toBeNull();
   });
@@ -154,7 +155,7 @@ describe("chi partecipa", () => {
     mostraPagina(<Gara />);
     const riga = (await screen.findByText("2 persone che conosci")).closest("a")!;
     expect(riga.getAttribute("href")).toBe(`/app/events/${ID}/people`);
-    expect(riga.textContent).toContain("Iscritti · 34 / 60");
+    expect(riga.textContent).toContain("34 iscritti");
     expect(chiamate("event_friends")).toEqual([{ _event_id: ID }]);
   });
 

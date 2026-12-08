@@ -51,6 +51,12 @@ export function useEventTag({ mine, summaries }: Around) {
 }
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/**
+ * A link drawn like the main button of the athlete app (PrimaryButton): a button inside a link would be two controls
+ * in one for a screen reader. Primary = blue, outline = black border.
+ */
+export const linkButton = (variant: "primary" | "outline" = "primary") => cn("flex h-14 w-full items-center justify-center gap-2 rounded-full text-lg font-semibold transition-all active:scale-[0.98]", focus,
+  variant === "primary" ? "bg-primary text-primary-foreground" : "border-[1.5px] border-foreground bg-background");
 
 /** A race as a poster: the soonest one large, the others in two columns, one wide under the calendar. */
 export function EventPoster({ event: e, size, tag }: { event: AppEvent; size: "lg" | "sm" | "wide"; tag?: RaceTag | undefined }) {
