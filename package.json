@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "emails:render": "bun scripts/render-email-templates.mjs"
+    "emails:render": "bun scripts/render-email-templates.mjs",
+    "simula": "bun scripts/simulazione-rating/esegui.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
