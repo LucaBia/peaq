@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, Megaphone } from "lucide-react";
 import { adminExtra, errorCode, signupIsOpen, when, type EventStatus } from "@/lib/admin/extra";
 import { useAppLang } from "@/lib/app/i18n";
 import { EmptyState, Panel, Spinner } from "@/components/admin/ui";
@@ -148,6 +148,7 @@ function EventScreen({ eventId }: { eventId: string }) {
       </div>
       {tab === "overview" && (
         <EventOverview event={e} hasResults={hasResults} onTab={openTab}
+          extra={e.status === "published" && <Link to="/admin/notifications" search={{ event: e.id }} className={btnOutline}><Megaphone className="size-4" aria-hidden />{t.admin.evo.message}</Link>}
           onDuplicated={(id) => { void qc.invalidateQueries({ queryKey: ["admin", "events"] }); void navigate({ to: "/admin/events/$eventId", params: { eventId: id } }); }} />
       )}
       {tab === "athletes" && <EventRoster event={e} />}

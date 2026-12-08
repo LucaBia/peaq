@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { adminExtra, day, registrationStatus, when } from "@/lib/admin/extra";
+import { adminExtra, clock, day, registrationStatus, when } from "@/lib/admin/extra";
+import { PAYMENTS_PATH } from "@/lib/admin/payments";
+import { adminPeople, creditState } from "@/lib/admin/people";
+import { inviteLink } from "@/lib/app/account";
+import { euros } from "@/lib/app/registration";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Notice, Sheet } from "@/components/app/ui";
 import { Badge, Spinner } from "./ui";
@@ -14,12 +18,33 @@ function Line({ name, children }: { name: string; children: ReactNode }) {
   return <div className="flex items-baseline justify-between gap-4 py-1 text-sm"><dt className="shrink-0 text-muted-foreground">{name}</dt><dd className="min-w-0 break-words text-right font-medium">{children}</dd></div>;
 }
 
-/** Everything the panel knows about one athlete, read-only; `userId` null keeps it closed. */
+/**
+ * Everything the panel knows about one athlete, read-only; `userId` null keeps it closed. Results, payments, credits,
+ * invites and sign-up answers come from a second function (docs/sql/25): until it is on the database those blocks say
+ * they could not be read and the rest of the card works as before.
+ */
 export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string | null; onClose: () => void; onChangeBib: () => void }) {
   const { t, lang } = useAppLang();
   const ta = t.admin.athlete, td = t.admin.documents, tr = t.admin.roster;
   const q = useQuery({ queryKey: ["admin", "athlete", userId], queryFn: () => adminExtra.athlete(userId!), enabled: !!userId });
   const a = q.data;
+  const more = useQuery({ queryKey: ["admin", "athlete", userId, "extra"], queryFn: () => adminPeople.athleteExtra(userId!), enabled: !!userId, retry: false });
+  const x = more.data;
+  const tx = t.admin.ax, tp = t.admin.payments, tres = t.admin.results;
+  const payStatus: Record<string, string> = { pending: tp.stPending, paid: tp.stPaid, to_refund: tp.stToRefund, refunded: tp.stRefunded, failed: tp.stFailed };
+  const payTone = { pending: "warning", paid: "success", to_refund: "danger" } as Record<string, "warning" | "success" | "danger">;
+  const outcome: Record<string, string> = { dnf: tres.stDnf, dns: tres.stDns, dsq: tres.stDsq };
+  const resultOf = (eventId: string) => x?.results.find((r) => r.event_id === eventId);
+  const resultText = (r: NonNullable<ReturnType<typeof resultOf>>) =>
+    [r.status === "finished" ? (r.place != null ? fmt(tx.place, { p: r.place }) : tres.stFinished) : outcome[r.status] ?? r.status,
+      r.rating_before != null && r.rating_after != null && r.rating_before !== r.rating_after ? fmt(tx.rating, { a: r.rating_before, b: r.rating_after }) : null].filter(Boolean).join(" · ");
+  const answer = (sport: "run" | "bike") => {
+    const w = x?.answers, start = x?.start_ratings[sport];
+    const said = sport === "run"
+      ? (w?.run_time_seconds ? fmt(tx.runTime, { km: w.run_distance_km ?? "—", t: clock(w.run_time_seconds) }) : w?.run_weekly_band ? fmt(tx.band, { n: w.run_weekly_band }) : tx.skipped)
+      : (w?.bike_wkg ? fmt(tx.wkg, { w: String(w.bike_wkg) }) : w?.bike_weekly_band ? fmt(tx.band, { n: w.bike_weekly_band }) : tx.skipped);
+    return [said, start != null ? fmt(tx.startRating, { r: start }) : null].filter(Boolean).join(" · ");
+  };
   const docStatus = (s: string) =>
     s === "approved" ? <Badge tone="success">{td.stApproved}</Badge> : s === "rejected" ? <Badge tone="danger">{td.stRejected}</Badge>
     : s === "expired" ? <Badge tone="danger">{td.stExpired}</Badge> : <Badge tone="warning">{td.stPending}</Badge>;
@@ -98,12 +123,68 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
                 {a.registrations.map((r) => (
                   <li key={r.event_id} className="flex items-center justify-between gap-3 text-sm">
                     <Link to="/admin/events/$eventId" params={{ eventId: r.event_id }} className="flex min-h-11 min-w-0 items-center font-medium underline underline-offset-2"><span className="truncate">{r.title}</span></Link>
-                    <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">{registrationStatus(r.status, tr)}{r.league && <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip>}</span>
+                    <span className="flex shrink-0 items-center gap-2 text-right text-xs text-muted-foreground">{resultOf(r.event_id) ? resultText(resultOf(r.event_id)!) : registrationStatus(r.status, tr)}{r.league && <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip>}</span>
                   </li>
                 ))}
               </ul>
             )}
           </Block>
+
+          {more.isError ? <div className="px-6 py-4"><Notice>{tx.loadError}</Notice></div> : x && (
+            <>
+              <Block title={tx.payments}>
+                {x.payments.length === 0 ? <p className="text-sm text-muted-foreground">{tx.noPayments}</p> : (
+                  <>
+                    <ul className="space-y-2">
+                      {x.payments.map((p) => (
+                        <li key={p.id} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="min-w-0"><span className="block truncate font-medium">{p.event_title ?? tx.noEvent}</span><span className="block text-xs text-muted-foreground">{[day(p.created_at, lang), p.method_label].filter(Boolean).join(" · ")}</span></span>
+                          <span className="flex shrink-0 items-center gap-2"><span className="tabular-nums">{euros(p.amount_cents, lang)}</span><Badge tone={payTone[p.status] ?? "neutral"}>{payStatus[p.status] ?? p.status}</Badge></span>
+                        </li>
+                      ))}
+                    </ul>
+                    {a.username && <Link to={PAYMENTS_PATH} search={{ q: a.username }} className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2">{tx.openPayments}</Link>}
+                  </>
+                )}
+              </Block>
+
+              <Block title={tx.credits}>
+                {x.credits.length === 0 ? <p className="text-sm text-muted-foreground">{tx.noCredits}</p> : (
+                  <ul className="space-y-2">
+                    {x.credits.map((c) => {
+                      const state = creditState(c);
+                      return (
+                        <li key={c.id} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="min-w-0"><span className="block font-medium">{c.kind === "free" ? tx.free : tx.half}</span><span className="block text-xs text-muted-foreground">{fmt(tx.src[c.source] ?? c.source, { n: c.stage ?? "—" })}</span></span>
+                          <span className="shrink-0 text-right text-xs">
+                            {state === "active" ? <Badge tone="success">{c.expires_at ? fmt(tx.until, { d: day(c.expires_at, lang) }) : tx.stActive}</Badge>
+                              : state === "used" ? <Badge>{c.used_event ? fmt(tx.usedFor, { e: c.used_event }) : tx.stUsed}</Badge> : <Badge>{tx.stExpired}</Badge>}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Block>
+
+              <Block title={tx.invites}>
+                <dl>
+                  <Line name={tx.code}>{x.invite.code ? <span className="break-all font-normal">{inviteLink(x.invite.code)}</span> : tx.noCode}</Line>
+                  <Line name={tx.invitedBy}>{x.invite.invited_by ?? tx.nobody}</Line>
+                  <Line name={tx.invited}>{x.invite.invited.length === 0 ? tx.nobody : x.invite.invited.map((i) => `${i.username ?? "—"} (${tx.inv[i.status] ?? i.status})`).join(", ")}</Line>
+                </dl>
+                <p className="mt-2 text-xs text-muted-foreground">{tx.inviteNote}</p>
+              </Block>
+
+              <Block title={tx.answers}>
+                <dl>
+                  {(a.discipline === "run" || a.discipline === "both" || x.start_ratings.run !== undefined) && <Line name={t.disc.run}>{answer("run")}</Line>}
+                  {(a.discipline === "bike" || a.discipline === "both" || x.start_ratings.bike !== undefined) && <Line name={t.disc.bike}>{answer("bike")}</Line>}
+                </dl>
+              </Block>
+            </>
+          )}
+          <p className="border-t px-6 py-4 text-xs text-muted-foreground">{tx.missing}</p>
         </div>
       )}
     </Sheet>

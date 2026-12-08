@@ -127,6 +127,7 @@ function OverviewPage() {
               <Link to="/admin/users" className={btnOutline}>{to.qUsers}</Link>
               <Link to="/admin/documents" className={btnOutline}>{to.qDocs}</Link>
               <Link to={PAYMENTS_PATH} className={btnOutline}>{ta.qPayments}</Link>
+              <Link to="/admin/notifications" className={btnOutline}>{t.admin.notify.title}</Link>
               <Link to="/admin/activity" className={btnOutline}>{to.qLog}</Link>
             </div>
           </Card>

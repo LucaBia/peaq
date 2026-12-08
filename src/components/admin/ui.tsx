@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Calendar, CreditCard, FileCheck, Flag, LayoutDashboard, LogOut, ScrollText, Shield, ShieldAlert, Users } from "lucide-react";
+import { ArrowLeft, Calendar, CreditCard, FileCheck, Flag, Hash, LayoutDashboard, LogOut, Megaphone, ScrollText, Search, Shield, ShieldAlert, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
 import { AthleteTheme, LangSwitch } from "@/components/app/ui";
@@ -19,12 +19,20 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const groups = [
     { label: null, items: [{ to: "/admin", label: n.overview, Icon: LayoutDashboard, exact: true }] },
     { label: g.races, items: [{ to: "/admin/events", label: n.events, Icon: Calendar }] },
-    { label: g.people, items: [{ to: "/admin/users", label: n.users, Icon: Users }, { to: "/admin/documents", label: n.documents, Icon: FileCheck }, { to: "/admin/clubs", label: t.club.admin.nav, Icon: Flag }, { to: "/admin/moderation", label: n.moderation, Icon: ShieldAlert }] },
+    { label: g.people, items: [{ to: "/admin/users", label: n.users, Icon: Users }, { to: "/admin/documents", label: n.documents, Icon: FileCheck }, { to: "/admin/numbers", label: n.numbers, Icon: Hash }, { to: "/admin/clubs", label: t.club.admin.nav, Icon: Flag }, { to: "/admin/moderation", label: n.moderation, Icon: ShieldAlert }] },
     { label: g.money, items: [{ to: PAYMENTS_PATH, label: n.payments, Icon: CreditCard }] },
+    { label: g.comm, items: [{ to: "/admin/notifications", label: n.messages, Icon: Megaphone }] },
     { label: g.system, items: [{ to: "/admin/admins", label: n.admins, Icon: Shield }, { to: "/admin/activity", label: n.activity, Icon: ScrollText }] },
   ] as const;
   const linkCls =
     "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted data-[status=active]:bg-[#ebf0ff] data-[status=active]:text-primary";
+  // The search of the whole panel (Figma «Admin» F17): the text goes to its own page, which keeps it in the address.
+  const [q, setQ] = useState("");
+  function search() {
+    const text = q.trim();
+    setQ("");
+    void navigate({ to: "/admin/search", search: text ? { q: text } : {} });
+  }
   async function logout() {
     await authService.signOut();
     navigate({ to: "/auth" });
@@ -39,6 +47,11 @@ export function AdminFrame({ children }: { children: ReactNode }) {
             </span>
             <LangSwitch />
           </div>
+          <form role="search" className="relative mb-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 80))} type="search" placeholder={t.admin.search.placeholder} aria-label={t.admin.search.sideLabel}
+              className="h-11 w-full rounded-full border border-transparent bg-muted pl-10 pr-4 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground focus:bg-background" />
+          </form>
           <nav aria-label="Admin" className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
             {groups.map(({ label, items }) => (
               <div key={label ?? "top"} className="contents md:block md:space-y-1">
