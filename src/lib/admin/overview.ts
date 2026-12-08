@@ -1,0 +1,117 @@
+import { rpc, type DbFunction } from "@/lib/app/rpc";
+import { signupFromApp, signupIsOpen, type AdminEvent, type EventInput, type Registration, type WaveInput } from "./extra";
+import { signupWindow } from "./payments";
+
+/**
+ * «Cose da sistemare» of the dashboard (Figma «Admin» F0) and the overview of one race (F1b). The list is worked out
+ * by the database at every opening (docs/sql/25-admin.sql, `admin_attention`): it is a set of rules, not of notices.
+ * The steps, the checklist and the dates of a race are worked out here from its fields: nothing of them is saved.
+ */
+export type AttentionKind = "signup_closed" | "below_min" | "no_start" | "results_missing" | "results_preview";
+export type AttentionEvent = { event_id: string; title: string; starts_at: string; kind: AttentionKind | (string & {}); n: number | null; of: number | null };
+type Money = { n: number; cents: number };
+export type Attention = {
+  payments_pending: Money; payments_to_refund: Money; collected_month_cents: number;
+  documents_pending: { n: number; oldest: string | null }; documents_to_delete: number;
+  reports_athletes: number; reports_lobby: number; reports_clubs: number;
+  events: AttentionEvent[];
+};
+
+/** How many lines «Cose da sistemare» has: one per kind of thing waiting, one per race with something to look at. */
+export const attentionCount = (a: Attention) =>
+  [a.payments_to_refund.n, a.payments_pending.n, a.documents_pending.n, a.documents_to_delete, a.reports_athletes, a.reports_lobby, a.reports_clubs].filter((n) => n > 0).length + a.events.length;
+
+export const adminAttention = {
+  /** Newer than the generated types: the cast goes away when they are regenerated. */
+  async get(): Promise<Attention> {
+    const { data, error } = await rpc("admin_attention" as DbFunction);
+    if (error) throw error;
+    return data as Attention;
+  },
+};
+
+const HOUR = 3_600_000;
+/** The lobby opens 24 hours before the start and closes 24 hours after it (docs/sql/21). */
+export const lobbyWindow = (startsAt: string) => ({ opens: new Date(Date.parse(startsAt) - 24 * HOUR).toISOString(), closes: new Date(Date.parse(startsAt) + 24 * HOUR).toISOString() });
+
+export type StepKey = "draft" | "published" | "signup" | "lobby" | "race" | "results";
+export type Step = { key: StepKey; state: "done" | "current" | "todo"; at: string | null };
+type StepEvent = Pick<AdminEvent, "status" | "signup_mode" | "signup_open" | "starts_at" | "date_tbd" | "registration_opens_at" | "registration_closes_at">;
+/**
+ * Where a race is on its way from draft to published results. A step is reached from what the race is now: the last
+ * one reached is the current one, those before it are done (signups closed again before the start count as done).
+ * «signup» is there only for a race athletes get into from the app. A cancelled race is back at the first step.
+ */
+export function eventSteps(e: StepEvent, opts: { hasResults: boolean; now?: number }): Step[] {
+  const now = opts.now ?? Date.now();
+  const live = e.status === "published", dated = live && !e.date_tbd;
+  const start = Date.parse(e.starts_at);
+  const steps: { key: StepKey; reached: boolean; at: string | null }[] = [
+    { key: "draft", reached: true, at: null },
+    { key: "published", reached: live, at: null },
+    ...(signupFromApp(e) ? [{ key: "signup" as const, reached: signupIsOpen(e), at: e.signup_mode === "register" && !e.date_tbd ? signupWindow(e).opens : null }] : []),
+    { key: "lobby", reached: dated && now >= start - 24 * HOUR, at: e.date_tbd ? null : lobbyWindow(e.starts_at).opens },
+    { key: "race", reached: dated && now >= start, at: e.date_tbd ? null : e.starts_at },
+    { key: "results", reached: live && opts.hasResults, at: null },
+  ];
+  const last = steps.reduce((acc, s, i) => (s.reached ? i : acc), 0);
+  return steps.map((s, i) => ({ key: s.key, state: i < last ? "done" : i === last ? "current" : "todo", at: s.at }));
+}
+
+export type CheckKey = "route" | "when" | "places" | "photo" | "briefing" | "starts" | "payLink";
+type CheckEvent = Pick<AdminEvent, "route_url" | "date_tbd" | "meeting_point" | "capacity" | "image_path" | "briefing" | "event_waves" | "signup_mode" | "price_cents" | "payment_url">;
+/**
+ * What a race should have before athletes see it, read from its fields (Figma F1b: «checklist calcolata dai campi
+ * compilati, non salvata»). It is a help, not a lock: publishing is never refused because of it.
+ * The payment link is asked only where athletes pay from the app's signup.
+ */
+export function eventChecklist(e: CheckEvent): { key: CheckKey; done: boolean }[] {
+  const paid = e.signup_mode === "register" && e.price_cents > 0;
+  return [
+    { key: "when", done: !e.date_tbd && !!e.meeting_point?.trim() },
+    { key: "route", done: !!e.route_url },
+    { key: "places", done: e.capacity != null },
+    { key: "starts", done: e.event_waves.length > 0 && e.event_waves.every((w) => !!w.starts_at) },
+    { key: "photo", done: !!e.image_path },
+    { key: "briefing", done: !!e.briefing?.trim() },
+    ...(paid ? [{ key: "payLink" as const, done: !!e.payment_url }] : []),
+  ];
+}
+
+export type DateKey = "regOpens" | "regCloses" | "lobbyOpens" | "start" | "lobbyCloses";
+/**
+ * The moments of a race that happen by the clock, in order. Registration dates only for a race with full signup
+ * (a free confirmation opens and closes with the admin's switch). Nothing for a race whose date is still to be fixed.
+ */
+export function eventDates(e: Pick<AdminEvent, "starts_at" | "date_tbd" | "signup_mode" | "registration_opens_at" | "registration_closes_at">): { key: DateKey; at: string }[] {
+  if (e.date_tbd) return [];
+  const lobby = lobbyWindow(e.starts_at), reg = e.signup_mode === "register" ? signupWindow(e) : null;
+  const list: { key: DateKey; at: string }[] = [
+    ...(reg ? [{ key: "regOpens" as const, at: reg.opens }, { key: "regCloses" as const, at: reg.closes }] : []),
+    { key: "lobbyOpens", at: lobby.opens }, { key: "start", at: e.starts_at }, { key: "lobbyCloses", at: lobby.closes },
+  ];
+  return list.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+/** Who waits for a spot, oldest first, those with an offered spot on top. The real order of the offers is the database's (Tappa 5 and up first). */
+export const waitingList = (list: Registration[]) =>
+  list.filter((r) => r.status === "waiting" || r.status === "offered")
+    .sort((a, b) => Number(b.status === "offered") - Number(a.status === "offered") || Date.parse(a.created_at) - Date.parse(b.created_at));
+
+/**
+ * A copy of a race to save as a new draft (Figma F1b «Duplicate»): same fields and same starts, no athletes. The
+ * dates of the registrations are not copied: they belong to the date of the old race.
+ */
+export function duplicateEvent(e: AdminEvent, suffix: string): { input: EventInput; waves: WaveInput[] } {
+  const title = `${e.title.slice(0, 120 - suffix.length - 1)} ${suffix}`;
+  return {
+    input: {
+      title, description: e.description, discipline: e.discipline, starts_at: e.starts_at, date_tbd: e.date_tbd, city_id: e.city_id, location: e.location,
+      meeting_point: e.meeting_point, capacity: e.capacity, min_participants: e.min_participants, invite_only: e.invite_only, price_cents: e.price_cents,
+      format: e.format, distance_m: e.distance_m, lap_m: e.lap_m, laps: e.laps, briefing: e.briefing, image_path: e.image_path, signup_mode: e.signup_mode,
+      route_url: e.route_url ?? null,
+      ...(e.signup_mode === "register" && { payment_url: e.payment_url ?? null, registration_opens_at: null, registration_closes_at: null }),
+    },
+    waves: e.event_waves.map((w) => ({ leagues: w.leagues, starts_at: w.starts_at })),
+  };
+}

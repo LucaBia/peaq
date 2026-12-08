@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
-import { adminExtra, signupIsOpen, when } from "@/lib/admin/extra";
+import { adminExtra, day, signupIsOpen, when } from "@/lib/admin/extra";
+import { adminAttention, attentionCount } from "@/lib/admin/overview";
+import { PAYMENTS_PATH } from "@/lib/admin/payments";
+import { euros } from "@/lib/app/registration";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Badge, EmptyState, PageHead, Spinner } from "@/components/admin/ui";
 import { btnOutline, btnPrimary, Card, RowLink, Stat } from "@/components/admin/extra";
@@ -17,6 +20,10 @@ function OverviewPage() {
   const overview = useQuery({ queryKey: ["admin", "overview"], queryFn: adminExtra.overview });
   const events = useQuery({ queryKey: ["admin", "events"], queryFn: adminExtra.events });
   const counts = useQuery({ queryKey: ["admin", "counts"], queryFn: adminExtra.counts });
+  // «Da sistemare» (Figma F0): rules worked out by the database at every opening (docs/sql/25). Until that script is
+  // on the database the card falls back to the two counters of the old overview.
+  const attention = useQuery({ queryKey: ["admin", "attention"], queryFn: adminAttention.get, retry: false });
+  const ta = t.admin.attention;
   const taken = useMemo(() => new Map((counts.data ?? []).map((c) => [c.event_id, c.confirmed])), [counts.data]);
 
   const upcoming = useMemo(() => {
@@ -28,6 +35,11 @@ function OverviewPage() {
   }, [events.data]);
 
   const o = overview.data;
+  const a = attention.data;
+  const eventLine = (l: NonNullable<typeof a>["events"][number]) => {
+    const text = { signup_closed: ta.signupClosed, below_min: ta.belowMin, no_start: ta.noStart, results_missing: ta.resultsMissing, results_preview: ta.resultsPreview }[l.kind as "no_start"];
+    return text ? fmt(text, { t: l.title, d: day(l.starts_at, lang), n: l.n ?? 0, m: l.of ?? 0 }) : l.title;
+  };
   return (
     <>
       <PageHead title={to.title} sub={to.sub} action={<Link to="/admin/events/$eventId" params={{ eventId: "new" }} className={btnPrimary}><Plus className="size-4" aria-hidden />{to.qNew}</Link>} />
@@ -37,24 +49,51 @@ function OverviewPage() {
         <Spinner />
       ) : (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className={a ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-5" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-4"}>
             <Stat to="/admin/users" label={to.athletes} value={o.athletes} sub={fmt(to.athletesSub, { n: o.athletes_week })} />
             <Stat to="/admin/users" label={to.incomplete} value={o.signups_incomplete} sub={to.incompleteSub} />
             <Stat to="/admin/events" label={to.events} value={o.events_upcoming} sub={to.eventsSub} />
             <Stat to="/admin/events" label={to.registrations} value={o.registrations_upcoming} sub={to.registrationsSub} />
+            {a && <Stat to={PAYMENTS_PATH} label={ta.collected} value={euros(a.collected_month_cents, lang)} sub={ta.collectedSub} />}
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card title={to.todo}>
-              {o.documents_pending === 0 && o.reports_open === 0 ? (
-                <EmptyState icon={<CheckCircle2 className="size-8" aria-hidden />}>{to.todoEmpty}</EmptyState>
-              ) : (
-                <>
-                  {o.documents_pending > 0 && <RowLink to="/admin/documents" label={to.todoDocs} right={<Badge tone="warning">{o.documents_pending}</Badge>} />}
-                  {o.reports_open > 0 && <RowLink to="/admin/moderation" label={to.todoReports} right={<Badge tone="danger">{o.reports_open}</Badge>} />}
-                </>
-              )}
-            </Card>
+            {a ? (
+              <Card title={ta.title}>
+                {attentionCount(a) === 0 ? (
+                  <EmptyState icon={<CheckCircle2 className="size-8" aria-hidden />}>{ta.empty}</EmptyState>
+                ) : (
+                  <>
+                    {a.payments_to_refund.n > 0 && <RowLink to={PAYMENTS_PATH} label={fmt(ta.toRefund, { p: euros(a.payments_to_refund.cents, lang) })} right={<Badge tone="danger">{a.payments_to_refund.n}</Badge>} />}
+                    {a.events.map((l) => (
+                      <Link key={`${l.event_id}-${l.kind}`} to="/admin/events/$eventId" params={{ eventId: l.event_id }} className="flex min-h-13 items-center justify-between gap-3 border-b px-5 py-3 text-sm transition-colors last:border-0 hover:bg-muted">
+                        <span className="min-w-0">{eventLine(l)}</span>
+                        <span className="flex shrink-0 items-center gap-2 text-muted-foreground"><Badge tone={l.kind === "below_min" || l.kind === "no_start" ? "danger" : "warning"}>{t.admin.events.open}</Badge><ArrowRight className="size-4" aria-hidden /></span>
+                      </Link>
+                    ))}
+                    {a.payments_pending.n > 0 && <RowLink to={PAYMENTS_PATH} label={fmt(ta.pending, { p: euros(a.payments_pending.cents, lang) })} right={<Badge tone="warning">{a.payments_pending.n}</Badge>} />}
+                    {a.documents_pending.n > 0 && <RowLink to="/admin/documents" label={a.documents_pending.oldest ? fmt(ta.docsOldest, { d: day(a.documents_pending.oldest, lang) }) : ta.docs} right={<Badge tone="warning">{a.documents_pending.n}</Badge>} />}
+                    {a.reports_athletes > 0 && <RowLink to="/admin/moderation" label={ta.reportsAthletes} right={<Badge tone="danger">{a.reports_athletes}</Badge>} />}
+                    {a.reports_lobby > 0 && <RowLink to="/admin/moderation" label={ta.reportsLobby} right={<Badge tone="danger">{a.reports_lobby}</Badge>} />}
+                    {a.reports_clubs > 0 && <RowLink to="/admin/clubs" label={ta.reportsClubs} right={<Badge tone="danger">{a.reports_clubs}</Badge>} />}
+                    {a.documents_to_delete > 0 && <RowLink to="/admin/documents" label={ta.docsDelete} right={<Badge>{a.documents_to_delete}</Badge>} />}
+                  </>
+                )}
+                {/* The rows above already end with a line; the empty state doesn't. */}
+                <p className={attentionCount(a) === 0 ? "border-t px-5 py-3 text-xs text-muted-foreground" : "px-5 py-3 text-xs text-muted-foreground"}>{ta.sub}</p>
+              </Card>
+            ) : (
+              <Card title={to.todo}>
+                {o.documents_pending === 0 && o.reports_open === 0 ? (
+                  <EmptyState icon={<CheckCircle2 className="size-8" aria-hidden />}>{to.todoEmpty}</EmptyState>
+                ) : (
+                  <>
+                    {o.documents_pending > 0 && <RowLink to="/admin/documents" label={to.todoDocs} right={<Badge tone="warning">{o.documents_pending}</Badge>} />}
+                    {o.reports_open > 0 && <RowLink to="/admin/moderation" label={to.todoReports} right={<Badge tone="danger">{o.reports_open}</Badge>} />}
+                  </>
+                )}
+              </Card>
+            )}
 
             <Card title={to.next}>
               {/* This card has its own two queries: when one fails it says so instead of showing "no races" or "0 athletes". */}
@@ -87,6 +126,7 @@ function OverviewPage() {
               <Link to="/admin/events" className={btnOutline}>{to.qEvents}</Link>
               <Link to="/admin/users" className={btnOutline}>{to.qUsers}</Link>
               <Link to="/admin/documents" className={btnOutline}>{to.qDocs}</Link>
+              <Link to={PAYMENTS_PATH} className={btnOutline}>{ta.qPayments}</Link>
               <Link to="/admin/activity" className={btnOutline}>{to.qLog}</Link>
             </div>
           </Card>
