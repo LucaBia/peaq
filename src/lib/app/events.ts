@@ -250,6 +250,11 @@ export const PILOT_EVENT_ID = "431dd231-6d5a-4d22-99e7-b68c03f0eb5f";
  * docs/sql/30) is linked from every race; the pilot has its own section in it.
  */
 export const hasRules = (e: Pick<AppEvent, "id">) => e.id === PILOT_EVENT_ID;
+/**
+ * The pilot relay (docs/05-gara-pilota.md): one start, and the individual ranking follows the time of each lap, not the
+ * finishing order of the relay. Only the words of the ranking change: places and rating come from the database.
+ */
+export const isPilotRelay = (e: Pick<AppEvent, "id">) => e.id === PILOT_EVENT_ID;
 
 export const matchesSport = (e: AppEvent, sport: "all" | "run" | "bike") => sport === "all" || e.discipline === "both" || e.discipline === sport;
 

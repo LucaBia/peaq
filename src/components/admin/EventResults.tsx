@@ -130,6 +130,15 @@ export function EventResults({ event }: { event: AdminEvent }) {
 
   // Once an athlete has a later published race the database refuses to undo this one: the button says so beforehand.
   const undoBlocked = (log.data?.blocked_athletes ?? 0) > 0;
+  // Said again in the question before publishing: where the first rating comes from (the switch above, easy to miss in
+  // the pilot, where everyone must start from Collina 250), and who stays without a result (no outcome saved).
+  const noResult = rows.filter((r) => !r.status).length;
+  const publishText = [
+    fmt(tr.publishConfirm, { n: saved }),
+    choose ? (fromLeague ? tr.publishFromLeague : tr.publishFromProfile) : null,
+    noResult === 1 ? tr.publishNoResult1 : noResult > 1 ? fmt(tr.publishNoResultN, { n: noResult }) : null,
+    issues.length ? fmt(tr.placesCheck, { list: issueList }) : null,
+  ].filter(Boolean).join("\n\n");
   const slug = event.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const outcome = { finished: tr.stFinished, dnf: tr.stDnf, dns: tr.stDns, dsq: tr.stDsq };
   const groups = [...new Set(rows.map((r) => r.wave_number))];
@@ -175,7 +184,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
               <button type="button" disabled={busy} onClick={allFinished} className={btnOutline}>{tr.allFinished}</button>
               <button type="button" disabled={busy || !dirty} onClick={trySave} className={btnOutline}>{save.isPending ? tr.saving : dirty ? tr.save : tr.saved}</button>
               <button type="button" disabled={busy || dirty || saved === 0 || incomplete > 0}
-                onClick={() => { setErr(null); void askConfirm(fmt(tr.publishConfirm, { n: saved }) + (issues.length ? `\n\n${fmt(tr.placesCheck, { list: issueList })}` : "")).then((ok) => { if (ok) publish.mutate(); }); }} className={btnPrimary}>
+                onClick={() => { setErr(null); void askConfirm(publishText).then((ok) => { if (ok) publish.mutate(); }); }} className={btnPrimary}>
                 {entered === 0 ? tr.needResults : incomplete > 0 ? fmt(tr.needPlaces, { n: incomplete }) : dirty ? tr.saveFirst : tr.publish}
               </button>
             </>

@@ -51,12 +51,20 @@ describe("eventChecklist", () => {
   const done = (e: AdminEvent) => eventChecklist(e).filter((c) => c.done).map((c) => c.key);
   it("starts with only the date; date, places and starts are the required ones", () => {
     expect(done(event())).toEqual(["date"]);
-    expect(eventChecklist(event()).map((c) => c.key)).toEqual(["date", "places", "starts", "meeting", "startTimes", "route", "photo", "briefing"]);
+    expect(eventChecklist(event()).map((c) => c.key)).toEqual(["date", "places", "starts", "meeting", "startTimes", "distance", "route", "photo", "briefing"]);
     expect(eventChecklist(event()).filter((c) => c.required).map((c) => c.key)).toEqual(["date", "places", "starts"]);
   });
   it("ticks what the race has", () => {
     const e = event({ meeting_point: "Ponte", route_url: "https://www.komoot.com/tour/1", capacity: 25, image_path: "a.jpg", briefing: "Porta l'acqua", event_waves: [{ number: 1, leagues: ["collina"], starts_at: START }] });
     expect(done(e)).toEqual(["date", "places", "starts", "meeting", "startTimes", "route", "photo", "briefing"]);
+  });
+  it("the km for the XP: a distance, or lap and laps; a lap alone is not enough (the pilot relay), except with elimination", () => {
+    const km = (patch: Partial<AdminEvent>) => eventChecklist(event(patch)).find((c) => c.key === "distance")!.done;
+    expect(km({ lap_m: 2370 })).toBe(false);
+    expect(km({ lap_m: 2370, laps: 1 })).toBe(true);
+    expect(km({ distance_m: 2370 })).toBe(true);
+    expect(km({ lap_m: 1200, format: "elimination" })).toBe(true);
+    expect(eventChecklist(event({ lap_m: 2370 })).find((c) => c.key === "distance")!.required).toBe(false);
   });
   it("a start without a time is enough to publish; the times stay a piece of advice", () => {
     const e = event({ capacity: 25, event_waves: [{ number: 1, leagues: ["collina"], starts_at: START }, { number: 2, leagues: ["passo"], starts_at: null }] });

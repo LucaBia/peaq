@@ -173,13 +173,16 @@ export function matchImport(table: string[][], athletes: ImportAthlete[], opts: 
 
     const statusCell = at(line, "status"), placeCell = at(line, "place"), lapCell = at(line, "lap"), timeCell = at(line, "time");
     if (statusCell && !parseOutcome(statusCell)) return fail("badStatus");
-    const status = statusCell ? parseOutcome(statusCell) : placeCell || lapCell || timeCell ? "finished" : null;
+    // A file with the times only says what happened in the time column («non partito», «NP», «ritirato»): that is the
+    // outcome, not a time that can't be read. An outcome in its own column always wins.
+    const timeWord = !statusCell && timeCell && parseTime(timeCell) === null ? parseOutcome(timeCell) : null;
+    const status = statusCell ? parseOutcome(statusCell) : timeWord ?? (placeCell || lapCell || timeCell ? "finished" : null);
     if (!status) return fail("noOutcome");
     row.status = status;
     // Like the form: a place only for who finished, a lap for who finished or retired; the rest of the line is ignored.
     if (status === "finished" && placeCell) { row.place = whole(placeCell, 999); if (row.place === null) return fail("badPlace"); }
     if ((status === "finished" || status === "dnf") && lapCell) { row.lap = whole(lapCell, 999); if (row.lap === null) return fail("badPlace"); }
-    if (status === "finished" && timeCell) { row.timeMs = parseTime(timeCell); if (row.timeMs === null) return fail("badTime"); }
+    if (status === "finished" && timeCell && !timeWord) { row.timeMs = parseTime(timeCell); if (row.timeMs === null) return fail("badTime"); }
     seen.add(athlete.user_id);
     return row;
   });
@@ -196,6 +199,16 @@ export function matchImport(table: string[][], athletes: ImportAthlete[], opts: 
     }
   }
   return { error: null, columns, rows, ok, missing: athletes.filter((a) => !seen.has(a.user_id)), placesFromTime };
+}
+
+/**
+ * A time as the import preview shows it to the admin, to check how the file was read: "9:41", "9:12.4", "1:02:15".
+ * Only on screen: times are never saved.
+ */
+export function timeLabel(ms: number): string {
+  const tenths = Math.round(ms / 100), s = Math.floor(tenths / 10), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  const rest = `${String(s % 60).padStart(2, "0")}${tenths % 10 ? `.${tenths % 10}` : ""}`;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${rest}` : `${m}:${rest}`;
 }
 
 /** What the results form holds for one athlete (strings, as in its inputs). */
@@ -218,12 +231,14 @@ export function importDrafts(result: ImportResult, opts: { elimination?: boolean
 const csvCell = (v: string | number | null) => { const s = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
 /**
  * The file to fill in: one line per athlete of the race with bib and username, the outcome and the place left empty.
- * Made for Excel in Italian, like the other downloads of the panel: ";" between the columns and a BOM in front.
+ * A classic race also has the time: who has only times (the pilot relay, timed lap by lap) writes them and leaves the
+ * places empty, and the places come from the times. Made for Excel in Italian, like the other downloads of the panel:
+ * ";" between the columns and a BOM in front.
  */
 export function importTemplateCsv(athletes: ImportAthlete[], opts: { elimination?: boolean } = {}): string {
-  const head = ["pettorale", "nome_utente", "esito", "posto", ...(opts.elimination ? ["giro"] : [])];
+  const head = ["pettorale", "nome_utente", "esito", "posto", opts.elimination ? "giro" : "tempo"];
   const lines = [...athletes]
     .sort((a, b) => (a.bib_number ?? Number.MAX_SAFE_INTEGER) - (b.bib_number ?? Number.MAX_SAFE_INTEGER))
-    .map((a) => [a.bib_number, a.username, "", "", ...(opts.elimination ? [""] : [])].map(csvCell).join(";"));
+    .map((a) => [a.bib_number, a.username, "", "", ""].map(csvCell).join(";"));
   return `﻿${[head.join(";"), ...lines].join("\r\n")}`;
 }

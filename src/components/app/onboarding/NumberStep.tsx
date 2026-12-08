@@ -63,8 +63,10 @@ export function NumberStep() {
         ) : (
           <>
             <label htmlFor="bib" className="sr-only">{t.ob.n.placeholder}</label>
-            <input id="bib" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={3} placeholder={t.ob.n.placeholder} value={value}
-              onChange={(e) => setDraft({ bibInput: e.target.value.replace(/\D/g, "").slice(0, 3) })}
+            {/* Four digits fit, so a fourth one is not dropped without a word (1234 would become 123, and the number is
+                for good): a number over 999 stays written and is refused with «Scegli un numero da 101 a 999». */}
+            <input id="bib" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={4} placeholder={t.ob.n.placeholder} value={value}
+              onChange={(e) => setDraft({ bibInput: e.target.value.replace(/\D/g, "").slice(0, 4) })}
               aria-describedby="bib-status" aria-invalid={status === "taken" || status === "reserved" || status === "invalid" || undefined}
               className={cn("h-[9.375rem] w-full rounded-[1.75rem] border-[1.5px] bg-background text-center font-display text-8xl leading-none outline-none transition-colors placeholder:text-[1.75rem] placeholder:font-light placeholder:not-italic placeholder:text-muted-foreground focus:border-foreground",
                 status === "available" && "border-success focus:border-success", (status === "taken" || status === "reserved" || status === "invalid") && "border-destructive focus:border-destructive")} />

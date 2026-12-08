@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
-import { decodeCsv, importDrafts, importTemplateCsv, matchImport, parseCsv, type ImportAthlete, type ImportDraft, type ImportResult } from "@/lib/admin/importResults";
+import { decodeCsv, importDrafts, importTemplateCsv, matchImport, parseCsv, timeLabel, type ImportAthlete, type ImportDraft, type ImportResult } from "@/lib/admin/importResults";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Notice } from "@/components/app/ui";
 import { Badge, cellCls, headCls, Panel } from "./ui";
@@ -50,6 +50,8 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
   const left = good ? good.rows.filter((r) => r.issue !== null) : [];
   const count = good ? good.ok.length + (missingAsDns ? good.missing.length : 0) : 0;
   const who = (a: ImportAthlete) => `${a.bib_number != null ? `#${a.bib_number} ` : ""}${a.username ?? "—"}`;
+  // The time as it was read, next to the place it gives: a time read the wrong way (9:41 as hours) shows at once.
+  const times = !!good?.ok.some((r) => r.timeMs !== null);
 
   return (
     <Section title={ti.title} sub={ti.sub} className="mb-6">
@@ -103,6 +105,7 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
                     <th className={headCls}>{tr.athlete}</th>
                     <th className={headCls}>{tr.outcome}</th>
                     <th className={headCls}>{tr.place}</th>
+                    {times && <th className={headCls}>{ti.colTime}</th>}
                     {elimination && <th className={headCls}>{ti.colLap}</th>}
                   </tr>
                 </thead>
@@ -114,6 +117,7 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
                       <td className={`${cellCls} font-medium`}>{r.athlete!.username ?? "—"}</td>
                       <td className={cellCls}>{outcome[r.status!]}</td>
                       <td className={`${cellCls} tabular-nums`}>{r.place != null ? `${r.place}°` : "—"}</td>
+                      {times && <td className={`${cellCls} tabular-nums`}>{r.timeMs != null ? timeLabel(r.timeMs) : "—"}</td>}
                       {elimination && <td className={`${cellCls} tabular-nums`}>{r.lap ?? "—"}</td>}
                     </tr>
                   ))}

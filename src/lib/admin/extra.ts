@@ -3,7 +3,7 @@ import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 import { EVENT_IMAGES, type EventRow } from "@/lib/app/events";
 import type { AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
-import { RACE_TZ } from "./time";
+import { RACE_TZ, toRomeInput } from "./time";
 
 /**
  * Admin pages added on the `Giometto` branch: overview, races with their athletes and starts, athlete card, moderation,
@@ -236,15 +236,31 @@ const cell = (v: string | number | null) => {
   const s = String(v ?? "");
   return `"${(/^[=+\-@\t\r]/.test(s) && !PHONE.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
 };
+/** "10/12/2026 20:00": a moment as Excel in Italian reads a date and time, on a clock in Italy (the database keeps UTC). */
+export function csvMoment(iso: string | null | undefined): string | null {
+  const s = iso ? toRomeInput(iso) : "";
+  return s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)} ${s.slice(11)}` : null;
+}
+/**
+ * A phone as Excel keeps it. Written with digits only (+393331234567, 0491234567) Excel turns it into a number and
+ * loses the + or the leading 0 (3,93333E+11, 491234567): a space after the prefix keeps it text, with the same digits.
+ * A phone already written with spaces or other signs stays as it is.
+ */
+export function csvPhone(v: string | null | undefined): string | null {
+  const m = /^(\+\d{2}|\d{3})(\d{4,})$/.exec((v ?? "").trim());
+  return m ? `${m[1]} ${m[2]}` : v ?? null;
+}
+
 /**
  * One line per athlete who is in the race, ready for the race-day sheet. Made for Excel in Italian: ";" between the
- * columns and a BOM in front, or accented names come out broken. `text` gives the words in the admin's language.
+ * columns and a BOM in front, or accented names come out broken; phones kept as text, the day of the signup in Italian
+ * time, as Excel reads it. `text` gives the words in the admin's language.
  */
 export function registrationsCsv(list: Registration[], text: { status: (s: string) => string; league: (l: League) => string; yes: string; no: string }): string {
   const head = ["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "consenso_foto", "tempo_5km_dichiarato", "iscritto_il"];
   const lines = list.filter((r) => inRace(r.status)).map((r) =>
     [r.bib_number, r.username, r.first_name, r.last_name, r.email, r.league ? text.league(r.league) : null, text.status(r.status),
-      r.emergency_contact_name, r.emergency_contact_phone, r.photo_consent == null ? null : r.photo_consent ? text.yes : text.no, declared5k(r) == null ? null : clock(declared5k(r)!), r.created_at].map(cell).join(";"));
+      r.emergency_contact_name, csvPhone(r.emergency_contact_phone), r.photo_consent == null ? null : r.photo_consent ? text.yes : text.no, declared5k(r) == null ? null : clock(declared5k(r)!), csvMoment(r.created_at)].map(cell).join(";"));
   return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}`;
 }
 

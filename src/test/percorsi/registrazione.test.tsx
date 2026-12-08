@@ -122,10 +122,14 @@ describe("registrazione · passo 3: pettorale", () => {
     expect(chiamate("claim_bib")).toEqual([{ _number: 236 }]);
   });
 
-  it("solo tre cifre: quello che si scrive in più viene tagliato", async () => {
+  it("solo cifre, al massimo quattro: oltre 999 il numero resta scritto e il messaggio dice quali si possono scegliere", async () => {
     await mostra(<Passo data={senzaNumero}><NumberStep /></Passo>, { pagina: false });
     fireEvent.change(await campoPronto("bib"), { target: { value: "12a345" } });
-    expect(campo("bib").value).toBe("123");
+    // Una quarta cifra non sparisce senza dirlo: 1234 non diventa 123 (il numero è per sempre).
+    expect(campo("bib").value).toBe("1234");
+    expect(screen.getByText("Scegli un numero da 101 a 999")).toBeTruthy();
+    expect(pulsante("Scegli un numero libero")).toBeDisabled();
+    expect(chiamate("bib_status")).toEqual([]);
   });
 
   it("se qualcuno lo prende un attimo prima, lo dice e non va avanti", async () => {
