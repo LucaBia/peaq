@@ -487,8 +487,7 @@ function GridCard({ grid: g, mine, open, onToggle }: { grid: Grid; mine: boolean
           <div aria-hidden className="mt-1 h-7 border bg-[repeating-conic-gradient(#111_0_25%,#fff_0_50%)] bg-[length:1.75rem_1.75rem]" />
           {g.athletes.length > 0 && (g.positions ? (
             // Figma D1 «Griglie»: two per row, the right one a little behind; each place says its number (P1, P2…).
-            <ol className="relative grid grid-cols-2 gap-x-6 gap-y-3 rounded-b-2xl bg-[#f4f5f8] px-4 pb-10 pt-4">
-              <span aria-hidden className="absolute inset-y-3 left-1/2 border-l-2 border-dashed border-border" />
+            <ol className="relative grid grid-cols-2 gap-x-6 gap-y-3 rounded-b-2xl bg-[#f4f5f8] px-4 pb-10 pt-4 before:absolute before:inset-y-3 before:left-1/2 before:border-l-2 before:border-dashed before:border-border before:content-['']">
               {g.athletes.map((a) => (
                 <li key={a.userId} className={cn("relative flex flex-col items-center", a.position != null && a.position % 2 === 0 && "translate-y-6")}
                   style={a.position != null ? { gridColumn: a.position % 2 === 0 ? 2 : 1, gridRow: gridRow(a.position) } : undefined}>
