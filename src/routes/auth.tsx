@@ -29,6 +29,8 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<{ msg: string; unconfirmed?: boolean } | null>(null);
   const emailErr = submitted && !isEmail(email) ? t.auth.errEmail : null;
+  // An empty password said nothing on «Accedi»: now the field says what is missing, as the email does.
+  const pwErr = submitted && !pw ? t.auth.needPassword : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -53,8 +55,8 @@ function Login() {
             <Field id="email" label={t.auth.email} error={emailErr}>
               <TextInput id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} invalid={!!emailErr} onChange={(e) => setEmail(e.target.value)} />
             </Field>
-            <Field id="pw" label={t.auth.password}>
-              <PasswordInput id="pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <Field id="pw" label={t.auth.password} error={pwErr}>
+              <PasswordInput id="pw" autoComplete="current-password" value={pw} invalid={!!pwErr} onChange={(e) => setPw(e.target.value)} />
             </Field>
             <div className="-mt-1 flex justify-end"><Link to="/forgot-password" className="inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.auth.forgot}</Link></div>
             {err && (

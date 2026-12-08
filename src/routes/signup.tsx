@@ -97,7 +97,7 @@ function Signup() {
         </Body>
         <BottomBar>
           <PrimaryButton type="submit" loading={loading}>{t.auth.signupCta}</PrimaryButton>
-          <p className="pb-1 text-center text-sm text-muted-foreground">{t.auth.haveAccount} <Link to="/auth" className="font-medium text-primary underline-offset-4 hover:underline">{t.auth.login}</Link></p>
+          <p className="pb-1 text-center text-[0.9375rem] text-muted-foreground">{t.auth.haveAccount} <Link to="/auth" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">{t.auth.login}</Link></p>
         </BottomBar>
       </form>
     </AuthScreen>
