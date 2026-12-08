@@ -1,3 +1,4 @@
+import { membershipService } from "@/lib/app/membership";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -20,6 +21,8 @@ function Page() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
   const isAdmin = useQuery({ queryKey: ["is-admin", user.id], queryFn: () => currentUserIsAdmin() });
+  // Only to say «Richiesta ricevuta» on the card row: if it can't be read the row just says what the documents say.
+  const membership = useQuery({ queryKey: ["membership", user.id], queryFn: () => membershipService.load(user.id) });
 
   async function logout() {
     await qc.cancelQueries(); qc.clear(); await authService.signOut(); nav({ to: "/welcome", replace: true });
@@ -39,5 +42,6 @@ function Page() {
   // the account is really gone.
   return <SettingsScreen bib={p?.bib_number ?? null} username={p?.username ?? ""} discipline={(p?.discipline as "run" | null) ?? null}
     documents={q.data.documents} email={user.email ?? null} isAdmin={!!isAdmin.data} onLogout={logout}
+    membershipRequested={membership.data?.request?.status === "received"}
     onDelete={isAdmin.data === false ? async () => { await athleteService.deleteAccount(user.id); await logout(); } : undefined} />;
 }

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
+import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { dateParts, hasRules, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, startLeagues, type AppEvent, type MyResult } from "@/lib/app/events";
 import { lastEventsSearch, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
@@ -119,6 +120,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   lobbyInBar?: boolean | undefined;
 } & RsvpProps) {
   const { t, lang } = useAppLang();
+  const { meters } = useUnits(lang);
   const [menu, setMenu] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // The arrow goes back to where I was in the Events tab: the same month of the calendar, the same search.
@@ -131,7 +133,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   const mine = rsvp && (holdsSpot(rsvp.status) || DONE.includes(rsvp.status ?? "")) ? rsvp.league : null;
   const extras: [string, string][] = [
     ...(e.lapM ? [[t.ev.lap, fmt(t.ev.lapValue, { n: e.lapM })] as [string, string]] : []),
-    ...(e.distanceM ? [[t.ev.distance, km(e.distanceM, lang)] as [string, string]] : []),
+    ...(e.distanceM ? [[t.ev.distance, meters(e.distanceM)] as [string, string]] : []),
     ...(e.laps ? [[t.ev.laps, String(e.laps)] as [string, string]] : []),
     ...(e.format === "elimination" ? [[t.ev.format, t.ev.formatElimination] as [string, string]] : []),
     ...(e.waves.length > 0 ? [[t.ev.leagues, e.waves.length === 1 ? t.ev.oneStart : fmt(t.ev.startsN, { n: e.waves.length })] as [string, string]] : []),

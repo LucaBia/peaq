@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
+import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import { dateParts, type AppEvent } from "@/lib/app/events";
 import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
@@ -79,7 +80,8 @@ export function RaceRankingScreen({ event, groups, athleteLinks, club }: { event
   const shown = sel === "all" ? groups : groups.filter((g) => g.key === sel);
   const total = groups.reduce((s, g) => s + (g.classified ?? g.rows.length), 0);
   const d = event.startsAt ? dateParts(event.startsAt, lang) : null;
-  const km = event.distanceM ? `${(event.distanceM / 1000).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1 })} km` : null;
+  const { meters } = useUnits(lang);
+  const km = event.distanceM ? meters(event.distanceM) : null;
   const chip = "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">

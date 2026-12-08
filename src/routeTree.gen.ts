@@ -30,6 +30,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
 import { Route as AuthenticatedAdminAdminsRouteImport } from './routes/_authenticated/admin.admins'
 import { Route as AuthenticatedAdminClubsRouteImport } from './routes/_authenticated/admin.clubs'
+import { Route as AuthenticatedAdminDiscountsRouteImport } from './routes/_authenticated/admin.discounts'
 import { Route as AuthenticatedAdminDocumentsRouteImport } from './routes/_authenticated/admin.documents'
 import { Route as AuthenticatedAdminEventsRouteImport } from './routes/_authenticated/admin.events'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
@@ -62,6 +63,7 @@ import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppSportsRouteImport } from './routes/_authenticated/app.sports'
 import { Route as AuthenticatedAppStageRouteImport } from './routes/_authenticated/app.stage'
 import { Route as AuthenticatedAppStatsRouteImport } from './routes/_authenticated/app.stats'
+import { Route as AuthenticatedAppUnitsRouteImport } from './routes/_authenticated/app.units'
 import { Route as ClubSlugCodeRouteImport } from './routes/club.$slug_.$code'
 import { Route as AuthenticatedAdminClubsClubIdRouteImport } from './routes/_authenticated/admin.clubs_.$clubId'
 import { Route as AuthenticatedAdminEventsEventIdRouteImport } from './routes/_authenticated/admin.events_.$eventId'
@@ -85,6 +87,9 @@ import { Route as AuthenticatedAppEventsEventIdPositionRouteImport } from './rou
 import { Route as AuthenticatedAppEventsEventIdRankingRouteImport } from './routes/_authenticated/app.events_.$eventId_.ranking'
 import { Route as AuthenticatedAppEventsEventIdResultRouteImport } from './routes/_authenticated/app.events_.$eventId_.result'
 import { Route as AuthenticatedAppEventsEventIdShareRouteImport } from './routes/_authenticated/app.events_.$eventId_.share'
+import { Route as AuthenticatedAppClubsClubIdOutingsOutingIdRouteImport } from './routes/_authenticated/app.clubs_.$clubId_.outings.$outingId'
+import { Route as AuthenticatedAppClubsClubIdOutingsNewRouteImport } from './routes/_authenticated/app.clubs_.$clubId_.outings.new'
+import { Route as AuthenticatedAppClubsClubIdOutingsOutingIdEditRouteImport } from './routes/_authenticated/app.clubs_.$clubId_.outings.$outingId_.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -192,6 +197,12 @@ const AuthenticatedAdminClubsRoute = AuthenticatedAdminClubsRouteImport.update({
   path: '/clubs',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminDiscountsRoute =
+  AuthenticatedAdminDiscountsRouteImport.update({
+    id: '/discounts',
+    path: '/discounts',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminDocumentsRoute =
   AuthenticatedAdminDocumentsRouteImport.update({
     id: '/documents',
@@ -367,6 +378,11 @@ const AuthenticatedAppStatsRoute = AuthenticatedAppStatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppUnitsRoute = AuthenticatedAppUnitsRouteImport.update({
+  id: '/units',
+  path: '/units',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const ClubSlugCodeRoute = ClubSlugCodeRouteImport.update({
   id: '/club/$slug_/$code',
   path: '/club/$slug/$code',
@@ -502,6 +518,24 @@ const AuthenticatedAppEventsEventIdShareRoute =
     path: '/events/$eventId/share',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppClubsClubIdOutingsOutingIdRoute =
+  AuthenticatedAppClubsClubIdOutingsOutingIdRouteImport.update({
+    id: '/clubs_/$clubId_/outings/$outingId',
+    path: '/clubs/$clubId/outings/$outingId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppClubsClubIdOutingsNewRoute =
+  AuthenticatedAppClubsClubIdOutingsNewRouteImport.update({
+    id: '/clubs_/$clubId_/outings/new',
+    path: '/clubs/$clubId/outings/new',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppClubsClubIdOutingsOutingIdEditRoute =
+  AuthenticatedAppClubsClubIdOutingsOutingIdEditRouteImport.update({
+    id: '/clubs_/$clubId_/outings/$outingId_/edit',
+    path: '/clubs/$clubId/outings/$outingId/edit',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -523,6 +557,7 @@ export interface FileRoutesByFullPath {
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/admin/clubs': typeof AuthenticatedAdminClubsRoute
+  '/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/admin/events': typeof AuthenticatedAdminEventsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
@@ -554,6 +589,7 @@ export interface FileRoutesByFullPath {
   '/app/sports': typeof AuthenticatedAppSportsRoute
   '/app/stage': typeof AuthenticatedAppStageRoute
   '/app/stats': typeof AuthenticatedAppStatsRoute
+  '/app/units': typeof AuthenticatedAppUnitsRoute
   '/club/$slug/$code': typeof ClubSlugCodeRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
@@ -579,6 +615,9 @@ export interface FileRoutesByFullPath {
   '/app/events/$eventId/ranking': typeof AuthenticatedAppEventsEventIdRankingRoute
   '/app/events/$eventId/result': typeof AuthenticatedAppEventsEventIdResultRoute
   '/app/events/$eventId/share': typeof AuthenticatedAppEventsEventIdShareRoute
+  '/app/clubs/$clubId/outings/$outingId': typeof AuthenticatedAppClubsClubIdOutingsOutingIdRoute
+  '/app/clubs/$clubId/outings/new': typeof AuthenticatedAppClubsClubIdOutingsNewRoute
+  '/app/clubs/$clubId/outings/$outingId/edit': typeof AuthenticatedAppClubsClubIdOutingsOutingIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -598,6 +637,7 @@ export interface FileRoutesByTo {
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/admin/clubs': typeof AuthenticatedAdminClubsRoute
+  '/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/admin/events': typeof AuthenticatedAdminEventsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
@@ -629,6 +669,7 @@ export interface FileRoutesByTo {
   '/app/sports': typeof AuthenticatedAppSportsRoute
   '/app/stage': typeof AuthenticatedAppStageRoute
   '/app/stats': typeof AuthenticatedAppStatsRoute
+  '/app/units': typeof AuthenticatedAppUnitsRoute
   '/club/$slug/$code': typeof ClubSlugCodeRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
@@ -654,6 +695,9 @@ export interface FileRoutesByTo {
   '/app/events/$eventId/ranking': typeof AuthenticatedAppEventsEventIdRankingRoute
   '/app/events/$eventId/result': typeof AuthenticatedAppEventsEventIdResultRoute
   '/app/events/$eventId/share': typeof AuthenticatedAppEventsEventIdShareRoute
+  '/app/clubs/$clubId/outings/$outingId': typeof AuthenticatedAppClubsClubIdOutingsOutingIdRoute
+  '/app/clubs/$clubId/outings/new': typeof AuthenticatedAppClubsClubIdOutingsNewRoute
+  '/app/clubs/$clubId/outings/$outingId/edit': typeof AuthenticatedAppClubsClubIdOutingsOutingIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -677,6 +721,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/admins': typeof AuthenticatedAdminAdminsRoute
   '/_authenticated/admin/clubs': typeof AuthenticatedAdminClubsRoute
+  '/_authenticated/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/_authenticated/admin/documents': typeof AuthenticatedAdminDocumentsRoute
   '/_authenticated/admin/events': typeof AuthenticatedAdminEventsRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
@@ -708,6 +753,7 @@ export interface FileRoutesById {
   '/_authenticated/app/sports': typeof AuthenticatedAppSportsRoute
   '/_authenticated/app/stage': typeof AuthenticatedAppStageRoute
   '/_authenticated/app/stats': typeof AuthenticatedAppStatsRoute
+  '/_authenticated/app/units': typeof AuthenticatedAppUnitsRoute
   '/club/$slug_/$code': typeof ClubSlugCodeRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -733,6 +779,9 @@ export interface FileRoutesById {
   '/_authenticated/app/events_/$eventId_/ranking': typeof AuthenticatedAppEventsEventIdRankingRoute
   '/_authenticated/app/events_/$eventId_/result': typeof AuthenticatedAppEventsEventIdResultRoute
   '/_authenticated/app/events_/$eventId_/share': typeof AuthenticatedAppEventsEventIdShareRoute
+  '/_authenticated/app/clubs_/$clubId_/outings/$outingId': typeof AuthenticatedAppClubsClubIdOutingsOutingIdRoute
+  '/_authenticated/app/clubs_/$clubId_/outings/new': typeof AuthenticatedAppClubsClubIdOutingsNewRoute
+  '/_authenticated/app/clubs_/$clubId_/outings/$outingId_/edit': typeof AuthenticatedAppClubsClubIdOutingsOutingIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -756,6 +805,7 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/admins'
     | '/admin/clubs'
+    | '/admin/discounts'
     | '/admin/documents'
     | '/admin/events'
     | '/admin/moderation'
@@ -787,6 +837,7 @@ export interface FileRouteTypes {
     | '/app/sports'
     | '/app/stage'
     | '/app/stats'
+    | '/app/units'
     | '/club/$slug/$code'
     | '/admin/'
     | '/app/'
@@ -812,6 +863,9 @@ export interface FileRouteTypes {
     | '/app/events/$eventId/ranking'
     | '/app/events/$eventId/result'
     | '/app/events/$eventId/share'
+    | '/app/clubs/$clubId/outings/$outingId'
+    | '/app/clubs/$clubId/outings/new'
+    | '/app/clubs/$clubId/outings/$outingId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -831,6 +885,7 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/admins'
     | '/admin/clubs'
+    | '/admin/discounts'
     | '/admin/documents'
     | '/admin/events'
     | '/admin/moderation'
@@ -862,6 +917,7 @@ export interface FileRouteTypes {
     | '/app/sports'
     | '/app/stage'
     | '/app/stats'
+    | '/app/units'
     | '/club/$slug/$code'
     | '/admin'
     | '/app'
@@ -887,6 +943,9 @@ export interface FileRouteTypes {
     | '/app/events/$eventId/ranking'
     | '/app/events/$eventId/result'
     | '/app/events/$eventId/share'
+    | '/app/clubs/$clubId/outings/$outingId'
+    | '/app/clubs/$clubId/outings/new'
+    | '/app/clubs/$clubId/outings/$outingId/edit'
   id:
     | '__root__'
     | '/'
@@ -909,6 +968,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/admins'
     | '/_authenticated/admin/clubs'
+    | '/_authenticated/admin/discounts'
     | '/_authenticated/admin/documents'
     | '/_authenticated/admin/events'
     | '/_authenticated/admin/moderation'
@@ -940,6 +1000,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/sports'
     | '/_authenticated/app/stage'
     | '/_authenticated/app/stats'
+    | '/_authenticated/app/units'
     | '/club/$slug_/$code'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
@@ -965,6 +1026,9 @@ export interface FileRouteTypes {
     | '/_authenticated/app/events_/$eventId_/ranking'
     | '/_authenticated/app/events_/$eventId_/result'
     | '/_authenticated/app/events_/$eventId_/share'
+    | '/_authenticated/app/clubs_/$clubId_/outings/$outingId'
+    | '/_authenticated/app/clubs_/$clubId_/outings/new'
+    | '/_authenticated/app/clubs_/$clubId_/outings/$outingId_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1133,6 +1197,13 @@ declare module '@tanstack/react-router' {
       path: '/clubs'
       fullPath: '/admin/clubs'
       preLoaderRoute: typeof AuthenticatedAdminClubsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/discounts': {
+      id: '/_authenticated/admin/discounts'
+      path: '/discounts'
+      fullPath: '/admin/discounts'
+      preLoaderRoute: typeof AuthenticatedAdminDiscountsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/documents': {
@@ -1359,6 +1430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppStatsRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/units': {
+      id: '/_authenticated/app/units'
+      path: '/units'
+      fullPath: '/app/units'
+      preLoaderRoute: typeof AuthenticatedAppUnitsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/club/$slug_/$code': {
       id: '/club/$slug_/$code'
       path: '/club/$slug/$code'
@@ -1520,6 +1598,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppEventsEventIdShareRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/clubs_/$clubId_/outings/$outingId': {
+      id: '/_authenticated/app/clubs_/$clubId_/outings/$outingId'
+      path: '/clubs/$clubId/outings/$outingId'
+      fullPath: '/app/clubs/$clubId/outings/$outingId'
+      preLoaderRoute: typeof AuthenticatedAppClubsClubIdOutingsOutingIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/clubs_/$clubId_/outings/new': {
+      id: '/_authenticated/app/clubs_/$clubId_/outings/new'
+      path: '/clubs/$clubId/outings/new'
+      fullPath: '/app/clubs/$clubId/outings/new'
+      preLoaderRoute: typeof AuthenticatedAppClubsClubIdOutingsNewRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/clubs_/$clubId_/outings/$outingId_/edit': {
+      id: '/_authenticated/app/clubs_/$clubId_/outings/$outingId_/edit'
+      path: '/clubs/$clubId/outings/$outingId/edit'
+      fullPath: '/app/clubs/$clubId/outings/$outingId/edit'
+      preLoaderRoute: typeof AuthenticatedAppClubsClubIdOutingsOutingIdEditRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
@@ -1527,6 +1626,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminActivityRoute: typeof AuthenticatedAdminActivityRoute
   AuthenticatedAdminAdminsRoute: typeof AuthenticatedAdminAdminsRoute
   AuthenticatedAdminClubsRoute: typeof AuthenticatedAdminClubsRoute
+  AuthenticatedAdminDiscountsRoute: typeof AuthenticatedAdminDiscountsRoute
   AuthenticatedAdminDocumentsRoute: typeof AuthenticatedAdminDocumentsRoute
   AuthenticatedAdminEventsRoute: typeof AuthenticatedAdminEventsRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
@@ -1545,6 +1645,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminActivityRoute: AuthenticatedAdminActivityRoute,
   AuthenticatedAdminAdminsRoute: AuthenticatedAdminAdminsRoute,
   AuthenticatedAdminClubsRoute: AuthenticatedAdminClubsRoute,
+  AuthenticatedAdminDiscountsRoute: AuthenticatedAdminDiscountsRoute,
   AuthenticatedAdminDocumentsRoute: AuthenticatedAdminDocumentsRoute,
   AuthenticatedAdminEventsRoute: AuthenticatedAdminEventsRoute,
   AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
@@ -1586,6 +1687,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppSportsRoute: typeof AuthenticatedAppSportsRoute
   AuthenticatedAppStageRoute: typeof AuthenticatedAppStageRoute
   AuthenticatedAppStatsRoute: typeof AuthenticatedAppStatsRoute
+  AuthenticatedAppUnitsRoute: typeof AuthenticatedAppUnitsRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppAthletesUserIdRoute: typeof AuthenticatedAppAthletesUserIdRoute
   AuthenticatedAppClubsClubIdRoute: typeof AuthenticatedAppClubsClubIdRoute
@@ -1604,6 +1706,9 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppEventsEventIdRankingRoute: typeof AuthenticatedAppEventsEventIdRankingRoute
   AuthenticatedAppEventsEventIdResultRoute: typeof AuthenticatedAppEventsEventIdResultRoute
   AuthenticatedAppEventsEventIdShareRoute: typeof AuthenticatedAppEventsEventIdShareRoute
+  AuthenticatedAppClubsClubIdOutingsOutingIdRoute: typeof AuthenticatedAppClubsClubIdOutingsOutingIdRoute
+  AuthenticatedAppClubsClubIdOutingsNewRoute: typeof AuthenticatedAppClubsClubIdOutingsNewRoute
+  AuthenticatedAppClubsClubIdOutingsOutingIdEditRoute: typeof AuthenticatedAppClubsClubIdOutingsOutingIdEditRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -1630,6 +1735,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppSportsRoute: AuthenticatedAppSportsRoute,
   AuthenticatedAppStageRoute: AuthenticatedAppStageRoute,
   AuthenticatedAppStatsRoute: AuthenticatedAppStatsRoute,
+  AuthenticatedAppUnitsRoute: AuthenticatedAppUnitsRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppAthletesUserIdRoute: AuthenticatedAppAthletesUserIdRoute,
   AuthenticatedAppClubsClubIdRoute: AuthenticatedAppClubsClubIdRoute,
@@ -1657,6 +1763,12 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
     AuthenticatedAppEventsEventIdResultRoute,
   AuthenticatedAppEventsEventIdShareRoute:
     AuthenticatedAppEventsEventIdShareRoute,
+  AuthenticatedAppClubsClubIdOutingsOutingIdRoute:
+    AuthenticatedAppClubsClubIdOutingsOutingIdRoute,
+  AuthenticatedAppClubsClubIdOutingsNewRoute:
+    AuthenticatedAppClubsClubIdOutingsNewRoute,
+  AuthenticatedAppClubsClubIdOutingsOutingIdEditRoute:
+    AuthenticatedAppClubsClubIdOutingsOutingIdEditRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

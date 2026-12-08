@@ -21,7 +21,7 @@ export const exportFileName = (username: string | null | undefined, now = new Da
 
 /** The tables where the athlete reads their own rows by `user_id`. */
 const OWN = ["athlete_profiles", "athlete_private", "athlete_performance", "athlete_ratings", "athlete_progression", "athlete_documents", "athlete_settings",
-  "notification_preferences", "registrations", "results", "rating_history", "payments", "race_credits", "invite_codes", "notifications"] as const;
+  "notification_preferences", "registrations", "results", "rating_history", "payments", "race_credits", "invite_codes", "notifications", "membership_requests"] as const;
 
 export const exportService = {
   /** Reads every part, each on its own: one that fails doesn't stop the others. */

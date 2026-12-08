@@ -4,6 +4,7 @@ import { useMutationState } from "@tanstack/react-query";
 import { Check, ChevronLeft, Flag, ListOrdered, MapPin, Medal, MoreHorizontal, Route, Star, TrendingUp } from "lucide-react";
 import { RatingChart, useStatCells } from "./Stats";
 import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
+import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { pointsToPass } from "@/lib/app/rankings";
@@ -79,7 +80,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
   const rank = stats?.cityRank[sport];
   const nextXp = xpForNextStage(a.level), stageXp = xpInStage(a.level, a.xp);
   const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(loc, { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ }) : "—");
-  const km = (m: number) => `${(m / 1000).toLocaleString(loc, { maximumFractionDigits: 1, useGrouping: false })} km`;
+  const { meters: km } = useUnits(lang);
 
   const round = "flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-black shadow-[0_3px_8px_rgba(0,0,0,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (

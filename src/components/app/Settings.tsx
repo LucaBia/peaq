@@ -29,8 +29,10 @@ function Row({ label, value, to, search, href, onClick }: { label: string; value
 }
 
 /** Settings (Figma B4): only the rows that work today; the others arrive with their pages. */
-export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout, onDelete }: {
+export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout, onDelete, membershipRequested = false }: {
   bib: number | null; username: string; discipline: "run" | "bike" | "both" | null; documents: Doc[]; email: string | null; isAdmin: boolean; onLogout: () => void;
+  /** A request for the PEAQ card is open (docs/sql/28): the card row says so while there is no card yet. */
+  membershipRequested?: boolean | undefined;
   /** Deletes the account for good; rejects when a step fails, with "admin_cannot_delete" for an admin. Never offered to an admin. */
   onDelete?: (() => Promise<void>) | undefined;
 }) {
@@ -47,7 +49,7 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
     const all = (type === "medical_certificate" ? CERT_SPORTS.map((s) => latestDoc(documents as DocumentRow[], type, s)) : [latestDoc(documents as DocumentRow[], type)]).filter((d) => !!d);
     const order = ["approved", "pending", "expired", "rejected"] as const;
     const d = all.map((x) => ({ x, s: docState(x) })).sort((a, b) => order.indexOf(a.s as "approved") - order.indexOf(b.s as "approved"))[0];
-    if (!d) return none;
+    if (!d) return type === "membership_card" && membershipRequested ? t.profilo.doc.reqReceived : none;
     if (d.s === "approved" && d.x.expires_on) return fmt(t.set.validUntil, { d: new Date(`${d.x.expires_on}T12:00:00Z`).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) });
     return t.ob.doc.status[d.s as "pending"];
   };

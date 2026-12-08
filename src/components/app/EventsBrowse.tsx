@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, List, Rows2, Search, X } from "lucide-react";
+import { formatMeters, useUnits, type DistanceUnit } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { dateParts, isUpcoming, type AppEvent, type EventSummary, type MyReg } from "@/lib/app/events";
 import {
@@ -17,7 +18,7 @@ export const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]
 export const photoShade = "absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/80";
 /** Small white text over a photo sits on its own dark chip: the shade alone does not reach 4.5:1 on a light photo. */
 export const photoLabel = cn(label, "w-fit rounded-full bg-black/60 px-2.5 py-1 text-white");
-export const km = (m: number, lang: "it" | "en") => `${(m / 1000).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1 })} km`;
+export const km = (m: number, lang: "it" | "en", unit: DistanceUnit = "km") => formatMeters(m, unit, lang);
 
 function Badge({ children }: { children: ReactNode }) {
   return <span className={cn(label, "rounded-full bg-white px-2.5 py-1 text-black")}>{children}</span>;
@@ -83,10 +84,11 @@ export function EventPoster({ event: e, size, tag }: { event: AppEvent; size: "l
 /** A race as a row of the list (Figma C1 · lista): the photo with the date, then name, when and where, sport and spots, and what it says about me. */
 export function EventRow({ event: e, tag, summary: s }: { event: AppEvent; tag: RaceTag; summary?: EventSummary | undefined }) {
   const { t, lang } = useAppLang();
+  const { units } = useUnits(lang);
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const spots = s && e.capacity != null ? `${s.taken} / ${e.capacity}` : s && s.taken > 0 ? (s.taken === 1 ? t.ev.signed1 : fmt(t.ev.signedN, { n: s.taken }))
     : e.capacity != null ? (e.capacity === 1 ? t.ev.spots1 : fmt(t.ev.spotsN, { n: e.capacity })) : null;
-  const facts = [e.discipline === "both" ? t.disc.both : t.ev[e.discipline], e.distanceM ? km(e.distanceM, lang) : e.lapM ? `${t.ev.lap} ${km(e.lapM, lang)}` : null, spots, e.free ? t.ev.free : null];
+  const facts = [e.discipline === "both" ? t.disc.both : t.ev[e.discipline], e.distanceM ? km(e.distanceM, lang, units.distance) : e.lapM ? `${t.ev.lap} ${km(e.lapM, lang, units.distance)}` : null, spots, e.free ? t.ev.free : null];
   return (
     <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex items-center gap-3.5 rounded-[1.75rem] border-[1.5px] p-3 transition-transform active:scale-[0.99]", focus)}>
       <span className="relative flex size-[5.75rem] shrink-0 flex-col overflow-hidden rounded-[1.25rem] bg-black px-2.5 py-1.5 text-white">

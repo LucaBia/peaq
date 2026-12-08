@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
 import { dateParts, PILOT_EVENT_ID, type AppEvent, type EventDiscipline } from "@/lib/app/events";
+import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { socialLinks } from "@/lib/app/contacts";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
@@ -344,7 +345,7 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
   const meeting = state.meetingPoint ?? state.location;
   const starts = (event?.waves ?? []).filter((w) => w.startsAt && w.leagues.length > 0);
   const tour = event?.route ? komootTour(event.route) : null;
-  const km = (m: number) => `${(m / 1000).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1 })} km`;
+  const { meters: km } = useUnits(lang);
   const chips = [event?.distanceM ? km(event.distanceM) : null, event?.laps ? (event.laps === 1 ? t.lobby.lap1 : fmt(t.lobby.lapsN, { n: event.laps })) : null, event?.lapM ? fmt(t.ev.lapValue, { n: event.lapM }) : null].filter((x): x is string => !!x);
   const cap = cn(label, "text-muted-foreground");
   const social = socialLinks();

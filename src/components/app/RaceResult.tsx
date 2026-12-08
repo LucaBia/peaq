@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Trophy, X } from "lucide-react";
+import { paceSuffix, useUnits } from "@/lib/app/units";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import { dateParts, type AppEvent } from "@/lib/app/events";
 import { initials, type RankEntry } from "@/lib/app/rankings";
@@ -48,6 +49,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
   const { t, lang } = useAppLang();
   const changed = r.move && r.leagueAfter && r.ratingAfter != null ? { kind: r.move, league: r.leagueAfter, rating: r.ratingAfter } : null;
   const [party, setParty] = useState(() => !!changed && !leagueChangeSeen(e.id));
+  const u = useUnits(lang);
   if (party && changed) return <LeagueChange {...changed} bib={bib} username={username} sport={r.sport} onClose={() => { markLeagueChangeSeen(e.id); setParty(false); }} />;
 
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
@@ -57,7 +59,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
   const n = r.classified ?? mine?.classified ?? null;
   const delta = r.ratingBefore != null && r.ratingAfter != null ? r.ratingAfter - r.ratingBefore : null;
   const dec = (v: number) => v.toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 2 });
-  const myPace = r.timeMs && r.sport === "run" ? pace(r.timeMs, r.km) : null;
+  const myPace = r.timeMs && r.sport === "run" && r.km ? clock(u.pace(r.timeMs / r.km)) : null;
   const soft = first ? "text-[#5c4500]" : "text-muted-foreground";
   const xpLabel = (l: XpLine) =>
     l.k === "km" ? (r.km != null ? fmt(t.res.xp.km, { n: dec(r.km) }) : t.ev.distance)
@@ -95,7 +97,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
             <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
               {(r.leagueBefore || n != null) && <div className="min-w-0 flex-1"><dt className={cn(cap, soft)}>{t.res.league}</dt><dd className="font-medium">{[r.leagueBefore ? t.leagues[r.leagueBefore] : null, n != null ? athletesLabel(n, t) : null].filter(Boolean).join(" · ")}</dd></div>}
               {r.timeMs != null && <div><dt className={cn(cap, soft)}>{t.res.time}</dt><dd className="font-medium tabular-nums">{clock(r.timeMs)}</dd></div>}
-              {myPace && <div><dt className={cn(cap, soft)}>{t.res.pace}</dt><dd className="font-medium tabular-nums">{fmt(t.res.perKm, { t: myPace })}</dd></div>}
+              {myPace && <div><dt className={cn(cap, soft)}>{t.res.pace}</dt><dd className="font-medium tabular-nums">{`${myPace}${paceSuffix(u.units.distance)}`}</dd></div>}
             </dl>
           )}
         </section>
