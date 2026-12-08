@@ -135,7 +135,10 @@ Risposte di Giovanni alle 37 domande dell'8 dicembre. Dove c'è «da costruire»
 - **Numeri da 1 a 100**: 1–50 ad amici, 51–100 premio della Tappa 20 (oggi la Tappa 20 dice «numero da 1 a 100»: da allineare).
 - **Tessera PEAQ pronta**: avviso dentro l'app e richieste aperte in «Da sistemare» (da costruire).
 
-Ancora aperte dopo l'8 dicembre: fornitore del pagamento (Stripe o SumUp), città e classifiche (cambio ogni 6 mesi, gare in altre città), nome e cognome «obbligatori all'iscrizione», frecce ▲▼ della classifica dei club.
+- **Pagamenti**: Stripe (Payment Links). Più avanti «pagato» si segna da solo con l'avviso di Stripe al database (webhook).
+- **Città e classifiche**: ognuno ha una città di casa, cambiabile al massimo ogni 6 mesi; compare anche, con il segno «ospite», nelle classifiche delle città dove ha corso negli ultimi 6 mesi. Il rating è uno solo: lo muove una gara in qualsiasi città (da costruire).
+- **Nome e cognome**: facoltativi alla registrazione, obbligatori alla prima conferma o iscrizione a una gara; visibili solo all'organizzazione (da costruire).
+- **Frecce ▲▼ della classifica dei club**: ogni lunedì si salva la classifica; le frecce mostrano il cambio rispetto al lunedì prima (da costruire).
 
 ## Decise il 2 dicembre (dopo il controllo)
 
