@@ -352,9 +352,10 @@ const INVITATI: Invitato[] = [
   { id: "u02", username: "elenab", bib: 999, nome: "Elena", cognome: "Bianchi", km: 5, sec: 24 * 60 + 10, contatto: ["Marta Rossi", "+39 333 1234567"], foto: true },
   // Un tempo sui 10 km: 41:42 vale 20:00 sui 5 km.
   { id: "u03", username: "niccolo", bib: 117, nome: "Niccolò", cognome: "Mancò", km: 10, sec: 41 * 60 + 42, contatto: ["Lucia Mancò", "049 123456"] },
-  { id: "u04", username: "dagostino", bib: 204, nome: "Mattia", cognome: "D'Agostino", km: 5, sec: 21 * 60 + 5, foto: true },
+  // Telefoni scritti di sole cifre: Excel li trasformerebbe in numeri.
+  { id: "u04", username: "dagostino", bib: 204, nome: "Mattia", cognome: "D'Agostino", km: 5, sec: 21 * 60 + 5, foto: true, contatto: ["Sara D'Agostino", "+393401112233"] },
   // «Non lo so» alla registrazione: nessun tempo, va in fondo.
-  { id: "u05", username: "zoe", bib: 321, nome: "Zoë", cognome: "Faè", km: null, sec: null },
+  { id: "u05", username: "zoe", bib: 321, nome: "Zoë", cognome: "Faè", km: null, sec: null, contatto: ["Ivo Faè", "0498765432"] },
   ...Array.from({ length: 20 }, (_, i): Invitato => {
     const n = i + 6;
     return { id: `u${String(n).padStart(2, "0")}`, username: `amico${String(n).padStart(2, "0")}`, bib: 400 + n, nome: "Amico", cognome: `Numero ${n}`, km: 5, sec: 22 * 60 + n * 20 };
@@ -445,6 +446,11 @@ describe("gara pilota · pannello: iscritti e i due CSV del giorno di gara", () 
     expect(riga("dagostino").slice(2, 4)).toEqual(["Mattia", "D'Agostino"]);
     expect(riga("zoe").slice(2, 4)).toEqual(["Zoë", "Faè"]);
     expect(riga("elenab").slice(7, 10)).toEqual(["Marta Rossi", "+39 333 1234567", "sì"]);
+    // I telefoni di sole cifre restano testo in Excel (niente 3,93E+11, niente zero perso): stesse cifre, uno spazio dopo il prefisso.
+    expect(riga("dagostino").slice(7, 9)).toEqual(["Sara D'Agostino", "+39 3401112233"]);
+    expect(riga("zoe").slice(7, 9)).toEqual(["Ivo Faè", "049 8765432"]);
+    // Nessuna cella comincia come una formula.
+    expect(righe.flat().filter((c) => /^[=+\-@]/.test(c) && !/^\+\d{2} /.test(c))).toEqual([]);
   });
 
   it("check-in: chi deve ancora arrivare sta in cima; «Segna presente» va al database", async () => {

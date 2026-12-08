@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bibsCsv, clock, declared5k, type Registration } from "./extra";
+import { bibsCsv, clock, csvMoment, csvPhone, declared5k, type Registration } from "./extra";
 
 describe("declared5k", () => {
   it("brings a 10 km time to 5 km and keeps a 5 km time", () => {
@@ -11,6 +11,23 @@ describe("declared5k", () => {
   it("writes minutes and seconds", () => {
     expect(clock(1320)).toBe("22:00");
     expect(clock(1265)).toBe("21:05");
+  });
+});
+
+describe("cells for Excel in Italian", () => {
+  it("a phone of digits only gets a space after the prefix, so Excel keeps it as text; the others stay as they are", () => {
+    expect(csvPhone("+393331234567")).toBe("+39 3331234567");
+    expect(csvPhone("0491234567")).toBe("049 1234567");
+    expect(csvPhone("3331234567")).toBe("333 1234567");
+    expect(csvPhone("+39 333 1234567")).toBe("+39 333 1234567");
+    expect(csvPhone("049/123456")).toBe("049/123456");
+    expect(csvPhone("12345")).toBe("12345");
+    expect(csvPhone(null)).toBeNull();
+  });
+  it("a moment in Italian time, as Excel reads a date (winter and summer)", () => {
+    expect(csvMoment("2026-12-10T19:00:00Z")).toBe("10/12/2026 20:00");
+    expect(csvMoment("2027-07-01T06:05:00Z")).toBe("01/07/2027 08:05");
+    expect(csvMoment(null)).toBeNull();
   });
 });
 
