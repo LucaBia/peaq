@@ -987,7 +987,7 @@ const it = {
       sheetTitle: "Numero {n}", holder: "Ce l'ha {u}.", noHolder: "Nessun atleta ha questo numero.", noteLabel: "Nota",
       noteHint: "Per chi è tenuto, o perché è stato dato. La vede solo il team. Massimo 200 caratteri.", save: "Salva la nota", same: "Nessuna modifica da salvare", tooLong: "Troppo lunga: massimo 200 caratteri",
       give: "Per dare il numero a un atleta: Utenti › «Cambia pettorale».", openUsers: "Apri Utenti",
-      note: "A chi dare questi numeri (amici e famiglia, organizzatori nelle città, premio della Tappa 20) è ancora da decidere: la nota è un promemoria e non blocca niente.",
+      note: "Deciso l'8 dicembre: da 1 a 50 ad amici e famiglia, da 51 a 100 premio della Tappa 20. La nota è un promemoria e non blocca niente.",
     },
     notify: {
       title: "Messaggio agli iscritti", sub: "Un avviso dentro l'app per chi ha un posto in una gara: lo trova nella campanella. Notifiche push ed email non ci sono ancora.",
@@ -2000,7 +2000,7 @@ const en: AppDict = {
       sheetTitle: "Number {n}", holder: "{u} has it.", noHolder: "No athlete has this number.", noteLabel: "Note",
       noteHint: "Who it is held for, or why it was given. Only the team sees it. 200 characters at most.", save: "Save the note", same: "No change to save", tooLong: "Too long: 200 characters at most",
       give: "To give the number to an athlete: Users › “Change bib”.", openUsers: "Open Users",
-      note: "Who gets these numbers (friends and family, organisers in the cities, Stage 20 reward) is still to be decided: the note is a reminder and blocks nothing.",
+      note: "Decided on 8 December: 1 to 50 for friends and family, 51 to 100 the Stage 20 prize. The note is a reminder and blocks nothing.",
     },
     notify: {
       title: "Message to the athletes", sub: "A notice inside the app for who has a spot in a race: they find it under the bell. Push notifications and emails are not available yet.",

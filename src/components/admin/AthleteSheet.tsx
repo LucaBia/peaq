@@ -10,6 +10,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Notice, Sheet } from "@/components/app/ui";
 import { Badge, Spinner } from "./ui";
 import { btnOutline, LeagueChip } from "./extra";
+import { SuspensionBlock } from "./Suspension";
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return <section className="border-t px-6 py-4 first:border-t-0"><h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>{children}</section>;
@@ -103,6 +104,9 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
             </dl>
             <p className="mt-2 text-xs text-muted-foreground">{[fmt(ta.social, { a: a.followers, b: a.following }), a.reports > 0 ? fmt(ta.reports, { n: a.reports }) : null].filter(Boolean).join(" · ")}</p>
           </Block>
+
+          {/* Suspension (docs/sql/31): with a reason, and it can be lifted. Never for an admin (the role goes first). */}
+          <Block title={t.persone31.admin.title}><SuspensionBlock userId={a.user_id} username={a.username ?? a.email} /></Block>
 
           <Block title={ta.documents}>
             {a.documents.length === 0 ? <p className="text-sm text-muted-foreground">{ta.noDocs}</p> : (

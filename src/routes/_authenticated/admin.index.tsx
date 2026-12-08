@@ -36,6 +36,9 @@ function OverviewPage() {
 
   const o = overview.data;
   const a = attention.data;
+  // Open PEAQ membership requests (docs/sql/31): a key of admin_attention that the older script doesn't give.
+  const cards = (a as { membership_requests?: { n: number; oldest: string | null } } | undefined)?.membership_requests;
+  const waiting = a ? attentionCount(a) + (cards && cards.n > 0 ? 1 : 0) : 0;
   const eventLine = (l: NonNullable<typeof a>["events"][number]) => {
     const text = { signup_closed: ta.signupClosed, below_min: ta.belowMin, no_start: ta.noStart, results_missing: ta.resultsMissing, results_preview: ta.resultsPreview }[l.kind as "no_start"];
     return text ? fmt(text, { t: l.title, d: day(l.starts_at, lang), n: l.n ?? 0, m: l.of ?? 0 }) : l.title;
@@ -60,7 +63,7 @@ function OverviewPage() {
           <div className="grid gap-6 lg:grid-cols-2">
             {a ? (
               <Card title={ta.title}>
-                {attentionCount(a) === 0 ? (
+                {waiting === 0 ? (
                   <EmptyState icon={<CheckCircle2 className="size-8" aria-hidden />}>{ta.empty}</EmptyState>
                 ) : (
                   <>
@@ -72,6 +75,7 @@ function OverviewPage() {
                       </Link>
                     ))}
                     {a.payments_pending.n > 0 && <RowLink to={PAYMENTS_PATH} label={fmt(ta.pending, { p: euros(a.payments_pending.cents, lang) })} right={<Badge tone="warning">{a.payments_pending.n}</Badge>} />}
+                    {cards && cards.n > 0 && <RowLink to="/admin/documents" label={cards.oldest ? fmt(t.persone31.membershipOldest, { d: day(cards.oldest, lang) }) : t.persone31.membershipOpen} right={<Badge tone="warning">{cards.n}</Badge>} />}
                     {a.documents_pending.n > 0 && <RowLink to="/admin/documents" label={a.documents_pending.oldest ? fmt(ta.docsOldest, { d: day(a.documents_pending.oldest, lang) }) : ta.docs} right={<Badge tone="warning">{a.documents_pending.n}</Badge>} />}
                     {a.reports_athletes > 0 && <RowLink to="/admin/moderation" label={ta.reportsAthletes} right={<Badge tone="danger">{a.reports_athletes}</Badge>} />}
                     {a.reports_lobby > 0 && <RowLink to="/admin/moderation" label={ta.reportsLobby} right={<Badge tone="danger">{a.reports_lobby}</Badge>} />}
@@ -80,7 +84,7 @@ function OverviewPage() {
                   </>
                 )}
                 {/* The rows above already end with a line; the empty state doesn't. */}
-                <p className={attentionCount(a) === 0 ? "border-t px-5 py-3 text-xs text-muted-foreground" : "px-5 py-3 text-xs text-muted-foreground"}>{ta.sub}</p>
+                <p className={waiting === 0 ? "border-t px-5 py-3 text-xs text-muted-foreground" : "px-5 py-3 text-xs text-muted-foreground"}>{ta.sub}</p>
               </Card>
             ) : (
               <Card title={to.todo}>
