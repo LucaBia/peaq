@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Trophy, X } from "lucide-react";
 import { paceSuffix, useUnits } from "@/lib/app/units";
@@ -15,6 +15,15 @@ import { BackHeader, Notice, PrimaryButton } from "./ui";
 
 const card = "rounded-[1.75rem] border-[1.5px] p-5";
 const ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/**
+ * The podium card of Figma E1: gold, silver and bronze from left to right, with the cup. `soft` is the colour of the
+ * secondary lines: darker than Figma's #5C4500 on silver and bronze, so that it reads at 4.5:1 on the whole gradient.
+ */
+const MEDAL = {
+  1: { bg: "bg-gradient-to-r from-[#ffde6b] to-[#f5b800]", soft: "text-[#5c4500]" },
+  2: { bg: "bg-gradient-to-r from-[#edf0f5] to-[#b8bfc9]", soft: "text-[#3d424d]" },
+  3: { bg: "bg-gradient-to-r from-[#f7d1ad] to-[#d1915c]", soft: "text-[#3d2e00]" },
+} as const;
 
 /** "17 punti a Vetta", or "la lega più alta" in PEAQ. */
 const toNext = (league: League, rating: number, t: AppDict) => {
@@ -50,17 +59,28 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
   const changed = r.move && r.leagueAfter && r.ratingAfter != null ? { kind: r.move, league: r.leagueAfter, rating: r.ratingAfter } : null;
   const [party, setParty] = useState(() => !!changed && !leagueChangeSeen(e.id));
   const u = useUnits(lang);
+  // When the promotion screen closes, the focus goes back where it was: to the line that reopened it, or to the title.
+  const heading = useRef<HTMLHeadingElement>(null), reopen = useRef<HTMLButtonElement>(null);
+  const openedBy = useRef<"page" | "button">("page"), wasOpen = useRef(party);
+  useEffect(() => {
+    if (wasOpen.current && !party) (openedBy.current === "button" ? reopen.current : heading.current)?.focus();
+    wasOpen.current = party;
+  }, [party]);
   if (party && changed) return <LeagueChange {...changed} bib={bib} username={username} sport={r.sport} onClose={() => { markLeagueChangeSeen(e.id); setParty(false); }} />;
 
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const raced = r.status === "finished" || r.status === "dnf";
-  const first = r.status === "finished" && r.place === 1;
+  const medal = r.status === "finished" && (r.place === 1 || r.place === 2 || r.place === 3) ? MEDAL[r.place] : null;
   const mine = groups ? myGroup(groups) : undefined;
   const n = r.classified ?? mine?.classified ?? null;
   const delta = r.ratingBefore != null && r.ratingAfter != null ? r.ratingAfter - r.ratingBefore : null;
   const dec = (v: number) => v.toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 2 });
   const myPace = r.timeMs && r.sport === "run" && r.km ? clock(u.pace(r.timeMs / r.km)) : null;
-  const soft = first ? "text-[#5c4500]" : "text-muted-foreground";
+  // Bike: the average speed instead of the pace (Figma E1 «Velocità media»), in km/h or mph.
+  const mySpeed = r.timeMs && r.sport === "bike" && r.km ? `${u.distanceNumber(r.km / (r.timeMs / 3_600_000))} ${u.units.distance === "mi" ? "mph" : "km/h"}` : null;
+  const soft = medal ? medal.soft : "text-muted-foreground";
+  // A promotion colours the rating card with the new league, as in Figma E1 «Promozione».
+  const promoted = changed?.kind === "up" ? changed.league : null;
   const xpLabel = (l: XpLine) =>
     l.k === "km" ? (r.km != null ? fmt(t.res.xp.km, { n: dec(r.km) }) : t.ev.distance)
     : l.k === "podium" ? (r.place ? fmt(t.res.xp.podium, { n: r.place }) : t.res.xp.podiumAny)
@@ -71,21 +91,25 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <header className="pt-safe flex items-center justify-between gap-2 pb-2 pl-6 pr-2">
-        <h1 className="truncate text-[1.625rem] font-medium tracking-tight">{t.res.title}</h1>
+        <h1 ref={heading} tabIndex={-1} className="truncate text-[1.625rem] font-medium tracking-tight outline-none">{t.res.title}</h1>
         <Link to="/app/events/$eventId" params={{ eventId: e.id }} aria-label={t.res.backToRace} className={cn("flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted", ring)}><X className="size-6" aria-hidden /></Link>
       </header>
 
       <div className="space-y-4 px-4 pb-8 pt-2">
-        <section className={cn("rounded-[1.75rem] p-5", first ? "bg-gradient-to-r from-[#ffde6b] to-[#f5b800] text-[#1f1700]" : "border-[1.5px]")}>
-          <p className={soft}>{[e.title, d ? `${d.day} ${d.month}` : null].filter(Boolean).join(" · ")}</p>
+        <section className={cn("rounded-[1.75rem] p-5", medal ? cn(medal.bg, "text-[#1f1700]") : "border-[1.5px]")}>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className={cn("min-w-0", soft)}>{[e.title, d ? `${d.day} ${d.month}` : null, t.disc[r.sport]].filter(Boolean).join(" · ")}</p>
+            {/* Figma E1: «Risultati completi ›» in the corner, besides the list further down. */}
+            <Link to="/app/events/$eventId/ranking" params={{ eventId: e.id }} className={cn("-my-3 inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium underline-offset-4 hover:underline", !medal && "text-primary", ring)}>{t.res.fullTitle}<ChevronRight className="size-4" aria-hidden /></Link>
+          </div>
           {r.status === "finished" && r.place ? (
             <div className="mt-1 flex items-center gap-4">
               <p className="text-[5rem] font-medium leading-none tabular-nums">{r.place}°</p>
               <div className="min-w-0 flex-1">
-                <p className="text-[0.8125rem] font-medium uppercase tracking-[0.1em]">{first ? t.res.first : r.place <= 3 ? t.res.onPodium : t.res.position}</p>
-                {n != null && <p className={cn("text-sm", soft)}>{fmt(t.res.ofGroup, { n })}</p>}
+                <p className={cn("text-[0.8125rem] font-medium uppercase tracking-[0.1em]", !medal && "text-muted-foreground")}>{r.place === 1 ? t.res.first : r.place === 2 ? t.res.second : r.place === 3 ? t.res.third : t.res.position}</p>
+                {n != null && <p className={cn("text-sm", medal && soft)}>{fmt(t.res.ofGroup, { n })}</p>}
               </div>
-              {first && <Trophy className="size-14 shrink-0" strokeWidth={1.75} aria-hidden />}
+              {medal && <Trophy className="size-14 shrink-0" strokeWidth={1.75} aria-hidden />}
             </div>
           ) : (
             <>
@@ -96,8 +120,9 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
           {raced && (
             <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
               {(r.leagueBefore || n != null) && <div className="min-w-0 flex-1"><dt className={cn(cap, soft)}>{t.res.league}</dt><dd className="font-medium">{[r.leagueBefore ? t.leagues[r.leagueBefore] : null, n != null ? athletesLabel(n, t) : null].filter(Boolean).join(" · ")}</dd></div>}
-              {r.timeMs != null && <div><dt className={cn(cap, soft)}>{t.res.time}</dt><dd className="font-medium tabular-nums">{clock(r.timeMs)}</dd></div>}
+              {r.timeMs != null && <div><dt className={cn(cap, soft)}>{t.res.finishTime}</dt><dd className="font-medium tabular-nums">{clock(r.timeMs)}</dd></div>}
               {myPace && <div><dt className={cn(cap, soft)}>{t.res.pace}</dt><dd className="font-medium tabular-nums">{`${myPace}${paceSuffix(u.units.distance)}`}</dd></div>}
+              {mySpeed && <div><dt className={cn(cap, soft)}>{t.res.speed}</dt><dd className="font-medium tabular-nums">{mySpeed}</dd></div>}
             </dl>
           )}
         </section>
@@ -105,18 +130,20 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
         {raced && mine && <Podium group={mine} />}
 
         {raced && r.ratingAfter != null && (
-          <section className={card}>
-            <h2 className="text-base font-light text-muted-foreground">{r.sport === "run" ? t.app.runRating : t.app.bikeRating}</h2>
+          <section className={cn(card, promoted && "border-transparent")} style={promoted ? { background: leagueColorVar(promoted), color: leagueInk(promoted) } : undefined}>
+            <h2 className={cn("text-base font-light", !promoted && "text-muted-foreground")}>{r.sport === "run" ? t.app.runRating : t.app.bikeRating}</h2>
             {r.rated && r.ratingBefore != null && delta != null ? (
               <div className="mt-1 flex items-center justify-between gap-3">
                 <p className="text-5xl font-medium leading-none tabular-nums"><span className="sr-only">{fmt(t.res.ratingFromTo, { a: r.ratingBefore, b: r.ratingAfter })}</span><span aria-hidden>{r.ratingBefore} <span className="font-light">→</span> {r.ratingAfter}</span></p>
-                <span className="shrink-0 rounded-full bg-primary px-5 py-2 text-xl font-medium tabular-nums text-primary-foreground">{signed(delta)}</span>
+                {/* On the colour of the new league the change sits in a white pill (black text, or the league colour on Cresta and PEAQ). */}
+                <span className={cn("shrink-0 rounded-full px-5 py-2 text-xl font-medium tabular-nums", promoted ? "bg-white" : "bg-primary text-primary-foreground")}
+                  style={promoted ? { color: promoted === "cresta" || promoted === "peaq" ? `var(--league-${promoted})` : "#000000" } : undefined}>{signed(delta)}</span>
               </div>
             ) : <p className="mt-1 text-5xl font-medium leading-none tabular-nums">{r.ratingAfter}</p>}
             {r.leagueAfter && <p className="mt-3">{t.leagues[r.leagueAfter]} · {toNext(r.leagueAfter, r.ratingAfter, t)}</p>}
             {!r.rated && <p className="mt-2 text-sm text-muted-foreground">{t.ev.resultNoRating}</p>}
             {changed && (
-              <button type="button" onClick={() => setParty(true)} className={cn("mt-2 flex min-h-11 items-center gap-1 font-medium text-primary underline-offset-4 hover:underline", ring)}>
+              <button ref={reopen} type="button" onClick={() => { openedBy.current = "button"; setParty(true); }} className={cn("mt-2 flex min-h-11 items-center gap-1 font-medium underline-offset-4 hover:underline", !promoted && "text-primary", promoted ? "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current" : ring)}>
                 <span aria-hidden>{changed.kind === "up" ? "▲" : "▼"}</span>{fmt(changed.kind === "up" ? t.res.promoted : t.res.relegated, { league: t.leagues[changed.league] })}<ChevronRight className="size-4" aria-hidden />
               </button>
             )}
@@ -131,6 +158,18 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
               <p className="flex items-center gap-1 pb-1 text-right font-medium">{moveLabel(cityMove, t)}<ChevronRight className="size-4 shrink-0" aria-hidden /></p>
             </div>
           </Link>
+        )}
+
+        {/* Figma E1 «Promozione»: the bib of the new league, from the next race. */}
+        {promoted && bib != null && (
+          <section className="flex items-center gap-4 rounded-[1.75rem] border-[1.5px] px-5 py-3">
+            <span aria-hidden className="size-9 shrink-0 rounded-lg" style={{ background: leagueColorVar(promoted) }} />
+            <div className="min-w-0 flex-1">
+              <h2 className={cn(cap, "text-muted-foreground")}>{t.res.bibUnlocked}</h2>
+              <p className="truncate font-medium">{fmt(t.res.bibOf, { league: t.leagues[promoted] })}</p>
+            </div>
+            <p className="max-w-[40%] text-right text-[0.8125rem] text-muted-foreground">{t.res.atNextRace}</p>
+          </section>
         )}
 
         {raced && (
@@ -169,7 +208,8 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
           </section>
         )}
 
-        <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="block"><PrimaryButton variant="ghost" tabIndex={-1}>{t.res.backToRace}</PrimaryButton></Link>
+        {/* «Chiudi» as in Figma E1: back to the race page, like the cross at the top. */}
+        <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="block"><PrimaryButton variant="ghost" tabIndex={-1}>{t.common.close}</PrimaryButton></Link>
       </div>
     </main>
   );
@@ -180,19 +220,20 @@ function Podium({ group }: { group: RaceGroup }) {
   const { t } = useAppLang();
   const [a, b, c] = podiumOf(group);
   if (!a && !b && !c) return null;
+  // Drawn 2-1-3 like a podium: a plain list (not numbered by the screen reader), each name with its place in words.
   const step = (r: RaceRow | undefined, place: 1 | 2 | 3) => (
     <li key={place} className="flex min-w-0 flex-1 flex-col items-center">
       {r && <>
         <span className={cn("flex items-center justify-center rounded-full font-medium", place === 1 ? "size-14 border-2 border-[#f5b800] bg-[#fff6d6]" : "size-12 bg-muted")} aria-hidden>{initials(r.username)}</span>
-        <span className="mt-1.5 w-full truncate text-center text-[0.9375rem] font-medium">{r.me ? t.rank.you : r.username}</span>
+        <span className="mt-1.5 w-full truncate text-center text-[0.9375rem] font-medium"><span className="sr-only">{fmt(t.res.podiumPlace, { n: place })}: </span>{r.me ? t.rank.you : r.username}</span>
       </>}
-      <span className={cn("mt-2 flex w-full items-center justify-center rounded-t-xl text-xl font-medium text-black", place === 1 ? "h-[4.5rem] bg-[#f5b800]" : place === 2 ? "h-[3.25rem] bg-[#d5d9e0]" : "h-9 bg-[#dfa06b]")}>{place}</span>
+      <span aria-hidden className={cn("mt-2 flex w-full items-center justify-center rounded-t-xl text-xl font-medium text-black", place === 1 ? "h-[4.5rem] bg-[#f5b800]" : place === 2 ? "h-[3.25rem] bg-[#d5d9e0]" : "h-9 bg-[#dfa06b]")}>{place}</span>
     </li>
   );
   return (
     <section className={cn(card, "pb-0")}>
       <div className="flex items-baseline justify-between gap-3"><h2 className="text-base font-light text-muted-foreground">{t.res.podiumTitle}</h2><span className="text-[0.8125rem] text-muted-foreground">{groupName(group, t)}</span></div>
-      <ol className="mt-3 flex items-end gap-1 px-3">{step(b, 2)}{step(a, 1)}{step(c, 3)}</ol>
+      <ul className="mt-3 flex items-end gap-1 px-3">{step(b, 2)}{step(a, 1)}{step(c, 3)}</ul>
     </section>
   );
 }
@@ -213,14 +254,25 @@ export function LeagueChange({ kind, league, rating, bib, username, sport, onClo
   const up = kind === "up";
   // White text (and a white button) on Cresta and PEAQ, black on the light leagues and on the white relegation screen.
   const dark = up && (league === "cresta" || league === "peaq");
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") onClose(); };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") { onClose(); return; }
+      // Tab stays on this screen (it covers the tab bar): from the last control back to the first, and the other way.
+      if (ev.key !== "Tab" || !box.current) return;
+      const items = [...box.current.querySelectorAll<HTMLElement>("button, a[href]")];
+      const first = items[0], last = items.at(-1), at = document.activeElement;
+      if (!first || !last) return;
+      if (!box.current.contains(at)) { ev.preventDefault(); first.focus(); }
+      else if (ev.shiftKey && at === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && at === last) { ev.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const line = up ? (league === "valle" ? "" : t.res.line[league]) : t.res.lineDown;
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="league-change-title" className="pt-safe pb-safe absolute inset-0 z-40 flex flex-col overflow-y-auto px-4 animate-in fade-in duration-300"
+    <div ref={box} role="dialog" aria-modal="true" aria-labelledby="league-change-title" className="pt-safe pb-safe absolute inset-0 z-40 flex flex-col overflow-y-auto px-4 animate-in fade-in duration-300"
       style={{ background: up ? leagueColorVar(league) : "var(--background)", color: up ? leagueInk(league) : "#000000" }}>
       {up && <div className="pointer-events-none absolute inset-0 overflow-hidden motion-safe:animate-in motion-safe:slide-in-from-top-6 motion-safe:duration-700" aria-hidden>
         {CONFETTI.filter(([, , , color]) => !dark || color === "#ffffff").map(([left, top, turn, color], i) => <span key={i} className="absolute h-1.5 w-3.5 rounded-full" style={{ left, top, rotate: `${turn}deg`, background: color, opacity: dark && i % 2 ? 0.6 : 1 }} />)}
@@ -274,7 +326,8 @@ export function CityMoveScreen({ event: e, result: r, move, today, userId, athle
             <p className="mt-1 text-[2.5rem] font-medium leading-none tabular-nums">{places(move)}</p>
             <div className="mt-4 h-1.5 rounded-full bg-white/40" aria-hidden><div className="h-1.5 min-w-1.5 rounded-full bg-current" style={{ width: `${leagueSpan(league, r.ratingAfter) * 100}%` }} /></div>
             <div className="mt-2 flex items-baseline justify-between gap-3 text-sm">
-              <p>{r.ratingBefore != null && r.ratingBefore !== r.ratingAfter ? `${t.res.ratingCol} ${r.ratingBefore} › ${r.ratingAfter}` : fmt(t.res.ratingLine, { n: r.ratingAfter })} · {toNext(league, r.ratingAfter, t)}</p>
+              {/* Figma E5: «… · promosso in Vetta» after a promotion, otherwise the points to the next league. */}
+              <p>{r.ratingBefore != null && r.ratingBefore !== r.ratingAfter ? `${t.res.ratingCol} ${r.ratingBefore} › ${r.ratingAfter}` : fmt(t.res.ratingLine, { n: r.ratingAfter })} · {r.move === "up" ? fmt(t.res.promotedTo, { league: t.leagues[league] }) : toNext(league, r.ratingAfter, t)}</p>
               <p className="shrink-0 font-medium">{moveLabel(move, t)}</p>
             </div>
           </section>
@@ -292,7 +345,11 @@ export function CityMoveScreen({ event: e, result: r, move, today, userId, athle
                       <span className="w-8 shrink-0 font-medium tabular-nums">{x.rank}</span>
                       {avatar(x, "size-9 text-xs")}
                       <span className="min-w-0 flex-1"><span className="block truncate font-medium">{me ? `${t.rank.you} · ${x.username}` : x.username}</span><span className={cn("block text-xs", !me && "text-muted-foreground")}>{t.leagues[x.league]}</span></span>
-                      <span className="shrink-0 text-lg font-medium tabular-nums">{x.rating}</span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-lg font-medium tabular-nums">{x.rating}</span>
+                        {/* Figma E5: on my row, the places gained (the card above says it in words). */}
+                        {me && move?.gained ? <span aria-hidden className="block text-xs tabular-nums">{`${move.gained > 0 ? "▲" : "▼"} ${Math.abs(move.gained)}`}</span> : null}
+                      </span>
                     </AthleteLink>
                   </li>
                 );
@@ -302,7 +359,7 @@ export function CityMoveScreen({ event: e, result: r, move, today, userId, athle
               <div className="flex items-center gap-3 rounded-3xl border p-4">
                 {avatar(today.ahead, "size-10 text-sm")}
                 <div className="min-w-0 flex-1"><p className={cn(cap, "text-muted-foreground")}>{t.rank.nextToBeat}</p><p className="truncate font-medium">{today.ahead.username} · {today.ahead.rank}°</p></div>
-                <p className="shrink-0 text-sm font-medium">{today.ahead.rating > today.mine.rating ? fmt(t.rank.pointsAhead, { n: today.ahead.rating - today.mine.rating }) : t.rank.sameRating}</p>
+                <p className="shrink-0 text-sm font-medium">{today.ahead.rating - today.mine.rating === 1 ? t.res.pointAhead1 : today.ahead.rating > today.mine.rating ? fmt(t.rank.pointsAhead, { n: today.ahead.rating - today.mine.rating }) : t.rank.sameRating}</p>
               </div>
             )}
           </section>

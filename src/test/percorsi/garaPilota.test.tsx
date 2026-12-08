@@ -333,7 +333,7 @@ describe("gara pilota · il giorno dopo", () => {
     const mio = toMyResult([mioRisultato as unknown as MyResultRow], ID)!;
     mostraPagina(<RaceResultScreen event={evento} result={mio} bib={999} username="elenab" groups={toRaceGroups(classifica)} athleteLinks />);
     expect(screen.getByText("3°")).toBeTruthy();
-    expect(screen.getByText("Sul podio")).toBeTruthy();
+    expect(screen.getByText("Terzo posto")).toBeTruthy();
     expect(screen.getByText("su 24 nella tua partenza")).toBeTruthy();
     expect(screen.getByText("Rating da 250 a 305")).toBeTruthy();
     expect(screen.getByText("+287 XP")).toBeTruthy();
