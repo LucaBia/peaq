@@ -8,8 +8,8 @@ import {
 } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import type { NextRace, Outing } from "@/lib/app/outings";
-import { initials, LEAGUE_TEXT } from "@/lib/app/rankings";
-import { leagueColorVar, leagueInk } from "@/lib/app/rating";
+import { initials } from "@/lib/app/rankings";
+import { leagueColorVar, leagueInk, LEAGUE_TEXT } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { clubTint, NextRaceCard, OutingCards } from "./ClubOutings";

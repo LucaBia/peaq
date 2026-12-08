@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { AppEvent, EventFriend } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { initials } from "@/lib/app/lobby";
-import { leagueColorVar, type League } from "@/lib/app/rating";
+import { leagueColorVar, LEAGUE_TEXT, type League } from "@/lib/app/rating";
 import { SOCIAL_OPEN } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
 import { BackHeader, Notice, PrimaryButton } from "./ui";
@@ -12,8 +12,6 @@ import { BackHeader, Notice, PrimaryButton } from "./ui";
 export type PeopleFilter = "all" | "following" | "club";
 export const filterPeople = (list: EventFriend[], f: PeopleFilter) => list.filter((p) => (f === "following" ? p.following : f === "club" ? p.sameClub : true));
 
-/** A league's colour as text on white (docs/04-design.md): the dark shade of the light leagues, so it reads at 4.5:1. */
-const leagueText: Record<League, string> = { valle: "#3f7f1f", collina: "#8a6d00", passo: "#b35500", cresta: "#e1232d", vetta: "#0b7db8", peaq: "#0c3ef2" };
 
 /**
  * «Chi partecipa» (Figma C2b, 1549:1091; docs/sql/30): only the people I follow and the members of my club with a spot
@@ -62,7 +60,7 @@ export function EventPeopleScreen({ event: e, people, taken, onRetry }: { event:
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{p.username}</span>
                       {/* Figma C2b: league and rating in the colour of the league (its dark shade on white). */}
-                      <span className="block text-[0.8125rem] text-muted-foreground" style={p.league ? { color: leagueText[p.league] } : undefined}>{[p.league ? t.leagues[p.league] : null, p.rating != null ? String(p.rating) : null].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-[0.8125rem] text-muted-foreground" style={p.league ? { color: LEAGUE_TEXT[p.league] } : undefined}>{[p.league ? t.leagues[p.league] : null, p.rating != null ? String(p.rating) : null].filter(Boolean).join(" · ")}</span>
                     </span>
                     {tags && <span className="max-w-[45%] shrink-0 truncate text-right text-xs text-muted-foreground">{tags}</span>}
                   </>
