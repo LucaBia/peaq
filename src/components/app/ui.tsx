@@ -301,6 +301,21 @@ export function Checkbox({ checked, onChange, children, id }: { checked: boolean
   );
 }
 
+/**
+ * While a page or a block is being read: the spinner and, for screen readers, «Caricamento…» (a spinner alone says
+ * nothing to them). Takes the place of the bare `<Loader2 className="… animate-spin" />` of the pages; `page` fills the
+ * free height of the page and centres it.
+ */
+export function Loading({ page, className }: { page?: boolean; className?: string }) {
+  const { t } = useAppLang();
+  return (
+    <div role="status" className={cn("flex items-center justify-center", page ? "flex-1 py-10" : "py-8", className)}>
+      <Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden />
+      <span className="sr-only">{t.common.loading}</span>
+    </div>
+  );
+}
+
 export function Notice({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "error" | "success" }) {
   return <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-2xl p-4 text-sm", tone === "muted" && "bg-muted text-muted-foreground", tone === "error" && "bg-destructive/10 text-destructive", tone === "success" && "bg-success/10 text-[#166534]")}>{children}</div>;
 }

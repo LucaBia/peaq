@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui/switch";
 import { mostra, mostraPagina } from "@/test/aiuti";
 import { ReportReasonForm } from "./ReportReason";
-import { AppFrame, ButtonLink, Checkbox, Field, OptionList, PasswordInput, SelectButton, Sheet } from "./ui";
+import { AppFrame, ButtonLink, Checkbox, Field, Loading, OptionList, PasswordInput, SelectButton, Sheet } from "./ui";
 
 function SceltaCitta() {
   const [aperto, setAperto] = useState(false);
@@ -65,6 +65,11 @@ describe("Componenti comuni", () => {
     expect(spam).toHaveFocus();
     expect(spam).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: "Invia segnalazione" })).toBeEnabled();
+  });
+
+  it("il caricamento si annuncia con una parola, non solo con la rotella", () => {
+    mostraPagina(<Loading page />);
+    expect(screen.getByRole("status")).toHaveTextContent("Caricamento…");
   });
 
   it("il foglio si chiude con Esc", async () => {
