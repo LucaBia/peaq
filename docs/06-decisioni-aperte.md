@@ -1,6 +1,6 @@
 # Decisioni aperte
 
-Aggiornato al 8 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato all'8 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
 ## Da confermare: scelte già applicate nel codice
 
@@ -102,6 +102,40 @@ Dettagli e numeri in `docs/07-simulazione-rating.md`. Nessuna è applicata.
 - Cambio di città «una volta ogni 6 mesi»: non è applicato.
 - Nessun limite di frequenza su segui, blocca e segnala.
 - Stima dei tempi (Luca).
+
+## Decise l'8 dicembre (da costruire)
+
+Risposte di Giovanni alle 37 domande dell'8 dicembre. Dove c'è «da costruire», l'app oggi non lo fa ancora.
+
+- **Strava**: «peaqrace» è un club (strava.com/clubs/peaqrace).
+- **Certificato e tessera**: per la pilota e le gare tra amici niente; per le gare con rating decide UISP: chiedere prima della Gravel Crit di marzo.
+- **Tessera senza codice fiscale**: per ora solo con il codice fiscale; chi non ce l'ha scrive a peaqrace@gmail.com.
+- **Regole di gioco, versione 4** (da costruire): leghe vicine unite quando una ha meno di 5 iscritti alla chiusura, con conferma dell'admin; XP per punto di rating dimezzati (1 per punto, massimo 50), +150 della promozione invariati; margine di retrocessione 50 punti; +5 di benvenuto per 5 gare; tempo dichiarato bloccato dopo la prima gara corsa. Soglie di Vetta e PEAQ invariate, da rivedere dopo 3 mesi di gare vere. Tabelle tempo → rating da rivedere dopo la pilota.
+- **Testi delle regole allineati al calcolo**: «prime 3» e «prime 10» gare sono quelle che muovono il rating; i +5 solo a chi arriva; il podio dà XP anche sotto i 5 classificati.
+- **+50 XP per mese di fila**: tolto dalla v1.
+- **Minimo di partecipanti**: decide l'admin, avvisato in «Da sistemare»; l'annullamento automatico dopo la v1.
+- **Gara annullata**: messaggio automatico dentro l'app a chi ha un posto (da costruire).
+- **Due assenze senza avviso** in 6 mesi = una settimana senza iscrizioni; annullare, anche fuori tempo, non conta; avviso dopo la prima (da costruire).
+- **Posizioni in griglia**: dentro ogni partenza, in ordine di rating (il più alto davanti); non nella pilota (da costruire).
+- **«Chi partecipa»**: a chi ha fatto l'accesso, solo le persone che segue e i membri del suo club; mai chi ha il profilo non pubblico (da costruire).
+- **«Prossima gara» nel profilo di un altro atleta**: sì, con un interruttore per nasconderla (da costruire).
+- **Programma della giornata**: campo di testo libero nel modulo della gara (da costruire).
+- **«Aggiungi al calendario»**: link a Google Calendar e file per il calendario dell'iPhone (da costruire).
+- **Regolamento**: uno generale PEAQ, più un campo «Regole di questa gara» nel modulo (da costruire).
+- **Correzione di un risultato**: si ricalcola solo quella gara; le successive restano, con una nota nel registro (da costruire).
+- **Lista di controllo**: blocca la pubblicazione solo se mancano data, posti o partenze (da costruire).
+- **Risultati da CSV**: con i soli tempi, i posti si ricavano dai tempi in tutte le gare (già così).
+- **Ritiri sul posto**: pulsante «Ritirato» nel check-in per lo staff (da costruire).
+- **Sospensione di un account**: dall'admin con il motivo; il sospeso non si iscrive, non scrive in chat, il profilo sparisce. Il rating non si cambia mai a mano (da costruire).
+- **Segnalazioni**: con il motivo (offese, spam, profilo falso, altro); risposta promessa entro 48 ore (da costruire).
+- **Limiti**: al massimo 50 «segui» e 20 segnalazioni al giorno (da costruire).
+- **Premi degli inviti**: automatici alla pubblicazione dei risultati della prima gara dell'invitato: gara gratis (massimo 3 all'anno) e 100 XP a chi ha invitato (da costruire).
+- **Elimina account**: il pettorale torna libero subito; correggere la privacy.
+- **Pettorale fisico**: il numero resta per sempre; si stampa per ogni gara nel colore della lega di quel giorno.
+- **Numeri da 1 a 100**: 1–50 ad amici, 51–100 premio della Tappa 20 (oggi la Tappa 20 dice «numero da 1 a 100»: da allineare).
+- **Tessera PEAQ pronta**: avviso dentro l'app e richieste aperte in «Da sistemare» (da costruire).
+
+Ancora aperte dopo l'8 dicembre: fornitore del pagamento (Stripe o SumUp), città e classifiche (cambio ogni 6 mesi, gare in altre città), nome e cognome «obbligatori all'iscrizione», frecce ▲▼ della classifica dei club.
 
 ## Decise il 2 dicembre (dopo il controllo)
 
