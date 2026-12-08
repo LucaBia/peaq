@@ -155,7 +155,7 @@ function RootComponent() {
       <AppLangProvider>
         <PageTitle />
         <Outlet />
-        <Toaster position="top-center" />
+        <Toaster />
       </AppLangProvider>
     </QueryClientProvider>
   );

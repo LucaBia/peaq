@@ -156,7 +156,9 @@
 
 @layer base {
   * { border-color: var(--color-border); }
-  html { scroll-behavior: smooth; }
+  /* The padding keeps what gets the focus (Tab) or is reached from a link out from under the fixed bars: the header
+     of the landing and the top bar of the app above, the tab bar, the bottom buttons and the landing's bar below. */
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; scroll-padding-bottom: 6rem; }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -165,6 +167,8 @@
     overflow-x: hidden;
   }
   ::selection { background: var(--lime); color: var(--primary-foreground); }
+  /* On the white pages the lime with white text could not be read (about 1.1:1): PEAQ blue with white text, 7:1. */
+  .theme-app::selection, .theme-app ::selection { background: #0c3ef2; color: #ffffff; }
 }
 
 @utility eyebrow {

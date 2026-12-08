@@ -18,7 +18,8 @@ export function FirstRace() {
           <img src={raceImg} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[70%_center] transition-transform duration-1000 group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/85" />
           <div className="relative flex flex-wrap gap-2"><span className={cn(pillCls, "bg-white text-black")}>{f.invite}</span><span className={cn(pillCls, "bg-black/50 backdrop-blur")}>{f.date}</span></div>
-          <div className="relative"><p className="font-display text-[clamp(2.75rem,9vw,5.5rem)] uppercase leading-[0.9]">{f.title}</p><p className="mt-3 text-lg">{f.place}</p></div>
+          {/* The section's heading (it had none): the title of the poster. */}
+          <div className="relative"><h2 className="font-display text-[clamp(2.75rem,9vw,5.5rem)] uppercase leading-[0.9]">{f.title}</h2><p className="mt-3 text-lg">{f.place}</p></div>
         </div>
         <div>
           <p data-reveal className="text-[0.8125rem] font-medium uppercase tracking-[0.12em] text-primary">{f.eyebrow}</p>

@@ -11,7 +11,7 @@ export function LangSwitch({ className }: { className?: string }) {
   return (
     <div role="group" aria-label={t.nav.lang} className={cn("flex rounded-full border p-0.5 text-xs font-medium", className)}>
       {(["it", "en"] as Lang[]).map((l) => (
-        <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={cn("min-h-11 rounded-full px-3.5 uppercase transition-colors", lang === l ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>
+        <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={cn("min-h-11 rounded-full px-3.5 uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", lang === l ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>
       ))}
     </div>
   );

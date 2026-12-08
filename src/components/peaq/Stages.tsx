@@ -10,7 +10,7 @@ export function Stages() {
   const g = appDict[lang].guide.stage;
   useReveal(ref);
   return (
-    <section id="stages" ref={ref} className="scroll-mt-20 px-3 py-20 md:py-28">
+    <section id="stages" ref={ref} className="px-3 py-20 md:py-28">
       <div className="relative mx-auto max-w-[76rem] overflow-hidden rounded-[2.5rem] bg-[#0b0b0f] px-5 py-12 text-white sm:px-10 md:px-14 md:py-16">
         <span className="absolute -right-20 -top-28 size-80 rounded-full bg-primary" aria-hidden />
         <span className="absolute right-56 top-10 hidden size-20 rounded-full bg-primary/55 md:block" aria-hidden />
