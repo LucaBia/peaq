@@ -7,6 +7,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui/switch";
 import { mostra, mostraPagina } from "@/test/aiuti";
+import { ReportReasonForm } from "./ReportReason";
 import { AppFrame, ButtonLink, Checkbox, Field, OptionList, PasswordInput, SelectButton, Sheet } from "./ui";
 
 function SceltaCitta() {
@@ -52,6 +53,18 @@ describe("Componenti comuni", () => {
     expect(milano).toHaveFocus();
     fireEvent.keyDown(milano!, { key: "End" });
     expect(verona).toHaveFocus();
+  });
+
+  it("il motivo della segnalazione si sceglie anche con le frecce", () => {
+    mostraPagina(<ReportReasonForm name="MarcoT" onSend={() => {}} />);
+    const gruppo = screen.getByRole("radiogroup", { name: "Cosa non va?" });
+    const [offese, spam] = within(gruppo).getAllByRole("radio");
+    expect(offese!.tabIndex).toBe(0);
+    offese!.focus();
+    fireEvent.keyDown(offese!, { key: "ArrowDown" });
+    expect(spam).toHaveFocus();
+    expect(spam).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "Invia segnalazione" })).toBeEnabled();
   });
 
   it("il foglio si chiude con Esc", async () => {
