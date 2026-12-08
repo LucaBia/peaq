@@ -137,7 +137,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
   j := public.event_my_club(ev);
   o := o || jsonb_build_object('37_il_mio_club_visto_da_C', jsonb_build_array(j->>'name', j->'members', j->'in_race', j->'counted', j->'finish_points'),
-    '38_atleti_del_club_visibili_a_C', (select jsonb_agg(p.username order by p.username) from jsonb_array_elements_text(j->'user_ids') u join public.athlete_profiles p on p.user_id = u::uuid),
+    -- I nomi si leggono da postgres più sotto: un atleta legge dalla tabella solo il proprio profilo.
+    '38_atleti_del_club_visibili_a_C', j->'user_ids',
     '39_classifica_vista_da_C', (select jsonb_agg(r.username order by r.username) from public.event_ranking(ev) r));
   perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
   o := o || jsonb_build_object('40_senza_club', public.event_my_club(ev));
@@ -169,6 +170,8 @@ begin
   o := o || jsonb_build_object('49_registro', (select jsonb_object_agg(s.action, s.n) from (
     select l.action, count(*) as n from public.activity_log l
     where l.action like 'club.outing%' and l.target_id in (k1::text, k2::text) group by l.action) s));
+  perform set_config('role', 'postgres', true);
+  o := o || jsonb_build_object('38_atleti_del_club_visibili_a_C', (select jsonb_agg(p.username order by p.username) from jsonb_array_elements_text(o->'38_atleti_del_club_visibili_a_C') u join public.athlete_profiles p on p.user_id = u::uuid));
   raise exception 'ESITO %', o;
 end $$;
 
@@ -210,7 +213,7 @@ end $$;
 --  35_da_fuori_club_aperto               2
 --  36_da_fuori_club_su_richiesta         null
 --  37_il_mio_club_visto_da_C             ["Prova Uscite Uno", 3, 3, 2, 10]
---  38_atleti_del_club_visibili_a_C       ["prova_a", "prova_c"]
+--  38_atleti_del_club_visibili_a_C       ["prova_a", "prova_c"]   (gli id diventano nomi alla fine; B non si vede perché non pubblico)
 --  39_classifica_vista_da_C              ["prova_a", "prova_c", "prova_d"]
 --  40_senza_club                         null
 --  41_club_Due_visto_da_D                [1, 0]
