@@ -16,6 +16,8 @@ export type RegistrationDb = {
   status: string | null; league: string | null; taken: number; capacity: number | null; price_cents: number; my_price_cents: number | null;
   half_credits: number; free_credits: number; opens_at: string; closes_at: string; refund_until: string; offered_until: string | null;
   waiting_position: number | null; payment_status: string | null; payment_url: string | null; emergency_name: string | null; emergency_phone: string | null;
+  /** Discount code used on my registration and how many cents it took off (docs/sql/27; missing before that script). */
+  code?: string | null; code_cents?: number | null;
 };
 /** My side of a race with full signup. Dates are already mine: `opensAt` counts the early access of my Tappa, `refundUntil` its later deadline. */
 export type Registration = {
@@ -26,6 +28,10 @@ export type Registration = {
   paymentStatus: string | null;
   /** The external payment page, only while my payment is awaited and only if it is an https address. */
   paymentUrl: string | null; emergencyName: string | null; emergencyPhone: string | null;
+  /** The discount code that set my price (null without one): it is not a credit, so cancelling speaks of it apart. */
+  code?: string | null; codeCents?: number | null;
+  /** True once docs/sql/27 is in the database: only then the signup form offers the discount code. */
+  codesOn?: boolean;
 };
 const isLeague = (l: string | null): l is League => !!l && (LEAGUES as readonly string[]).includes(l);
 export const toRegistration = (d: RegistrationDb): Registration => ({
@@ -33,6 +39,7 @@ export const toRegistration = (d: RegistrationDb): Registration => ({
   halfCredits: d.half_credits ?? 0, freeCredits: d.free_credits ?? 0, opensAt: d.opens_at, closesAt: d.closes_at, refundUntil: d.refund_until,
   offeredUntil: d.offered_until, waitingPosition: d.waiting_position, paymentStatus: d.payment_status,
   paymentUrl: d.payment_url && /^https:\/\/\S+$/.test(d.payment_url) ? d.payment_url : null, emergencyName: d.emergency_name, emergencyPhone: d.emergency_phone,
+  code: d.code ?? null, codeCents: d.code_cents ?? null, codesOn: "code" in d,
 });
 
 /**
@@ -102,16 +109,22 @@ export function priceFor(priceCents: number, credits: { half: number; free: numb
  * `no_refund` (paid, deadline passed), `nothing` (confirmed without a payment: free race or a "gara gratis" credit).
  * `credit` says whether the credit used for this race comes back or stays spent.
  */
-export type CancelInfo = { kind: "leave" | "decline" | "unpaid" | "refund" | "no_refund" | "nothing"; credit: "back" | "lost" | null; inTime: boolean };
-export function cancelInfo(r: Pick<Registration, "status" | "priceCents" | "myPriceCents" | "paymentStatus" | "refundUntil">, now = Date.now()): CancelInfo {
+export type CancelInfo = { kind: "leave" | "decline" | "unpaid" | "refund" | "no_refund" | "nothing"; credit: "back" | "lost" | null; inTime: boolean;
+  /** The discount code used for this race: usable again (within the deadline) or spent. */
+  code?: "back" | "lost" | null };
+export function cancelInfo(r: Pick<Registration, "status" | "priceCents" | "myPriceCents" | "paymentStatus" | "refundUntil"> & Partial<Pick<Registration, "code">>, now = Date.now()): CancelInfo {
   if (r.status === "waiting") return { kind: "leave", credit: null, inTime: true };
   if (r.status === "offered") return { kind: "decline", credit: null, inTime: true };
-  const usedCredit = r.priceCents > 0 && r.myPriceCents != null && r.myPriceCents < r.priceCents;
+  // A lower price comes from a credit, unless a discount code set it (the two never add up: docs/sql/27).
+  const reduced = r.priceCents > 0 && r.myPriceCents != null && r.myPriceCents < r.priceCents;
+  const usedCode = !!r.code, usedCredit = reduced && !usedCode;
   // Only a confirmed registration has a deadline: before the payment the spot is given back as it was taken.
   const inTime = r.status !== "confirmed" || now <= Date.parse(r.refundUntil);
   const credit = usedCredit ? (inTime ? "back" : "lost") : null;
-  if (r.status === "pending_payment") return { kind: "unpaid", credit, inTime };
-  return { kind: r.paymentStatus === "paid" ? (inTime ? "refund" : "no_refund") : "nothing", credit, inTime };
+  // Only with a code: a registration without one reads as before.
+  const code = usedCode ? { code: inTime ? "back" as const : "lost" as const } : {};
+  if (r.status === "pending_payment") return { kind: "unpaid", credit, inTime, ...code };
+  return { kind: r.paymentStatus === "paid" ? (inTime ? "refund" : "no_refund") : "nothing", credit, inTime, ...code };
 }
 
 /** The label of a race of mine that is not a confirmed spot yet, for «Le mie gare». Null for a confirmed one (no label). */
@@ -135,13 +148,34 @@ export function emergencyProblem(name: string, phone: string): "name" | "phone" 
 /** The answers of register_for_event and cancel_registration, and the errors the screens explain. */
 export type RegisterOutcome = "confirmed" | "pending_payment" | "waiting";
 export type CancelOutcome = "refund" | "no_refund" | "cancelled";
-const ERRORS = ["not_open", "emergency_required", "invalid_league", "not_your_league", "locked", "already", "no_free_credit", "incomplete_profile", "closed"] as const;
+const ERRORS = ["not_open", "emergency_required", "invalid_league", "not_your_league", "locked", "already", "no_free_credit", "incomplete_profile", "closed",
+  "code_not_found", "code_expired", "code_other_event", "code_used", "code_exhausted"] as const;
 export type RegisterError = (typeof ERRORS)[number] | "generic";
 /** The code of a database error ("closed", "not_your_league"…): the whole message, so a longer one that only contains the word stays "generic". */
 export const registerError = (e: unknown): RegisterError => {
   const message = ((e as { message?: string } | null)?.message ?? "").trim();
   return ERRORS.find((code) => code === message) ?? "generic";
 };
+
+/**
+ * Discount codes (docs/sql/27): written by an admin, typed by hand by the athlete. A code and a credit never add up:
+ * the database applies the better of the two (the free race, when asked, always wins).
+ */
+export const CODE_MAX = 30;
+/** The code as the database stores it: upper case, without spaces around. */
+export const normalizeCode = (v: string) => v.trim().toUpperCase().slice(0, CODE_MAX);
+/** A code that could exist (letters, digits, - and _, 3 to 30): anything else is not even sent. */
+export const isCodeShape = (v: string) => /^[A-Z0-9][A-Z0-9_-]{2,29}$/.test(normalizeCode(v));
+export type CodeStatus = "ok" | "not_found" | "expired" | "other_event" | "used" | "exhausted" | "free_race";
+type CodeCheckDb = { status: string; code?: string | null; price_cents?: number | null; code_cents?: number | null; final_cents?: number | null; applied?: string | null };
+/** The answer of check_discount_code: `finalCents` is what I will pay, `applied` what gave that price. */
+export type CodeCheck = { status: CodeStatus; code: string | null; priceCents: number | null; codeCents: number | null; finalCents: number | null; applied: "code" | "half_price" | "free" | null };
+const CODE_STATUSES: readonly CodeStatus[] = ["ok", "not_found", "expired", "other_event", "used", "exhausted", "free_race"];
+export const toCodeCheck = (d: CodeCheckDb): CodeCheck => ({
+  status: CODE_STATUSES.includes(d.status as CodeStatus) ? (d.status as CodeStatus) : "not_found",
+  code: d.code ?? null, priceCents: d.price_cents ?? null, codeCents: d.code_cents ?? null, finalCents: d.final_cents ?? null,
+  applied: d.applied === "code" || d.applied === "half_price" || d.applied === "free" ? d.applied : null,
+});
 
 /** A credit still to use: a free race or a half-price one, with where it comes from and until when it is valid. */
 export type Credit = { id: string; kind: "free" | "half_price"; source: string; stage: number | null; expiresAt: string | null };
@@ -155,8 +189,10 @@ export const registrationService = {
     return data ? toRegistration(data as RegistrationDb) : null;
   },
   /** Signs up, joins the waiting list when the race is full, or accepts an offer. Throws the codes of `registerError`. */
-  async register(eventId: string, v: { league: League | null; emergencyName: string; emergencyPhone: string; useFree: boolean }): Promise<RegisterOutcome> {
-    const { data, error } = await rpc(fn("register_for_event"), { _event_id: eventId, _league: v.league, _emergency_name: v.emergencyName.trim(), _emergency_phone: v.emergencyPhone.trim(), _use_free: v.useFree });
+  async register(eventId: string, v: { league: League | null; emergencyName: string; emergencyPhone: string; useFree: boolean; code?: string | null | undefined }): Promise<RegisterOutcome> {
+    const code = normalizeCode(v.code ?? "");
+    // `_code` only when there is one: so the signup keeps working where docs/sql/27 has not been run yet.
+    const { data, error } = await rpc(fn("register_for_event"), { _event_id: eventId, _league: v.league, _emergency_name: v.emergencyName.trim(), _emergency_phone: v.emergencyPhone.trim(), _use_free: v.useFree, ...(code ? { _code: code } : {}) });
     if (error) throw error;
     return data as RegisterOutcome;
   },
@@ -165,6 +201,12 @@ export const registrationService = {
     const { data, error } = await rpc(fn("cancel_registration"), { _event_id: eventId });
     if (error) throw error;
     return data as CancelOutcome;
+  },
+  /** What a discount code gives on this race, before signing up (check_discount_code, docs/sql/27). Throws when the function is missing. */
+  async checkCode(eventId: string, code: string, useFree: boolean): Promise<CodeCheck> {
+    const { data, error } = await rpc(fn("check_discount_code"), { _event_id: eventId, _code: normalizeCode(code), _use_free: useFree });
+    if (error) throw error;
+    return toCodeCheck(data as CodeCheckDb);
   },
   async credits(): Promise<Credit[]> {
     return (await rows<CreditDb>(fn("my_credits"))).filter((c): c is CreditDb & { kind: Credit["kind"] } => c.kind === "free" || c.kind === "half_price")
