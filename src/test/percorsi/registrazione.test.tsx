@@ -80,7 +80,7 @@ describe("registrazione · passo 1: nome utente e dati personali", () => {
     quandoRpc("username_available", false);
     await mostra(<Passo data={dati(null)}><PersonalStep /></Passo>, { pagina: false });
     fireEvent.change(await campoPronto("username"), { target: { value: "marcot" } });
-    expect(await screen.findByText("Già in uso")).toBeTruthy();
+    expect(await screen.findByText("Già preso")).toBeTruthy();
     expect(pulsante("Scegli un nome utente")).toBeDisabled();
     fireEvent.change(campo("username"), { target: { value: "è!" } });
     expect(screen.getByText("Caratteri non validi")).toBeTruthy();

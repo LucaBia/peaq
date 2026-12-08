@@ -42,7 +42,7 @@ const it = {
     step: "Passo {n} di {t}", skip: "Salta per ora",
     p: {
       title: "Creiamo il tuo\npettorale!", username: "Nome utente", usernameHint: "3–20 lettere, numeri, . e _ · Unico, non si cambia dopo",
-      checking: "Verifica…", available: "Disponibile", taken: "Già in uso", invalidUser: "Caratteri non validi",
+      checking: "Verifica…", available: "Disponibile", taken: "Già preso", invalidUser: "Caratteri non validi",
       dob: "Data di nascita (18+)", dobErr: "Devi avere almeno 18 anni.", gender: "Genere", city: "Città", cityHint: "La città decide in quale classifica sei. Non la trovi? Scegli la più vicina. Puoi cambiarla dopo in Impostazioni.",
       choose: "Seleziona", searchCity: "Cerca una città",
       genders: { male: "Uomo", female: "Donna", non_binary: "Non binario", undisclosed: "Preferisco non dirlo" },

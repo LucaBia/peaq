@@ -15,7 +15,7 @@ function Slide({ title, items, visual, away }: { title: string; items: ReactNode
   return (
     <section aria-hidden={away || undefined} className="flex w-full shrink-0 snap-center flex-col px-6 pt-2">
       <div className="flex h-64 items-center justify-center rounded-[1.75rem] bg-muted p-5">{visual}</div>
-      <h2 className="mt-7 whitespace-pre-line text-[clamp(1.875rem,8.4vw,2.25rem)] font-bold leading-[1.12] tracking-tight">{title}</h2>
+      <h2 className="mt-7 whitespace-pre-line text-[clamp(1.875rem,8.4vw,2.125rem)] font-bold leading-[1.12] tracking-tight">{title}</h2>
       <ul className="mt-4 space-y-2.5 text-[1.0625rem]">
         {items.map((x, k) => <li key={k} className="flex gap-3"><span className="mt-[0.5625rem] size-2 shrink-0 rounded-full bg-primary" aria-hidden /><span>{x}</span></li>)}
       </ul>
