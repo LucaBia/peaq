@@ -166,8 +166,9 @@ describe("registrazione · passo 4: tempo dichiarato e «Non lo so»", () => {
   it("un tempo sui 5 km dà la stima del rating di partenza e viene salvato in secondi", async () => {
     quandoRpc("save_performance", null);
     await mostra(<Passo data={corsa}><PerformanceStep /></Passo>, { pagina: false });
-    // Senza niente si parte da 250, in Collina.
-    expect(await screen.findByText("Corsa 250 · Collina")).toBeTruthy();
+    // Senza niente si parte da 250, in Collina: il riquadro lo dice come Figma A9b «vuoto».
+    expect(await screen.findByText("Se salti parti da 250, in Collina. Il rating trova il tuo livello nelle prime gare.")).toBeTruthy();
+    expect(screen.queryByText("Corsa 250 · Collina")).toBeNull();
     fireEvent.change(screen.getByLabelText("Min"), { target: { value: "22" } });
     fireEvent.change(screen.getByLabelText("Sec"), { target: { value: "30" } });
     // 22:30 sui 5 km ≈ 46:55 sui 10 km: 600 − 15 × (46,9 − 35) = 421.
