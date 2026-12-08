@@ -190,8 +190,9 @@ export function StageGuide({ level, xp, credits = [], creditsError = false }: { 
               return (
                 <li key={p.s} className="relative flex min-h-[3.25rem] items-center gap-4">
                   {i < g.prizes.length - 1 && <span className={cn("absolute left-[1.0625rem] top-1/2 h-full w-0.5", (g.prizes[i + 1]?.s ?? Infinity) <= level ? "bg-foreground" : "bg-border")} aria-hidden />}
-                  <span className={cn("relative flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold tabular-nums", done ? "border-foreground bg-foreground text-background" : isNext ? "border-primary bg-background text-primary" : "border-border bg-background text-muted-foreground")}>{p.s}</span>
-                  <span className={cn("flex-1 py-1.5 leading-snug", isNext ? "font-semibold" : !done && "text-muted-foreground")}>{p.t}</span>
+                  <span className={cn("relative flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold tabular-nums", done ? "border-foreground bg-foreground text-background" : isNext ? "border-primary bg-background text-primary" : "border-border bg-background text-muted-foreground")}><span className="sr-only">{t.app.level} </span>{p.s}</span>
+                  {/* Reached or not is drawn (full circle, grey text): screen readers get the word. */}
+                  <span className={cn("flex-1 py-1.5 leading-snug", isNext ? "font-semibold" : !done && "text-muted-foreground")}>{p.t}{done && <span className="sr-only"> · {t.prof.stageUnlocked}</span>}</span>
                   {isNext && left !== null && p.s === level + 1 && <span className="shrink-0 text-sm font-medium text-primary">{fmt(g.inXp, { n: left })}</span>}
                 </li>
               );
