@@ -21,7 +21,8 @@ function FilePick({ file, onFile, id }: { file: File | null; onFile: (f: File | 
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
-      <input ref={ref} id={id} type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+      {/* Out of the Tab order and hidden from screen readers: the button below is the one control, with its name. */}
+      <input ref={ref} id={id} type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
       <button type="button" onClick={() => ref.current?.click()} className="flex min-h-14 w-full items-center gap-3 rounded-3xl border-[1.5px] border-dashed px-5 py-2 text-left text-sm hover:bg-muted">
         <Paperclip className="size-5 shrink-0 text-muted-foreground" /><span className={file ? "truncate" : "text-muted-foreground"}>{file?.name ?? t.ob.doc.file}</span>
       </button>
@@ -117,7 +118,7 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
         <p className="font-medium">{fmt(td.uploadTitle, { sport: td.sportName[sport] })}</p>
         <FilePick id={`file-${sport}`} file={file} onFile={setFile} />
         <Field id={`exp-${sport}`} label={td.expiry}><TextInput id={`exp-${sport}`} type="date" value={exp} onChange={(e) => setExp(e.target.value)} /></Field>
-        <ul className="space-y-1.5 px-1 text-sm">{[...td.rules, ...(sport === "run" ? [td.rulesBike] : [])].map((r) => <li key={r} className="flex gap-2.5"><span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />{r}</li>)}</ul>
+        <ul className="space-y-1.5 px-1 text-[0.9375rem]">{[...td.rules, ...(sport === "run" ? [td.rulesBike] : [])].map((r) => <li key={r} className="flex gap-2.5"><span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />{r}</li>)}</ul>
         <Checkbox id={`ok-${sport}`} checked={ok} onChange={setOk}>{t.ob.doc.consentMed}</Checkbox>
         <PrimaryButton onClick={add} disabled={!!need} loading={busy}>{need ?? td.upload}</PrimaryButton>
         <PrimaryButton variant="ghost" onClick={() => openForm(null)} disabled={busy}>{td.cancel}</PrimaryButton>
@@ -158,7 +159,8 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
       <span className="flex shrink-0 items-center text-[0.9375rem] font-medium text-primary">{refused ? td.reqAgain : td.peaqCta}<ChevronRight className="size-4" aria-hidden /></span>
     </button>
   ) : membership.data ? (
-    <section aria-disabled className={cn(box, "border-dashed opacity-70")}>
+    // Not active yet: the dashed border and «In arrivo» say it, at full contrast (with opacity the grey text fell to 2.8:1).
+    <section className={cn(box, "border-dashed")}>
       <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-medium">{t.profilo.peaq.soon}</h2><span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{t.common.comingSoon}</span></div>
       <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{t.profilo.peaq.soonSub}</p>
     </section>

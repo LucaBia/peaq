@@ -43,6 +43,8 @@ describe("documenti · certificato medico, uno per sport", () => {
     const atletica = (await screen.findByText("Certificato agonistico · Atletica")).closest("section")!;
     expect(within(atletica).getByRole("heading").textContent).toBe("Valido fino al 14 mar 2099");
     expect(atletica.textContent).toContain("Approvato");
+    // Il verde di Figma sul suo fondo chiaro arriva a 4,4:1: il testo usa il verde più scuro (6,2:1).
+    expect(within(atletica).getByText("Approvato").className).toContain("text-[#166534]");
     expect(within(atletica).getByRole("button", { name: /Sostituisci certificato/ })).toBeTruthy();
     const ciclismo = screen.getByText("Certificato agonistico · Ciclismo").closest("section")!;
     expect(within(ciclismo).getByRole("heading").textContent).toBe("Da caricare");
@@ -50,6 +52,9 @@ describe("documenti · certificato medico, uno per sport", () => {
 
     fireEvent.click(within(ciclismo).getByRole("button", { name: /Carica il certificato/ }));
     expect(pulsante("Scegli un file")).toBeDisabled();
+    // Un solo comando per il file: il pulsante con il suo nome; il campo nascosto non si raggiunge con Tab.
+    expect(pulsante("Carica file (PDF o immagine, max 10 MB)")).toBeTruthy();
+    expect(document.getElementById("file-bike")!.tabIndex).toBe(-1);
     fireEvent.change(document.getElementById("file-bike")!, { target: { files: [new File(["x"], "certificato.pdf", { type: "application/pdf" })] } });
     expect(pulsante("Scrivi fino a quando vale")).toBeDisabled();
     scrivi("exp-bike", "2027-10-20");
