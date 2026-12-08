@@ -11,6 +11,7 @@ import { currentUserIsAdmin } from "@/lib/admin/api";
 import { CLUBS_OPEN, clubsService } from "@/lib/app/clubs";
 import { eventsService, isUpcoming } from "@/lib/app/events";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
+import { statsService } from "@/lib/app/stats";
 import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/")({
@@ -42,11 +43,14 @@ function Profile() {
   const [closing, setClosing] = useState(false);
   // The line «Club» under the counters. If it can't be read the Profile simply has no such line.
   const club = useQuery({ queryKey: ["clubs", "mine", user.id], queryFn: clubsService.mine, enabled: CLUBS_OPEN, retry: false });
+  // «▲ +24 nell'ultima gara» on the rating card (Figma B1): the same request as «I miei numeri»; without it the line isn't there.
+  const history = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id) });
+  const lastDelta = history.data ? { run: history.data.points.run.at(-1)?.delta, bike: history.data.points.bike.at(-1)?.delta } : undefined;
 
   // Who arrived from an invite link gets linked to who invited them, once.
   useEffect(() => { accountService.redeemInvite(); }, []);
 
-  if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (q.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   // Without anything read there is only the error. With data read before (the app was open, then the connection went)
   // the Profile stays, with «Sei offline» and the time of the data (Figma B1 · Offline).
   if (!q.data?.profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
@@ -73,7 +77,7 @@ function Profile() {
     <ProfileScreen bib={p.bib_number} username={p.username ?? ""} ratings={ratings} level={progression?.level ?? 1} xp={progression?.xp ?? 0}
       racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN} upcoming={(events.data ?? []).filter(isUpcoming).slice(0, 3)}
       onUpcomingRetry={events.isError && !events.data ? () => events.refetch() : undefined}
-      club={club.isSuccess ? club.data : undefined}
+      club={club.isSuccess ? club.data : undefined} lastDelta={lastDelta}
       actions={<>
         {isAdmin.data && <Link to="/admin" aria-label={t.set.admin} className={icon}><Shield className="size-5" /></Link>}
         {SOCIAL_OPEN && <Link to="/app/athletes" search={{ tab: "following" }} aria-label={t.soc.search} className={icon}><Search className="size-6" /></Link>}

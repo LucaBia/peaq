@@ -85,7 +85,7 @@ describe("le guide dicono le regole di docs/01-prodotto-e-regole.md", () => {
   it("come si guadagnano gli XP (regole versione 4): 100 a gara finita, 5 o 1 per km, 60/40/25 sul podio, 1 per punto di rating fino a 50, i bonus", () => {
     expect(Object.fromEntries(g.stage.earn.map((e) => [e.t, e.v]))).toEqual({
       "Gara finita": "+100", "Ogni km di gara (corsa / bici)": "+5 / +1", "Podio nella tua partenza": "+60 / +40 / +25", "Punti rating guadagnati": "+1 l'uno (max 50)",
-      "Prima gara in assoluto": "+100", "Promozione di lega": "+150", "Partito ma non arrivato": "+30",
+      "Prima gara in assoluto": "+100", "Promozione di lega": "+150", "Un amico finisce la prima gara": "+100", "Partito ma non arrivato": "+30",
     });
     expect(appDict.en.guide.stage.earn.map((e) => e.v)).toEqual(g.stage.earn.map((e) => e.v.replace("l'uno", "each")));
   });

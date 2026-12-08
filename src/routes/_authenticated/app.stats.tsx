@@ -17,7 +17,7 @@ function Page() {
   const { t } = useAppLang();
   const q = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
   const stats = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id) });
-  if (q.isLoading || stats.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (q.isLoading || stats.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   // Not read is not "no races yet": the empty numbers are only for an athlete who really has not raced.
   if (!q.data || !stats.data) return (
     <div className="flex flex-1 flex-col justify-center gap-4 p-6">

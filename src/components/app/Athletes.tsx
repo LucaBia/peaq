@@ -80,7 +80,7 @@ export function AthletesScreen({ meId, followers, following, tab, onTab, query, 
         {followError && <Notice tone="error">{followError === "refused" ? t.soc.notAccepting : t.soc.actionError}</Notice>}
         {!list ? (retry ? (
           <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" loading={retry.busy} onClick={retry.run}>{t.common.retry}</PrimaryButton></div>
-        ) : <div className="flex justify-center py-10"><Loader2 className="size-7 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>)
+        ) : <div role="status" className="flex justify-center py-10"><Loader2 className="size-7 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>)
           : searching ? (
             <>
               <p className="px-4 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{list.length === 1 ? t.soc.count1 : fmt(t.soc.countN, { n: list.length })}</p>

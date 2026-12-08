@@ -21,7 +21,7 @@ function Page() {
   const qc = useQueryClient();
   // The number on the bell goes away once they are read.
   useEffect(() => { if (unread) accountService.markNotificationsRead().then(() => { qc.setQueryData(["stage-notice", user.id], null); return qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] }); }).catch(() => {}); }, [unread, qc, user.id]);
-  if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (q.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   // Not read is not "nothing yet": the empty page is only for an athlete who really has no notifications.
   if (!q.data) return <div className="flex flex-1 flex-col justify-center gap-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton loading={q.isFetching} onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
   return <InboxScreen items={q.data} />;

@@ -33,7 +33,7 @@ function Page() {
     onSettled: () => qc.invalidateQueries({ queryKey: ["social"] }),
   });
 
-  if (athlete.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (athlete.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   if (!athlete.data) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={athlete.isError ? "error" : "muted"}>{athlete.isError ? t.common.networkError : t.soc.notFound}</Notice>

@@ -19,7 +19,7 @@ function Page() {
   const events = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
   const mine = useQuery({ queryKey: ["my-events", user.id], queryFn: () => eventsService.myEvents(user.id) });
   const stats = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id) });
-  if (stats.isLoading || events.isLoading || mine.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (stats.isLoading || events.isLoading || mine.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   // A failed load is not "no races": say so, with a way to try again (a failed refresh in the background keeps what is on screen).
   const failed = [events, mine, stats].filter((q) => q.isError && !q.data);
   if (failed.length > 0) return (
