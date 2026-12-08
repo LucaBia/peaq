@@ -1,6 +1,6 @@
 # Decisioni aperte
 
-Aggiornato al 2 dicembre 2026 (anche dopo il controllo completo). Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 8 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
 ## Da confermare: scelte già applicate nel codice
 
@@ -22,20 +22,41 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 - **Prezzo e sport di una gara** si possono cambiare anche dopo la pubblicazione.
 - **Inglese**: app e landing hanno già il cambio lingua. Descrizione e briefing di una gara e i testi legali sono solo in italiano.
 
+## Da confermare: scelte applicate il 7 dicembre (pagine nuove)
+
+Fatte per andare avanti costruendo le schermate di Figma che mancavano. Se una non va bene, si cambia.
+
+- **Pagamento**: link esterno scritto sulla gara; l'iscrizione resta «da pagare» e tiene il posto finché un admin la segna pagata o «non arrivato». Nessuna scadenza automatica.
+- **Tempi dei rimborsi**: Figma promette «entro 5 giorni lavorativi»; l'app dice solo che PEAQ rimborsa.
+- **Contatto di emergenza**: obbligatorio nell'iscrizione completa (non nella conferma gratuita); l'app lo copia anche nei Dati personali, dove lo legge lo staff.
+- **Classifica della gara**: dopo la pubblicazione chi ha fatto l'accesso vede chi è arrivato o si è ritirato, con posto e variazione di rating; mai tempi, mai non partiti o squalificati, mai chi ha il profilo non pubblico o ha bloccato. Cambia la scelta «l'elenco di chi partecipa lo vedono solo gli admin».
+- **Griglie della lobby**: gli iscritti vedono gli altri iscritti (nome utente, pettorale, rating) a lobby aperta. Niente posizioni in griglia: sarebbero una regola nuova.
+- **Chat della lobby**: 500 caratteri a messaggio, 5 messaggi al minuto; chi ha il profilo non pubblico non può scrivere; si fissano solo gli annunci dell'organizzatore, uno alla volta.
+- **Segnalazioni**: Figma promette una risposta «entro 24 ore»; l'app dice solo che il team guarda ogni segnalazione.
+- **«Non lo so»**: fasce di Figma (corsa: meno di 10, 10–25, 25–50, più di 50 km a settimana; bici: meno di 50, 50–150, 150–300, più di 300). Sono nelle regole versione 3.
+- **Chiusura della registrazione** («Che la salita abbia inizio!»): messa in fondo, dopo le notifiche; Figma la mette prima del tutorial.
+- **«Scarica i miei dati»**: scarica subito un file; Figma dice «via email entro 48 ore».
+- **Aiuto**: l'indirizzo `hello@peaqrace.com` e «rispondiamo entro 24 h» vengono da Figma: da allineare a peaqrace@gmail.com.
+- **Interruttori nuovi delle notifiche** (sorpassi, amici iscritti, riepilogo del lunedì, novità): spenti in partenza; quelle notifiche non esistono ancora.
+- **Club**: chiunque crea un club (Figma in due schermate dice «dalla Tappa 3»); punteggio sugli ultimi 6 mesi (una nota di Figma parla di stagioni) e per lo sport della scheda; un solo vice; nome unico in tutta Italia; la bacheca dei club aperti la legge chiunque abbia fatto l'accesso; chi è stato rimosso può rientrare subito in un club aperto; il link di invito fa entrare in qualsiasi club.
+- **Pagina web pubblica del club**: mostra a tutti nome, città, sport, numero di membri, posizione e punteggio; niente nomi dei membri. Da aggiungere alla Privacy.
+- **Privacy e Termini**: da aggiungere il link di pagamento esterno e il contatto di emergenza obbligatorio, prima della prima gara a pagamento.
+
+Non costruito perché manca una regola: avviso e conteggio delle assenze, posizioni in griglia, unione delle partenze piccole, «Chi partecipa», pettorale consegnato e ritiri segnati sul posto, sospensione di un utente, premi automatici degli inviti.
+
 ## App: ancora da decidere
 
 - Pettorale da riusare tra una gara e l'altra o nuovo a ogni cambio di lega (dipende dal materiale).
 - A chi dare i numeri da 1 a 100 (amici e famiglia, futuri organizzatori nelle città, premi della Tappa 20).
-- Gara pilota: segno di «pilota» nel profilo di chi c'era.
 - +50 XP per ogni mese di fila con una gara: non è nel calcolo; va definito con precisione.
 - Tabelle di conversione tempo → rating e W/kg → rating: prima stima, da rivedere dopo le prime gare vere.
 - Correzione di un risultato: ricalcolare solo quella gara (proposta) o anche le successive. Oggi si può solo annullare la pubblicazione dell'ultima gara.
 - Certificato medico e tessera: per quali gare servono, e se una gara con rating è «competitiva» (domanda aperta con UISP).
 - Tessera per chi non è italiano (senza codice fiscale) e quali dati servono davvero: dipende dall'ente.
-- Gara annullata: oggi gli iscritti non vengono avvisati e il loro stato non cambia. La regola parla di rimborso automatico.
+- Gara annullata: le iscrizioni si chiudono e i pagamenti passano a «da rimborsare» (il rimborso lo fa un admin); gli iscritti non ricevono ancora un avviso.
 - Minimo di partecipanti: il numero si salva, ma niente lo controlla.
 - Due assenze senza avviso: lo stato «non partito» viene scritto, ma niente conta le assenze.
-- Prima dell'iscrizione a pagamento: documenti richiesti, lista d'attesa, come usare la gara gratis, fornitore dei pagamenti.
+- Prima della prima gara a pagamento: quali documenti servono e quale fornitore per il link di pagamento.
 - Segnalazioni: oggi non hanno un motivo e non sospendono nessuno (Apple chiede una risposta in tempi certi).
 - Premi degli inviti: chi li assegna e con quale strumento, finché non sono automatici.
 - Cambio di città «una volta ogni 6 mesi»: non è applicato.
