@@ -42,7 +42,7 @@ export function AthleteSheet({ userId, onClose, onChangeBib }: { userId: string 
     const w = x?.answers, start = x?.start_ratings[sport];
     const said = sport === "run"
       ? (w?.run_time_seconds ? fmt(tx.runTime, { km: w.run_distance_km ?? "—", t: clock(w.run_time_seconds) }) : w?.run_weekly_band ? fmt(tx.band, { n: w.run_weekly_band }) : tx.skipped)
-      : (w?.bike_wkg ? fmt(tx.wkg, { w: String(w.bike_wkg) }) : w?.bike_weekly_band ? fmt(tx.band, { n: w.bike_weekly_band }) : tx.skipped);
+      : (w?.bike_wkg ? fmt(tx.wkg, { w: Number(w.bike_wkg).toLocaleString(lang === "it" ? "it-IT" : "en-GB") }) : w?.bike_weekly_band ? fmt(tx.band, { n: w.bike_weekly_band }) : tx.skipped);
     return [said, start != null ? fmt(tx.startRating, { r: start }) : null].filter(Boolean).join(" · ");
   };
   const docStatus = (s: string) =>
