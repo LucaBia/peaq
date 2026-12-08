@@ -227,7 +227,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
               return counted.length === club.bestRatings && others.length > 0 ? (
                 <div className={cn(clubCard, "px-4")}>
                   <ol className="divide-y">{counted.map(row)}</ol>
-                  <p className={cn(clubLabel, "flex items-center gap-2 text-center before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border")} style={{ color: hex }}>{fmt(tc.countTop, { n: club.bestRatings })}</p>
+                  <p className={cn(clubLabel, "flex items-center gap-2 py-1.5 text-center before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border")} style={{ color: hex }}>{fmt(tc.countTop, { n: club.bestRatings })}</p>
                   <ol start={counted.length + 1} className="divide-y">{others.map(row)}</ol>
                 </div>
               ) : <ol className={cn(clubCard, "divide-y px-4")}>{shown.map(row)}</ol>;
