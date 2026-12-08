@@ -3,12 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { dateParts, hasRules, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, startLeagues, type AppEvent, type MyResult } from "@/lib/app/events";
+import { dateParts, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, startLeagues, type AppEvent, type EventFriend, type MyResult } from "@/lib/app/events";
 import { lastEventsSearch, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
 import { euros } from "@/lib/app/registration";
 import { EventMenu } from "./EventMenu";
+import { FriendsRow, NameSheet, PausedBar, PauseBanner, ScheduleAndRules, useSignupErrorText } from "./EventExtras";
 import { EventPoster, EventRow, EventsCalendar, EventsSearchView, km, label, photoLabel, photoShade, useEventTag, ViewSwitch, type Around } from "./EventsBrowse";
 import { LobbyEntry } from "./Lobby";
 import { cn } from "@/lib/utils";
@@ -93,7 +94,13 @@ export type Rsvp = {
   name: string; status: string | null; league: League | null; taken: number; open: boolean; saving: boolean; photos: boolean | undefined;
   /** My leagues for this race's sport: I start only with my own (docs/sql/18), except in a race with a single start. */
   own: League[];
-  error: false | "full" | "closed" | "started" | "photos" | "notMine" | "generic"; onConfirm: (league: League, photos: boolean) => void; onCancel: () => void;
+  error: false | "full" | "closed" | "started" | "photos" | "notMine" | "generic" | "name" | "nameSave" | "pause";
+  /** `name`: first and last name typed in the sheet when «Dati personali» had none (docs/sql/30); the page saves them first. */
+  onConfirm: (league: League, photos: boolean, name?: { first: string; last: string }) => void; onCancel: () => void;
+  /** True when «Dati personali» have no first and last name: the first confirmation asks for them (docs/sql/30). */
+  needName?: boolean | undefined;
+  /** Signups paused after two races missed without cancelling (docs/sql/30): until when. */
+  pausedUntil?: string | null | undefined;
 };
 /** The small label under the title of a race: green = I am in, red = sold out, blue = something of mine still open, grey = signup shut. */
 export type Pill = { tone: "success" | "danger" | "info" | "muted"; text: string };
@@ -108,7 +115,7 @@ const DONE = ["finished", "dnf", "dns", "dsq"];
  * `onBibRetry` is set when my profile (bib and name) could not be loaded. `bar` replaces the confirmation bar: a race with
  * full signup brings its own (EventSignup.tsx), and null leaves the page without one.
  */
-export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onBibRetry, result, bar, pill, top, menuCancel, lobbyInBar }: {
+export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onBibRetry, result, bar, pill, top, menuCancel, lobbyInBar, friends, pausedUntil }: {
   event: AppEvent; bib: number | null | undefined; result?: MyResult | null | undefined; onBibRetry?: (() => void) | undefined; bar?: ReactNode;
   /** The label under the title (signed up, sold out, signup not open yet…). Undefined: worked out here for the free confirmation; null: none. */
   pill?: Pill | null | undefined;
@@ -118,6 +125,10 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   menuCancel?: { label: string; onClick: () => void } | undefined;
   /** The lobby button is in the bar (Figma C6), so the page does not repeat it. */
   lobbyInBar?: boolean | undefined;
+  /** People I know with a spot (docs/sql/30), for the «Iscritti» row; undefined hides it. */
+  friends?: EventFriend[] | undefined;
+  /** Signups paused until this moment (docs/sql/30): the orange card on top. Only where I could still sign up. */
+  pausedUntil?: string | null | undefined;
 } & RsvpProps) {
   const { t, lang } = useAppLang();
   const { meters } = useUnits(lang);
@@ -160,6 +171,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
       </header>
 
       <div className="flex-1 space-y-6 px-4 pb-6 pt-2">
+        {pausedUntil && <PauseBanner until={pausedUntil} />}
         {top}
         <section className="overflow-hidden rounded-3xl border">
           <div className="relative flex h-36 flex-col justify-between bg-black p-5 text-white">
@@ -188,6 +200,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
             </Field>
           </dl>
         </section>
+        <FriendsRow event={e} friends={friends} taken={rsvp?.taken} />
         {onBibRetry && <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onBibRetry}>{t.common.retry}</PrimaryButton></div>}
 
         <EventSections event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} result={result} lobbyInBar={lobbyInBar} />
@@ -225,6 +238,10 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
   // Untouched, the box shows my current choice (off when unknown); once touched, it is what I ticked.
   const [photosPick, setPhotos] = useState<boolean | null>(null);
   const photos = photosPick ?? rsvp?.photos ?? false;
+  // First and last name at the first confirmation (docs/sql/30): the league waits here while the name sheet is open.
+  const [naming, setNaming] = useState<League | null>(null);
+  const errorText = useSignupErrorText();
+  const go = (league: League) => { if (rsvp?.needName) setNaming(league); else rsvp?.onConfirm(league, photos); };
   // Only my own league can be chosen; a race with a single start takes everyone (the pilot).
   const single = onlyLeague(e);
   const leagues = startLeagues(e, rsvp?.own ?? []);
@@ -248,7 +265,8 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
       : hasStarted(e) ? off(t.ev.started)
       : (
         <>
-          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : rsvp.error === "started" ? t.ev.startedNow : rsvp.error === "photos" ? t.ev.photosError : rsvp.error === "notMine" ? t.ev.notMine : t.ev.saveError}</Notice>}
+          {rsvp.error && <Notice tone="error">{rsvp.error === "full" ? t.ev.full : rsvp.error === "closed" ? t.ev.closedNow : rsvp.error === "started" ? t.ev.startedNow : rsvp.error === "photos" ? t.ev.photosError : rsvp.error === "notMine" ? t.ev.notMine
+            : rsvp.error === "name" || rsvp.error === "nameSave" || rsvp.error === "pause" ? errorText(rsvp.error, rsvp.pausedUntil) : t.ev.saveError}</Notice>}
           {status === "confirmed" ? (
             <div className={cn("grid gap-2", rsvp.open && !only && "grid-cols-2")}>
               {rsvp.open && !only && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => { setPick(rsvp.league); setOpen(true); }}>{t.ev.change}</PrimaryButton>}
@@ -257,18 +275,22 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
           ) : !canConfirm || !rsvp.open ? off(t.ev.closed)
             : full ? off(t.ev.fullNow)
             : leagues.length === 0 ? off(t.ev.noOwnStart)
+            // Two races missed without cancelling: no new confirmation until the pause ends (docs/sql/30).
+            : rsvp.pausedUntil ? <PausedBar until={rsvp.pausedUntil} label={t.ev.confirm} />
             // With a single league the bar confirms at once, so the box is here; otherwise it is in the sheet, next to the league.
             : <>
                 {only && <PhotoConsent id="photos-bar" checked={photos} onChange={setPhotos} />}
-                <PrimaryButton loading={rsvp.saving} onClick={() => { if (only) rsvp.onConfirm(only, photos); else { setPick(null); setOpen(true); } }}>{t.ev.confirm}</PrimaryButton>
+                <PrimaryButton loading={rsvp.saving} onClick={() => { if (only) go(only); else { setPick(null); setOpen(true); } }}>{t.ev.confirm}</PrimaryButton>
               </>}
           <Sheet open={open} onOpenChange={setOpen} title={t.ev.chooseTitle}>
             <OptionList options={leagues.map((l) => ({ value: l, label: t.leagues[l], sub: hints[l] }))} value={pick} onSelect={setPick} />
             <div className="space-y-3 px-6 pt-4">
               <PhotoConsent id="photos-sheet" checked={photos} onChange={setPhotos} />
-              <PrimaryButton disabled={!pick || rsvp.saving} onClick={() => { if (pick) { rsvp.onConfirm(pick, photos); setOpen(false); } }}>{pick ? t.ev.confirmCta : t.ev.chooseFirst}</PrimaryButton>
+              <PrimaryButton disabled={!pick || rsvp.saving} onClick={() => { if (pick) { setOpen(false); go(pick); } }}>{pick ? t.ev.confirmCta : t.ev.chooseFirst}</PrimaryButton>
             </div>
           </Sheet>
+          <NameSheet open={naming !== null} onOpenChange={(o) => { if (!o) setNaming(null); }} saving={rsvp.saving}
+            onDone={(name) => { if (naming) rsvp.onConfirm(naming, photos, name); setNaming(null); }} />
           {/* Cancelling frees the spot at once: ask first, and say so when there is no way back in. */}
           <Sheet open={leaving} onOpenChange={setLeaving} title={t.ev.cancelTitle}>
             <div className="space-y-3 px-6 pb-2">
@@ -374,10 +396,11 @@ function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar }: { ev
           <h2 className={h2}>{t.ev.info}</h2>
           {e.description && <p className="mt-2 whitespace-pre-line text-muted-foreground">{e.description}</p>}
           {(e.meetingPoint ?? e.location) && <p className="mt-3 flex items-start gap-1.5 text-sm font-medium"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{e.meetingPoint ? `${t.ev.meeting}: ${e.meetingPoint}` : e.location}</span></p>}
-          {/* The only rules page so far is the one of the pilot relay. */}
-          {hasRules(e) && <Link to="/app/rules" className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
         </section>
       )}
+
+      {/* Schedule and rules of this race (docs/sql/30), and always the link to the general PEAQ rules. */}
+      <ScheduleAndRules event={e} />
 
       {e.route && <RouteMap link={e.route} race={e.title} />}
 

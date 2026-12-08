@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { AppEvent } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
 import { cn } from "@/lib/utils";
+import { CalendarSheet } from "./AddToCalendar";
 import { SUPPORT_EMAIL } from "./Settings";
 import { Sheet } from "./ui";
 
@@ -14,9 +15,9 @@ function Item({ title, sub, danger }: { title: string; sub: string; danger?: boo
 }
 
 /**
- * The "…" menu of a race (Figma «C – Menu evento»): share the link, open the route in Komoot, report a problem by
- * email and, for who is signed up, cancel (the page opens its own cancel sheet). «Aggiungi al calendario» is not here:
- * a calendar file made in the page does not open in every in-app browser.
+ * The "…" menu of a race (Figma «C – Menu evento»): share the link, add it to the calendar (only with a date: Google
+ * Calendar or an .ics file for the iPhone, docs/sql/30), open the route in Komoot, report a problem by email and, for
+ * who is signed up, cancel (the page opens its own cancel sheet).
  */
 export function EventMenu({ event: e, open, onOpenChange, cancel }: {
   event: AppEvent; open: boolean; onOpenChange: (o: boolean) => void;
@@ -24,6 +25,7 @@ export function EventMenu({ event: e, open, onOpenChange, cancel }: {
   cancel?: { label: string; onClick: () => void } | undefined;
 }) {
   const { t } = useAppLang();
+  const [calendar, setCalendar] = useState(false);
   const tour = e.route ? komootTour(e.route) : null;
   const share = async () => {
     onOpenChange(false);
@@ -35,9 +37,11 @@ export function EventMenu({ event: e, open, onOpenChange, cancel }: {
     try { await navigator.clipboard.writeText(url); toast(t.ev.menuCopied); } catch { toast(fmt(t.ev.menuCopyFail, { url })); }
   };
   return (
+    <>
     <Sheet open={open} onOpenChange={onOpenChange} title={e.title}>
       <div className="border-t">
         <button type="button" onClick={() => void share()} className={row}><Item title={t.ev.menuShare} sub={t.ev.menuShareSub} /></button>
+        {e.startsAt && <button type="button" onClick={() => { onOpenChange(false); setCalendar(true); }} className={row}><Item title={t.gare30.calendar.add} sub={t.gare30.calendar.addSub} /></button>}
         {tour && <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" onClick={() => onOpenChange(false)} className={row}><Item title={t.ev.menuKomoot} sub={t.ev.menuKomootSub} /></a>}
         {/* The phone opens its mail app; where there is none nothing happens, so the address is also said out loud (as in Help). */}
         <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(fmt(t.ev.menuReportSubject, { race: e.title }))}`}
@@ -45,5 +49,7 @@ export function EventMenu({ event: e, open, onOpenChange, cancel }: {
         {cancel && <button type="button" onClick={() => { onOpenChange(false); cancel.onClick(); }} className={row}><Item title={cancel.label} sub={t.ev.menuCancelSub} danger /></button>}
       </div>
     </Sheet>
+    <CalendarSheet event={e} open={calendar} onOpenChange={setCalendar} />
+    </>
   );
 }

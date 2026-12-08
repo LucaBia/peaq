@@ -12,7 +12,9 @@ import bikeImg from "@/assets/sport-bike.jpg";
  * A row of `events` (date_tbd, signup_mode and signup_open come from docs/sql/10). `route_url` (docs/sql/14) and
  * `payment_url` (docs/sql/19) are newer than the generated types: they are added here by hand until they are regenerated.
  */
-export type EventRow = Database["public"]["Tables"]["events"]["Row"] & { route_url?: string | null; payment_url?: string | null };
+export type EventRow = Database["public"]["Tables"]["events"]["Row"] & { route_url?: string | null; payment_url?: string | null;
+  /** Race day schedule and rules of this race (docs/sql/30): free text written by the admin. */
+  day_schedule?: string | null; race_rules?: string | null };
 type WaveRow = { number: number; leagues: string[]; starts_at: string | null };
 export type EventDiscipline = "run" | "bike" | "both";
 export type EventFormat = "classic" | "elimination";
@@ -50,6 +52,8 @@ export type AppEvent = {
   waves: EventWave[];
   /** The minimum of athletes written by the admin (nothing checks it yet): the lobby says when it is reached. */
   minParticipants?: number | null;
+  /** «Programma della giornata» and «Regole di questa gara» (docs/sql/30), free text; null when there is none. */
+  daySchedule?: string | null; raceRules?: string | null;
 };
 
 /** The pilot race: Sunday 31 January 2027, first leg at 16:05 in Padova (decided on 2 Dec 2026). Only for the landing example; the real race is a row of `events`. */
@@ -75,6 +79,7 @@ export const toAppEvent = (r: EventRow & { event_waves?: WaveRow[] | null }): Ap
   meetingPoint: r.meeting_point, briefing: r.briefing, route: komootTour(r.route_url) ? normalizeKomootLink(r.route_url!) : null,
   signup: r.signup_mode === "choose_league" || r.signup_mode === "register" ? r.signup_mode : "none", signupOpen: r.signup_open, waves: toWaves(r.event_waves),
   minParticipants: r.min_participants ?? null,
+  daySchedule: r.day_schedule?.trim() || null, raceRules: r.race_rules?.trim() || null,
 });
 
 /** My place in a race: the registration status, the league I start with, and how many spots are taken. */
@@ -104,6 +109,8 @@ export type MyReg = { status: string; league: League | null };
 export type EventSummary = { taken: number; waiting: number; opensAt: string | null; opensAtAll: string | null; closesAt: string | null };
 
 const SELECT = "*, event_waves(number, leagues, starts_at)";
+/** Someone I know with a spot in a race: followed by me, in my club, or both (`club` is my club's name). */
+export type EventFriend = { userId: string; username: string; bib: number | null; league: League | null; rating: number | null; following: boolean; sameClub: boolean; club: string | null };
 
 export const eventsService = {
   /**
@@ -169,6 +176,15 @@ export const eventsService = {
     return Object.fromEntries((data ?? []).filter((r) => isMine(r.status, r.offered_until))
       .map((r) => [r.event_id, { status: r.status, league: asLeagues(r.league_snapshot ? [r.league_snapshot] : [])[0] ?? null }]));
   },
+  /**
+   * «Chi partecipa» (Figma C2b, docs/sql/30): who I follow and the members of my club with a spot in the race, never a
+   * hidden profile or a block. Throws when the function is missing (script not run yet): the page then hides the row.
+   */
+  async friends(eventId: string): Promise<EventFriend[]> {
+    if (!UUID.test(eventId)) return [];
+    const list = await rows<{ user_id: string; username: string | null; bib_number: number | null; league: string | null; rating: number | null; following: boolean | null; same_club: boolean | null; club_name: string | null }>("event_friends" as DbFunction, { _event_id: eventId });
+    return list.map((r) => ({ userId: r.user_id, username: r.username ?? "—", bib: r.bib_number, league: asLeagues(r.league ? [r.league] : [])[0] ?? null, rating: r.rating, following: r.following === true, sameClub: r.same_club === true, club: r.club_name }));
+  },
   /** Spots taken, waiting list and signup dates of every published race (docs/sql/24), by race id. */
   async summaries(): Promise<Record<string, EventSummary>> {
     const list = await rows<{ event_id: string; taken: number | null; waiting: number | null; opens_at: string | null; opens_at_all: string | null; closes_at: string | null }>("events_summary" as DbFunction);
@@ -229,7 +245,10 @@ export const startLeagues = (e: AppEvent, own: League[]): League[] => {
  * i18n `pilot.rules`) until the rules become a field of the race.
  */
 export const PILOT_EVENT_ID = "431dd231-6d5a-4d22-99e7-b68c03f0eb5f";
-/** True when the race has a rules page to read and accept: today only the pilot relay (`/app/rules`). */
+/**
+ * True when the signup asks to accept the rules: today only the pilot relay. The general rules page (`/app/rules`,
+ * docs/sql/30) is linked from every race; the pilot has its own section in it.
+ */
 export const hasRules = (e: Pick<AppEvent, "id">) => e.id === PILOT_EVENT_ID;
 
 export const matchesSport = (e: AppEvent, sport: "all" | "run" | "bike") => sport === "all" || e.discipline === "both" || e.discipline === sport;

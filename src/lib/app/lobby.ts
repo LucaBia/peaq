@@ -66,18 +66,32 @@ export const toLobbyMessage = (m: LobbyMessageDb): LobbyMessage => ({
 });
 
 /** One start of the race with the athletes I can see in it (hidden profiles and blocks are counted in `total` only). */
-export type GridAthlete = { userId: string; username: string; bib: number | null; league: League | null; rating: number | null; me: boolean; following: boolean };
-export type Grid = { number: number; leagues: League[]; startsAt: string | null; total: number; athletes: GridAthlete[] };
+/**
+ * `position`: the place on the grid inside the start (docs/sql/30: highest rating in front, on a tie the lowest bib),
+ * counted over everyone in the start, hidden profiles too. Null in a race with a single start (the pilot), for who has
+ * no start, and before docs/sql/30 is in the database.
+ */
+export type GridAthlete = { userId: string; username: string; bib: number | null; league: League | null; rating: number | null; me: boolean; following: boolean; position: number | null };
+/** `positions`: the start has grid positions (see `GridAthlete.position`). */
+export type Grid = { number: number; leagues: League[]; startsAt: string | null; total: number; athletes: GridAthlete[]; positions: boolean };
 export type GridDb = {
-  number: number; leagues: string[] | null; starts_at: string | null; total: number | null;
-  athletes: { user_id: string; username: string | null; bib_number: number | null; league: string | null; rating: number | null; me: boolean | null; following: boolean | null }[] | null;
+  number: number; leagues: string[] | null; starts_at: string | null; total: number | null; positions?: boolean | null;
+  athletes: { user_id: string; username: string | null; bib_number: number | null; league: string | null; rating: number | null; me: boolean | null; following: boolean | null; position?: number | null }[] | null;
 };
 /** Starts in order; who is in the race without a start (number 0 in the database) goes last. */
 export const toGrids = (list: GridDb[]): Grid[] =>
-  list.map((g): Grid => ({
-    number: g.number, leagues: (g.leagues ?? []).map(asLeague).filter((l): l is League => l !== null), startsAt: g.starts_at, total: g.total ?? 0,
-    athletes: (g.athletes ?? []).map((a) => ({ userId: a.user_id, username: a.username ?? "—", bib: a.bib_number, league: asLeague(a.league), rating: a.rating, me: a.me === true, following: a.following === true })),
-  })).sort((a, b) => (a.number === 0 ? 1 : b.number === 0 ? -1 : a.number - b.number));
+  list.map((g): Grid => {
+    const athletes = (g.athletes ?? []).map((a) => ({ userId: a.user_id, username: a.username ?? "—", bib: a.bib_number, league: asLeague(a.league), rating: a.rating, me: a.me === true, following: a.following === true, position: g.positions && a.position ? a.position : null }));
+    return { number: g.number, leagues: (g.leagues ?? []).map(asLeague).filter((l): l is League => l !== null), startsAt: g.starts_at, total: g.total ?? 0, athletes, positions: g.positions === true };
+  }).sort((a, b) => (a.number === 0 ? 1 : b.number === 0 ? -1 : a.number - b.number));
+
+/**
+ * Athletes per row of the start grid: two, staggered, as drawn in Figma D1 «Griglie» (P1 left, P2 right a little
+ * behind, P3 left…). A screen choice, not a rule of the race.
+ */
+export const GRID_PER_ROW = 2;
+/** The row of a grid position: P1 and P2 are row 1, P5 is row 3. */
+export const gridRow = (position: number) => Math.ceil(position / GRID_PER_ROW);
 
 /** When the lobby of a race opens and closes (ms), or null while the date is to be announced. */
 export function lobbyWindow(startsAt: string | null): { opensAt: number; closesAt: number } | null {

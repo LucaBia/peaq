@@ -10,7 +10,7 @@ import { athleteService } from "@/lib/app/athlete";
 import { eventsService, hasStarted, signupIsFull, type AppEvent } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
-import { canSignUp, registerError, registrationService, signupState, type CancelInfo, type RegisterOutcome } from "@/lib/app/registration";
+import { activePause, canSignUp, hasName, pauseUntilOf, registerError, registrationService, signupState, type CancelInfo, type RegisterOutcome } from "@/lib/app/registration";
 
 // "events_" keeps this page a sibling of the Events list (same tab bar) instead of nesting it inside the list.
 export const Route = createFileRoute("/_authenticated/app/events_/$eventId")({
@@ -23,6 +23,16 @@ export const Route = createFileRoute("/_authenticated/app/events_/$eventId")({
   validateSearch: (s: Record<string, unknown>): { step?: "signup" } => (s["step"] === "signup" ? { step: "signup" } : {}),
   component: Page,
 });
+
+/**
+ * What docs/sql/30 adds to both kinds of race page: my pause after two races missed (an extra: without the script the
+ * query fails and nothing changes), and the people I know with a spot, for the «Iscritti» row.
+ */
+function useRaceExtras(eventId: string, userId: string) {
+  const absences = useQuery({ queryKey: ["absences", userId], queryFn: () => registrationService.absences(), retry: false });
+  const friends = useQuery({ queryKey: ["event-friends", eventId, userId], queryFn: () => eventsService.friends(eventId), retry: false });
+  return { pausedUntil: activePause(absences.data), friends: friends.data };
+}
 
 /** My leagues for the sport of the race (Collina while I have no rating): I start only with my own (docs/sql/18). */
 const ownLeagues = (ratings: { discipline: string; league: string }[], event: AppEvent): League[] =>
@@ -65,9 +75,16 @@ function ConfirmPage({ event }: { event: AppEvent }) {
   const result = useQuery({ queryKey: ["event-result", eventId, user.id], queryFn: () => eventsService.myResult(eventId, user.id), enabled: done });
   // My current choice on race photos: the same query (and key) as the Privacy page, so the two always agree.
   const privacy = useQuery({ queryKey: ["privacy", user.id], queryFn: () => accountService.privacy() });
+  // First and last name, asked at the first confirmation when «Dati personali» have none (docs/sql/30).
+  const details = useQuery({ queryKey: ["details", user.id], queryFn: () => accountService.details() });
+  const extras = useRaceExtras(eventId, user.id);
   const save = useMutation({
-    mutationFn: async (v: { league: League; photos: boolean } | null) => {
+    mutationFn: async (v: { league: League; photos: boolean; name?: { first: string; last: string } | undefined } | null) => {
       if (!v) return eventsService.cancel(eventId);
+      if (v.name) {
+        const d = details.data ?? { first_name: null, last_name: null, emergency_contact_name: null, emergency_contact_phone: null };
+        try { await accountService.saveDetails({ ...d, first_name: v.name.first, last_name: v.name.last }); } catch { throw new Error("name_save"); }
+      }
       await eventsService.confirm(eventId, v.league);
       // The photo choice is saved only when it changed (unknown: only a tick), after the race: a failure here never undoes the confirmation.
       const before = privacy.data?.photo_consent;
@@ -78,7 +95,8 @@ function ConfirmPage({ event }: { event: AppEvent }) {
     // Returned, so the buttons stay busy until the fresh state has arrived (no second tap on stale buttons).
     onSettled: () => Promise.all([
       qc.invalidateQueries({ queryKey: ["event-signup", eventId] }), qc.invalidateQueries({ queryKey: ["events"] }), qc.invalidateQueries({ queryKey: ["my-events"] }),
-      qc.invalidateQueries({ queryKey: ["privacy"] }),
+      qc.invalidateQueries({ queryKey: ["privacy"] }), qc.invalidateQueries({ queryKey: ["details"] }), qc.invalidateQueries({ queryKey: ["absences"] }),
+      qc.invalidateQueries({ queryKey: ["event-friends", eventId] }),
     ]),
   });
   const message = (save.error as { message?: string } | null)?.message ?? "";
@@ -87,13 +105,19 @@ function ConfirmPage({ event }: { event: AppEvent }) {
         photos: privacy.data?.photo_consent,
         own: ownLeagues(athlete.data?.ratings ?? [], event),
         // "closed" is also the database's answer once the race has started: then say that, not "confirmations closed".
-        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? (hasStarted(event) ? "started" : "closed") : message === "photos" ? "photos" : /not_your_league/.test(message) ? "notMine" : "generic"),
-        onConfirm: (league, photos) => save.mutate({ league, photos }), onCancel: () => save.mutate(null) }
+        error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? (hasStarted(event) ? "started" : "closed") : message === "photos" ? "photos" : /not_your_league/.test(message) ? "notMine"
+          : message === "name_required" ? "name" : message === "name_save" ? "nameSave" : message === "absences_pause" ? "pause" : "generic"),
+        needName: hasName(details.data) === false,
+        pausedUntil: extras.pausedUntil ?? (message === "absences_pause" ? pauseUntilOf(save.error) : null),
+        onConfirm: (league, photos, name) => save.mutate({ league, photos, name }), onCancel: () => save.mutate(null) }
     : undefined;
+  // The orange card only where I could still take a spot.
+  const canStillConfirm = !!signup.data && (signup.data.status === null || signup.data.status === "cancelled_by_user") && !hasStarted(event) && event.signup === "choose_league";
 
   return (
     <EventDetail event={event} bib={athlete.data?.profile?.bib_number} rsvp={rsvp} rsvpLoading={signup.isLoading}
-      onRsvpRetry={signup.isError ? () => signup.refetch() : undefined} onBibRetry={athlete.isError && !athlete.data ? () => athlete.refetch() : undefined} result={result.data} />
+      onRsvpRetry={signup.isError ? () => signup.refetch() : undefined} onBibRetry={athlete.isError && !athlete.data ? () => athlete.refetch() : undefined} result={result.data}
+      friends={extras.friends} pausedUntil={canStillConfirm ? rsvp?.pausedUntil : null} />
   );
 }
 
@@ -118,17 +142,23 @@ function RegisterPage({ event }: { event: AppEvent }) {
   const [leaving, setLeaving] = useState(false);
   // Same keys as the Privacy and Dati personali pages, so they always agree. The contact is read only for the form.
   const privacy = useQuery({ queryKey: ["privacy", user.id], queryFn: () => accountService.privacy() });
-  const details = useQuery({ queryKey: ["details", user.id], queryFn: () => accountService.details(), enabled: step === "signup" });
+  // Read also outside the form: the first signup asks for first and last name when they are missing (docs/sql/30).
+  const details = useQuery({ queryKey: ["details", user.id], queryFn: () => accountService.details() });
+  const extras = useRaceExtras(eventId, user.id);
   const status = reg.data?.status ?? "";
   const over = ["finished", "dnf", "dns"].includes(status) || (hasStarted(event) && (status === "confirmed" || status === "checked_in"));
   const result = useQuery({ queryKey: ["event-result", eventId, user.id], queryFn: () => eventsService.myResult(eventId, user.id), enabled: over });
-  const refresh = () => Promise.all([["event-registration", eventId], ["events"], ["my-events"], ["privacy"], ["details"], ["credits"]].map((queryKey) => qc.invalidateQueries({ queryKey })));
+  const refresh = () => Promise.all([["event-registration", eventId], ["events"], ["my-events"], ["privacy"], ["details"], ["credits"], ["absences"], ["event-friends", eventId]].map((queryKey) => qc.invalidateQueries({ queryKey })));
 
   // How the signup went, until the athlete leaves the page that says it; what the last cancel answered, for the bar.
   const [done, setDone] = useState<{ outcome: RegisterOutcome; photosFailed: boolean } | null>(null);
   const [left, setLeft] = useState<Left | null>(null);
   const signup = useMutation({
     mutationFn: async (v: SignupInput) => {
+      // The names first, in «Dati personali»: the database asks for them before a first spot (docs/sql/30).
+      if (v.name && details.data) {
+        try { await accountService.saveDetails({ ...details.data, first_name: v.name.first, last_name: v.name.last }); } catch { throw new Error("name_save"); }
+      }
       const outcome = await registrationService.register(eventId, v);
       // From here on the spot is taken: nothing below may undo it or hide it.
       let photosFailed = false;
@@ -138,7 +168,7 @@ function RegisterPage({ event }: { event: AppEvent }) {
       }
       // The contact also goes to «Dati personali», where the race staff reads it; only when those have been read
       // (never over a first and last name that are not known here).
-      const d = details.data;
+      const d = details.data && v.name ? { ...details.data, first_name: v.name.first, last_name: v.name.last } : details.data;
       if (d && (d.emergency_contact_name !== v.emergencyName.trim() || d.emergency_contact_phone !== v.emergencyPhone.trim())) {
         try { await accountService.saveDetails({ ...d, emergency_contact_name: v.emergencyName.trim(), emergency_contact_phone: v.emergencyPhone.trim() }); } catch { /* the registration has it anyway */ }
       }
@@ -160,11 +190,14 @@ function RegisterPage({ event }: { event: AppEvent }) {
   const username = athlete.data?.profile?.username ?? "", bib = athlete.data?.profile?.bib_number;
   const own = ownLeagues(athlete.data?.ratings ?? [], event);
   const toDetail = () => { setDone(null); signup.reset(); void navigate({ search: {}, replace: true }); };
+  const signupMessage = (signup.error as { message?: string } | null)?.message ?? "";
+  const pausedUntil = extras.pausedUntil ?? (signupMessage === "absences_pause" ? pauseUntilOf(signup.error) : null);
 
   if (step === "signup" && r && state && (done || canSignUp(state))) return (
     <SignupScreen event={event} reg={r} mode={canSignUp(state) ? state : "open"} bib={bib} name={username} ratings={athlete.data?.ratings ?? []} own={own}
       contact={details.data ? { name: details.data.emergency_contact_name, phone: details.data.emergency_contact_phone } : undefined}
-      photos={privacy.data?.photo_consent} saving={signup.isPending} error={signup.isError ? registerError(signup.error) : null} done={done}
+      needName={hasName(details.data) === false} pausedUntil={pausedUntil}
+      photos={privacy.data?.photo_consent} saving={signup.isPending} error={signup.isError ? (signupMessage === "name_save" ? "name_save" : registerError(signup.error)) : null} done={done}
       onSubmit={(v) => signup.mutate(v)} onBack={toDetail} />
   );
   // The ticket and the "you are in" card read the same shape as the free confirmation; the bar is the one of the full signup.
@@ -177,11 +210,12 @@ function RegisterPage({ event }: { event: AppEvent }) {
       pill={result.data ? null : registerPill(t, lang, state, r, summary)}
       top={state === "offered" && r ? <OfferCard reg={r} onExpire={() => void reg.refetch()} /> : undefined}
       lobbyInBar={!result.data && lobbyInBar(state, event)}
+      friends={extras.friends} pausedUntil={!result.data && state && canSignUp(state) ? pausedUntil : null}
       menuCancel={!result.data && (state === "confirmed" || state === "pending_payment") ? { label: t.reg.cancel, onClick: () => setLeaving(true) } : undefined}
       // With my result out (a disqualification too) there is nothing left to decide.
       bar={result.data ? null : (
         <RegisterBar event={event} reg={r} loading={reg.isLoading} onRetry={reg.isError && !reg.data ? () => reg.refetch() : undefined} saving={cancel.isPending}
-          leaving={leaving} onLeaving={setLeaving} opensAtAll={summary?.opensAtAll}
+          leaving={leaving} onLeaving={setLeaving} opensAtAll={summary?.opensAtAll} pausedUntil={pausedUntil}
           left={left} cancelError={cancel.isError ? (cancelCode === "closed" ? "started" : "generic") : null}
           onStart={() => { cancel.reset(); signup.reset(); void navigate({ search: { step: "signup" } }); }} onCancel={(info) => cancel.mutate(info)} />
       )} />

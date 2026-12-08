@@ -3,13 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
-import { dateParts, PILOT_EVENT_ID, type AppEvent, type EventDiscipline } from "@/lib/app/events";
+import { dateParts, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { useUnits } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { socialLinks } from "@/lib/app/contacts";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
 import {
-  chatItems, checkinPayload, countdown, elapsed, initials, isAppleDevice, lobbyPhaseAt, lobbyService, lobbyWindow, mapsUrl, MESSAGE_MAX, minReached,
+  chatItems, checkinPayload, countdown, elapsed, gridRow, initials, isAppleDevice, lobbyPhaseAt, lobbyService, lobbyWindow, mapsUrl, MESSAGE_MAX, minReached,
   raceDayStep, relativeDay, sendError, type Grid, type GridAthlete, type LobbyMessage, type LobbyState,
 } from "@/lib/app/lobby";
 import { qrPath } from "@/lib/app/qr";
@@ -374,10 +374,23 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
           </ol>
         </section>
       )}
+      {/* Race day schedule (docs/sql/30), free text of the admin, next to the start times. */}
+      {event?.daySchedule && (
+        <section className={card}>
+          <h2 className={cap}>{t.gare30.schedule.title}</h2>
+          <p className="mt-1 whitespace-pre-line">{event.daySchedule}</p>
+        </section>
+      )}
       <section className={card}>
         <h2 className={cap}>{t.ev.briefing}</h2>
         <p className={cn("mt-1 whitespace-pre-line", !event?.briefing && "text-muted-foreground")}>{event?.briefing || t.lobby.noBriefing}</p>
       </section>
+      {event?.raceRules && (
+        <section className={card}>
+          <h2 className={cap}>{t.gare30.rules.title}</h2>
+          <p className="mt-1 whitespace-pre-line">{event.raceRules}</p>
+        </section>
+      )}
       {(tour || chips.length > 0) && (
         <section className={cn(card, "flex flex-wrap items-center justify-between gap-3")}>
           <div><h2 className={cap}>{t.ev.route}</h2>{chips.length > 0 && <p className="mt-1.5 flex flex-wrap gap-1.5">{chips.map((c) => <span key={c} className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium">{c}</span>)}</p>}</div>
@@ -398,9 +411,9 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
           </ul>
         </section>
       )}
-      <div className={cn("grid gap-2", eventId === PILOT_EVENT_ID && "grid-cols-2")}>
-        {/* The only rules page so far is the one of the pilot relay. */}
-        {eventId === PILOT_EVENT_ID && <Link to="/app/rules" className={pillCls}>{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
+      <div className="grid grid-cols-2 gap-2">
+        {/* The general PEAQ rules, with the pilot relay as one of its sections (docs/sql/30). */}
+        <Link to="/app/rules" className={pillCls}>{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>
         <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(state.title)}`} className={pillCls}>{t.gara.brief.contact}</a>
       </div>
     </div>
@@ -442,6 +455,9 @@ function GridCard({ grid: g, mine, open, onToggle }: { grid: Grid; mine: boolean
   const time = g.startsAt ? when(g.startsAt).time : null;
   const friends = g.athletes.filter((a) => a.following && !a.me).length;
   const hidden = Math.max(0, g.total - g.athletes.length);
+  // My place on the grid (docs/sql/30): «Parti dalla 3ª fila · P5», two athletes per row as in Figma.
+  const myPos = g.positions ? g.athletes.find((a) => a.me)?.position ?? null : null;
+  const where = myPos ? fmt(t.gare30.grid.rowPos, { n: gridRow(myPos), p: myPos }) : null;
   const id = `grid-${g.number}`;
   return (
     <section>
@@ -454,6 +470,7 @@ function GridCard({ grid: g, mine, open, onToggle }: { grid: Grid; mine: boolean
               {[g.number > 0 ? fmt(t.lobby.startN, { n: g.number }) : null, time].filter(Boolean).join(" · ")}
             </span>
             <span className="block truncate text-lg font-medium leading-tight">{name}</span>
+            {where && <span className="block text-xs font-semibold">{where}</span>}
           </span>
           <span className="flex shrink-0 items-center gap-2 text-sm">
             {friends > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-medium text-foreground"><Users className="size-3.5" aria-hidden />{friends}</span>}
@@ -468,11 +485,24 @@ function GridCard({ grid: g, mine, open, onToggle }: { grid: Grid; mine: boolean
           <p className={cn("rounded-[0.625rem] px-3 py-2 text-center text-[0.8125rem] font-semibold uppercase tracking-[0.08em]", dark)} style={tint}>{time ? fmt(t.lobby.startAt, { time }) : t.lobby.startTbd}</p>
           {/* The chequered start line. */}
           <div aria-hidden className="mt-1 h-7 border bg-[repeating-conic-gradient(#111_0_25%,#fff_0_50%)] bg-[length:1.75rem_1.75rem]" />
-          {g.athletes.length > 0 && (
+          {g.athletes.length > 0 && (g.positions ? (
+            // Figma D1 «Griglie»: two per row, the right one a little behind; each place says its number (P1, P2…).
+            <ol className="relative grid grid-cols-2 gap-x-6 gap-y-3 rounded-b-2xl bg-[#f4f5f8] px-4 pb-10 pt-4">
+              <span aria-hidden className="absolute inset-y-3 left-1/2 border-l-2 border-dashed border-border" />
+              {g.athletes.map((a) => (
+                <li key={a.userId} className={cn("relative flex flex-col items-center", a.position != null && a.position % 2 === 0 && "translate-y-6")}
+                  style={a.position != null ? { gridColumn: a.position % 2 === 0 ? 2 : 1, gridRow: gridRow(a.position) } : undefined}>
+                  {a.position != null && <span className="mb-1 w-full border-t-2 border-x-2 border-border pt-0.5 pl-1.5 text-[0.6875rem] font-semibold text-muted-foreground" aria-hidden>{fmt(t.gare30.grid.pos, { n: a.position })}</span>}
+                  <span className="sr-only">{a.position != null ? fmt(t.gare30.grid.posOf, { n: a.position, name: a.me ? t.lobby.you : a.username }) : null}</span>
+                  <GridTile a={a} league={a.league ?? single} />
+                </li>
+              ))}
+            </ol>
+          ) : (
             <ul className="grid grid-cols-3 gap-x-2 gap-y-4 rounded-b-2xl bg-[#f4f5f8] px-2 py-4">
               {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={a.league ?? single} /></li>)}
             </ul>
-          )}
+          ))}
           {hidden > 0 && <p className="mt-2 px-1 text-xs text-muted-foreground">{hidden === 1 ? t.lobby.hidden1 : fmt(t.lobby.hiddenN, { n: hidden })}</p>}
         </div>
       )}
