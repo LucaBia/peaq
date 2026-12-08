@@ -1,16 +1,19 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronRight, ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { dateParts, hasRules, startLeagues, type AppEvent } from "@/lib/app/events";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { dateParts, hasRules, startLeagues, type AppEvent, type EventSummary } from "@/lib/app/events";
+import { offerLeft } from "@/lib/app/eventViews";
+import { fmt, useAppLang, type AppDict, type AppLang } from "@/lib/app/i18n";
+import { lobbyPhaseAt } from "@/lib/app/lobby";
 import type { League } from "@/lib/app/rating";
 import {
   cancelInfo, emergencyProblem, euros, priceFor, signupBar, signupState,
-  type CancelInfo, type CancelOutcome, type RegisterError, type RegisterOutcome, type Registration,
+  type CancelInfo, type CancelOutcome, type RegisterError, type RegisterOutcome, type Registration, type SignupState,
 } from "@/lib/app/registration";
 import { cn } from "@/lib/utils";
-import { PhotoConsent } from "./Events";
+import { PhotoConsent, type Pill } from "./Events";
+import { LobbyEntry } from "./Lobby";
 import { BackHeader, Checkbox, Field, Notice, PrimaryButton, Sheet, TextInput } from "./ui";
 
 /**
@@ -40,15 +43,71 @@ function PayLink({ url, children }: { url: string | null; children: ReactNode })
     : <button type="button" disabled className={offCls}>{t.reg.noPayLink}</button>;
 }
 
+/**
+ * The label under the title of a race with full signup (Figma C2 and C6): signed up, to pay, my place on the waiting
+ * list, sold out (with the waiting list when the numbers of docs/sql/24 are there), signup not open yet or closed.
+ */
+export function registerPill(t: AppDict, lang: AppLang, state: SignupState | null, r: Registration | null, summary?: EventSummary | undefined): Pill | null {
+  if (!state || !r) return null;
+  const short = (iso: string) => { const d = dateParts(iso, lang); return `${d.day} ${d.month}`; };
+  switch (state) {
+    case "confirmed": case "checked_in": return { tone: "success", text: t.reg.registeredTag };
+    case "pending_payment": return { tone: "info", text: t.races.mine.toPay };
+    case "waiting": case "waiting_closed": return { tone: "info", text: r.waitingPosition ? fmt(t.ev.pillWaitingN, { n: r.waitingPosition }) : t.races.mine.waiting };
+    case "offered": return { tone: "info", text: t.ev.tagOffered };
+    case "full": return { tone: "danger", text: [t.ev.tagFull, `${r.taken}/${r.capacity ?? r.taken}`, summary && summary.waiting > 0 ? fmt(t.ev.waitingN, { n: summary.waiting }) : null].filter(Boolean).join(" · ") };
+    // "For you from…" only when my Tappa really opens signup before the others.
+    case "not_open": return { tone: "muted", text: fmt(summary?.opensAtAll && Date.parse(summary.opensAtAll) > Date.parse(r.opensAt) ? t.ev.pillEarly : t.ev.opensOn, { date: short(r.opensAt) }) };
+    case "closed": return { tone: "muted", text: t.reg.offClosed };
+    case "paused": return { tone: "muted", text: t.reg.offPaused };
+    default: return null;
+  }
+}
+
+/** Signed up and the lobby is open (Figma C6): the bar under the page is the lobby, and cancelling is in the "…" menu. */
+export const lobbyInBar = (state: SignupState | null, e: AppEvent) => state === "confirmed" && lobbyPhaseAt(e.startsAt, Date.now()) === "open";
+
+/**
+ * A spot freed up for me from the waiting list (Figma «Posto liberato»): how long I have left to take it, counted down
+ * to the deadline the database gave. The buttons («Prendi il posto», «Rinuncia al posto») are in the bar.
+ */
+export function OfferCard({ reg: r, onExpire }: { reg: Registration; /** Called once when the time runs out: the page reads the registration again. */ onExpire?: (() => void) | undefined }) {
+  const { t } = useAppLang();
+  const when = useWhen();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 20_000); return () => window.clearInterval(id); }, []);
+  const over = !!r.offeredUntil && Date.parse(r.offeredUntil) <= now;
+  useEffect(() => { if (over) onExpire?.(); }, [over]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!r.offeredUntil) return null;
+  const left = offerLeft(r.offeredUntil, now);
+  return (
+    <section className="space-y-3">
+      <h2 className="px-1 text-xl font-bold tracking-tight">{t.ev.offerTitle}</h2>
+      <div className={card}>
+        <p className={cn(label, "text-muted-foreground")}>{t.ev.offerTime}</p>
+        <p className="mt-1 text-[2.5rem] font-semibold leading-none tabular-nums">{fmt(t.ev.offerLeft, { h: left.hours, m: left.minutes })}</p>
+        <div aria-hidden className="mt-4 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-foreground" style={{ width: `${left.fraction * 100}%` }} /></div>
+      </div>
+      <p className="px-1 text-[0.9375rem] text-muted-foreground">{fmt(t.ev.offerBody, when(r.offeredUntil))}</p>
+    </section>
+  );
+}
+
 /** What the last cancel answered, kept by the page to say it once the sheet is closed. */
 export type Left = { outcome: CancelOutcome; kind: CancelInfo["kind"]; cents: number };
 
 /**
  * Bottom bar of a race with full signup: sign up (with the price), join the waiting list, take an offered spot, pay,
- * cancel; switched off, saying why, before the opening, after the closing and once the race has started.
+ * cancel; switched off, saying why, before the opening, after the closing and once the race has started. Once signed
+ * up the bar is the lobby, when it is open (Figma C6), and cancelling is in the "…" menu of the page: the page then
+ * opens the cancel sheet kept here (`leaving`).
  */
-export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, cancelError, onStart, onCancel }: {
+export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, cancelError, onStart, onCancel, leaving: leavingProp, onLeaving, opensAtAll }: {
   event: AppEvent; reg: Registration | null | undefined; loading?: boolean | undefined;
+  /** The cancel sheet, when the page opens it too. */
+  leaving?: boolean | undefined; onLeaving?: ((o: boolean) => void) | undefined;
+  /** When signup opens for everyone (docs/sql/24), to say whether my date is an early one. */
+  opensAtAll?: string | null | undefined;
   /** Set when my registration could not be read. */
   onRetry?: (() => void) | undefined;
   saving: boolean; left?: Left | null | undefined; cancelError?: "started" | "generic" | null | undefined;
@@ -58,7 +117,8 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
   const { t, lang } = useAppLang();
   const tr = t.reg;
   const when = useWhen();
-  const [leaving, setLeaving] = useState(false);
+  const [ownLeaving, setOwnLeaving] = useState(false);
+  const leaving = leavingProp ?? ownLeaving, setLeaving = onLeaving ?? setOwnLeaving;
   if (loading) return <div className={barCls} style={barStyle}><PrimaryButton loading disabled>{t.common.loading}</PrimaryButton></div>;
   if (!r) return (
     <div className={barCls} style={barStyle}>
@@ -67,15 +127,24 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
   );
   const state = signupState(r, e), bar = signupBar(state);
   if (!bar) return null;
+  const sheet = bar.secondary && <CancelSheet event={e} reg={r} open={leaving} onOpenChange={setLeaving} saving={saving} onYes={(info) => { onCancel(info); setLeaving(false); }} />;
+  const failed = cancelError ? <Notice tone="error">{cancelError === "started" ? tr.cancelStarted : tr.cancelError}</Notice> : null;
+  if (state === "confirmed") {
+    const lobby = lobbyInBar(state, e);
+    if (!lobby && !failed) return <>{sheet}</>;
+    return <div className={barCls} style={barStyle}>{failed}{lobby && <LobbyEntry eventId={e.id} startsAt={e.startsAt} status={r.status} />}{sheet}</div>;
+  }
   const price = priceFor(r.priceCents, { half: r.halfCredits, free: r.freeCredits }, false);
   const mine = euros(r.myPriceCents ?? price.cents, lang);
-  const off = bar.off === "not_open" ? fmt(tr.offNotOpen, when(r.opensAt)) : bar.off === "closed" ? tr.offClosed : bar.off === "paused" ? tr.offPaused : bar.off === "started" ? t.ev.started : bar.off === "removed" ? t.ev.removed : null;
+  // Before the opening: "for you… · for everyone…" only when my Tappa opens signup earlier; without the date for everyone, as before.
+  const early = !!opensAtAll && Date.parse(opensAtAll) > Date.parse(r.opensAt);
+  const notOpen = !opensAtAll ? fmt(tr.offNotOpen, when(r.opensAt)) : early ? fmt(t.ev.offEarly, { ...when(r.opensAt), all: when(opensAtAll).date }) : fmt(t.ev.offOpens, when(r.opensAt));
+  const off = bar.off === "not_open" ? notOpen : bar.off === "closed" ? fmt(t.ev.offClosedSince, when(r.closesAt)) : bar.off === "paused" ? tr.offPaused : bar.off === "started" ? t.ev.started : bar.off === "removed" ? t.ev.removed : null;
   const note =
     state === "open" ? (price.credit === "half_price" ? fmt(tr.halfNote, { p: euros(price.cents, lang), full: euros(r.priceCents, lang) }) : null)
     : state === "full" ? fmt(tr.fullNote, { a: r.taken, b: r.capacity ?? r.taken })
     : state === "waiting" ? (r.waitingPosition ? fmt(tr.waitingNote, { n: r.waitingPosition }) : tr.waitingNoteAny)
     : state === "waiting_closed" ? tr.waitingClosedNote
-    : state === "offered" && r.offeredUntil ? fmt(tr.offeredNote, when(r.offeredUntil))
     : state === "pending_payment" ? fmt(tr.pendingNote, { p: mine })
     : null;
   const outcome = !left ? null
@@ -83,10 +152,11 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
     : left.outcome === "refund" ? fmt(tr.outRefund, { p: euros(left.cents, lang) }) : left.outcome === "no_refund" ? tr.outNoRefund : tr.outCancelled;
   return (
     <div className={barCls} style={barStyle}>
-      {cancelError ? <Notice tone="error">{cancelError === "started" ? tr.cancelStarted : tr.cancelError}</Notice>
+      {failed ? failed
         // What the cancel did is said only while nothing new has happened: once signed up again, the bar speaks of that.
         : outcome && (state === "open" || state === "full" || bar.off) ? <Notice tone="success">{outcome}</Notice> : null}
-      {note && <Notice>{note}</Notice>}
+      {/* On the waiting list the note is white on black, as in Figma. */}
+      {note && (state === "waiting" || state === "waiting_closed" ? <p role="status" className="rounded-2xl bg-foreground p-4 text-sm text-background">{note}</p> : <Notice>{note}</Notice>)}
       {off && <button type="button" disabled className={offCls}>{off}</button>}
       {bar.primary === "signup" && <PrimaryButton disabled={saving} onClick={onStart}>{r.priceCents > 0 ? fmt(tr.signupPrice, { p: euros(price.cents, lang) }) : tr.signup}</PrimaryButton>}
       {bar.primary === "waitlist" && <PrimaryButton disabled={saving} onClick={onStart}>{tr.waitlist}</PrimaryButton>}
@@ -98,7 +168,7 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
         </PrimaryButton>
       )}
       {state === "open" && <p className="text-center text-xs text-muted-foreground">{fmt(tr.closesNote, when(r.closesAt))}</p>}
-      {bar.secondary && <CancelSheet event={e} reg={r} open={leaving} onOpenChange={setLeaving} saving={saving} onYes={(info) => { onCancel(info); setLeaving(false); }} />}
+      {sheet}
     </div>
   );
 }

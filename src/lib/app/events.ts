@@ -91,6 +91,15 @@ export const holdsSpot = (status: string | null | undefined) => status === "conf
 export const isMine = (status: string | null | undefined, offeredUntil?: string | null, now = Date.now()) =>
   holdsSpot(status) || status === "pending_payment" || status === "waiting" || (status === "offered" && (!offeredUntil || Date.parse(offeredUntil) > now));
 
+/** One of my registrations, as the Events tab needs it for its tags: the status and the league I start with. */
+export type MyReg = { status: string; league: League | null };
+/**
+ * The numbers and dates of a published race (events_summary, docs/sql/24): spots taken, athletes on the waiting list and,
+ * only for a race with full signup and a date, when signup opens for me (my Tappa's early access counted), when it opens
+ * for everyone and when it closes.
+ */
+export type EventSummary = { taken: number; waiting: number; opensAt: string | null; opensAtAll: string | null; closesAt: string | null };
+
 const SELECT = "*, event_waves(number, leagues, starts_at)";
 
 export const eventsService = {
@@ -149,6 +158,18 @@ export const eventsService = {
     const { data, error } = await supabase.from("registrations").select("event_id, status, offered_until").eq("user_id", userId);
     if (error) throw error;
     return Object.fromEntries((data ?? []).filter((r) => isMine(r.status, r.offered_until)).map((r) => [r.event_id, r.status]));
+  },
+  /** The same races as `myEvents`, each with the league I start with: for the tags of the Events tab (list, calendar, search). */
+  async myRegistrations(userId: string): Promise<Record<string, MyReg>> {
+    const { data, error } = await supabase.from("registrations").select("event_id, status, offered_until, league_snapshot").eq("user_id", userId);
+    if (error) throw error;
+    return Object.fromEntries((data ?? []).filter((r) => isMine(r.status, r.offered_until))
+      .map((r) => [r.event_id, { status: r.status, league: asLeagues(r.league_snapshot ? [r.league_snapshot] : [])[0] ?? null }]));
+  },
+  /** Spots taken, waiting list and signup dates of every published race (docs/sql/24), by race id. */
+  async summaries(): Promise<Record<string, EventSummary>> {
+    const list = await rows<{ event_id: string; taken: number | null; waiting: number | null; opens_at: string | null; opens_at_all: string | null; closes_at: string | null }>("events_summary" as DbFunction);
+    return Object.fromEntries(list.map((r) => [r.event_id, { taken: r.taken ?? 0, waiting: r.waiting ?? 0, opensAt: r.opens_at, opensAtAll: r.opens_at_all, closesAt: r.closes_at }]));
   },
 };
 /** True when a confirmation failed because every spot is taken. */

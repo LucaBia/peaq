@@ -1,80 +1,82 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { dateParts, hasRules, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, startLeagues, type AppEvent, type MyResult } from "@/lib/app/events";
+import { lastEventsSearch, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
 import { euros } from "@/lib/app/registration";
+import { EventMenu } from "./EventMenu";
+import { EventPoster, EventRow, EventsCalendar, EventsSearchView, km, label, photoLabel, photoShade, useEventTag, ViewSwitch, type Around } from "./EventsBrowse";
 import { LobbyEntry } from "./Lobby";
 import { cn } from "@/lib/utils";
 import { Notice, OptionList, PrimaryButton, Segmented, Sheet } from "./ui";
 
 type Sport = "all" | "run" | "bike";
 
-const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
-const photoShade = "absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/80";
-/** Small white text over a photo sits on its own dark chip: the shade alone does not reach 4.5:1 on a light photo. */
-const photoLabel = cn(label, "w-fit rounded-full bg-black/60 px-2.5 py-1 text-white");
-
-function Badge({ children }: { children: ReactNode }) {
-  return <span className={cn(label, "rounded-full bg-white px-2.5 py-1 text-black")}>{children}</span>;
-}
-
-/** Events tab: sport filter + posters (the soonest one large, the others in two columns), then the past races. */
-export function EventsList({ events, loading, onRetry }: { events: AppEvent[]; loading?: boolean; /** Set when the list could not be loaded. */ onRetry?: (() => void) | undefined }) {
+/**
+ * Events tab (Figma C1): the title with the three round buttons (posters or list, calendar, search), then what the
+ * chosen view shows. Posters and list share the sport filter and put the past races last. `mine` and `summaries` add
+ * the tags (signed up, sold out…): without them the races are shown as they are. The page that owns the address
+ * passes `layout` and `search` with their setters; alone (the example on the landing page) the view lives here.
+ */
+export function EventsList({ events, loading, onRetry, mine, summaries, layout: layoutProp, onLayout, search: searchProp, onSearch }: {
+  events: AppEvent[]; loading?: boolean; /** Set when the list could not be loaded. */ onRetry?: (() => void) | undefined;
+  /** Posters or list, and its setter (the page remembers the choice). */
+  layout?: EventsLayout | undefined; onLayout?: ((v: EventsLayout) => void) | undefined;
+  /** Calendar or search, with the month and the text, and its setter (the page keeps them in the address). */
+  search?: EventsSearch | undefined; onSearch?: ((s: EventsSearch) => void) | undefined;
+} & Around) {
   const { t } = useAppLang();
   const [sport, setSport] = useState<Sport>("all");
+  const [ownLayout, setOwnLayout] = useState<EventsLayout>("cards");
+  const [ownSearch, setOwnSearch] = useState<EventsSearch>({});
+  const layout = layoutProp ?? ownLayout, search = searchProp ?? ownSearch;
+  const setLayout = onLayout ?? setOwnLayout, setSearch = onSearch ?? setOwnSearch;
+  const tagOf = useEventTag({ mine, summaries });
   const list = events.filter((e) => matchesSport(e, sport));
-  const [first, ...rest] = list.filter(isUpcoming);
+  const upcoming = list.filter(isUpcoming), [first, ...rest] = upcoming;
   const past = list.filter((e) => !isUpcoming(e));
+  const empty = sport === "all" ? t.ev.emptyAll : sport === "bike" ? t.ev.emptyBike : t.ev.emptyRun;
+  const poster = (e: AppEvent, size: "lg" | "sm") => <EventPoster key={e.id} event={e} size={size} tag={tagOf(e)} />;
+  const row = (e: AppEvent) => <EventRow key={e.id} event={e} tag={tagOf(e)} summary={summaries?.[e.id]} />;
+  const pastTitle = <h2 className={cn(label, "px-2 pt-4 text-muted-foreground")}>{t.ev.past}</h2>;
 
   return (
     <main className="pt-safe flex flex-1 flex-col px-4 animate-in fade-in duration-300">
-      <h1 className="px-2 pt-4 text-[2rem] font-bold tracking-tight">{t.app.eventsTitle}</h1>
-      <div className="mt-4"><Segmented label={t.ev.filter} value={sport} onChange={setSport} options={(["all", "run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
+      <div className="flex items-center justify-between gap-3 pl-2 pt-4">
+        <h1 className="text-[2rem] font-bold tracking-tight">{t.app.eventsTitle}</h1>
+        <ViewSwitch layout={layout} view={search.view} onLayout={setLayout} onView={(view) => setSearch(view ? { view } : {})} />
+      </div>
       {onRetry ? (
         <div className="mt-6 space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onRetry}>{t.common.retry}</PrimaryButton></div>
-      ) : first || past.length > 0 ? (
-        <div className="mt-4 space-y-3 pb-8">
-          {first ? <EventPoster event={first} size="lg" /> : <p className="px-2 py-6 text-center text-muted-foreground">{sport === "all" ? t.ev.emptyAll : sport === "bike" ? t.ev.emptyBike : t.ev.emptyRun}</p>}
-          {rest.length > 0 && <div className="grid grid-cols-2 gap-3">{rest.map((e) => <EventPoster key={e.id} event={e} size="sm" />)}</div>}
-          {past.length > 0 && <>
-            <h2 className={cn(label, "px-2 pt-4 text-muted-foreground")}>{t.ev.past}</h2>
-            <div className="grid grid-cols-2 gap-3">{past.map((e) => <EventPoster key={e.id} event={e} size="sm" />)}</div>
-          </>}
-        </div>
-      ) : !loading && (
-        <p className="flex flex-1 items-center justify-center px-6 pb-16 text-center text-muted-foreground">{sport === "all" ? t.ev.emptyAll : sport === "bike" ? t.ev.emptyBike : t.ev.emptyRun}</p>
+      ) : search.view === "calendar" ? (
+        <EventsCalendar events={events} month={search.m} onMonth={(m) => setSearch({ view: "calendar", m })} mine={mine} summaries={summaries} />
+      ) : search.view === "search" ? (
+        <EventsSearchView events={events} q={search.q} onQ={(q) => setSearch(q ? { view: "search", q } : { view: "search" })} mine={mine} summaries={summaries} />
+      ) : (
+        <>
+          <div className="mt-4"><Segmented label={t.ev.filter} value={sport} onChange={setSport} options={(["all", "run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
+          {first || past.length > 0 ? (
+            layout === "list" ? (
+              <div className="mt-4 space-y-3 pb-8">
+                {first ? upcoming.map(row) : <p className="px-2 py-6 text-center text-muted-foreground">{empty}</p>}
+                {past.length > 0 && <>{pastTitle}{past.map(row)}</>}
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3 pb-8">
+                {first ? poster(first, "lg") : <p className="px-2 py-6 text-center text-muted-foreground">{empty}</p>}
+                {rest.length > 0 && <div className="grid grid-cols-2 gap-3">{rest.map((e) => poster(e, "sm"))}</div>}
+                {past.length > 0 && <>{pastTitle}<div className="grid grid-cols-2 gap-3">{past.map((e) => poster(e, "sm"))}</div></>}
+              </div>
+            )
+          ) : !loading && (
+            <p className="flex flex-1 items-center justify-center px-6 pb-16 text-center text-muted-foreground">{empty}</p>
+          )}
+        </>
       )}
     </main>
-  );
-}
-
-function EventPoster({ event: e, size }: { event: AppEvent; size: "lg" | "sm" }) {
-  const { t, lang } = useAppLang();
-  const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
-  const lg = size === "lg";
-  const meta = [e.location, d?.time, e.discipline === "both" ? null : t.ev[e.discipline], e.free ? t.ev.free : null].filter(Boolean).join(" · ");
-  return (
-    <Link to="/app/events/$eventId" params={{ eventId: e.id }}
-      className={cn("relative flex flex-col justify-between overflow-hidden bg-black text-white transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", lg ? "aspect-[10/11] rounded-[1.75rem] p-5" : "aspect-[4/5] rounded-3xl p-3.5")}>
-      <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-      <div className={photoShade} />
-      <div className="relative flex items-start justify-between gap-2">
-        {d ? (
-          <div className="flex items-start gap-2">
-            <span className={cn("font-display leading-[0.85]", lg ? "text-[5.5rem]" : "text-6xl")}>{d.day}</span>
-            <span className="pt-1"><span className={cn("font-display block uppercase leading-none", lg ? "text-2xl" : "text-lg")}>{d.month}</span>{lg && <span className={cn(label, "mt-1.5 block")}>{d.weekday}</span>}</span>
-          </div>
-        ) : <span className={photoLabel}>{t.ev.dateTbd}</span>}
-        {e.inviteOnly && <Badge>{t.ev.inviteOnly}</Badge>}
-      </div>
-      <div className="relative">
-        <h2 className={cn("font-display uppercase leading-[0.95]", lg ? "text-[2.75rem]" : "text-2xl")}>{e.title}</h2>
-        <p className={cn("mt-2 text-white/90", lg ? "text-sm" : "text-xs")}>{meta}</p>
-      </div>
-    </Link>
   );
 }
 
@@ -92,10 +94,12 @@ export type Rsvp = {
   own: League[];
   error: false | "full" | "closed" | "started" | "photos" | "notMine" | "generic"; onConfirm: (league: League, photos: boolean) => void; onCancel: () => void;
 };
+/** The small label under the title of a race: green = I am in, red = sold out, blue = something of mine still open, grey = signup shut. */
+export type Pill = { tone: "success" | "danger" | "info" | "muted"; text: string };
+const pillTone: Record<Pill["tone"], string> = { success: "bg-success text-white", danger: "bg-[#e1232d] text-white", info: "bg-primary text-primary-foreground", muted: "bg-[#6b7080] text-white" };
 /** What the page knows about my place: still asking, failed (with a way to retry), or the answer. Never guessed as "closed". */
 export type RsvpProps = { rsvp?: Rsvp | undefined; rsvpLoading?: boolean | undefined; onRsvpRetry?: (() => void) | undefined };
 
-const km = (m: number, lang: "it" | "en") => `${(m / 1000).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1 })} km`;
 const DONE = ["finished", "dnf", "dns", "dsq"];
 
 /**
@@ -103,10 +107,22 @@ const DONE = ["finished", "dnf", "dns", "dsq"];
  * `onBibRetry` is set when my profile (bib and name) could not be loaded. `bar` replaces the confirmation bar: a race with
  * full signup brings its own (EventSignup.tsx), and null leaves the page without one.
  */
-export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onBibRetry, result, bar }: {
+export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onBibRetry, result, bar, pill, top, menuCancel, lobbyInBar }: {
   event: AppEvent; bib: number | null | undefined; result?: MyResult | null | undefined; onBibRetry?: (() => void) | undefined; bar?: ReactNode;
+  /** The label under the title (signed up, sold out, signup not open yet…). Undefined: worked out here for the free confirmation; null: none. */
+  pill?: Pill | null | undefined;
+  /** Shown above the ticket: the spot offered from the waiting list. */
+  top?: ReactNode;
+  /** «Annulla l'iscrizione» in the "…" menu, for a race whose own `bar` holds the cancel sheet. */
+  menuCancel?: { label: string; onClick: () => void } | undefined;
+  /** The lobby button is in the bar (Figma C6), so the page does not repeat it. */
+  lobbyInBar?: boolean | undefined;
 } & RsvpProps) {
   const { t, lang } = useAppLang();
+  const [menu, setMenu] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  // The arrow goes back to where I was in the Events tab: the same month of the calendar, the same search.
+  const [back] = useState(lastEventsSearch);
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const sport = e.discipline === "both" ? `${t.ev.run} · ${t.ev.bike}` : t.ev[e.discipline];
   const choose = e.signup === "choose_league", register = e.signup === "register";
@@ -120,15 +136,29 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
     ...(e.format === "elimination" ? [[t.ev.format, t.ev.formatElimination] as [string, string]] : []),
     ...(e.waves.length > 0 ? [[t.ev.leagues, e.waves.length === 1 ? t.ev.oneStart : fmt(t.ev.startsN, { n: e.waves.length })] as [string, string]] : []),
   ];
+  // The free confirmation has its bar here: the pill and the cancel of the "…" menu follow the same rules as that bar.
+  const ownBar = bar === undefined && choose && !result;
+  const full = !!rsvp && e.capacity != null && rsvp.taken >= e.capacity;
+  const shownPill: Pill | null = pill !== undefined ? pill : result || !rsvp ? null
+    : rsvp.status === "confirmed" || rsvp.status === "checked_in" ? { tone: "success", text: t.ev.confirmed }
+    : ownBar && full && !hasStarted(e) ? { tone: "danger", text: `${t.ev.fullNow} · ${rsvp.taken}/${e.capacity}` } : null;
+  const cancel = menuCancel ?? (ownBar && rsvp?.status === "confirmed" && !hasStarted(e) ? { label: t.ev.cancel, onClick: () => setLeaving(true) } : undefined);
 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <header className="pt-safe flex items-center gap-1 px-2 pb-2">
-        <Link to="/app/events" aria-label={t.ev.backToEvents} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
-        <h1 className="truncate text-xl font-bold tracking-tight">{e.title}</h1>
+      <header className="pt-safe flex items-start gap-1 px-2 pb-2">
+        <Link to="/app/events" search={back} aria-label={t.ev.backToEvents} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold leading-[2.75rem] tracking-tight">{e.title}</h1>
+          {/* Rounded like a pill on one line, and still tidy if a long label wraps. */}
+          {shownPill && <p className={cn(label, "-mt-0.5 mb-1 w-fit rounded-[0.6875rem] px-2.5 py-1", pillTone[shownPill.tone])}>{shownPill.text}</p>}
+        </div>
+        <button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog"
+          className="mr-2 flex size-11 shrink-0 items-center justify-center rounded-full border bg-background shadow-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><Ellipsis className="size-5" aria-hidden /></button>
       </header>
 
       <div className="flex-1 space-y-6 px-4 pb-6 pt-2">
+        {top}
         <section className="overflow-hidden rounded-3xl border">
           <div className="relative flex h-36 flex-col justify-between bg-black p-5 text-white">
             <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
@@ -150,16 +180,20 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
           <dl className="grid grid-cols-[auto_1fr_auto] gap-x-5 p-5">
             <Field name={t.ev.yourBib}><span className="font-display text-3xl leading-none">{bib ? `#${bib}` : "—"}</span></Field>
             {choose || register || mine ? <Field name={t.ev.startWith}>{mine ? t.leagues[mine] : only ? t.leagues[only] : register ? t.reg.yourLeague : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
-            <Field name={t.ev.spots}>{e.capacity == null ? "—" : rsvp ? `${rsvp.taken}/${e.capacity}` : e.capacity}</Field>
+            <Field name={t.ev.spots}>
+              {e.capacity == null ? "—" : rsvp ? `${rsvp.taken}/${e.capacity}` : e.capacity}
+              {e.capacity != null && e.capacity > 0 && rsvp && <span aria-hidden className="mt-1.5 block h-1 w-14 overflow-hidden rounded-full bg-border"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (rsvp.taken / e.capacity) * 100)}%` }} /></span>}
+            </Field>
           </dl>
         </section>
         {onBibRetry && <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onBibRetry}>{t.common.retry}</PrimaryButton></div>}
 
-        <EventSections event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} result={result} />
+        <EventSections event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} result={result} lobbyInBar={lobbyInBar} />
       </div>
 
       {/* With my result out (a disqualification too, whose registration stays "checked in") there is nothing left to decide. */}
-      {bar !== undefined ? bar : choose && !result && <SignupBar event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} onRsvpRetry={onRsvpRetry} />}
+      {bar !== undefined ? bar : ownBar && <SignupBar event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} onRsvpRetry={onRsvpRetry} leaving={leaving} onLeaving={setLeaving} />}
+      <EventMenu event={e} open={menu} onOpenChange={setMenu} cancel={cancel} />
     </main>
   );
 }
@@ -182,10 +216,9 @@ export function PhotoConsent({ id, checked, onChange }: { id: string; checked: b
 }
 
 /** Bottom bar of a race with confirmations: "confirm", or "change / cancel"; off (saying why) while closed, full, started or locked. */
-function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry }: { event: AppEvent } & RsvpProps) {
+function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeaving: setLeaving }: { event: AppEvent; /** The cancel sheet, also opened from the "…" menu of the page. */ leaving: boolean; onLeaving: (o: boolean) => void } & RsvpProps) {
   const { t } = useAppLang();
   const [open, setOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const [pick, setPick] = useState<League | null>(null);
   // Untouched, the box shows my current choice (off when unknown); once touched, it is what I ticked.
   const [photosPick, setPhotos] = useState<boolean | null>(null);
@@ -275,7 +308,7 @@ function ResultCard({ r, eventId }: { r: MyResult; eventId: string }) {
   );
 }
 
-function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEvent; result?: MyResult | null | undefined } & RsvpProps) {
+function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar }: { event: AppEvent; result?: MyResult | null | undefined; lobbyInBar?: boolean | undefined } & RsvpProps) {
   const { t, lang } = useAppLang();
   const h2 = "text-xl font-bold tracking-tight";
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
@@ -299,7 +332,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result }: { event: AppEven
           <p className={cn("text-sm text-muted-foreground", access && "mt-1")}>{cost}</p>
         </div>
       )}
-      {rsvp && <LobbyEntry eventId={e.id} startsAt={e.startsAt} status={rsvp.status} />}
+      {rsvp && !lobbyInBar && <LobbyEntry eventId={e.id} startsAt={e.startsAt} status={rsvp.status} />}
 
       {e.format === "elimination" && (
         <section className="px-1">
