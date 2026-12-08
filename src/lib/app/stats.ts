@@ -22,6 +22,11 @@ export type AthleteStatsDb = {
 };
 const isSport = (x: string): x is StatSport => x === "run" || x === "bike";
 
+/** «Prossima gara» of another athlete (Figma B9), as `athlete_next_race` gives it (docs/sql/31). */
+export type NextRace = { eventId: string; title: string; startsAt: string; city: string | null };
+export type NextRaceDb = { event_id: string; title: string; starts_at: string; city: string | null; discipline?: string | null };
+export const toNextRace = (d: NextRaceDb): NextRace => ({ eventId: d.event_id, title: d.title, startsAt: d.starts_at, city: d.city });
+
 export function toAthleteStats(d: AthleteStatsDb): AthleteStats {
   const points: Record<StatSport, RatingPoint[]> = { run: [], bike: [] };
   for (const x of d.points ?? []) if (isSport(x.discipline)) points[x.discipline].push({ at: x.at, rating: x.rating, delta: x.delta, eventTitle: x.event_title });
@@ -76,5 +81,13 @@ export const statsService = {
     const { data, error } = await rpc("athlete_stats" as DbFunction, { _user_id: userId });
     if (error) throw error;
     return data ? toAthleteStats(data as AthleteStatsDb) : null;
+  },
+  /**
+   * The next race of another athlete: a published race with a date, not started yet, where they have a confirmed spot;
+   * null when there is none or they hid it (Privacy). Never an error: without script 31 the card just isn't there.
+   */
+  async nextRace(userId: string): Promise<NextRace | null> {
+    const { data, error } = await rpc("athlete_next_race" as DbFunction, { _user_id: userId });
+    return error || !data ? null : toNextRace(data as NextRaceDb);
   },
 };
