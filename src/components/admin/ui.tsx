@@ -154,6 +154,8 @@ export function AdminSearch({ value, onChange, placeholder }: { value: string; o
   );
 }
 
+/** While a list loads: three dots to the eye, «Caricamento…» to a screen reader. */
 export function Spinner() {
-  return <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">…</div>;
+  const { t } = useAppLang();
+  return <div role="status" className="flex items-center justify-center py-16 text-sm text-muted-foreground"><span aria-hidden>…</span><span className="sr-only">{t.common.loading}</span></div>;
 }
