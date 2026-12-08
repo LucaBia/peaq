@@ -194,8 +194,8 @@ const it = {
     cancelError: "Non siamo riusciti ad annullare. Riprova.", cancelStarted: "La gara è già partita: non si può più annullare.",
   },
   prof: {
-    title: "Profilo", provisionalLeft: "Provvisorio · gare mancanti: {n}", nextPrize: "Prossimo premio: Tappa {n} · {prize}", allPrizes: "Hai sbloccato tutti i premi.",
-    nextRaces: "Prossime gare", stats: "Statistiche", noRating: "Nessun rating per questo sport.",
+    title: "Profilo", provisionalLeft: "Provvisorio · mancano {n} gare", provisionalLeft1: "Provvisorio · manca 1 gara", nextPrize: "Prossimo premio: Tappa {n} · {prize}", allPrizes: "Hai sbloccato tutti i premi.",
+    lastRace: "{n} nell'ultima gara", nextRaces: "Prossime gare", stats: "Statistiche", noRating: "Nessun rating per questo sport.",
     stageNew: "Nuova Tappa", stageToNext: "{xp} / {need} XP alla Tappa {s}", stageUnlocked: "Sbloccato", stageCta: "Grande!",
     offline: "Sei offline · dati delle {time}",
   },
@@ -214,7 +214,7 @@ const it = {
       seeLeagues: "Scopri le leghe", note: "Il rating è separato dagli XP: gli XP misurano quanto gareggi e non scendono mai.",
     },
     leagues: {
-      title: "Le leghe", sub: "Sei leghe, dalla Valle a PEAQ. Le soglie sono uguali in tutta Italia.", range: "Rating {r}", here: "Sei qui",
+      title: "Le leghe", sub: "Sei leghe, dalla Valle a PEAQ. Tocca una lega per scoprire chi ci corre.", range: "Rating {r}", here: "Sei qui",
       tag: { valle: "Chi inizia", collina: "Chi ha preso il ritmo", passo: "Chi si allena con un piano", cresta: "Chi corre per vincere", vetta: "I più forti della città", peaq: "I migliori in assoluto" },
     },
     league: {
@@ -245,8 +245,10 @@ const it = {
       earn: [
         { t: "Gara finita", v: "+100" }, { t: "Ogni km di gara (corsa / bici)", v: "+5 / +1" }, { t: "Podio nella tua partenza", v: "+60 / +40 / +25" },
         { t: "Punti rating guadagnati", v: "+1 l'uno (max 50)" }, { t: "Prima gara in assoluto", v: "+100" }, { t: "Promozione di lega", v: "+150" },
-        { t: "Partito ma non arrivato", v: "+30" },
+        { t: "Un amico finisce la prima gara", v: "+100" }, { t: "Partito ma non arrivato", v: "+30" },
       ],
+      // Figma B7 «Card invito»: porta a «Invita un amico» (premi automatici dell'invito, docs/06, 8 dicembre).
+      invite: { title: "Invita un amico", body: "Lui ha la prima gara a metà prezzo, tu una gara gratis e +100 XP.", cta: "Invita" },
     },
   },
   stats: {
@@ -279,7 +281,7 @@ const it = {
     downloadPartial: "File salvato, ma alcune parti non si sono potute leggere: nel file sono elencate. Riprova tra poco per averle tutte.",
   },
   races: { title: "Le mie gare", all: "Tutte le gare", next: "Prossime", done: "Fatte", noneDone: "Non hai ancora finito una gara.", mine: { toPay: "Da pagare", waiting: "In lista d'attesa", offered: "Posto offerto: confermalo" }, status: { dnf: "Ritirato", dns: "Non partito", dsq: "Squalificato", finished: "Arrivato" } },
-  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", offer: "Si è liberato un posto in {race}: hai 12 ore", offerAny: "Si è liberato un posto in una gara: hai 12 ore", unread: "Non letta", stage: "Hai raggiunto una nuova Tappa", message: "Messaggio da PEAQ · {race}", messageAny: "Messaggio da PEAQ" },
+  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", offer: "Si è liberato un posto in {race}: hai 12 ore", offerAny: "Si è liberato un posto in una gara: hai 12 ore", unread: "Non letta", stage: "Hai raggiunto una nuova Tappa", message: "Messaggio da PEAQ · {race}", messageAny: "Messaggio da PEAQ", today: "Oggi", earlier: "Precedenti" },
   soc: {
     title: "Atleti", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
     count1: "1 atleta", countN: "{n} atleti", noFollowers: "Nessuno ti segue ancora.", noFollowing: "Non segui ancora nessuno. Cerca un atleta per iniziare.",
@@ -287,7 +289,7 @@ const it = {
     sheetBody: "Segnala un profilo falso o offensivo, oppure blocca chi non vuoi più vedere. Chi è bloccato non può seguirti né vedere il tuo profilo.",
     report: "Segnala il profilo", block: "Blocca {name}", reported: "Segnalazione inviata: la guardiamo e rispondiamo entro 48 ore.", actionError: "Non siamo riusciti a completare l'operazione. Riprova.", notAccepting: "Questo atleta non accetta nuovi follower.",
     topLeague: "Lega più alta", you: "Tu", ahead: "Hai {p} più di {name}", behind: "{name} ha {p} più di te", same: "Avete lo stesso rating", pt1: "1 punto", ptN: "{n} punti",
-    followsYou: "Ti segue", bibOf: "Pettorale {n}", statsTitle: "Statistiche", rankIn: "{n}° a {city}", lastRaces: "Ultime gare",
+    followsYou: "Ti segue", bibOf: "Pettorale {n}", statsTitle: "Statistiche", rankIn: "{n}° a {city}", lastRaces: "Le sue ultime gare",
     noRacesTitle: "Ancora nessuna gara", noRaces: "Le statistiche di {name} arrivano dopo la prima gara.", since: "Su PEAQ da {d}",
   },
   set: {
@@ -1321,9 +1323,9 @@ const en: AppDict = {
     cancelError: "We couldn't cancel. Try again.", cancelStarted: "The race has already started: it can't be cancelled any more.",
   },
   prof: {
-    title: "Profile", provisionalLeft: "Provisional · races to go: {n}", nextPrize: "Next prize: Stage {n} · {prize}", allPrizes: "You've unlocked every prize.",
-    nextRaces: "Upcoming races", stats: "Statistics", noRating: "No rating for this sport.",
-    stageNew: "New Stage", stageToNext: "{xp} / {need} XP to Stage {s}", stageUnlocked: "Unlocked", stageCta: "Great!",
+    title: "Profile", provisionalLeft: "Provisional · {n} placement races to go", provisionalLeft1: "Provisional · 1 placement race to go", nextPrize: "Next reward: Stage {n} · {prize}", allPrizes: "You've unlocked every reward.",
+    lastRace: "{n} in your last race", nextRaces: "Upcoming races", stats: "Statistics", noRating: "No rating for this sport.",
+    stageNew: "New Stage", stageToNext: "{xp} / {need} XP to Stage {s}", stageUnlocked: "Unlocked", stageCta: "Nice!",
     offline: "You're offline · data from {time}",
   },
   guide: {
@@ -1331,34 +1333,34 @@ const en: AppDict = {
       title: "How the rating works",
       items: [
         { t: "A number from 0 to 1000", d: "Your rating shows your level. You have one for running and one for cycling. It starts from what you entered when you signed up: you can correct your declared time until your first race in that sport." },
-        { t: "It changes based on who you beat", d: "After each race it goes up if you finish ahead of someone with a higher rating, and down if you finish behind someone with a lower one. Only position counts, not time: that keeps every course fair." },
+        { t: "It moves with who you beat", d: "After each race it goes up if you finish ahead of people with a higher rating, and down if you finish behind people with a lower one. Only your position counts, not your time, so every course is fair." },
         { t: "Six leagues, from Valle to PEAQ", d: "Your rating decides your league." },
         { t: "Your first rated races", d: "A race moves your rating if your start has at least 5 classified athletes (finished or retired); with fewer it stays as it is, but you still get the XP, podium included. In the first 3 races that move your rating it moves faster. In the first 5 you also get +5 if you finish." },
         { t: "Protections", d: "After a promotion you can't be relegated for 3 races; after that, only 50 points below the league threshold. Your rating never falls more than 100 below your starting one." },
-        { t: "Starts by league", d: "Every race starts by league: you always run with people at your level." },
+        { t: "Starts by league", d: "In every race you start by league, so you always race people at your level." },
         { t: "Didn't finish or didn't show up?", d: "Not finishing counts as last place. If you don't show up your rating doesn't change, but after two no-shows without cancelling you can't register for a week." },
       ],
       seeLeagues: "See the leagues", note: "Rating is separate from XP: XP measure how much you race and never go down.",
     },
     leagues: {
-      title: "The leagues", sub: "Six leagues, from Valle to PEAQ. The thresholds are the same everywhere in Italy.", range: "Rating {r}", here: "You are here",
+      title: "Leagues", sub: "Six leagues, from Valle to PEAQ. Tap a league to see who races there.", range: "Rating {r}", here: "You are here",
       tag: { valle: "Just starting", collina: "Found their rhythm", passo: "Training with a plan", cresta: "Racing to win", vetta: "The strongest in town", peaq: "The best of all" },
     },
     league: {
-      who: "Who's here", story: "A story",
+      who: "Who's there", story: "A story",
       items: {
-        valle: { who: ["Started running recently, or came back after years", "Aims to finish a first race", "Looks for a group to start with"], name: "Sara, 34", cap: "She started three months ago, two runs a week.", body: "She signed up to give it a try. At her first race she starts with people at her pace, and at the finish she has already picked the next one.", motto: "Every climb starts from the valley floor." },
-        collina: { who: ["Runs regularly, two or three times a week", "Has already finished a few races", "Wants to bring their time down"], name: "Marco, 41", cap: "He runs before work and has done two 10 km races.", body: "He found out he's faster in a race than on his own. Now he checks his rating after every finish.", motto: "The lungs are there. Time to climb." },
-        passo: { who: ["Follows a training plan", "Knows their pace and holds it", "Fights for their league's podium"], name: "Giulia, 29", cap: "Intervals on Tuesday, long run on Sunday.", body: "Races are no longer a test: they are the reason she trains. She already knows who she has to beat to move up.", motto: "From the pass you can see the summit." },
-        cresta: { who: ["Trains four or five times a week", "Is often on the podium", "Knows their rivals by name"], name: "Davide, 33", cap: "A former footballer, running for four years.", body: "In Cresta races are decided in a sprint: one second is one position, and Vetta is a few points away.", motto: "You can feel the wind up here. That's the point." },
-        vetta: { who: ["They train almost every day", "They win the races in their city", "They have the PEAQ league in their sights"], name: "Elena, 27", cap: "She has run for a club since she was 14.", body: "In Vetta spots are few and everybody wants them. Whoever gets there has to defend them at every race.", motto: "Nobody stays at the top by chance." },
-        peaq: { who: ["The highest ratings in all of PEAQ", "They always start first", "Their bib is blue, the colour of PEAQ"], name: "Lorenzo, 25", cap: "He's the name everyone looks for in the rankings.", body: "PEAQ is not a finish line: it's a place to hold. At every race someone tries to take it.", motto: "You've reached your peaq. Now stay up there." },
+        valle: { who: ["New to running, or back after years", "Aiming to finish a first race", "Looking for a group to start with"], name: "Sara, 34", cap: "Started three months ago, two runs a week.", body: "She signed up to give it a try. In her first race she starts with people at her pace, and at the finish she has already picked the next one.", motto: "Every climb starts in the valley." },
+        collina: { who: ["Runs regularly, two or three times a week", "Has finished a few races", "Wants a faster time"], name: "Marco, 41", cap: "Runs before work, has done two 10Ks.", body: "He found out he runs faster in a race than alone. Now he checks his rating after every finish.", motto: "The legs are there. Time to climb." },
+        passo: { who: ["Follows a training plan", "Knows their pace and holds it", "Fights for the podium in their league"], name: "Giulia, 29", cap: "Intervals on Tuesday, long run on Sunday.", body: "Races are no longer a test: they are why she trains. She already knows who she has to beat to move up.", motto: "From the pass you can see the summit." },
+        cresta: { who: ["Trains four or five times a week", "Often on the podium", "Knows their rivals by name"], name: "Davide, 33", cap: "Former footballer, running for four years.", body: "In Cresta races are decided in the sprint: one second is one place, and Vetta is a few points away.", motto: "You feel the wind up here. That's the point." },
+        vetta: { who: ["Train almost every day", "Win their city's races", "Have the PEAQ league in sight"], name: "Elena, 27", cap: "In a running club since she was 14.", body: "There are few spots in Vetta and everyone wants them. Whoever gets there has to defend them at every race.", motto: "Nobody stays on top by chance." },
+        peaq: { who: ["The highest ratings in all of PEAQ", "Always start first", "Their bib is blue, the PEAQ colour"], name: "Lorenzo, 25", cap: "The name everyone looks for in the rankings.", body: "PEAQ is not a finish line: it's a place to hold. At every race someone tries to take it.", motto: "You reached your peaq. Now stay up there." },
       },
     },
     stage: {
       title: "Stage", yours: "Your Stage", toNext: "{n} XP to Stage {s}",
-      intro: "XP measure how much you race: they go up with every race and never go down. They're separate from your rating.",
-      prizesTitle: "Prizes",
+      intro: "XP measure how much you race: they go up with every race and never go down. They are a different thing from your rating.",
+      prizesTitle: "Rewards",
       prizes: [
         { s: 2, t: "Next race at half price" }, { s: 3, t: "24 h early registration" }, { s: 5, t: "Waiting list priority" },
         { s: 6, t: "Free cancellation up to 24 h before" }, { s: 8, t: "One race at half price" }, { s: 10, t: "A free PEAQ jersey" },
@@ -1372,16 +1374,17 @@ const en: AppDict = {
       earn: [
         { t: "Race finished", v: "+100" }, { t: "Every race km (run / bike)", v: "+5 / +1" }, { t: "Podium in your start", v: "+60 / +40 / +25" },
         { t: "Rating points gained", v: "+1 each (max 50)" }, { t: "Your very first race", v: "+100" }, { t: "League promotion", v: "+150" },
-        { t: "Started but didn't finish", v: "+30" },
+        { t: "Friend completes first race", v: "+100" }, { t: "Started but didn't finish", v: "+30" },
       ],
+      invite: { title: "Invite a friend", body: "They get their first race at half price, you get a free race and +100 XP.", cta: "Invite" },
     },
   },
   stats: {
-    title: "My numbers", bibNote: "The number is yours for good. The colour is the one of your league.", chart: "Rating", chartDelta: "{n} in the last {k} races", chartDelta1: "{n} in the last race",
+    title: "My numbers", bibNote: "Your number is yours forever. Its colour is your league's colour.", chart: "Rating", chartDelta: "{n} in the last {k} races", chartDelta1: "{n} in the last race",
     last5: "Last 5", all: "All", threshold: "league threshold", tap: "Tap a point to see the race", point: "{race}, {date}: rating {rating} ({delta})", chartEmpty: "The chart starts with your first race.",
-    racesTitle: "Races and results", races: "Races", racesRun: "running", racesBike: "cycling", podiums: "Podiums", ofN: "{a} of {n}", km: "Race km", kmAvg: "average {n} km",
-    avgPlace: "Average place", outOf: "over {n} races", outOf1: "over 1 race", maxRating: "Highest rating", today: "today", best: "Best race", none: "—",
-    empty: "After your first race you'll find races, podiums and placings here.", records: "Personal records", leagues: "Discover the leagues", how: "How does the rating work?",
+    racesTitle: "Races and results", races: "Races", racesRun: "running", racesBike: "cycling", podiums: "Podiums", ofN: "{a} of {n}", km: "Km raced", kmAvg: "average {n} km",
+    avgPlace: "Avg. placement", outOf: "over {n} races", outOf1: "over 1 race", maxRating: "Peak rating", today: "today", best: "Best race", none: "—",
+    empty: "After your first race you'll find races, podiums and placings here.", records: "Personal bests", leagues: "Meet the leagues", how: "How does the rating work?",
   },
   acc: {
     personal: "Personal data", personalValue: "Birth date, gender, city", locked: "Locked", cityNote: "Your city decides which rankings you are in.", save: "Save", saved: "Saved.", noChanges: "No changes to save",
@@ -1405,8 +1408,8 @@ const en: AppDict = {
     download: "Download my data", downloadDone: "File saved on this device: it holds the data PEAQ has about you. The files of your documents are not included.",
     downloadPartial: "File saved, but some parts could not be read: the file lists them. Try again in a moment to get them all.",
   },
-  races: { title: "My races", all: "All races", next: "Upcoming", done: "Done", noneDone: "You haven't finished a race yet.", mine: { toPay: "To pay", waiting: "On the waiting list", offered: "Spot offered: confirm it" }, status: { dnf: "Did not finish", dns: "Did not start", dsq: "Disqualified", finished: "Finished" } },
-  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", offer: "A spot has freed up in {race}: you have 12 hours", offerAny: "A spot has freed up in a race: you have 12 hours", unread: "Unread", stage: "You reached a new Stage", message: "Message from PEAQ · {race}", messageAny: "Message from PEAQ" },
+  races: { title: "My races", all: "See all races", next: "Upcoming", done: "Done", noneDone: "You haven't finished a race yet.", mine: { toPay: "To pay", waiting: "On the waiting list", offered: "Spot offered: confirm it" }, status: { dnf: "Did not finish", dns: "Did not start", dsq: "Disqualified", finished: "Finished" } },
+  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", offer: "A spot has freed up in {race}: you have 12 hours", offerAny: "A spot has freed up in a race: you have 12 hours", unread: "Unread", stage: "You reached a new Stage", message: "Message from PEAQ · {race}", messageAny: "Message from PEAQ", today: "Today", earlier: "Earlier" },
   soc: {
     title: "Athletes", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",
     count1: "1 athlete", countN: "{n} athletes", noFollowers: "Nobody follows you yet.", noFollowing: "You don't follow anyone yet. Search for an athlete to start.",
@@ -1414,7 +1417,7 @@ const en: AppDict = {
     sheetBody: "Report a fake or offensive profile, or block someone you no longer want to see. Blocked athletes can't follow you or see your profile.",
     report: "Report profile", block: "Block {name}", reported: "Report sent: we look at it and reply within 48 hours.", actionError: "We couldn't complete that. Please try again.", notAccepting: "This athlete isn't accepting new followers.",
     topLeague: "Top league", you: "You", ahead: "You're {p} ahead of {name}", behind: "{name} is {p} ahead of you", same: "You have the same rating", pt1: "1 point", ptN: "{n} points",
-    followsYou: "Follows you", bibOf: "Bib {n}", statsTitle: "Stats", rankIn: "#{n} in {city}", lastRaces: "Latest races",
+    followsYou: "Follows you", bibOf: "Bib {n}", statsTitle: "Stats", rankIn: "#{n} in {city}", lastRaces: "Their latest races",
     noRacesTitle: "No races yet", noRaces: "{name}'s stats will show up after the first race.", since: "On PEAQ since {d}",
   },
   set: {

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { dateParts, type AppEvent } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { LEAGUE_FLOOR, LEAGUES, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
+import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { Counters } from "./Athletes";
 import { Crest } from "./Clubs";
@@ -15,8 +15,11 @@ export type ProfileRating = { discipline: string; rating: number; league: string
 const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 const card = "block rounded-3xl border p-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
+/** A change of rating as it is read aloud: +24, −9 (a real minus), 0; with an arrow, so the colour is not the only sign. */
+const deltaText = (n: number) => `${n > 0 ? "▲" : n < 0 ? "▼" : "•"} ${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
+
 /** Profile tab: league-coloured top with the bib number, the counters right under it, then rating, Stage and upcoming races. */
-export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, followers = 0, following = 0, socialLinks = false, upcoming, onUpcomingRetry, actions, club }: {
+export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, followers = 0, following = 0, socialLinks = false, upcoming, onUpcomingRetry, actions, club, lastDelta }: {
   /** The line under the counters: the athlete's club, or «join a club» with null. Left out (undefined), no line. */
   club?: { id: string; name: string; color: string } | null | undefined;
   bib: number | null; username: string; ratings: ProfileRating[]; level: number; xp: number; racesDone: number; upcoming: AppEvent[]; actions?: ReactNode;
@@ -25,6 +28,8 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
   followers?: number; following?: number;
   /** Followers and Following open their lists: only once following is switched on (see lib/app/social.ts). */
   socialLinks?: boolean;
+  /** How much the last race moved the rating of each sport (Figma B1 «▲ +24 nell'ultima gara»): left out until it is read. */
+  lastDelta?: Partial<Record<Sport, number | undefined>> | undefined;
 }) {
   const { t, lang } = useAppLang();
   const sports = (["run", "bike"] as const).filter((s) => ratings.some((r) => r.discipline === s));
@@ -36,6 +41,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
   const nextXp = xpForNextStage(level), stageXp = xpInStage(level, xp);
   const nextPrize = t.guide.stage.prizes.find((p) => p.s > level);
   const left = r ? Math.max(0, r.placement_races_required - r.placement_races_completed) : 0;
+  const delta = lastDelta?.[sport];
 
   return (
     <main className="flex-1 animate-in fade-in duration-300">
@@ -45,10 +51,11 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
           <path d="M0 120 L0 96 L120 70 L200 92 L290 60 L400 84 L400 120Z" fill="black" opacity="0.1" />
         </svg>
         <header className="pt-safe relative flex items-center justify-between px-6 pb-1 text-left">
-          <h1 className="text-[1.75rem] font-bold tracking-tight">{t.prof.title}</h1>
+          <h1 className="text-[1.75rem] font-medium tracking-tight">{t.prof.title}</h1>
           <div className="-mr-2 flex items-center">{actions}</div>
         </header>
-        <p className="font-display relative pt-2 leading-[0.9]" style={{ fontSize: bib && bib >= 1000 ? "6.5rem" : "8.5rem" }} aria-label={`${t.ev.yourBib} ${bib ?? ""}`}>{bib ?? "—"}</p>
+        {/* The words before the number are only for screen readers: a paragraph can't take a name of its own (aria-label). */}
+        <p className="font-display relative pt-2 leading-[0.9]" style={{ fontSize: bib && bib >= 1000 ? "6.5rem" : "8.5rem" }}><span className="sr-only">{t.ev.yourBib} </span>{bib ?? "—"}</p>
         <p className="relative mt-2 text-lg font-bold uppercase tracking-wide">{username}</p>
         {r && <p className={cn(label, "relative mt-1.5 inline-block rounded-full bg-white px-3 py-1 text-black")}>{t.leagues[league]} · {t.ev[sport]}</p>}
       </section>
@@ -69,16 +76,19 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
         {r ? (
           <Link to="/app/stats" className={card}>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</span>
-              <span className="flex items-center gap-0.5 text-sm font-semibold">{t.prof.stats}<ChevronRight className="size-4" aria-hidden /></span>
+              <span className="text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</span>
+              <span className="flex items-center gap-0.5 font-medium">{t.prof.stats}<ChevronRight className="size-4" aria-hidden /></span>
             </div>
             <div className="mt-1 flex items-center justify-between gap-3">
-              <span className="text-6xl font-light tabular-nums leading-none">{r.rating}{r.provisional && <span className="text-muted-foreground">?</span>}</span>
-              <span className="rounded-full px-5 py-2.5 font-semibold" style={{ background: leagueColorVar(league), color: ink }}>{t.leagues[league]}</span>
+              {/* In the colour of the league as in Figma B1: the dark shade of the light leagues, readable on white. */}
+              <span className="text-6xl font-light tabular-nums leading-none" style={{ color: LEAGUE_TEXT[league] }}>{r.rating}{r.provisional && <span className="text-muted-foreground">?</span>}</span>
+              <span className="rounded-full px-6 py-2.5 text-xl font-medium leading-6" style={{ background: leagueColorVar(league), color: ink }}>{t.leagues[league]}</span>
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-              <span className="text-muted-foreground">{r.provisional ? fmt(t.prof.provisionalLeft, { n: left }) : ""}</span>
-              <span className="font-semibold">{next ? fmt(t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</span>
+              {r.provisional && left > 0 ? <span className="text-muted-foreground">{left === 1 ? t.prof.provisionalLeft1 : fmt(t.prof.provisionalLeft, { n: left })}</span>
+                : delta != null ? <span className={cn("tabular-nums", delta > 0 ? "text-success" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>{fmt(t.prof.lastRace, { n: deltaText(delta) })}</span>
+                : <span />}
+              <span className="font-medium">{next ? fmt(t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</span>
             </div>
             <LeagueBar league={league} rating={r.rating} />
           </Link>
@@ -86,7 +96,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
 
         <Link to="/app/stage" className={card}>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-2xl font-bold">{t.app.level} {level}</span>
+            <span className="text-[1.75rem] font-medium leading-tight">{t.app.level} {level}</span>
             <span className="text-sm tabular-nums text-muted-foreground">{stageXp} / {nextXp} {t.app.xp}</span>
           </div>
           <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={stageXp} aria-valuemax={nextXp} aria-label={t.app.xp}>
@@ -96,7 +106,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
         </Link>
 
         <section className="pt-3">
-          <h2 className="px-1 text-xl font-bold tracking-tight">{t.prof.nextRaces}</h2>
+          <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{t.prof.nextRaces}</h2>
           {onUpcomingRetry ? <div className="mt-3 space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onUpcomingRetry}>{t.common.retry}</PrimaryButton></div>
           : upcoming.length === 0 ? <p className="mt-2 px-1 text-sm text-muted-foreground">{t.app.noUpcoming}</p> : (
             <ul className="mt-3 space-y-3">

@@ -19,7 +19,7 @@ function Page() {
   const athlete = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
   // The free and half-price races still to use. The page shows without them; if they can't be read, it says so.
   const credits = useQuery({ queryKey: ["credits", user.id], queryFn: () => registrationService.credits() });
-  if (athlete.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (athlete.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
   // Not read is not "Tappa 1 with 0 XP": the numbers are only shown once they have been read.
   if (!athlete.data) return (
     <div className="flex flex-1 flex-col justify-center gap-4 p-6">

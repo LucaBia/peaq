@@ -40,6 +40,8 @@ export const LEAGUE_FLOOR: Record<League, number> = { valle: 0, collina: 200, pa
 export const nextLeague = (l: League): League | null => LEAGUES[LEAGUES.indexOf(l) + 1] ?? null;
 /** Text on a league colour: black on the light ones, white on Cresta and PEAQ. */
 export const leagueInk = (l: League) => (l === "cresta" || l === "peaq" ? "oklch(1 0 0)" : "oklch(0.16 0.004 160)");
+/** Text in the colour of a league on white (4.5:1 at least): the dark shade of the light leagues (docs/04-design.md). */
+export const LEAGUE_TEXT: Record<League, string> = { valle: "#3f7f1f", collina: "#8a6d00", passo: "#b35500", cresta: "#e1232d", vetta: "#0b7db8", peaq: "#0c3ef2" };
 
 /** XP needed to go from Stage n to Stage n+1: 200 + 50 × (n − 1). */
 export const xpForNextStage = (stage: number) => 200 + 50 * (Math.max(1, stage) - 1);
