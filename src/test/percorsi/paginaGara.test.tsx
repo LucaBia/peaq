@@ -131,7 +131,7 @@ describe("pagina gara · lista d'attesa e posto offerto", () => {
     quandoRpc("register_for_event", () => { mia = situazione({ status: "waiting", league: "collina", taken: 60, waiting_position: 5 }); return "waiting"; });
     mostraPagina(<Pagina />);
 
-    expect(await screen.findByText("Esaurito · 60/60 · 4 in lista d'attesa")).toBeTruthy();
+    expect(await screen.findByText("Esaurito · 60 / 60 · 4 in lista d'attesa")).toBeTruthy();
     fireEvent.click(pulsante("Entra in lista d'attesa"));
     expect(await screen.findByText("Paghi solo se entri")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Entra in lista d'attesa" }));

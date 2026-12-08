@@ -28,14 +28,15 @@ const card = "rounded-3xl border p-5";
 /** Sits just above the tab bar of the app layout (3.5rem + its bottom safe area + 1px border), like the bar of the free confirmation. */
 const barCls = "sticky z-20 space-y-2 border-t bg-background/95 px-4 py-3 backdrop-blur";
 const barStyle = { bottom: "calc(3.5rem + max(env(safe-area-inset-bottom), 1rem) + 1px)" };
-const offCls = "flex min-h-14 w-full items-center justify-center rounded-2xl bg-muted px-4 text-center text-base font-semibold text-muted-foreground";
+/** A switched-off button that says why: the colours of «Pulsante spento» (docs/04-design.md), as PrimaryButton when off. */
+const offCls = "flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#eef0f4] px-4 text-center text-base font-semibold text-[#4a4f5c]";
 /** A link that looks like the main button: the payment page is another site and opens in a new tab. */
 const payCls = "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** Day and time of a deadline, in Italian time: "sabato 13 nov" and "09:00". */
+/** Day and time of a deadline, in Italian time: "sab 13 nov" and "09:00", the short date of Figma (C3, C7). */
 function useWhen() {
   const { lang } = useAppLang();
-  return (iso: string) => { const d = dateParts(iso, lang); return { date: `${d.weekday} ${d.day} ${d.month}`, time: d.time }; };
+  return (iso: string) => { const d = dateParts(iso, lang); return { date: d.short, time: d.time }; };
 }
 
 function PayLink({ url, children }: { url: string | null; children: ReactNode }) {
@@ -57,7 +58,7 @@ export function registerPill(t: AppDict, lang: AppLang, state: SignupState | nul
     case "pending_payment": return { tone: "info", text: t.races.mine.toPay };
     case "waiting": case "waiting_closed": return { tone: "info", text: r.waitingPosition ? fmt(t.ev.pillWaitingN, { n: r.waitingPosition }) : t.races.mine.waiting };
     case "offered": return { tone: "info", text: t.ev.tagOffered };
-    case "full": return { tone: "danger", text: [t.ev.tagFull, `${r.taken}/${r.capacity ?? r.taken}`, summary && summary.waiting > 0 ? fmt(t.ev.waitingN, { n: summary.waiting }) : null].filter(Boolean).join(" · ") };
+    case "full": return { tone: "danger", text: [t.ev.tagFull, `${r.taken} / ${r.capacity ?? r.taken}`, summary && summary.waiting > 0 ? fmt(t.ev.waitingN, { n: summary.waiting }) : null].filter(Boolean).join(" · ") };
     // "For you from…" only when my Tappa really opens signup before the others.
     case "not_open": return { tone: "muted", text: fmt(summary?.opensAtAll && Date.parse(summary.opensAtAll) > Date.parse(r.opensAt) ? t.ev.pillEarly : t.ev.opensOn, { date: short(r.opensAt) }) };
     case "closed": return { tone: "muted", text: t.reg.offClosed };
@@ -166,7 +167,8 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
       {off && <button type="button" disabled className={offCls}>{off}</button>}
       {paused ? <PausedBar until={pausedUntil!} label={bar.primary === "waitlist" ? tr.waitlist : bar.primary === "accept" ? tr.accept : tr.signup} /> : <>
         {bar.primary === "signup" && <PrimaryButton disabled={saving} onClick={onStart}>{r.priceCents > 0 ? fmt(tr.signupPrice, { p: euros(price.cents, lang) }) : tr.signup}</PrimaryButton>}
-        {bar.primary === "waitlist" && <PrimaryButton disabled={saving} onClick={onStart}>{tr.waitlist}</PrimaryButton>}
+        {/* Figma C2 «Sold out»: the waiting list is a black button, the free spot a blue one. */}
+        {bar.primary === "waitlist" && <PrimaryButton className="bg-foreground text-background" disabled={saving} onClick={onStart}>{tr.waitlist}</PrimaryButton>}
         {bar.primary === "accept" && <PrimaryButton disabled={saving} onClick={onStart}>{tr.accept}</PrimaryButton>}
       </>}
       {bar.primary === "pay" && <PayLink url={r.paymentUrl}>{tr.payNow}</PayLink>}
@@ -199,7 +201,7 @@ function CancelSheet({ event: e, reg: r, open, onOpenChange, saving, onYes }: { 
     <Sheet open={open} onOpenChange={onOpenChange} title={info.kind === "leave" ? tr.leaveTitle : info.kind === "decline" ? tr.declineTitle : tr.cancelTitle}>
       <div className="space-y-3 px-6 pb-2">
         <div className="text-muted-foreground">
-          <p>{[e.title, d ? `${d.day} ${d.month}` : null, d?.time].filter(Boolean).join(" · ")}</p>
+          <p>{[e.title, d?.short, d?.time].filter(Boolean).join(" · ")}</p>
           <p className="mt-1 text-foreground">{body}</p>
           {info.credit && <p className="mt-1">{info.credit === "back" ? tr.creditBack : fmt(tr.creditLost, deadline)}</p>}
           {info.code && <p className="mt-1">{info.code === "back" ? t.gara.code.back : fmt(t.gara.code.lost, deadline)}</p>}
@@ -291,13 +293,13 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
           <section className={cn(card, "flex items-start justify-between gap-4")}>
             <div className="min-w-0">
               <h2 className="text-xl font-medium leading-tight">{e.title}</h2>
-              <p className="mt-1 text-[0.8125rem] text-muted-foreground">{[d ? `${d.day} ${d.month}` : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
+              <p className="mt-1 text-[0.8125rem] text-muted-foreground">{[d ? d.short : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
             </div>
             <p className="shrink-0 text-xl font-medium tabular-nums">{r.priceCents > 0 ? euros(r.priceCents, lang) : tr.freeRace}</p>
           </section>
 
           <section className={card}>
-            <h2 className={cn(label, "text-muted-foreground")}>{tr.startWith}</h2>
+            <h2 className={cn(label, "text-muted-foreground")}>{tr.yourLeague}</h2>
             {options.length > 1 ? (
               <div role="group" aria-label={tr.leagueChoose} className="mt-2 flex flex-wrap gap-2">
                 {options.map((l) => (
@@ -308,7 +310,8 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
             ) : (
               <p className="mt-1 flex items-center gap-2 font-semibold">
                 {league && <span className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--league-${league})` }} aria-hidden />}
-                {league ? (rating != null ? fmt(tr.leagueRating, { league: t.leagues[league], n: rating }) : t.leagues[league]) : t.ev.noOwnStart}
+                {/* Figma C3: «Passo · Rating bici 438» for a bike race. */}
+                {league ? (rating != null ? fmt(e.discipline === "bike" ? tr.leagueRatingBike : tr.leagueRating, { league: t.leagues[league], n: rating }) : t.leagues[league]) : t.ev.noOwnStart}
               </p>
             )}
             <p className="mt-3 border-t pt-3 text-sm"><span className="text-muted-foreground">{tr.bib}: </span><span className="font-semibold tabular-nums">{bib ? `#${bib}` : tr.noBib}</span></p>
@@ -342,6 +345,9 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
             )}
           </section>
 
+          {/* Figma C3: the cancel deadline right after the boxes, before the total. */}
+          {!waitlist && price.cents > 0 && <p className="px-1 text-xs text-muted-foreground">{fmt(refundPast ? tr.refundPassed : tr.refundUntil, when(r.refundUntil))}</p>}
+
           {canUseFree && (
             <label htmlFor="reg-free" className={cn(card, "flex min-h-16 cursor-pointer items-center justify-between gap-4 py-3")}>
               <span><span className="block font-medium">{tr.useFree}</span><span className="block text-xs text-muted-foreground">{r.freeCredits === 1 ? tr.useFreeSub1 : fmt(tr.useFreeSubN, { n: r.freeCredits })}</span></span>
@@ -358,7 +364,6 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
               : price.credit === "half_price" && <p className="mt-1 text-sm text-muted-foreground">{fmt(tr.halfAuto, { p: euros(price.cents, lang), full: euros(r.priceCents, lang) })}</p>}
           </section>
           {codesOn && <CodeBox eventId={e.id} priceCents={r.priceCents} freeOn={freeOn} check={check} onCheck={setCheck} disabled={saving} />}
-          {!waitlist && price.cents > 0 && <p className="px-1 text-center text-xs text-muted-foreground">{fmt(refundPast ? tr.refundPassed : tr.refundUntil, when(r.refundUntil))}</p>}
         </div>
 
         <div className={barCls} style={barStyle}>
@@ -392,7 +397,7 @@ function SignupResult({ event: e, reg: r, name, bib, league, done, onBack }: { e
         </section>
         <section className={card}>
           <h2 className="text-xl font-medium leading-tight">{e.title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{[d ? `${d.day} ${d.month}` : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{[d ? d.short : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
           <dl className="mt-4 grid grid-cols-2 gap-4 border-t pt-4">
             <div><dt className={cn(label, "text-muted-foreground")}>{tr.startWith}</dt><dd className="mt-0.5 flex items-center gap-2 font-semibold">{league && <span className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--league-${league})` }} aria-hidden />}{league ? t.leagues[league] : "—"}</dd></div>
             <div><dt className={cn(label, "text-muted-foreground")}>{tr.bibShort}</dt><dd className="mt-0.5 font-semibold tabular-nums">{bib ? `#${bib}` : "—"}</dd></div>
@@ -468,13 +473,16 @@ function CodeBox({ eventId, priceCents, freeOn, check, onCheck, disabled }: {
   );
 }
 
-/** «Invita un amico» after the signup (Figma C5): opens the page with my personal invite link. The prizes are not automatic yet. */
+/**
+ * «Invita un amico» after the signup (Figma C5): opens the page with my personal invite link. Its name is the text on
+ * it (who uses voice control says what they see). On the light blue the grey of the app is 4.3:1: a darker grey.
+ */
 function InviteCard() {
   const { t } = useAppLang();
   const ta = t.gara.after;
   return (
-    <Link to="/app/invite" aria-label={ta.inviteOpen} className="flex min-h-16 items-center justify-between gap-4 rounded-3xl bg-[#ebf0ff] p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-      <span className="min-w-0"><span className="block text-xl font-medium">{ta.inviteTitle}</span><span className="mt-1 block text-[0.8125rem] text-muted-foreground">{ta.inviteBody}</span></span>
+    <Link to="/app/invite" className="flex min-h-16 items-center justify-between gap-4 rounded-3xl bg-[#ebf0ff] p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <span className="min-w-0"><span className="block text-xl font-medium">{ta.inviteTitle}</span><span className="mt-1 block text-[0.8125rem] text-[#4a4f5c]">{ta.inviteBody}</span></span>
       <span className="inline-flex shrink-0 items-center text-sm font-semibold text-primary">{ta.invite}<ChevronRight className="size-4" aria-hidden /></span>
     </Link>
   );

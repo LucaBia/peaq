@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { EventDetail, type Rsvp } from "@/components/app/Events";
 import { lobbyInBar, OfferCard, RegisterBar, registerPill, SignupScreen, type Left, type SignupInput } from "@/components/app/EventSignup";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { linkButton } from "@/components/app/EventsBrowse";
+import { Notice } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { eventsService, hasStarted, signupIsFull, type AppEvent } from "@/lib/app/events";
@@ -47,11 +48,11 @@ function Page() {
   const fromDb = useQuery({ queryKey: ["events", "published", eventId], queryFn: () => eventsService.getPublished(eventId) });
   const event = fromDb.data;
 
-  if (fromDb.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
+  if (fromDb.isLoading) return <div role="status" aria-label={t.common.loading} className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /></div>;
   if (!event) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={fromDb.isError ? "error" : "muted"}>{fromDb.isError ? t.common.networkError : t.ev.notFound}</Notice>
-      <Link to="/app/events"><PrimaryButton tabIndex={-1}>{t.ev.backToEvents}</PrimaryButton></Link>
+      <Link to="/app/events" className={linkButton()}>{t.ev.backToEvents}</Link>
     </div>
   );
   // A race with full signup (price, credits, waiting list) has its own page logic; every other race keeps the free confirmation.

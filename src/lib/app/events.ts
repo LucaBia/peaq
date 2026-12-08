@@ -261,10 +261,12 @@ export const matchesSport = (e: AppEvent, sport: "all" | "run" | "bike") => spor
 /** Parts of the date for posters and tickets, in the app language and in Italian time (where the races are). */
 export function dateParts(iso: string, lang: "it" | "en") {
   const d = new Date(iso), loc = lang === "it" ? "it-IT" : "en-GB", timeZone = RACE_TZ;
+  const day = d.toLocaleDateString(loc, { timeZone, day: "numeric" }), month = d.toLocaleDateString(loc, { timeZone, month: "short" }).replace(".", "");
   return {
-    day: d.toLocaleDateString(loc, { timeZone, day: "numeric" }),
-    month: d.toLocaleDateString(loc, { timeZone, month: "short" }).replace(".", ""),
+    day, month,
     weekday: d.toLocaleDateString(loc, { timeZone, weekday: "long" }),
+    /** "mar 10 nov", "Tue 10 Nov": the short date of Figma (ticket, search, signup, deadlines). Built by hand: en-GB would add a comma. */
+    short: `${d.toLocaleDateString(loc, { timeZone, weekday: "short" }).replace(".", "")} ${day} ${month}`,
     full: d.toLocaleDateString(loc, { timeZone, weekday: "short", day: "numeric", month: "long", year: "numeric" }),
     time: d.toLocaleTimeString(loc, { timeZone, hour: "2-digit", minute: "2-digit" }),
   };

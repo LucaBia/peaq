@@ -172,7 +172,7 @@ describe("gara a pagamento: la barra sotto la pagina", () => {
 
   it("annullare dopo il termine: si può, ma dice prima che non c'è rimborso", async () => {
     await mostra(barra({ status: "confirmed", myPriceCents: 1000, paymentStatus: "paid", refundUntil: tra(-2) }, { leaving: true, onLeaving: () => {} }), { pagina: false });
-    expect(await screen.findByText(/^Il termine per annullare con rimborso è passato \(.+\)\. Se annulli adesso non c'è rimborso: il posto si libera\.$/)).toBeTruthy();
+    expect(await screen.findByText(/^Il termine per annullare con rimborso è passato \(.+\)\. Se annulli adesso non c'è rimborso: il posto si libera e non conta come gara saltata\.$/)).toBeTruthy();
     fireEvent.click(pulsante("Annulla l'iscrizione"));
     expect(annulla).toHaveBeenCalledWith({ kind: "no_refund", credit: null, inTime: false });
   });

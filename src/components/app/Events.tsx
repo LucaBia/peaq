@@ -9,8 +9,8 @@ import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
 import { euros } from "@/lib/app/registration";
 import { EventMenu } from "./EventMenu";
-import { FriendsRow, NameSheet, PausedBar, PauseBanner, ScheduleAndRules, useSignupErrorText } from "./EventExtras";
-import { EventPoster, EventRow, EventsCalendar, EventsSearchView, km, label, photoLabel, photoShade, useEventTag, ViewSwitch, type Around } from "./EventsBrowse";
+import { DaySchedule, FriendsRow, NameSheet, PausedBar, PauseBanner, RaceRules, useSignupErrorText } from "./EventExtras";
+import { EventPoster, EventRow, EventsCalendar, EventsSearchView, label, linkButton, photoLabel, photoShade, useEventTag, ViewSwitch, type Around } from "./EventsBrowse";
 import { LobbyEntry } from "./Lobby";
 import { cn } from "@/lib/utils";
 import { Notice, OptionList, PrimaryButton, Segmented, Sheet } from "./ui";
@@ -48,7 +48,8 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
   return (
     <main className="pt-safe flex flex-1 flex-col px-4 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-3 pl-2 pt-4">
-        <h1 className="text-[2rem] font-bold tracking-tight">{t.app.eventsTitle}</h1>
+        {/* Page title of the tabs (docs/04-design.md): 28 Regular, as in Figma C1. */}
+        <h1 className="text-[1.75rem] font-medium tracking-tight">{t.app.eventsTitle}</h1>
         <ViewSwitch layout={layout} view={search.view} onLayout={setLayout} onView={(view) => setSearch(view ? { view } : {})} />
       </div>
       {onRetry ? (
@@ -142,6 +143,12 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   // A race with a single league (the pilot: everyone starts from the same rating) has nothing to choose.
   const only = onlyLeague(e);
   const mine = rsvp && (holdsSpot(rsvp.status) || DONE.includes(rsvp.status ?? "")) ? rsvp.league : null;
+  // «Parti con» (Figma C2): my league, also before signing up when it is the only one I can start with, and the time
+  // of its start when the race has several (with a single start it is the time already written next to it).
+  const ownStart = rsvp ? (e.waves.length > 0 ? startLeagues(e, rsvp.own) : [...new Set(rsvp.own)]) : [];
+  const startLeague = mine ?? only ?? (ownStart.length === 1 ? ownStart[0]! : null);
+  const startWave = startLeague && !only ? e.waves.find((w) => w.leagues.includes(startLeague)) : undefined;
+  const startTime = d && startWave?.startsAt ? dateParts(startWave.startsAt, lang).time : null;
   const extras: [string, string][] = [
     ...(e.lapM ? [[t.ev.lap, fmt(t.ev.lapValue, { n: e.lapM })] as [string, string]] : []),
     ...(e.distanceM ? [[t.ev.distance, meters(e.distanceM)] as [string, string]] : []),
@@ -154,7 +161,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   const full = !!rsvp && e.capacity != null && rsvp.taken >= e.capacity;
   const shownPill: Pill | null = pill !== undefined ? pill : result || !rsvp ? null
     : rsvp.status === "confirmed" || rsvp.status === "checked_in" ? { tone: "success", text: t.ev.confirmed }
-    : ownBar && full && !hasStarted(e) ? { tone: "danger", text: `${t.ev.fullNow} · ${rsvp.taken}/${e.capacity}` } : null;
+    : ownBar && full && !hasStarted(e) ? { tone: "danger", text: `${t.ev.fullNow} · ${rsvp.taken} / ${e.capacity}` } : null;
   const cancel = menuCancel ?? (ownBar && rsvp?.status === "confirmed" && !hasStarted(e) ? { label: t.ev.cancel, onClick: () => setLeaving(true) } : undefined);
 
   return (
@@ -162,11 +169,12 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
       <header className="pt-safe flex items-start gap-1 px-2 pb-2">
         <Link to="/app/events" search={back} aria-label={t.ev.backToEvents} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold leading-[2.75rem] tracking-tight">{e.title}</h1>
+          {/* Regular, as in Figma C2, and the size of the other pages with the back arrow (BackHeader). */}
+          <h1 className="truncate text-[1.375rem] font-medium leading-[2.75rem] tracking-tight">{e.title}</h1>
           {/* Rounded like a pill on one line, and still tidy if a long label wraps. */}
           {shownPill && <p className={cn(label, "-mt-0.5 mb-1 w-fit rounded-[0.6875rem] px-2.5 py-1", pillTone[shownPill.tone])}>{shownPill.text}</p>}
         </div>
-        <button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog"
+        <button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog" aria-expanded={menu}
           className="mr-2 flex size-11 shrink-0 items-center justify-center rounded-full border bg-background shadow-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><Ellipsis className="size-5" aria-hidden /></button>
       </header>
 
@@ -177,7 +185,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
           <div className="relative flex h-36 flex-col justify-between bg-black p-5 text-white">
             <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
             <div className={photoShade} />
-            <p className={cn(photoLabel, "relative")}>{[d ? d.full : t.ev.dateTbd, sport].join(" · ")}</p>
+            <p className={cn(photoLabel, "relative")}>{[d ? d.short : t.ev.dateTbd, d?.time, sport].filter(Boolean).join(" · ")}</p>
             <p className="font-display relative text-[2rem] uppercase leading-none">{e.title}</p>
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-5">
@@ -192,18 +200,19 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
             <span className="absolute -right-3 top-1/2 size-6 -translate-y-1/2 rounded-full border bg-background" />
           </div>
           <dl className="grid grid-cols-[auto_1fr_auto] gap-x-5 p-5">
-            <Field name={t.ev.yourBib}><span className="font-display text-3xl leading-none">{bib ? `#${bib}` : "—"}</span></Field>
-            {choose || register || mine ? <Field name={t.ev.startWith}>{mine ? t.leagues[mine] : only ? t.leagues[only] : register ? t.reg.yourLeague : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
-            <Field name={t.ev.spots}>
-              {e.capacity == null ? "—" : rsvp ? `${rsvp.taken}/${e.capacity}` : e.capacity}
+            {/* Figma C2: the number in the ink blue of the app (Brand/Inchiostro). */}
+            <Field name={t.ev.yourBib}><span className="font-display text-[2.25rem] leading-none text-[#0a1f7a]">{bib ? `#${bib}` : "—"}</span></Field>
+            {choose || register || mine ? <Field name={t.ev.startWith}>{startLeague ? [t.leagues[startLeague], startTime].filter(Boolean).join(" · ") : register ? t.reg.yourLeague : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
+            {/* «Iscritti» once the spots taken are known (Figma C2), else only the spots of the race. */}
+            <Field name={rsvp ? t.ev.entrants : t.ev.spots}>
+              {e.capacity == null ? (rsvp ? rsvp.taken : "—") : rsvp ? `${rsvp.taken} / ${e.capacity}` : e.capacity}
               {e.capacity != null && e.capacity > 0 && rsvp && <span aria-hidden className="mt-1.5 block h-1 w-14 overflow-hidden rounded-full bg-border"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (rsvp.taken / e.capacity) * 100)}%` }} /></span>}
             </Field>
           </dl>
         </section>
-        <FriendsRow event={e} friends={friends} taken={rsvp?.taken} />
         {onBibRetry && <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onBibRetry}>{t.common.retry}</PrimaryButton></div>}
 
-        <EventSections event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} result={result} lobbyInBar={lobbyInBar} />
+        <EventSections event={e} rsvp={rsvp} rsvpLoading={rsvpLoading} result={result} lobbyInBar={lobbyInBar} friends={friends} />
       </div>
 
       {/* With my result out (a disqualification too, whose registration stays "checked in") there is nothing left to decide. */}
@@ -247,7 +256,8 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
   const leagues = startLeagues(e, rsvp?.own ?? []);
   const only = single ?? (leagues.length === 1 ? leagues[0]! : null);
   const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
-  const off = (text: string) => <button type="button" disabled className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-muted px-4 text-center text-base font-semibold text-muted-foreground">{text}</button>;
+  // A switched-off button that says why, in the colours of «Pulsante spento» (docs/04-design.md).
+  const off = (text: string) => <button type="button" disabled className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#eef0f4] px-4 text-center text-base font-semibold text-[#4a4f5c]">{text}</button>;
   const status = rsvp?.status ?? null;
   // Checked in or with a result: nothing left to decide from here.
   if (rsvp && (status === "checked_in" || DONE.includes(status ?? ""))) return null;
@@ -325,16 +335,19 @@ function ResultCard({ r, eventId }: { r: MyResult; eventId: string }) {
       {r.promoted && r.leagueAfter && <p className="mt-3 font-semibold">{fmt(t.ev.resultPromoted, { league: t.leagues[r.leagueAfter] })}</p>}
       {raced && !r.rated && <p className="mt-3 text-sm text-muted-foreground">{t.ev.resultNoRating}</p>}
       <div className="mt-4 space-y-2">
-        <Link to="/app/events/$eventId/result" params={{ eventId }} className="block"><PrimaryButton tabIndex={-1}>{t.res.open}</PrimaryButton></Link>
-        {raced && <Link to="/app/events/$eventId/ranking" params={{ eventId }} className="block"><PrimaryButton variant="outline" tabIndex={-1}>{t.res.ranking}</PrimaryButton></Link>}
+        <Link to="/app/events/$eventId/result" params={{ eventId }} className={linkButton()}>{t.res.open}</Link>
+        {raced && <Link to="/app/events/$eventId/ranking" params={{ eventId }} className={linkButton("outline")}>{t.res.ranking}</Link>}
       </div>
     </section>
   );
 }
 
-function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar }: { event: AppEvent; result?: MyResult | null | undefined; lobbyInBar?: boolean | undefined } & RsvpProps) {
+function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar, friends }: {
+  event: AppEvent; result?: MyResult | null | undefined; lobbyInBar?: boolean | undefined; friends?: EventFriend[] | undefined;
+} & RsvpProps) {
   const { t, lang } = useAppLang();
-  const h2 = "text-xl font-bold tracking-tight";
+  // Figma C2: the sections have small grey labels («PROGRAMMA», «INFORMAZIONI»), not big titles.
+  const h2 = cn(label, "text-muted-foreground");
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const mine = rsvp && holdsSpot(rsvp.status) ? rsvp : null;
   const hints: Partial<Record<League, string>> = e.discipline === "run" ? t.ev.startHint : {};
@@ -342,21 +355,36 @@ function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar }: { ev
   const cost = [e.free ? t.ev.freeLong : fmt(t.ev.price, { p: euros(e.priceCents, lang) }), e.inviteOnly && !d && !e.signupOpen ? t.ev.inviteWhenDate : null].filter(Boolean).join(" ");
   return (
     <>
-      {result ? <ResultCard r={result} eventId={e.id} /> : mine ? (
+      {result ? <ResultCard r={result} eventId={e.id} /> : mine && (
         <div className="rounded-3xl bg-success/10 p-5">
           <p className={cn(label, "flex items-center gap-1.5")}><Check className="size-4 text-success" aria-hidden />{e.signup === "register" ? t.reg.registeredTag : t.ev.confirmed}</p>
           <p className="mt-1 text-2xl font-bold leading-tight">{mine.name ? fmt(t.ev.confirmedHi, { name: mine.name }) : t.ev.confirmedHiNoName}</p>
           {mine.league && <p className="mt-1 font-semibold">{fmt(t.ev.confirmedWith, { league: t.leagues[mine.league] })}</p>}
           <p className="mt-2 text-sm text-foreground/80">{hasStarted(e) ? t.ev.resultSoon : mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
         </div>
-      ) : !rsvpLoading && (
-        // Always shown: it is the only place where the price is written.
-        <div className="rounded-3xl bg-muted p-5">
-          {access && <p className="font-semibold">{access}</p>}
-          <p className={cn("text-sm text-muted-foreground", access && "mt-1")}>{cost}</p>
+      )}
+      {/* Figma C2: the route right under the ticket, then who is in, the schedule and the information. */}
+      {e.route && <RouteMap link={e.route} race={e.title} />}
+      <FriendsRow event={e} friends={friends} taken={rsvp?.taken} />
+      {!result && !mine && !rsvpLoading && (
+        // Always shown: it is the only place where the price is written. Light blue as the «Iscritti» row (Figma C2, pilot);
+        // on that blue the grey of the app is 4.4:1, so the second line is a darker grey.
+        <div className="rounded-3xl bg-[#eef2ff] p-5">
+          {access && <p>{access}</p>}
+          <p className={cn("text-sm text-[#4a4f5c]", access && "mt-1")}>{cost}</p>
         </div>
       )}
       {rsvp && !lobbyInBar && <LobbyEntry eventId={e.id} startsAt={e.startsAt} status={rsvp.status} />}
+
+      <DaySchedule event={e} />
+
+      {(e.description || e.meetingPoint || e.location) && (
+        <section className="px-1">
+          <h2 className={h2}>{t.ev.info}</h2>
+          {e.description && <p className="mt-2 whitespace-pre-line">{e.description}</p>}
+          {(e.meetingPoint ?? e.location) && <p className="mt-3 flex items-start gap-1.5 text-sm font-medium"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{e.meetingPoint ? `${t.ev.meeting}: ${e.meetingPoint}` : e.location}</span></p>}
+        </section>
+      )}
 
       {e.format === "elimination" && (
         <section className="px-1">
@@ -391,23 +419,13 @@ function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar }: { ev
         </section>
       )}
 
-      {(e.description || e.meetingPoint || e.location) && (
-        <section className="px-1">
-          <h2 className={h2}>{t.ev.info}</h2>
-          {e.description && <p className="mt-2 whitespace-pre-line text-muted-foreground">{e.description}</p>}
-          {(e.meetingPoint ?? e.location) && <p className="mt-3 flex items-start gap-1.5 text-sm font-medium"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden /><span>{e.meetingPoint ? `${t.ev.meeting}: ${e.meetingPoint}` : e.location}</span></p>}
-        </section>
-      )}
-
-      {/* Schedule and rules of this race (docs/sql/30), and always the link to the general PEAQ rules. */}
-      <ScheduleAndRules event={e} />
-
-      {e.route && <RouteMap link={e.route} race={e.title} />}
+      {/* The rules of this race (docs/sql/30), and always the link to the general PEAQ rules. */}
+      <RaceRules event={e} />
 
       {e.briefing && (
         <section className="px-1">
           <h2 className={h2}>{t.ev.briefing}</h2>
-          <p className="mt-2 whitespace-pre-line text-muted-foreground">{e.briefing}</p>
+          <p className="mt-2 whitespace-pre-line">{e.briefing}</p>
         </section>
       )}
     </>
@@ -425,7 +443,7 @@ function RouteMap({ link, race }: { link: string; race: string }) {
   if (!tour) return null;
   return (
     <section>
-      <h2 className="px-1 text-xl font-bold tracking-tight">{t.ev.route}</h2>
+      <h2 className={cn(label, "px-1 text-muted-foreground")}>{t.ev.route}</h2>
       <div className="mt-3 overflow-hidden rounded-3xl border">
         {show ? (
           <iframe src={komootEmbedUrl(tour)} title={fmt(t.ev.routeMap, { race })} className="block h-[34rem] w-full" referrerPolicy="no-referrer" />
@@ -436,7 +454,8 @@ function RouteMap({ link, race }: { link: string; race: string }) {
               <path d="M30 160 C 80 60, 150 190, 200 110 S 300 30, 360 70" fill="none" stroke="var(--primary)" strokeWidth="4" strokeDasharray="2 9" strokeLinecap="round" />
             </svg>
             <PrimaryButton className="relative h-12 w-auto px-6 text-base" onClick={() => setShow(true)}><MapIcon className="size-5" aria-hidden />{t.ev.routeShow}</PrimaryButton>
-            <p className="relative max-w-xs text-xs text-muted-foreground">{t.ev.routeNote}</p>
+            {/* Darker than the usual grey: the drawn route passes behind it. */}
+            <p className="relative max-w-xs text-xs text-[#4a4f5c]">{t.ev.routeNote}</p>
           </div>
         )}
         <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer"
