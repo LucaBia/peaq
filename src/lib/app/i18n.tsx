@@ -831,7 +831,7 @@ const it = {
     publish: { required: "Obbligatori", advice: "Consigliati", missing: "Per pubblicare manca: {list}.", error: "La gara non si può pubblicare: mancano data, numero di posti o partenze." },
   },
   admin: {
-    nav: { users: "Utenti", events: "Eventi", admins: "Admin", documents: "Documenti", overview: "Panoramica", moderation: "Segnalazioni", activity: "Registro attività", payments: "Pagamenti", search: "Cerca", numbers: "Numeri 1–100", messages: "Messaggi" },
+    nav: { users: "Utenti", events: "Eventi", admins: "Admin", documents: "Controlli", overview: "Panoramica", moderation: "Segnalazioni", activity: "Registro attività", payments: "Pagamenti", search: "Cerca", numbers: "Numeri 1–100", messages: "Messaggi" },
     groups: { races: "Gare", people: "Persone", money: "Soldi", comm: "Comunicazione", system: "Sistema" },
     backToApp: "Torna all'app",
     loadError: "Errore di caricamento. Riprova.", saveError: "Non siamo riusciti a salvare. Riprova.", confirm: "Conferma",
@@ -1108,7 +1108,7 @@ const it = {
       lastAdmin: "Non puoi rimuovere l'ultimo admin.", noUsername: "(senza nome utente)",
     },
     documents: {
-      title: "Revisione documenti", sub: "Certificati medici e tessere caricati dagli atleti.", empty: "Nessun documento da revisionare.",
+      title: "Controlli", sub: "Certificati medici e tessere da verificare.", empty: "Nessun documento da verificare.",
       all: "Tutti", pending: "In attesa", approved: "Approvati", rejected: "Rifiutati",
       user: "Atleta", type: "Tipo", org: "Ente", status: "Stato", actions: "Azioni",
       view: "Apri file", approve: "Approva", reject: "Rifiuta", noFile: "Nessun file", openError: "Non siamo riusciti ad aprire il file. Riprova.", filter: "Filtra per stato",
@@ -1942,7 +1942,7 @@ const en: AppDict = {
     publish: { required: "Required", advice: "Advised", missing: "To publish, missing: {list}.", error: "The race can't be published: date, number of spots or starts are missing." },
   },
   admin: {
-    nav: { users: "Users", events: "Events", admins: "Admins", documents: "Documents", overview: "Dashboard", moderation: "Moderation", activity: "Activity log", payments: "Payments", search: "Search", numbers: "Numbers 1–100", messages: "Messages" },
+    nav: { users: "Users", events: "Events", admins: "Admins", documents: "Checks", overview: "Dashboard", moderation: "Moderation", activity: "Activity log", payments: "Payments", search: "Search", numbers: "Numbers 1–100", messages: "Messages" },
     groups: { races: "Races", people: "People", money: "Money", comm: "Communication", system: "System" },
     backToApp: "Back to app",
     loadError: "Failed to load. Try again.", saveError: "We couldn't save. Please try again.", confirm: "Confirm",
@@ -2220,7 +2220,7 @@ const en: AppDict = {
       lastAdmin: "You can't remove the last admin.", noUsername: "(no username)",
     },
     documents: {
-      title: "Document review", sub: "Medical certificates and cards uploaded by athletes.", empty: "No documents to review.",
+      title: "Checks", sub: "Medical certificates and membership cards to verify.", empty: "No documents to verify.",
       all: "All", pending: "Pending", approved: "Approved", rejected: "Rejected",
       user: "Athlete", type: "Type", org: "Org", status: "Status", actions: "Actions",
       view: "Open file", approve: "Approve", reject: "Reject", noFile: "No file", openError: "We couldn't open the file. Try again.", filter: "Filter by status",
