@@ -48,6 +48,8 @@ export type AppEvent = {
   signup: SignupMode;
   signupOpen: boolean;
   waves: EventWave[];
+  /** The minimum of athletes written by the admin (nothing checks it yet): the lobby says when it is reached. */
+  minParticipants?: number | null;
 };
 
 /** The pilot race: Sunday 31 January 2027, first leg at 16:05 in Padova (decided on 2 Dec 2026). Only for the landing example; the real race is a row of `events`. */
@@ -72,6 +74,7 @@ export const toAppEvent = (r: EventRow & { event_waves?: WaveRow[] | null }): Ap
   format: r.format === "elimination" ? "elimination" : "classic", lapM: r.lap_m, laps: r.laps, distanceM: r.distance_m,
   meetingPoint: r.meeting_point, briefing: r.briefing, route: komootTour(r.route_url) ? normalizeKomootLink(r.route_url!) : null,
   signup: r.signup_mode === "choose_league" || r.signup_mode === "register" ? r.signup_mode : "none", signupOpen: r.signup_open, waves: toWaves(r.event_waves),
+  minParticipants: r.min_participants ?? null,
 });
 
 /** My place in a race: the registration status, the league I start with, and how many spots are taken. */

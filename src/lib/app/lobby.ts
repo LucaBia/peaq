@@ -91,6 +91,48 @@ export function lobbyPhaseAt(startsAt: string | null, now: number): "before" | "
   return !w ? null : now < w.opensAt ? "before" : now < w.closesAt ? "open" : "closed";
 }
 
+/**
+ * Race day after the check-in (Figma D3), worked out only from my registration and the time of my start (the start of
+ * my league in `event_waves`, else the race): no tap is saved and nothing is sent.
+ *  · `checkin`: still to check in (confirmed): the code for the staff;
+ *  · `to_start`: checked in, more than READY_MINUTES before my start: go to the start area;
+ *  · `ready`: the last READY_MINUTES: line up behind the arch («Pronto al via», then «Tutto pronto» once I tap);
+ *  · `running`: my start has gone, for RUNNING_HOURS at most («Gara in corso»);
+ *  · `over`: a result is in (finished, dnf, dns) or the race is long over without one yet.
+ */
+export type RaceDayStep = "checkin" | "to_start" | "ready" | "running" | "over";
+/** Minutes before my start from which «Pronto al via» shows: a screen choice, not a rule of the race. */
+export const READY_MINUTES = 15;
+/** Hours after my start during which «Gara in corso» shows; after that the race is over, results or not. */
+export const RUNNING_HOURS = 6;
+export function raceDayStep(status: string, startAt: string | null, now: number): RaceDayStep {
+  if (status === "confirmed") return "checkin";
+  if (status !== "checked_in") return "over";
+  const start = startAt ? Date.parse(startAt) : NaN;
+  if (Number.isNaN(start)) return "to_start";
+  if (now >= start + RUNNING_HOURS * 3_600_000) return "over";
+  if (now >= start) return "running";
+  return now >= start - READY_MINUTES * 60_000 ? "ready" : "to_start";
+}
+/** Time since the start, as the three tiles show it («In gara da»). Zero before the start. */
+export function elapsed(startsAt: string, now: number): { hours: number; minutes: number; seconds: number } {
+  const s = Math.max(0, Math.floor((now - Date.parse(startsAt)) / 1000));
+  return { hours: Math.floor(s / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60 };
+}
+
+/** The minimum of athletes is reached (only when the race has one): the lobby says so above the tabs. */
+export const minReached = (min: number | null | undefined, taken: number) => min != null && min > 0 && taken >= min;
+
+/**
+ * A link that opens the meeting point in the maps of the phone, in a new tab (no map inside the app): Apple Maps on an
+ * iPhone or iPad, Google Maps elsewhere. The city is added when the place doesn't already name it.
+ */
+export function mapsUrl(place: string, city: string | null, apple: boolean): string {
+  const q = city && !place.toLowerCase().includes(city.toLowerCase()) ? `${place}, ${city}` : place;
+  return apple ? `https://maps.apple.com/?q=${encodeURIComponent(q)}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+export const isAppleDevice = () => typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
+
 /** Time left to the start, as the three tiles show it: whole hours (also above 24), minutes, seconds. Zero once started. */
 export function countdown(startsAt: string, now: number): { hours: number; minutes: number; seconds: number; started: boolean } {
   const left = Math.max(0, Math.floor((Date.parse(startsAt) - now) / 1000));
