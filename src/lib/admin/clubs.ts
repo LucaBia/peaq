@@ -53,4 +53,7 @@ export const adminClubs = {
   async setCaptain(clubId: string, userId: string, reason: string): Promise<void> { await run("admin_set_club_captain", { _club_id: clubId, _user_id: userId, _reason: reason }); },
   async hidePost(postId: string, hidden: boolean, reason: string): Promise<void> { await run("admin_set_club_post_hidden", { _post_id: postId, _hidden: hidden, _reason: reason }); },
   async reviewReport(id: string, status: ContentReportStatus): Promise<void> { await run("admin_review_content_report", { _id: id, _status: status }); },
+  /** The outings of the club (docs/sql/26), newest first. Read only: they are the club's own business. */
+  outings: (clubId: string): Promise<AdminClubOuting[]> => rows<AdminClubOuting>(fn("admin_club_outings"), { _club_id: clubId }),
 };
+export type AdminClubOuting = { id: string; title: string; starts_at: string; meeting_point: string; sport: RankSport; status: "scheduled" | "cancelled"; going: number; created_by: string | null; created_at: string };

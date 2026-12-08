@@ -112,6 +112,26 @@ export const podiumOf = (g: RaceGroup): [RaceRow | undefined, RaceRow | undefine
 /** Classified athletes of a group that the viewer can't see (profile not public, or a block). */
 export const hiddenIn = (g: RaceGroup) => (g.classified != null ? Math.max(0, g.classified - g.rows.length) : 0);
 
+/** What `event_my_club` answers (docs/sql/26). */
+export type RaceClubDb = {
+  club_id: string; name: string; color: string; sport: string; members: number; in_race: number; counted: number | null; finish_points: number | null; user_ids: string[] | null;
+};
+/**
+ * «My club» in the race ranking (Figma E3): which athletes of the ranking are in my club, how many of us raced (also
+ * those I can't see), and the club points the race gave. `points` is null when the race's sport doesn't count for the club.
+ */
+export type RaceClub = { id: string; name: string; color: string; members: number; inRace: number; points: number | null; finishPoints: number; userIds: string[] };
+export function toRaceClub(d: RaceClubDb | null | undefined): RaceClub | null {
+  if (!d || !d.club_id) return null;
+  const pts = d.finish_points ?? 10;
+  return { id: d.club_id, name: d.name, color: d.color, members: d.members ?? 0, inRace: d.in_race ?? 0, points: d.counted == null ? null : d.counted * pts, finishPoints: pts, userIds: d.user_ids ?? [] };
+}
+/** The ranking with only the athletes of my club: each start keeps its own places; starts without anyone of the club go away. */
+export function onlyClub(groups: RaceGroup[], userIds: readonly string[]): RaceGroup[] {
+  const ids = new Set(userIds);
+  return groups.map((g) => ({ ...g, rows: g.rows.filter((r) => ids.has(r.userId)) })).filter((g) => g.rows.length > 0);
+}
+
 /** What `event_city_move` answers (docs/sql/20). */
 export type CityMoveDb = { city_id: string | null; city: string | null; discipline: string; rank_before: number | null; rank_after: number | null; total_after: number | null };
 /** My place in the city ranking right before and right after a race. `before` is null when that race put me in the ranking. */
@@ -158,6 +178,12 @@ export const resultsService = {
   /** The ranking of a race with published results, start by start (empty until they are out). The cast goes away when the types are regenerated. */
   async ranking(eventId: string): Promise<RaceGroup[]> {
     return toRaceGroups(await rows<RankingRowDb>("event_ranking" as DbFunction, { _event_id: eventId }));
+  },
+  /** My club in this race (docs/sql/26); null when I am in no club. Fails until block 26 runs: the page then hides «My club». */
+  async myClub(eventId: string): Promise<RaceClub | null> {
+    const { data, error } = await rpc("event_my_club" as DbFunction, { _event_id: eventId });
+    if (error) throw error;
+    return toRaceClub(data as RaceClubDb | null);
   },
   /** My place in the city ranking before and after a race; null when the race did not move my rating or I am not in the ranking. */
   async cityMove(eventId: string): Promise<CityMove | null> {

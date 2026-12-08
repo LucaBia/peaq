@@ -4,7 +4,8 @@ import { Loader2 } from "lucide-react";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import { dateParts, type AppEvent } from "@/lib/app/events";
 import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
-import { hiddenIn, myGroup, signed, type RaceGroup } from "@/lib/app/results";
+import { clubHex } from "@/lib/app/clubs";
+import { hiddenIn, myGroup, onlyClub, signed, type RaceClub, type RaceGroup } from "@/lib/app/results";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { BackHeader, Notice, PrimaryButton } from "./ui";
@@ -66,10 +67,15 @@ export function HiddenNote({ groups }: { groups: RaceGroup[] }) {
   return n > 0 ? <p className="px-1 text-[0.8125rem] text-muted-foreground">{n === 1 ? t.res.hidden1 : fmt(t.res.hiddenN, { n })}</p> : null;
 }
 
-/** "Risultati" (Figma E3): the ranking of a race, start by start. It opens on my start; "Tutte" lists every start, each with its own places. */
-export function RaceRankingScreen({ event, groups, athleteLinks }: { event: AppEvent; groups: RaceGroup[]; athleteLinks: boolean }) {
+/**
+ * "Risultati" (Figma E3): the ranking of a race, start by start. It opens on my start; "Tutte" lists every start, each with its own places.
+ * «Il mio club» (E3 · My club, when I am in a club) keeps only the members of my club: each keeps the place of their own
+ * start (places of different starts are not compared), and a strip says how many of us raced and the club points.
+ */
+export function RaceRankingScreen({ event, groups, athleteLinks, club }: { event: AppEvent; groups: RaceGroup[]; athleteLinks: boolean; club?: RaceClub | null | undefined }) {
   const { t, lang } = useAppLang();
   const [sel, setSel] = useState<string>(() => (groups.length > 1 ? myGroup(groups)?.key ?? "all" : "all"));
+  const [mine, setMine] = useState(false);
   const shown = sel === "all" ? groups : groups.filter((g) => g.key === sel);
   const total = groups.reduce((s, g) => s + (g.classified ?? g.rows.length), 0);
   const d = event.startsAt ? dateParts(event.startsAt, lang) : null;
@@ -79,12 +85,19 @@ export function RaceRankingScreen({ event, groups, athleteLinks }: { event: AppE
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.res.rankTitle} onBack={() => window.history.back()} />
       <div className="space-y-4 px-4 pb-8 pt-2">
-        <section className="rounded-3xl border-[1.5px] px-5 py-4">
-          <h2 className="text-[1.375rem] font-medium leading-tight">{event.title}</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{[d ? `${d.day} ${d.month}` : null, km, total > 0 ? athletesLabel(total, t) : null].filter(Boolean).join(" · ")}</p>
+        <section className="flex items-center gap-3 rounded-3xl border-[1.5px] px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[1.375rem] font-medium leading-tight">{event.title}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{[d ? `${d.day} ${d.month}` : null, km, total > 0 ? athletesLabel(total, t) : null].filter(Boolean).join(" · ")}</p>
+          </div>
+          {club && groups.length > 0 && (
+            <button type="button" onClick={() => setMine((m) => !m)} aria-pressed={mine}
+              className={cn("min-h-11 shrink-0 rounded-full border-[1.5px] px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", mine && "border-foreground bg-foreground text-background")}>{t.outing.myClub}</button>
+          )}
         </section>
 
-        {groups.length === 0 ? <p className="px-1 py-6 text-center text-muted-foreground">{t.res.rankEmpty}</p> : <>
+        {club && mine && groups.length > 0 ? <ClubPart club={club} groups={groups} athleteLinks={athleteLinks} />
+        : groups.length === 0 ? <p className="px-1 py-6 text-center text-muted-foreground">{t.res.rankEmpty}</p> : <>
           {groups.length > 1 && (
             <div role="group" aria-label={t.res.filter} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
               {[{ key: "all", label: t.res.all }, ...groups.map((g) => ({ key: g.key, label: g.leagues.length ? leaguesLabel(g.leagues, t) : t.res.oneStart }))].map((c) => (
@@ -103,5 +116,31 @@ export function RaceRankingScreen({ event, groups, athleteLinks }: { event: AppE
         </>}
       </div>
     </main>
+  );
+}
+
+/** «Il mio club» (Figma E3 · My club): only my club's members, start by start, with the strip of the club and the rule of the points. */
+function ClubPart({ club, groups, athleteLinks }: { club: RaceClub; groups: RaceGroup[]; athleteLinks: boolean }) {
+  const { t } = useAppLang();
+  const to = t.outing;
+  const shown = onlyClub(groups, club.userIds);
+  const seen = shown.reduce((s, g) => s + g.rows.length, 0);
+  const hidden = Math.max(0, club.inRace - seen);
+  const hex = clubHex(club.color);
+  return (
+    <>
+      <p className="rounded-full px-4 py-2.5 text-center text-[0.8125rem] font-medium" style={{ background: `color-mix(in oklab, ${hex} 9%, white)` }}>
+        {[fmt(to.myClubStrip, { name: club.name, n: club.inRace, m: club.members }), club.points != null ? fmt(to.myClubPoints, { p: club.points }) : null].filter(Boolean).join(" · ")}
+      </p>
+      {shown.length === 0 ? <p className="px-1 py-4 text-center text-muted-foreground">{to.myClubNone}</p> : shown.map((g) => (
+        <section key={g.key} className="space-y-2">
+          {groups.length > 1 && <h3 className="px-1 pt-1 text-lg font-medium">{groupName(g, t)}</h3>}
+          <RaceList group={g} athleteLinks={athleteLinks} />
+        </section>
+      ))}
+      {hidden > 0 && <p className="px-1 text-[0.8125rem] text-muted-foreground">{hidden === 1 ? to.myClubHidden1 : fmt(to.myClubHiddenN, { n: hidden })}</p>}
+      {club.points != null && <p className="px-1 text-[0.8125rem] text-muted-foreground">{fmt(to.myClubRule, { n: club.finishPoints })}</p>}
+      <p className="px-1 text-[0.8125rem] text-muted-foreground">{t.res.orderNote}</p>
+    </>
   );
 }

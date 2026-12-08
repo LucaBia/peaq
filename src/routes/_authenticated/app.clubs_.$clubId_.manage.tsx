@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -18,6 +18,7 @@ function Page() {
   const { clubId } = Route.useParams();
   const { t } = useAppLang();
   const qc = useQueryClient();
+  const nav = useNavigate();
   const [shared, setShared] = useState<"copied" | "failed" | null>(null);
   const club = useQuery({ queryKey: ["clubs", "detail", clubId, null], queryFn: () => clubsService.detail(clubId) });
   if (club.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
@@ -33,5 +34,6 @@ function Page() {
     const r = await shareOrCopy(clubLink(c.slug, c.inviteCode), fmt(t.club.shareText, { name: c.name }));
     setShared(r === "shared" ? null : r);
   };
-  return <ManageScreen club={c} onShareInvite={share} shareState={shared} onReset={() => clubsService.resetInvite().finally(() => qc.invalidateQueries({ queryKey: ["clubs", "detail"] }))} />;
+  const leave = () => clubsService.leave().finally(() => qc.invalidateQueries({ queryKey: ["clubs"] })).then(() => nav({ to: "/app/clubs" }));
+  return <ManageScreen club={c} onShareInvite={share} shareState={shared} onLeave={leave} onReset={() => clubsService.resetInvite().finally(() => qc.invalidateQueries({ queryKey: ["clubs", "detail"] }))} />;
 }

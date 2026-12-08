@@ -1,0 +1,123 @@
+import { romeToUtc, toRomeInput, RACE_TZ } from "@/lib/admin/time";
+import type { ClubColor, ClubRole, ClubSport, RankSport } from "@/lib/app/clubs";
+import { komootTour, normalizeKomootLink } from "@/lib/app/komoot";
+import type { League } from "@/lib/app/rating";
+import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
+
+/**
+ * Club outings (Figma G14, G15) and the «next race together» of the board (G3, G6), through the functions of
+ * docs/sql/26-uscite-e-club-in-classifica.sql. Only members see an outing; they say «I'm in» or take it back. No rating,
+ * no XP. Captain and vice create, edit and cancel. The names are cast because the functions are newer than the
+ * generated types: until block 26 runs, every call fails and the pages hide these parts.
+ */
+export const OUTING_TITLE_MIN = 3, OUTING_TITLE_MAX = 60, OUTING_PLACE_MIN = 3, OUTING_PLACE_MAX = 120, OUTING_DETAILS_MAX = 200;
+/** How far ahead an outing can be set (the database refuses later ones). */
+export const OUTING_MAX_DAYS = 90;
+
+export type OutingStatus = "scheduled" | "cancelled";
+/** An outing in the list of the board. `canManage`: captain or vice, while it is scheduled and has not started. */
+export type Outing = {
+  id: string; title: string; startsAt: string; meetingPoint: string; details: string | null; sport: RankSport; routeUrl: string | null;
+  status: OutingStatus; going: number; meGoing: boolean; canManage: boolean;
+};
+export type OutingDb = {
+  id: string; title: string; starts_at: string; meeting_point: string; details: string | null; sport: string; route_url: string | null;
+  status: string; going: number | null; me_going: boolean | null; can_manage: boolean | null;
+};
+export const toOuting = (r: OutingDb): Outing => ({
+  id: r.id, title: r.title, startsAt: r.starts_at, meetingPoint: r.meeting_point, details: r.details ?? null, sport: r.sport === "bike" ? "bike" : "run",
+  routeUrl: r.route_url ?? null, status: r.status === "cancelled" ? "cancelled" : "scheduled", going: r.going ?? 0, meGoing: !!r.me_going, canManage: !!r.can_manage,
+});
+
+/** Who said «I'm in», as the reader may see them (never profiles that are not public, nor blocks; captain and vice see all). */
+export type OutingPerson = { userId: string; username: string; role: ClubRole; league: League | null; rating: number | null };
+/** The page of an outing. `open`: scheduled and not started, so «I'm in» can still change. */
+export type OutingDetail = Outing & {
+  clubId: string; clubName: string; clubColor: ClubColor; clubSport: ClubSport; myRole: ClubRole; createdBy: string | null; open: boolean; participants: OutingPerson[];
+};
+export type OutingDetailDb = OutingDb & {
+  club_id: string; club_name: string; club_color: string; club_sport: string; my_role: string; created_by: string | null; open: boolean;
+  participants: { user_id: string; username: string | null; role: string; league: string | null; rating: number | null }[] | null;
+};
+export const toOutingDetail = (d: OutingDetailDb): OutingDetail => ({
+  ...toOuting(d), clubId: d.club_id, clubName: d.club_name, clubColor: d.club_color as ClubColor, clubSport: d.club_sport as ClubSport,
+  myRole: d.my_role as ClubRole, createdBy: d.created_by ?? null, open: !!d.open,
+  participants: (d.participants ?? []).map((p) => ({ userId: p.user_id, username: p.username ?? "—", role: p.role as ClubRole, league: (p.league as League | null) ?? null, rating: p.rating ?? null })),
+});
+
+/** «Next race together»: the first race ahead where at least 2 members have a place. Only how many, never who. */
+export type NextRace = { eventId: string; title: string; startsAt: string; members: number; meIn: boolean };
+type NextRaceDb = { event_id: string; title: string; starts_at: string; members: number; me_in: boolean };
+
+/** What the form of an outing holds. `when` is the day and time as on a clock in Italy, «2026-11-12T19:00». */
+export type OutingInput = { title: string; when: string; meetingPoint: string; details: string; sport: RankSport; route: string };
+export type OutingNeed = "title" | "when" | "past" | "far" | "place" | "details" | "route";
+
+const clean = (v: string) => v.trim().replace(/\s+/g, " ");
+/** The form as the database will see it: the moment in UTC, null for the empty optional fields, Komoot link in its saved shape. */
+export function outingArgs(i: OutingInput) {
+  const route = i.route.trim();
+  return { _title: clean(i.title), _starts_at: romeToUtc(i.when), _meeting_point: clean(i.meetingPoint), _details: i.details.trim() || null, _sport: i.sport, _route_url: route ? normalizeKomootLink(route) : null };
+}
+/** What still blocks the form, in the order of the fields; null when it can be sent. The same limits as the database. */
+export function outingNeed(i: OutingInput, now = Date.now()): OutingNeed | null {
+  const t = clean(i.title).length;
+  if (t < OUTING_TITLE_MIN || t > OUTING_TITLE_MAX) return "title";
+  const at = romeToUtc(i.when);
+  if (!at) return "when";
+  const ms = Date.parse(at);
+  if (ms <= now) return "past";
+  if (ms > now + OUTING_MAX_DAYS * 86_400_000) return "far";
+  const p = clean(i.meetingPoint).length;
+  if (p < OUTING_PLACE_MIN || p > OUTING_PLACE_MAX) return "place";
+  if (i.details.trim().length > OUTING_DETAILS_MAX) return "details";
+  if (i.route.trim() && !komootTour(i.route)) return "route";
+  return null;
+}
+/** The form filled with a saved outing (to edit it). */
+export const outingInput = (o: Outing): OutingInput => ({ title: o.title, when: toRomeInput(o.startsAt), meetingPoint: o.meetingPoint, details: o.details ?? "", sport: o.sport, route: o.routeUrl ?? "" });
+
+/** «gio 12 nov · 19:00» in Italian, «Thu 12 Nov · 19:00» in English, on a clock in Italy. */
+export function outingWhen(iso: string, lang: "it" | "en"): string {
+  const d = new Date(iso), loc = lang === "it" ? "it-IT" : "en-GB";
+  const day = d.toLocaleDateString(loc, { timeZone: RACE_TZ, weekday: "short", day: "numeric", month: "short" }).replace(/[.,]/g, "");
+  const time = d.toLocaleTimeString(loc, { timeZone: RACE_TZ, hour: "2-digit", minute: "2-digit" });
+  return `${day} · ${time}`;
+}
+
+export type OutingErrorKey = "forbidden" | "notFound" | "closed" | "tooMany" | "clubNotActive" | "past" | "route" | "generic";
+/** The refusals of the database → a text of `t.outing.err`. */
+export function outingError(e: unknown): OutingErrorKey {
+  const m = String((e as { message?: unknown } | null | undefined)?.message ?? "");
+  if (m.includes("forbidden")) return "forbidden";
+  if (m.includes("outing_closed")) return "closed";
+  if (m.includes("too_many")) return "tooMany";
+  if (m.includes("club_not_active")) return "clubNotActive";
+  if (m.includes("invalid_time")) return "past";
+  if (m.includes("invalid_route")) return "route";
+  if (m.includes("not_found")) return "notFound";
+  return "generic";
+}
+
+const fn = (name: string) => name as DbFunction;
+const run = async (name: string, args?: Record<string, unknown>) => { const { data, error } = await rpc(fn(name), args); if (error) throw error; return data; };
+
+export const outingsService = {
+  /** The outings of a club from now on (cancelled ones included, with their mark). Members only: empty for the others. */
+  async list(clubId: string): Promise<Outing[]> { return (await rows<OutingDb>(fn("club_outing_list"), { _club_id: clubId })).map(toOuting); },
+  /** null when the outing doesn't exist, the reader is not in the club, or the club is not active. */
+  async detail(outingId: string): Promise<OutingDetail | null> {
+    const d = await run("club_outing_detail", { _outing_id: outingId });
+    return d ? toOutingDetail(d as OutingDetailDb) : null;
+  },
+  async create(i: OutingInput): Promise<string> { return (await run("create_club_outing", outingArgs(i))) as string; },
+  async update(outingId: string, i: OutingInput): Promise<void> { await run("update_club_outing", { _outing_id: outingId, ...outingArgs(i) }); },
+  async cancel(outingId: string): Promise<void> { await run("cancel_club_outing", { _outing_id: outingId }); },
+  /** «I'm in» (true) or take it back (false). */
+  async setGoing(outingId: string, going: boolean): Promise<void> { await run("set_outing_going", { _outing_id: outingId, _going: going }); },
+  /** null when no race ahead has 2 members, or the reader may not read the board. */
+  async nextRace(clubId: string): Promise<NextRace | null> {
+    const d = (await run("club_next_race", { _club_id: clubId })) as NextRaceDb | null;
+    return d ? { eventId: d.event_id, title: d.title, startsAt: d.starts_at, members: d.members, meIn: !!d.me_in } : null;
+  },
+};

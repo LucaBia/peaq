@@ -7,9 +7,11 @@ import {
   type ClubDetail, type ClubErrorKey, type ClubInvite, type ClubMember, type ClubPost, type ClubRequest, type MemberAction, type RankSport, type ReportReason,
 } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
+import type { NextRace, Outing } from "@/lib/app/outings";
 import { initials } from "@/lib/app/rankings";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
+import { NextRaceCard, OutingCards } from "./ClubOutings";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
 import { BackHeader, BottomBar, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
@@ -32,11 +34,14 @@ function Person({ name, league, className }: { name: string; league?: string | n
 /**
  * The page of a club (Figma G3 captain, G3b under 3 members, G4 ranking, G5b member actions, G6 visitor, G6b request
  * sent, G10 leave, G12 options). `members` and `posts` undefined = not read yet, or not readable when their retry is given.
+ * On the board also the next race with at least 2 members and, for members, the club outings (docs/sql/26): undefined
+ * (not read, or block 26 not run yet) hides them.
  */
-export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab, onSport, onMembersRetry, onPostsRetry, athleteLinks = true, actions }: {
+export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab, onSport, onMembersRetry, onPostsRetry, athleteLinks = true, actions, outings, nextRace, onGoing }: {
   club: ClubDetail; meId: string; /** The athlete is in another club: joining this one is not offered. */ inOtherClub: boolean;
   members: ClubMember[] | undefined; posts: ClubPost[] | undefined; tab: ClubTab; onTab: (t: ClubTab) => void; onSport: (s: RankSport) => void;
   onMembersRetry?: (() => void) | undefined; onPostsRetry?: (() => void) | undefined; athleteLinks?: boolean; actions: ClubActions;
+  outings?: Outing[] | undefined; nextRace?: NextRace | null | undefined; onGoing?: ((o: Outing, going: boolean) => Promise<unknown>) | undefined;
 }) {
   const { t, lang } = useAppLang();
   const tc = t.club;
@@ -137,6 +142,8 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           <>
             {!isMember && <p className="px-2 text-[0.8125rem] text-muted-foreground">{club.requested ? tc.requestSentNote : club.entry === "open" ? tc.openNote : club.entry === "request" ? tc.requestNote : tc.inviteNote}</p>}
             {!isMember && club.requested && <button type="button" disabled={!!busy} onClick={() => run("cancel", actions.cancelRequest)} className="flex min-h-11 items-center px-2 text-sm font-medium text-primary disabled:opacity-60">{tc.cancelRequest}</button>}
+            {club.boardOpen && nextRace && <NextRaceCard race={nextRace} color={club.color} />}
+            {isMember && outings && onGoing && <OutingCards clubId={club.id} color={club.color} outings={outings} manages={manages} onGoing={onGoing} />}
             {manages && (
               <Link to="/app/clubs/$clubId/post" params={{ clubId: club.id }} className={cn(clubCard, "flex min-h-14 items-center gap-3 px-4 text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
                 <span className="flex-1">{tc.write}</span><span className="flex size-9 items-center justify-center rounded-full text-white" style={{ background: hex }}><Plus className="size-5" aria-label={tc.newPost} /></span>
@@ -294,10 +301,15 @@ export function ClubStopped({ club, onLeave }: { club: ClubDetail; onLeave: () =
 }
 
 /** Manage club (Figma G8): the captain's menu. The vice sees only the join requests. */
-export function ManageScreen({ club, onShareInvite, onReset, shareState }: { club: ClubDetail; onShareInvite: () => void; onReset: () => Promise<unknown>; shareState?: "copied" | "failed" | null }) {
+export function ManageScreen({ club, onShareInvite, onReset, shareState, onLeave }: {
+  club: ClubDetail; onShareInvite: () => void; onReset: () => Promise<unknown>; shareState?: "copied" | "failed" | null; /** «Leave the club» (Figma G8). */ onLeave?: () => Promise<unknown>;
+}) {
   const { t } = useAppLang();
   const tc = t.club;
   const [reset, setReset] = useState<null | "ask" | "busy" | "done" | "error">(null);
+  const [leave, setLeave] = useState<null | "ask" | "busy">(null);
+  const [leaveError, setLeaveError] = useState<ClubErrorKey | null>(null);
+  const blocked = club.myRole === "captain" && club.members > 1;
   const isCaptain = club.myRole === "captain";
   const row = "flex min-h-[4.25rem] w-full items-center gap-3 px-5 py-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring";
   const inner = (title: string, sub: string) => <><span className="min-w-0 flex-1"><span className="block text-[1.0625rem] font-medium">{title}</span><span className="block text-[0.8125rem] text-muted-foreground">{sub}</span></span><ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></>;
@@ -314,6 +326,12 @@ export function ManageScreen({ club, onShareInvite, onReset, shareState }: { clu
           {club.slug && club.inviteCode && <button type="button" onClick={onShareInvite} className={row}>{inner(tc.mInvite, tc.mInviteSub)}</button>}
           {isCaptain && <button type="button" onClick={() => setReset("ask")} className={row}>{inner(tc.mReset, tc.mResetSub)}</button>}
         </div>
+        {onLeave && (
+          <button type="button" onClick={() => { setLeaveError(null); setLeave("ask"); }} className={cn(clubCard, "flex min-h-[4.25rem] w-full flex-col justify-center px-5 py-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring")}>
+            <span className="block text-[1.0625rem] font-medium text-destructive">{tc.leave}</span>
+            <span className="block text-[0.8125rem] text-muted-foreground">{blocked ? tc.leaveCaptain : club.members === 1 ? tc.leaveLast : tc.leaveBody}</span>
+          </button>
+        )}
         {shareState && <Notice tone={shareState === "failed" ? "error" : "success"}>{shareState === "failed" ? tc.shareFailed : tc.copied}</Notice>}
         {reset === "done" && <Notice tone="success">{tc.mResetDone}</Notice>}
         <p className="px-2 text-[0.8125rem] leading-relaxed text-muted-foreground">{tc.mNote}</p>
@@ -326,6 +344,16 @@ export function ManageScreen({ club, onShareInvite, onReset, shareState }: { clu
           <PrimaryButton variant="outline" onClick={() => setReset(null)}>{tc.cancel}</PrimaryButton>
         </div>
       </Sheet>
+      {onLeave && (
+        <Sheet open={leave != null} onOpenChange={(o) => !o && setLeave(null)} title={fmt(tc.leaveTitle, { name: club.name })}>
+          <div className="space-y-3 px-6 pb-4">
+            <p className="pb-2 text-muted-foreground">{blocked ? tc.leaveCaptain : club.members === 1 ? tc.leaveLast : tc.leaveBody}</p>
+            {leaveError && <Notice tone="error">{tc.err[leaveError]}</Notice>}
+            {!blocked && <PrimaryButton className="bg-destructive text-white" loading={leave === "busy"} onClick={() => { setLeave("busy"); setLeaveError(null); onLeave().catch((e) => { setLeaveError(clubError(e)); setLeave("ask"); }); }}>{tc.leave}</PrimaryButton>}
+            <PrimaryButton variant="outline" onClick={() => setLeave(null)}>{tc.leaveStay}</PrimaryButton>
+          </div>
+        </Sheet>
+      )}
     </main>
   );
 }
