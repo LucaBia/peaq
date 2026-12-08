@@ -203,7 +203,7 @@ describe("lobby · giorno di gara e check-in", () => {
     expect(screen.getByText("Lega Collina")).toBeTruthy();
     expect(screen.getByText("Check-in con lo staff")).toBeTruthy();
     expect(screen.getByText("Pettorale 236 · elenab")).toBeTruthy();
-    expect(screen.getByText("Non devi toccare niente: lo staff legge il codice.")).toBeTruthy();
+    expect(screen.getByText("Non devi toccare niente: lo staff scansiona il codice.")).toBeTruthy();
     // Il QR contiene «PEAQ:» più il codice del database: è quello che legge il telefono dello staff.
     const qr = screen.getByRole("img", { name: "Codice per il check-in di elenab" });
     expect(qr.querySelector("path")!.getAttribute("d")).toBe(qrPath(`PEAQ:${CODICE}`).d);

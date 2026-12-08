@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RaceRankingScreen } from "@/components/app/RaceRanking";
-import { RaceResultScreen } from "@/components/app/RaceResult";
+import { CityMoveScreen, RaceResultScreen } from "@/components/app/RaceResult";
 import { toCityMove, toRaceGroups, type MyRaceResult, type RankingRowDb } from "@/lib/app/results";
 import { gara, mostra } from "@/test/aiuti";
 
@@ -39,13 +39,17 @@ describe("risultato della gara", () => {
   it("terza nella mia partenza: posto, podio, rating prima e dopo, XP riga per riga e Tappa", async () => {
     await mostra(risultato(mio(), { cityMove: toCityMove({ city_id: "it-milano", city: "Milano", discipline: "run", rank_before: 41, rank_after: 20, total_after: 180 }) }));
     expect(screen.getByText("3°")).toBeTruthy();
-    expect(screen.getByText("Sul podio")).toBeTruthy();
+    expect(screen.getByText("Terzo posto")).toBeTruthy();
     expect(screen.getByText("su 6 nella tua partenza")).toBeTruthy();
     expect(screen.getByText("Collina · 6 atleti")).toBeTruthy();
     // Il rating: da quanto a quanto (anche per chi usa un lettore di schermo), la variazione e i punti alla lega dopo.
     expect(screen.getByText("Rating da 312 a 338")).toBeTruthy();
     expect(screen.getAllByText("+26").length).toBeGreaterThan(0);
     expect(screen.getByText("Collina · 12 punti a Passo")).toBeTruthy();
+    // Il podio è disegnato 2-1-3: chi usa un lettore di schermo sente il posto di ognuno.
+    const podio = screen.getByRole("heading", { name: "Podio" }).closest("section")!;
+    expect(podio.textContent).toContain("1° posto: marcot");
+    expect(podio.textContent).toContain("3° posto: Tu");
     // Gli XP: 100 a gara finita, 5 per km di corsa, 25 per il terzo posto, 2 per ogni punto di rating.
     expect(screen.getByText("+227 XP")).toBeTruthy();
     const xp = Object.fromEntries([...document.querySelectorAll("ul li")].map((li) => [li.firstElementChild!.textContent, li.lastElementChild!.textContent]));
@@ -84,6 +88,16 @@ describe("risultato della gara", () => {
     expect(screen.getByText("Primo posto")).toBeTruthy();
   });
 
+  it("bici: la velocità media al posto del ritmo; il secondo posto ha il suo nome", async () => {
+    await mostra(risultato(mio({ sport: "bike", place: 2, km: 18, timeMs: 1_905_000 })));
+    expect(screen.getByText("Secondo posto")).toBeTruthy();
+    expect(screen.getByText(/· 14 nov · Bici$/)).toBeTruthy();
+    expect(screen.getByText("Velocità media")).toBeTruthy();
+    expect(screen.getByText("34 km/h")).toBeTruthy();
+    expect(screen.queryByText(/\/km$/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Risultati completi" }).getAttribute("href")).toContain("/ranking");
+  });
+
   it("meno di 5 classificati nella partenza: il rating resta, e spiega perché; gli XP ci sono lo stesso", async () => {
     await mostra(risultato(mio({ classified: 3, rated: false, ratingAfter: 312, xpLines: [{ k: "finished", xp: 100 }, { k: "km", xp: 50 }], xp: 150 })));
     expect(screen.getByText("Il rating non cambia: servono almeno 5 atleti classificati nella stessa partenza.")).toBeTruthy();
@@ -120,8 +134,15 @@ describe("risultato della gara", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continua" }));
     // Sotto c'è il risultato, con i 150 XP della promozione e il modo di rivedere la schermata.
     expect(await screen.findByRole("heading", { name: "Risultato della gara" })).toBeTruthy();
-    expect(screen.getByText("Promozione").parentElement!.textContent).toContain("+150");
+    expect(screen.getByText("Promozione di lega").parentElement!.textContent).toContain("+150");
     expect(screen.getByRole("button", { name: /Promosso in Passo/ })).toBeTruthy();
+    expect(screen.getByText("Nuovo pettorale sbloccato")).toBeTruthy();
+    expect(screen.getByText("Pettorale Passo")).toBeTruthy();
+    // Chiusa la schermata, il focus va al titolo; riaperta dalla riga del rating, torna a quella riga.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Risultato della gara" })));
+    fireEvent.click(screen.getByRole("button", { name: /Promosso in Passo/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continua" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /Promosso in Passo/ })));
     cleanup();
     // Alla seconda apertura si va dritti al risultato.
     await mostra(risultato(promosso));
@@ -137,6 +158,22 @@ describe("risultato della gara", () => {
   });
 });
 
+describe("la tua nuova posizione (Figma E5)", () => {
+  it("dopo una promozione: «promosso in…», i posti guadagnati sul mio rigo e «1 punto avanti»", async () => {
+    const promosso = mio({ ratingBefore: 338, ratingAfter: 361, leagueAfter: "passo", move: "up" });
+    const vicini = [
+      { userId: "u1", username: "marcot", rating: 362, league: "passo" as const, rank: 19 },
+      { userId: "io", username: "elenab", rating: 361, league: "passo" as const, rank: 20 },
+      { userId: "u3", username: "paolov", rating: 355, league: "passo" as const, rank: 21 },
+    ];
+    await mostra(<CityMoveScreen event={corsa} result={promosso} move={toCityMove({ city_id: "it-milano", city: "Milano", discipline: "run", rank_before: 41, rank_after: 20, total_after: 180 })}
+      today={{ near: vicini, mine: vicini[1]!, ahead: vicini[0] }} userId="io" athleteLinks />);
+    expect(screen.getByText("Rating 338 › 361 · promosso in Passo")).toBeTruthy();
+    expect(screen.getByText("Tu · elenab").closest("li")!.textContent).toContain("▲ 21");
+    expect(screen.getByText("1 punto avanti")).toBeTruthy();
+  });
+});
+
 describe("classifica della gara", () => {
   it("si apre sulla mia partenza; «Tutte» le mostra una sotto l'altra, ognuna con i suoi posti", async () => {
     await mostra(<RaceRankingScreen event={corsa} groups={classifica} athleteLinks />);
@@ -148,7 +185,7 @@ describe("classifica della gara", () => {
     expect(screen.getByText("marcot").closest("a")!.getAttribute("href")).toBe("/app/athletes/u1");
     expect(screen.getByText("elenab (tu)").closest("a")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Tutte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutti" }));
     expect(screen.getByRole("heading", { name: /Partenza Valle e Collina.*6 atleti/ })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /Partenza Passo.*3 atleti/ })).toBeTruthy();
     // Due primi posti, uno per partenza: ci si confronta solo con chi parte insieme.
