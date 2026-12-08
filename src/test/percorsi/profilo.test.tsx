@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AthletesScreen } from "@/components/app/Athletes";
 import { RatingGuide, StageGuide } from "@/components/app/Guides";
 import { ProfileScreen, type ProfileRating } from "@/components/app/Profile";
-import { RacesScreen, StatsScreen } from "@/components/app/Stats";
+import { InboxScreen, RacesScreen, StatsScreen } from "@/components/app/Stats";
 import type { RaceResult, RatingPoint } from "@/lib/app/stats";
 import type { AthleteRow } from "@/lib/app/social";
 import { gara, mostra } from "@/test/aiuti";
@@ -85,6 +85,17 @@ describe("Le mie gare (Figma B3)", () => {
     expect(screen.getByText("3°")).toBeTruthy();
     expect(screen.getByText("12 ott 2026 · Corsa · 10 km · 41:18")).toBeTruthy();
     expect(screen.getByText("28 set 2026 · Corsa · 8 km · Ritirato")).toBeTruthy();
+  });
+});
+
+describe("Notifiche (Figma B5)", () => {
+  it("divise in «Oggi» e «Precedenti»: quelle di oggi dicono l'ora, le altre il giorno", async () => {
+    const avviso = (id: string, created_at: string) => ({ id, kind: "new_stage", actor_id: null, actor_username: null, event_id: null, event_title: null, unread: false, created_at });
+    await mostra(<InboxScreen items={[avviso("n1", new Date().toISOString()), avviso("n2", "2026-12-06T09:00:00Z")]} />);
+    const [oggi, prima] = screen.getAllByRole("heading", { level: 2 });
+    expect([oggi!.textContent, prima!.textContent]).toEqual(["Oggi", "Precedenti"]);
+    expect(screen.getByText("6 dic")).toBeTruthy();
+    expect(screen.getAllByText(/^\d{2}:\d{2}$/)).toHaveLength(1);
   });
 });
 

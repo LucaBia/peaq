@@ -228,43 +228,54 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
  */
 export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   const { t, lang } = useAppLang();
-  const when = (s: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: RACE_TZ });
+  const loc = lang === "it" ? "it-IT" : "en-GB";
+  // «Oggi» and «Precedenti» as in Figma B5, by the Italian calendar day; today's ones say the time, the others the day.
+  const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: RACE_TZ });
+  const today = dayKey(new Date()), isToday = (s: string) => dayKey(new Date(s)) === today;
+  const when = (s: string) => (isToday(s) ? new Date(s).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", timeZone: RACE_TZ }) : new Date(s).toLocaleDateString(loc, { day: "numeric", month: "short", timeZone: RACE_TZ }));
   const known = items.filter((n) => n.kind === "new_follower" || n.kind === "race_result" || n.kind === "waitlist_offer" || n.kind === "new_stage" || n.kind === "membership_done" || n.kind === "membership_rejected" || (n.kind === "event_message" && !!n.body)
     // Races missed without cancelling (docs/sql/30): the warning after the first, the pause from the second.
     || n.kind === "absence_warning" || n.kind === "absence_pause");
+  const groups = ([[t.inbox.today, known.filter((n) => isToday(n.created_at))], [t.inbox.earlier, known.filter((n) => !isToday(n.created_at))]] as const).filter(([, list]) => list.length > 0);
   const row = "flex min-h-16 items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  const item = (n: AppNotification) => {
+    const result = n.kind === "race_result", offer = n.kind === "waitlist_offer", stage = n.kind === "new_stage", message = n.kind === "event_message";
+    const card = n.kind === "membership_done" ? "done" : n.kind === "membership_rejected" ? "rejected" : null;
+    const absence = n.kind === "absence_warning" || n.kind === "absence_pause";
+    const inner = <>
+      <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || offer || stage || message || card || absence ? "bg-muted" : "bg-primary text-white")} aria-hidden>{card ? <IdCard className="size-5" /> : absence ? <CalendarX className="size-5" /> : message ? <Megaphone className="size-5" /> : result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block">{card ? (card === "done" ? t.persone31.membershipDone : t.persone31.membershipRejected) : absence ? (n.kind === "absence_pause" ? t.gare30.inbox.pause : n.event_title ? fmt(t.gare30.inbox.warning, { race: n.event_title }) : t.gare30.inbox.warningAny) : message ? <><span className="block font-medium">{n.event_title ? fmt(t.inbox.message, { race: n.event_title }) : t.inbox.messageAny}</span><span className="block whitespace-pre-line text-[0.9375rem]">{n.body}</span></> : stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
+        <span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span>
+      </span>
+      {/* The dot is only a colour: screen readers get the word, read as part of the row. */}
+      {n.unread && <span className="size-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">{t.inbox.unread}</span></span>}
+    </>;
+    return (
+      <li key={n.id}>
+        {/* A result opens its own page, an offered spot the race page; without the race (deleted) fall back to the list of my races. */}
+        {card ? <Link to="/app/documents" search={{ doc: "peaq" }} className={cn(row, tap)}>{inner}</Link>
+          : absence ? <Link to="/app/absences" className={cn(row, tap)}>{inner}</Link>
+          : message ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <div className={row}>{inner}</div>)
+          : stage ? <Link to="/app/stage" className={cn(row, tap)}>{inner}</Link>
+          : result ? (n.event_id ? <Link to="/app/events/$eventId/result" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
+          : offer ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
+          : n.actor_id ? <Link to="/app/athletes/$userId" params={{ userId: n.actor_id }} className={cn(row, tap)}>{inner}</Link>
+          : <div className={row}>{inner}</div>}
+      </li>
+    );
+  };
   if (known.length > 0) return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
-      <ul className="mx-4 mb-8 mt-2 divide-y overflow-hidden rounded-3xl border">
-        {known.map((n) => {
-          const result = n.kind === "race_result", offer = n.kind === "waitlist_offer", stage = n.kind === "new_stage", message = n.kind === "event_message";
-          const card = n.kind === "membership_done" ? "done" : n.kind === "membership_rejected" ? "rejected" : null;
-          const absence = n.kind === "absence_warning" || n.kind === "absence_pause";
-          const inner = <>
-            <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || offer || stage || message || card || absence ? "bg-muted" : "bg-primary text-white")} aria-hidden>{card ? <IdCard className="size-5" /> : absence ? <CalendarX className="size-5" /> : message ? <Megaphone className="size-5" /> : result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block">{card ? (card === "done" ? t.persone31.membershipDone : t.persone31.membershipRejected) : absence ? (n.kind === "absence_pause" ? t.gare30.inbox.pause : n.event_title ? fmt(t.gare30.inbox.warning, { race: n.event_title }) : t.gare30.inbox.warningAny) : message ? <><span className="block font-medium">{n.event_title ? fmt(t.inbox.message, { race: n.event_title }) : t.inbox.messageAny}</span><span className="block whitespace-pre-line text-[0.9375rem]">{n.body}</span></> : stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
-              <span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span>
-            </span>
-            {/* The dot is only a colour: screen readers get the word, read as part of the row. */}
-            {n.unread && <span className="size-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">{t.inbox.unread}</span></span>}
-          </>;
-          return (
-            <li key={n.id}>
-              {/* A result opens its own page, an offered spot the race page; without the race (deleted) fall back to the list of my races. */}
-              {card ? <Link to="/app/documents" search={{ doc: "peaq" }} className={cn(row, tap)}>{inner}</Link>
-                : absence ? <Link to="/app/absences" className={cn(row, tap)}>{inner}</Link>
-                : message ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <div className={row}>{inner}</div>)
-                : stage ? <Link to="/app/stage" className={cn(row, tap)}>{inner}</Link>
-                : result ? (n.event_id ? <Link to="/app/events/$eventId/result" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
-                : offer ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/races" className={cn(row, tap)}>{inner}</Link>)
-                : n.actor_id ? <Link to="/app/athletes/$userId" params={{ userId: n.actor_id }} className={cn(row, tap)}>{inner}</Link>
-                : <div className={row}>{inner}</div>}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="mb-8 mt-2 space-y-5 px-4">
+        {groups.map(([label, list]) => (
+          <section key={label}>
+            <h2 className="px-4 pb-2">{label}</h2>
+            <ul className="divide-y overflow-hidden rounded-3xl border">{list.map(item)}</ul>
+          </section>
+        ))}
+      </div>
     </main>
   );
   return (
