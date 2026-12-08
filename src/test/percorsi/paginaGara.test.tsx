@@ -98,7 +98,7 @@ describe("pagina gara · iscrizione a pagamento", () => {
   it("con una gara gratis da usare: interruttore acceso, niente pagamento, iscritto subito", async () => {
     mia = situazione({ free_credits: 1 });
     rotta.search = { step: "signup" };
-    quandoRpc("my_details", [{ first_name: null, last_name: null, emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
+    quandoRpc("my_details", [{ first_name: "Elena", last_name: "Bianchi", emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
     quandoRpc("register_for_event", () => { mia = situazione({ status: "confirmed", league: "collina", taken: 35, my_price_cents: 0 }); return "confirmed"; });
     mostraPagina(<Pagina />);
 
@@ -114,7 +114,7 @@ describe("pagina gara · iscrizione a pagamento", () => {
 
   it("un rifiuto del database («non è la tua lega») resta sul modulo con la spiegazione", async () => {
     rotta.search = { step: "signup" };
-    quandoRpc("my_details", [{ first_name: null, last_name: null, emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
+    quandoRpc("my_details", [{ first_name: "Elena", last_name: "Bianchi", emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
     quandoRpc("register_for_event", erroreDb("not_your_league"));
     mostraPagina(<Pagina />);
     fireEvent.click(await screen.findByRole("button", { name: "Vai al pagamento" }));
@@ -127,7 +127,7 @@ describe("pagina gara · lista d'attesa e posto offerto", () => {
   it("gara piena: «Esaurito» con i numeri, ci si mette in lista e si vede il proprio posto in fila", async () => {
     mia = situazione({ taken: 60 });
     quandoRpc("events_summary", [{ event_id: ID, taken: 60, waiting: 4, opens_at: null, opens_at_all: null, closes_at: null }]);
-    quandoRpc("my_details", [{ first_name: null, last_name: null, emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
+    quandoRpc("my_details", [{ first_name: "Elena", last_name: "Bianchi", emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
     quandoRpc("register_for_event", () => { mia = situazione({ status: "waiting", league: "collina", taken: 60, waiting_position: 5 }); return "waiting"; });
     mostraPagina(<Pagina />);
 
@@ -147,7 +147,7 @@ describe("pagina gara · lista d'attesa e posto offerto", () => {
 
   it("posto offerto: 12 ore per prenderlo; preso con il credito a metà prezzo e poi annullato con rimborso", async () => {
     mia = situazione({ status: "offered", league: "collina", taken: 60, offered_until: tra(12), half_credits: 1, emergency_name: "Marta Rossi", emergency_phone: "333 1234567" });
-    quandoRpc("my_details", [{ first_name: null, last_name: null, emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
+    quandoRpc("my_details", [{ first_name: "Elena", last_name: "Bianchi", emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
     quandoRpc("register_for_event", () => { mia = situazione({ status: "confirmed", league: "collina", taken: 60, my_price_cents: 500, payment_status: "paid" }); return "confirmed"; });
     quandoRpc("cancel_registration", () => { mia = situazione({ status: "cancelled_by_user", taken: 59 }); return "refund"; });
     mostraPagina(<Pagina />);

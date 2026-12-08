@@ -149,13 +149,43 @@ export function emergencyProblem(name: string, phone: string): "name" | "phone" 
 export type RegisterOutcome = "confirmed" | "pending_payment" | "waiting";
 export type CancelOutcome = "refund" | "no_refund" | "cancelled";
 const ERRORS = ["not_open", "emergency_required", "invalid_league", "not_your_league", "locked", "already", "no_free_credit", "incomplete_profile", "closed",
-  "code_not_found", "code_expired", "code_other_event", "code_used", "code_exhausted"] as const;
+  "code_not_found", "code_expired", "code_other_event", "code_used", "code_exhausted",
+  // docs/sql/30: first and last name missing, signups paused after two races missed without cancelling.
+  "name_required", "absences_pause"] as const;
 export type RegisterError = (typeof ERRORS)[number] | "generic";
 /** The code of a database error ("closed", "not_your_league"…): the whole message, so a longer one that only contains the word stays "generic". */
 export const registerError = (e: unknown): RegisterError => {
   const message = ((e as { message?: string } | null)?.message ?? "").trim();
   return ERRORS.find((code) => code === message) ?? "generic";
 };
+
+/** When the pause of `absences_pause` ends: the database writes it in the error's details (UTC, "2026-12-05T10:00:00Z"). */
+export const pauseUntilOf = (e: unknown): string | null => {
+  const d = ((e as { details?: string | null } | null)?.details ?? "").trim();
+  return d && !Number.isNaN(Date.parse(d)) ? d : null;
+};
+
+/** First and last name, asked at the first race (docs/sql/30): both required, 60 characters at most (the columns of `athlete_details`). */
+export const NAME_MAX = 60;
+export function nameProblem(first: string, last: string): "first" | "last" | null {
+  return !first.trim() || first.trim().length > NAME_MAX ? "first" : !last.trim() || last.trim().length > NAME_MAX ? "last" : null;
+}
+/** True when «Dati personali» have both names; null while they are not known (then nothing is asked). */
+export const hasName = (d: { first_name: string | null; last_name: string | null } | null | undefined): boolean | null =>
+  d ? !!d.first_name?.trim() && !!d.last_name?.trim() : null;
+
+/**
+ * Races missed without cancelling in the last 6 months (docs/sql/30, `my_absences`): how many, which, and until when
+ * signups are paused (null when they are not). The rule is the database's: two absences = a week without signups.
+ */
+export type Absences = { count: number; pauseUntil: string | null; races: { eventId: string; title: string; startsAt: string }[] };
+type AbsencesDb = { count?: number | null; pause_until?: string | null; races?: { event_id: string; title: string; starts_at: string }[] | null };
+export const toAbsences = (d: AbsencesDb | null | undefined): Absences => ({
+  count: d?.count ?? 0, pauseUntil: d?.pause_until ?? null,
+  races: (d?.races ?? []).map((r) => ({ eventId: r.event_id, title: r.title, startsAt: r.starts_at })),
+});
+/** The pause still running at `now`, or null. */
+export const activePause = (a: Absences | null | undefined, now = Date.now()) => (a?.pauseUntil && Date.parse(a.pauseUntil) > now ? a.pauseUntil : null);
 
 /**
  * Discount codes (docs/sql/27): written by an admin, typed by hand by the athlete. A code and a credit never add up:
@@ -207,6 +237,12 @@ export const registrationService = {
     const { data, error } = await rpc(fn("check_discount_code"), { _event_id: eventId, _code: normalizeCode(code), _use_free: useFree });
     if (error) throw error;
     return toCodeCheck(data as CodeCheckDb);
+  },
+  /** My missed races and the pause (docs/sql/30). Throws when the function is missing: callers then show nothing. */
+  async absences(): Promise<Absences> {
+    const { data, error } = await rpc(fn("my_absences"));
+    if (error) throw error;
+    return toAbsences(data as AbsencesDb | null);
   },
   async credits(): Promise<Credit[]> {
     return (await rows<CreditDb>(fn("my_credits"))).filter((c): c is CreditDb & { kind: Credit["kind"] } => c.kind === "free" || c.kind === "half_price")

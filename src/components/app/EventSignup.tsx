@@ -8,12 +8,14 @@ import { fmt, useAppLang, type AppDict, type AppLang } from "@/lib/app/i18n";
 import { lobbyPhaseAt } from "@/lib/app/lobby";
 import type { League } from "@/lib/app/rating";
 import {
-  cancelInfo, CODE_MAX, emergencyProblem, euros, isCodeShape, priceFor, registrationService, signupBar, signupState,
+  cancelInfo, CODE_MAX, emergencyProblem, euros, isCodeShape, nameProblem, priceFor, registrationService, signupBar, signupState,
   type CancelInfo, type CancelOutcome, type CodeCheck, type RegisterError, type RegisterOutcome, type Registration, type SignupState,
 } from "@/lib/app/registration";
 import { cn } from "@/lib/utils";
 import { PhotoConsent, type Pill } from "./Events";
 import { LobbyEntry } from "./Lobby";
+import { CalendarSheet } from "./AddToCalendar";
+import { NameFields, PausedBar, PauseBanner, useSignupErrorText } from "./EventExtras";
 import { BackHeader, Checkbox, Field, Notice, PrimaryButton, Sheet, TextInput } from "./ui";
 
 /**
@@ -102,12 +104,14 @@ export type Left = { outcome: CancelOutcome; kind: CancelInfo["kind"]; cents: nu
  * up the bar is the lobby, when it is open (Figma C6), and cancelling is in the "…" menu of the page: the page then
  * opens the cancel sheet kept here (`leaving`).
  */
-export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, cancelError, onStart, onCancel, leaving: leavingProp, onLeaving, opensAtAll }: {
+export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, cancelError, onStart, onCancel, leaving: leavingProp, onLeaving, opensAtAll, pausedUntil }: {
   event: AppEvent; reg: Registration | null | undefined; loading?: boolean | undefined;
   /** The cancel sheet, when the page opens it too. */
   leaving?: boolean | undefined; onLeaving?: ((o: boolean) => void) | undefined;
   /** When signup opens for everyone (docs/sql/24), to say whether my date is an early one. */
   opensAtAll?: string | null | undefined;
+  /** Signups paused after two races missed without cancelling (docs/sql/30): the main button is off until then. */
+  pausedUntil?: string | null | undefined;
   /** Set when my registration could not be read. */
   onRetry?: (() => void) | undefined;
   saving: boolean; left?: Left | null | undefined; cancelError?: "started" | "generic" | null | undefined;
@@ -136,6 +140,8 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
   }
   const price = priceFor(r.priceCents, { half: r.halfCredits, free: r.freeCredits }, false);
   const mine = euros(r.myPriceCents ?? price.cents, lang);
+  // Two races missed without cancelling: signing up, the waiting list and an offered spot wait for the end of the pause.
+  const paused = !!pausedUntil && (bar.primary === "signup" || bar.primary === "waitlist" || bar.primary === "accept");
   // Before the opening: "for you… · for everyone…" only when my Tappa opens signup earlier; without the date for everyone, as before.
   const early = !!opensAtAll && Date.parse(opensAtAll) > Date.parse(r.opensAt);
   const notOpen = !opensAtAll ? fmt(tr.offNotOpen, when(r.opensAt)) : early ? fmt(t.ev.offEarly, { ...when(r.opensAt), all: when(opensAtAll).date }) : fmt(t.ev.offOpens, when(r.opensAt));
@@ -158,16 +164,18 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
       {/* On the waiting list the note is white on black, as in Figma. */}
       {note && (state === "waiting" || state === "waiting_closed" ? <p role="status" className="rounded-2xl bg-foreground p-4 text-sm text-background">{note}</p> : <Notice>{note}</Notice>)}
       {off && <button type="button" disabled className={offCls}>{off}</button>}
-      {bar.primary === "signup" && <PrimaryButton disabled={saving} onClick={onStart}>{r.priceCents > 0 ? fmt(tr.signupPrice, { p: euros(price.cents, lang) }) : tr.signup}</PrimaryButton>}
-      {bar.primary === "waitlist" && <PrimaryButton disabled={saving} onClick={onStart}>{tr.waitlist}</PrimaryButton>}
-      {bar.primary === "accept" && <PrimaryButton disabled={saving} onClick={onStart}>{tr.accept}</PrimaryButton>}
+      {paused ? <PausedBar until={pausedUntil!} label={bar.primary === "waitlist" ? tr.waitlist : bar.primary === "accept" ? tr.accept : tr.signup} /> : <>
+        {bar.primary === "signup" && <PrimaryButton disabled={saving} onClick={onStart}>{r.priceCents > 0 ? fmt(tr.signupPrice, { p: euros(price.cents, lang) }) : tr.signup}</PrimaryButton>}
+        {bar.primary === "waitlist" && <PrimaryButton disabled={saving} onClick={onStart}>{tr.waitlist}</PrimaryButton>}
+        {bar.primary === "accept" && <PrimaryButton disabled={saving} onClick={onStart}>{tr.accept}</PrimaryButton>}
+      </>}
       {bar.primary === "pay" && <PayLink url={r.paymentUrl}>{tr.payNow}</PayLink>}
       {bar.secondary && (
         <PrimaryButton variant={bar.secondary === "decline" ? "ghost" : "outline"} loading={saving} onClick={() => setLeaving(true)}>
           {bar.secondary === "leave" ? tr.leave : bar.secondary === "decline" ? tr.decline : tr.cancel}
         </PrimaryButton>
       )}
-      {state === "open" && <p className="text-center text-xs text-muted-foreground">{fmt(tr.closesNote, when(r.closesAt))}</p>}
+      {state === "open" && !paused && <p className="text-center text-xs text-muted-foreground">{fmt(tr.closesNote, when(r.closesAt))}</p>}
       {sheet}
     </div>
   );
@@ -205,7 +213,9 @@ function CancelSheet({ event: e, reg: r, open, onOpenChange, saving, onYes }: { 
 
 export type SignupInput = { league: League | null; emergencyName: string; emergencyPhone: string; useFree: boolean; photos: boolean;
   /** The discount code, only when the database said it is the one that sets the price (docs/sql/27). */
-  code?: string | null };
+  code?: string | null;
+  /** First and last name, typed here when «Dati personali» had none: the page saves them before the signup (docs/sql/30). */
+  name?: { first: string; last: string } | undefined };
 type SignupDone = { outcome: RegisterOutcome; photosFailed: boolean };
 
 /**
@@ -213,7 +223,7 @@ type SignupDone = { outcome: RegisterOutcome; photosFailed: boolean };
  * required), the photo consent, the rules to accept when the race has them, a free race to use if I have one, the
  * total. The button says what is missing. Once sent it becomes the page that says how it went (`done`).
  */
-export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, contact, photos: savedPhotos, saving, error, done, onSubmit, onBack }: {
+export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, contact, photos: savedPhotos, saving, error, done, onSubmit, onBack, needName, pausedUntil }: {
   event: AppEvent; reg: Registration;
   /** A free spot, the waiting list (the race is full) or an offered spot to take. */
   mode: "open" | "full" | "offered";
@@ -223,8 +233,12 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
   /** The emergency contact of «Dati personali», once it has been read: it fills the two fields until I type. */
   contact?: { name: string | null; phone: string | null } | undefined;
   /** My current choice on race photos (undefined while it is not known): never ticked for me. */
-  photos: boolean | undefined; saving: boolean; error: RegisterError | null; done: SignupDone | null;
+  photos: boolean | undefined; saving: boolean; error: RegisterError | "name_save" | null; done: SignupDone | null;
   onSubmit: (v: SignupInput) => void; onBack: () => void;
+  /** «Dati personali» have no first and last name: the form asks for them (docs/sql/30). */
+  needName?: boolean | undefined;
+  /** Signups paused until then (docs/sql/30): the form says it and its button stays off. */
+  pausedUntil?: string | null | undefined;
 }) {
   const { t, lang } = useAppLang();
   const tr = t.reg;
@@ -236,6 +250,9 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
   const [accepted, setAccepted] = useState(false);
   const [wantFree, setWantFree] = useState(false);
   const [check, setCheck] = useState<CodeCheck | null>(null);
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const errorText = useSignupErrorText();
 
   // A race without starts takes any league: mine. With starts, only my own among them (one start takes everyone).
   const options = e.waves.length > 0 ? startLeagues(e, own) : [...new Set(own)];
@@ -257,8 +274,10 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const rating = league ? ratings.find((x) => x.league === league && (e.discipline === "both" || x.discipline === e.discipline))?.rating : undefined;
   const contactProblem = emergencyProblem(emName, emPhone);
+  const namesMissing = needName ? nameProblem(first, last) : null;
   const missing =
     options.length === 0 ? t.ev.noOwnStart : !league ? tr.needLeague
+    : namesMissing === "first" ? t.gare30.name.needFirst : namesMissing === "last" ? t.gare30.name.needLast
     : contactProblem === "name" ? tr.needName : contactProblem === "phone" ? tr.needPhone : contactProblem === "phoneFormat" ? tr.needPhoneFormat
     : rules && !accepted ? tr.needRules : null;
   const refundPast = Date.parse(r.refundUntil) <= Date.now();
@@ -266,8 +285,9 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={tr.title} onBack={onBack} />
-      <form className="flex flex-1 flex-col" noValidate onSubmit={(ev) => { ev.preventDefault(); if (!missing && !saving) onSubmit({ league, emergencyName: emName, emergencyPhone: emPhone, useFree: freeOn, photos, ...(codeApplied ? { code: okCheck.code } : {}) }); }}>
+      <form className="flex flex-1 flex-col" noValidate onSubmit={(ev) => { ev.preventDefault(); if (!missing && !saving && !pausedUntil) onSubmit({ league, emergencyName: emName, emergencyPhone: emPhone, useFree: freeOn, photos, ...(codeApplied ? { code: okCheck.code } : {}), ...(needName ? { name: { first: first.trim(), last: last.trim() } } : {}) }); }}>
         <div className="flex-1 space-y-3 px-4 pb-6 pt-2">
+          {pausedUntil && <PauseBanner until={pausedUntil} />}
           <section className={cn(card, "flex items-start justify-between gap-4")}>
             <div className="min-w-0">
               <h2 className="text-xl font-medium leading-tight">{e.title}</h2>
@@ -293,6 +313,14 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
             )}
             <p className="mt-3 border-t pt-3 text-sm"><span className="text-muted-foreground">{tr.bib}: </span><span className="font-semibold tabular-nums">{bib ? `#${bib}` : tr.noBib}</span></p>
           </section>
+
+          {needName && (
+            <section className="space-y-2 pt-2">
+              <h2 className={cn(label, "px-1 text-muted-foreground")}>{t.gare30.name.title}</h2>
+              <p className="px-1 text-sm text-muted-foreground">{t.gare30.name.body}</p>
+              <NameFields first={first} last={last} onFirst={setFirst} onLast={setLast} idPrefix="reg-name" />
+            </section>
+          )}
 
           <section className="space-y-2 pt-2">
             <h2 className={cn(label, "px-1 text-muted-foreground")}>{tr.emergencyTitle} · {tr.emergencyRequired}</h2>
@@ -334,8 +362,9 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
         </div>
 
         <div className={barCls} style={barStyle}>
-          {error && <Notice tone="error">{tr.errors[error]}</Notice>}
-          <PrimaryButton type="submit" loading={saving} disabled={!!missing}>{missing ?? (waitlist ? tr.ctaWait : price.cents > 0 ? tr.ctaPay : tr.cta)}</PrimaryButton>
+          {error && <Notice tone="error">{error === "name_required" ? errorText("name") : error === "name_save" ? errorText("nameSave") : error === "absences_pause" ? errorText("pause", pausedUntil) : tr.errors[error]}</Notice>}
+          {pausedUntil ? <PausedBar until={pausedUntil} label={waitlist ? tr.ctaWait : price.cents > 0 ? tr.ctaPay : tr.cta} />
+            : <PrimaryButton type="submit" loading={saving} disabled={!!missing}>{missing ?? (waitlist ? tr.ctaWait : price.cents > 0 ? tr.ctaPay : tr.cta)}</PrimaryButton>}
         </div>
       </form>
     </main>
@@ -352,6 +381,7 @@ function SignupResult({ event: e, reg: r, name, bib, league, done, onBack }: { e
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const pay = done.outcome === "pending_payment", wait = done.outcome === "waiting";
   const p = euros(r.myPriceCents ?? r.priceCents, lang);
+  const [calendar, setCalendar] = useState(false);
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={pay ? tr.payTag : wait ? tr.waitTag : tr.doneTag} onBack={onBack} />
@@ -380,7 +410,10 @@ function SignupResult({ event: e, reg: r, name, bib, league, done, onBack }: { e
       <div className={barCls} style={barStyle}>
         {pay && <PayLink url={r.paymentUrl}>{fmt(tr.payPrice, { p })}</PayLink>}
         <PrimaryButton variant={pay ? "ghost" : "primary"} onClick={onBack}>{tr.toEvent}</PrimaryButton>
+        {/* Figma C5: «Aggiungi al calendario» under the button, once there is a spot (not on the waiting list). */}
+        {!wait && e.startsAt && <button type="button" onClick={() => setCalendar(true)} className="mx-auto flex min-h-11 items-center px-3 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{t.gare30.calendar.add}</button>}
       </div>
+      <CalendarSheet event={e} open={calendar} onOpenChange={setCalendar} />
     </main>
   );
 }

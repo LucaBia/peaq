@@ -23,6 +23,8 @@ type Draft = {
   waves: { leagues: League[]; time: string }[]; briefing: string; route: string;
   /** Full signup only (docs/sql/19): the external payment page, and when registrations open and close (empty = the usual dates). */
   payLink: string; regOpens: string; regCloses: string;
+  /** «Programma della giornata» and «Regole di questa gara» (docs/sql/30), free text. */
+  schedule: string; raceRules: string;
 };
 
 // Day and times are written and shown as in Italy, whatever the time zone of the admin's computer (lib/admin/time).
@@ -51,6 +53,7 @@ const numbers = (d: Draft) => ({
 const emptyDraft = (): Draft => ({
   title: "", description: "", discipline: "run", imagePath: null, date: "", dateTbd: false, cityId: null, location: "", meetingPoint: "",
   format: "classic", distanceKm: "", lapM: "", laps: "", capacity: "", minParticipants: "", inviteOnly: false, price: "0", signupMode: "none", waves: [], briefing: "", route: "", payLink: "", regOpens: "", regCloses: "",
+  schedule: "", raceRules: "",
 });
 const fromEvent = (e: AdminEvent): Draft => ({
   title: e.title, description: e.description ?? "", discipline: e.discipline as Disc, imagePath: e.image_path, date: toRomeInput(e.starts_at), dateTbd: e.date_tbd,
@@ -59,11 +62,16 @@ const fromEvent = (e: AdminEvent): Draft => ({
   inviteOnly: e.invite_only, price: String(e.price_cents / 100), signupMode: e.signup_mode === "choose_league" || e.signup_mode === "register" ? e.signup_mode : "none",
   waves: e.event_waves.map((w) => ({ leagues: w.leagues, time: w.starts_at ? toRomeTime(w.starts_at) : "" })), briefing: e.briefing ?? "", route: e.route_url ?? "",
   payLink: e.payment_url ?? "", regOpens: e.registration_opens_at ? toRomeInput(e.registration_opens_at) : "", regCloses: e.registration_closes_at ? toRomeInput(e.registration_closes_at) : "",
+  schedule: (e as AdminEvent & { day_schedule?: string | null }).day_schedule ?? "", raceRules: (e as AdminEvent & { race_rules?: string | null }).race_rules ?? "",
 });
+/** The two text columns of docs/sql/30, sent only when the admin changed them: before the script they don't exist yet. */
+type FormInput = EventInput & Partial<{ day_schedule: string | null; race_rules: string | null }>;
 /** Only called on a draft the form has accepted, so every number is either empty or valid. */
-const toInput = (d: Draft): EventInput => {
+const toInput = (d: Draft, base: Draft): FormInput => {
   const n = numbers(d);
   return {
+    ...(d.schedule !== base.schedule && { day_schedule: d.schedule.trim() || null }),
+    ...(d.raceRules !== base.raceRules && { race_rules: d.raceRules.trim() || null }),
     title: d.title.trim(), description: d.description.trim() || null, discipline: d.discipline, image_path: d.imagePath,
     starts_at: romeToUtc(d.date)!, date_tbd: d.dateTbd, city_id: d.cityId, location: d.location.trim() || null, meeting_point: d.meetingPoint.trim() || null,
     format: d.format, distance_m: n.km.n === null ? null : Math.round(n.km.n * 1000), lap_m: n.lap.n, laps: n.laps.n, capacity: n.capacity.n, min_participants: n.min.n,
@@ -145,7 +153,7 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
 
   const save = useMutation({
     mutationFn: async ({ snap, id }: { snap: Draft; id: string | null }) => {
-      const input = toInput(snap), waves = startsChanged(snap, initial) ? toWaves(snap) : null;
+      const input = toInput(snap, initial) as EventInput, waves = startsChanged(snap, initial) ? toWaves(snap) : null;
       if (id) {
         // Starts first: the database refuses them when a league with athletes disappears or results are in, and then
         // nothing at all has been saved.
@@ -214,6 +222,12 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
           <Section title={te.secBriefing}>
             <FormField id="ev-brief" label={te.fBriefing} note={te.optional} hint={te.fBriefingHint}>
               <Textarea id="ev-brief" value={d.briefing} onChange={(e) => set({ briefing: e.target.value })} maxLength={4000} rows={5} />
+            </FormField>
+            <FormField id="ev-schedule" label={t.gare30.form.schedule} note={te.optional} hint={t.gare30.form.scheduleHint}>
+              <Textarea id="ev-schedule" value={d.schedule} onChange={(e) => set({ schedule: e.target.value })} maxLength={4000} rows={5} />
+            </FormField>
+            <FormField id="ev-race-rules" label={t.gare30.form.rules} note={te.optional} hint={t.gare30.form.rulesHint}>
+              <Textarea id="ev-race-rules" value={d.raceRules} onChange={(e) => set({ raceRules: e.target.value })} maxLength={4000} rows={5} />
             </FormField>
           </Section>
         </div>

@@ -5,6 +5,7 @@ import { ArrowLeft, Check, QrCode, Smartphone, Users } from "lucide-react";
 import { toast } from "sonner";
 import { adminExtra, canEdit, day, type AdminEvent } from "@/lib/admin/extra";
 import { adminLobby, checkInError, firstStart, raceDayRows, raceDayStats, type CheckIn, type RaceDayFilter, type RaceDayRow } from "@/lib/admin/lobby";
+import { setWithdrawn, withdrawals, withdrawError } from "@/lib/admin/raceday";
 import { dateParts } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { parseCheckinPayload } from "@/lib/app/lobby";
@@ -24,7 +25,13 @@ function useRaceDay(event: AdminEvent) {
   const key = ["admin", "registrations", event.id];
   // Several phones can check in at the same desk: the list is read again every 15 seconds.
   const list = useQuery({ queryKey: key, queryFn: () => adminExtra.registrations(event.id), refetchInterval: 15_000 });
-  const refresh = () => { void qc.invalidateQueries({ queryKey: key }); void qc.invalidateQueries({ queryKey: ["admin", "counts"] }); void qc.invalidateQueries({ queryKey: ["admin", "overview"] }); };
+  // Withdrawn on the day (docs/sql/30). Not readable (script not run yet) = no «Ritirato» button.
+  const wKey = ["admin", "withdrawals", event.id];
+  const withdrawn = useQuery({ queryKey: wKey, queryFn: () => withdrawals(event.id), refetchInterval: 15_000, retry: false });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: key }); void qc.invalidateQueries({ queryKey: wKey });
+    void qc.invalidateQueries({ queryKey: ["admin", "counts"] }); void qc.invalidateQueries({ queryKey: ["admin", "overview"] });
+  };
   const [err, setErr] = useState<string | null>(null);
   const set = useMutation({
     mutationFn: ({ userId, status }: { userId: string; status: "checked_in" | "confirmed" }) => adminExtra.setRegistration(event.id, userId, status),
@@ -33,7 +40,13 @@ function useRaceDay(event: AdminEvent) {
     onError: (e) => { setErr(t.lobby.admin.scanErrors[checkInError(e)]); refresh(); },
   });
   const act = (userId: string, status: "checked_in" | "confirmed") => { setErr(null); set.mutate({ userId, status }); };
-  return { list, refresh, err, act, busy: set.isPending };
+  const mark = useMutation({
+    mutationFn: ({ userId, on }: { userId: string; on: boolean }) => setWithdrawn(event.id, userId, on),
+    onSuccess: refresh,
+    onError: (e) => { setErr(t.gare30.raceday.errors[withdrawError(e)]); refresh(); },
+  });
+  const withdraw = withdrawn.data ? { ids: withdrawn.data, busy: mark.isPending, onMark: (userId: string, on: boolean) => { setErr(null); mark.mutate({ userId, on }); } } : null;
+  return { list, refresh, err, act, busy: set.isPending || mark.isPending, withdraw };
 }
 
 const useTime = () => { const { lang } = useAppLang(); return (iso: string) => dateParts(iso, lang).time; };
@@ -43,7 +56,7 @@ export function RaceDay({ event }: { event: AdminEvent }) {
   const { t } = useAppLang();
   const ta = t.lobby.admin;
   const time = useTime();
-  const { list, err, act, busy } = useRaceDay(event);
+  const { list, err, act, busy, withdraw } = useRaceDay(event);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<RaceDayFilter>("all");
   const all = list.data ?? [];
@@ -94,8 +107,8 @@ export function RaceDay({ event }: { event: AdminEvent }) {
                   <td className={cellCls}><span className="font-medium">{r.username ?? "—"}</span><span className="block text-xs text-muted-foreground">{[r.first_name, r.last_name].filter(Boolean).join(" ")}</span></td>
                   <td className={cellCls}>{r.league ? <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip> : "—"}</td>
                   <td className={`${cellCls} tabular-nums`}>{r.start_at ? time(r.start_at) : "—"}</td>
-                  <td className={cellCls}><CheckBadge r={r} /></td>
-                  <td className={cellCls}><div className="flex justify-end"><RowAction r={r} busy={busy} onAct={act} /></div></td>
+                  <td className={cellCls}><div className="flex flex-wrap gap-1"><CheckBadge r={r} />{withdraw?.ids.has(r.user_id) && <Badge tone="danger">{t.gare30.raceday.withdrawn}</Badge>}</div></td>
+                  <td className={cellCls}><div className="flex flex-wrap justify-end gap-1"><WithdrawAction r={r} withdraw={withdraw} /><RowAction r={r} busy={busy} onAct={act} /></div></td>
                 </tr>
               ))}
             </tbody>
@@ -103,7 +116,26 @@ export function RaceDay({ event }: { event: AdminEvent }) {
         </Panel>
       )}
       <p className="mt-4 max-w-3xl text-xs text-muted-foreground">{ta.raceDayNote}</p>
+      {withdraw && <p className="mt-1 max-w-3xl text-xs text-muted-foreground">{t.gare30.raceday.note}</p>}
     </>
+  );
+}
+
+type Withdraw = { ids: Set<string>; busy: boolean; onMark: (userId: string, on: boolean) => void } | null;
+/**
+ * «Ritirato» next to who has checked in (docs/sql/30): the results form then proposes them as withdrawn. Once marked,
+ * the same place undoes it. Nothing before the check-in or once there is a result.
+ */
+function WithdrawAction({ r, withdraw, big }: { r: RaceDayRow; withdraw: Withdraw; big?: boolean }) {
+  const { t } = useAppLang();
+  const tw = t.gare30.raceday;
+  if (!withdraw || r.status !== "checked_in") return null;
+  const on = withdraw.ids.has(r.user_id), name = r.username ?? "—";
+  return (
+    <button type="button" disabled={withdraw.busy} onClick={() => withdraw.onMark(r.user_id, !on)} aria-label={fmt(on ? tw.undoOf : tw.withdrawOf, { u: name })}
+      className={big ? cn("inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold disabled:opacity-60", on ? "text-muted-foreground" : "border-destructive text-destructive") : cn(actionCls, on ? "text-muted-foreground" : "text-destructive")}>
+      {on ? tw.undo : tw.withdraw}
+    </button>
   );
 }
 
@@ -128,7 +160,7 @@ export function RaceDayPhone({ event }: { event: AdminEvent }) {
   const { t, lang } = useAppLang();
   const ta = t.lobby.admin;
   const time = useTime();
-  const { list, refresh, err, act, busy } = useRaceDay(event);
+  const { list, refresh, err, act, busy, withdraw } = useRaceDay(event);
   const [q, setQ] = useState("");
   const [scanning, setScanning] = useState(false);
   const all = list.data ?? [];
@@ -168,7 +200,8 @@ export function RaceDayPhone({ event }: { event: AdminEvent }) {
                   <span className="block truncate text-xs text-muted-foreground">{[[r.first_name, r.last_name].filter(Boolean).join(" ") || null, r.league ? t.leagues[r.league] : null, r.start_at ? time(r.start_at) : null].filter(Boolean).join(" · ")}</span>
                 </span>
                 {r.status !== "confirmed" && <CheckBadge r={r} />}
-                <RowAction r={r} busy={busy} onAct={act} big />
+                {withdraw?.ids.has(r.user_id) && <Badge tone="danger">{t.gare30.raceday.withdrawn}</Badge>}
+                <div className="flex shrink-0 flex-col items-end gap-1"><RowAction r={r} busy={busy} onAct={act} big /><WithdrawAction r={r} withdraw={withdraw} big /></div>
               </li>
             ))}
           </ul>

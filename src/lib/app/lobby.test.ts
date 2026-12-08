@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatItems, checkinPayload, countdown, initials, lobbyPhaseAt, lobbyWindow, parseCheckinPayload, relativeDay, sendError, toGrids, toLobbyMessage, toLobbyState, type LobbyMessage } from "./lobby";
+import { chatItems, checkinPayload, countdown, GRID_PER_ROW, gridRow, initials, lobbyPhaseAt, lobbyWindow, parseCheckinPayload, relativeDay, sendError, toGrids, toLobbyMessage, toLobbyState, type LobbyMessage } from "./lobby";
 import { qrPath } from "./qr";
 
 const START = "2027-01-31T15:05:00Z"; // the pilot race: 16:05 in Italy
@@ -101,7 +101,20 @@ describe("mapping what the database gives", () => {
     const g = toGrids([{ number: 0, leagues: [], starts_at: null, total: 1, athletes: null }, { number: 2, leagues: ["passo"], starts_at: null, total: 2, athletes: [] }, { number: 1, leagues: ["vetta", "peaq"], starts_at: START, total: 3,
       athletes: [{ user_id: "u", username: "marcor", bib_number: 334, league: "vetta", rating: 641, me: true, following: null }] }]);
     expect(g.map((x) => x.number)).toEqual([1, 2, 0]);
-    expect(g[0]!.athletes[0]).toEqual({ userId: "u", username: "marcor", bib: 334, league: "vetta", rating: 641, me: true, following: false });
+    // Before docs/sql/30 there are no grid positions.
+    expect(g[0]!.athletes[0]).toEqual({ userId: "u", username: "marcor", bib: 334, league: "vetta", rating: 641, me: true, following: false, position: null });
+    expect(g[0]!.positions).toBe(false);
+  });
+  it("keeps the grid positions of docs/sql/30 only where the start has them", () => {
+    const g = toGrids([
+      { number: 1, leagues: ["cresta"], starts_at: START, total: 3, positions: true, athletes: [{ user_id: "a", username: "a", bib_number: 1, league: "cresta", rating: 600, me: false, following: false, position: 2 }] },
+      { number: 2, leagues: ["collina"], starts_at: START, total: 1, positions: false, athletes: [{ user_id: "b", username: "b", bib_number: 2, league: "collina", rating: 300, me: true, following: false, position: 1 }] },
+    ]);
+    expect(g.map((x) => [x.positions, x.athletes[0]!.position])).toEqual([[true, 2], [false, null]]);
+  });
+  it("puts two athletes per row on the grid, as in Figma", () => {
+    expect(GRID_PER_ROW).toBe(2);
+    expect([1, 2, 3, 4, 5, 6].map(gridRow)).toEqual([1, 1, 2, 2, 3, 3]);
   });
 });
 
