@@ -5,7 +5,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 ## In breve
 
 - `Giometto` è avanti a `main`, che non è cambiato: il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–31. Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–32. Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento, lobby e check-in, club, regole di gioco versione 4.
 - Build, `tsc` e 635 test passano. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
@@ -13,7 +13,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
 ## Da fare, in ordine
 
 1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable). **Va fatto prima degli inviti della gara pilota (entro il 16 dicembre)**: il sito pubblicato oggi non ha la conferma delle gare.
-2. **Lovable**: allinearlo agli script 01–31. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
+2. **Lovable**: allinearlo agli script 01–32. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
 3. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare il sito.
 4. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano. Si trovano con `grep -rn "as DbFunction\|as never" src/lib`.
 5. **Subito dopo la pubblicazione**, due regole che il sito vecchio non rispettava:
@@ -21,8 +21,7 @@ Aggiornate all'8 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `do
      `alter policy "Athletes add pending documents" on public.athlete_documents with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null and consent_at is not null and (storage_path is null or storage_path like auth.uid()::text || '/%') and organization is distinct from 'PEAQ');`
    - nome e cognome obbligatori alla prima gara (l'app nuova li chiede già):
      `create or replace function public.peaq_name_required() returns boolean language sql immutable set search_path = public as $$ select true $$;`
-6. **Supabase › Authentication**: attivare «Secure password change».
-7. **Controllo online**: pagine Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (dall'8 dicembre tutti riaccettano); pannello › gara pilota › Iscritti.
+6. **Controllo online**: pagine Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (dall'8 dicembre tutti riaccettano); pannello › gara pilota › Iscritti.
 
 ## Prima della gara pilota
 
@@ -50,6 +49,9 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `29` | **Regole versione 4**, partenze unite, correzione di una sola gara, lista di controllo obbligatoria, premi degli inviti automatici |
 | `30` | Gara annullata con avviso, assenze e pausa, posizioni in griglia, «Chi partecipa», programma e regole della gara, ritirati sul posto, nome e cognome (spento) |
 | `31` | Sospensione, motivo e limiti delle segnalazioni, prossima gara nel profilo, città di casa e «ospite», frecce dei club, avviso della tessera |
+| `32` | **Sicurezza** (8 dicembre): `has_role` solo con l'accesso; le 12 tabelle iniziali con i soli permessi che usano i due siti (senza accesso: leggere `cities` e iscriversi a `waitlist`; con l'accesso: leggere, più le scritture dirette che fanno i siti su `events`, `athlete_documents`, `onboarding_progress`, `notification_preferences`, `waitlist`); chiave esterna verso `auth.users` su queste ultime tre; `search_path` fisso su 5 funzioni |
+
+**Supabase › Authentication › Email** (8 dicembre): «Secure password change» acceso, password di almeno 8 caratteri con minuscole, maiuscole e numeri (come già l'app).
 
 **Firme cambiate** (tolte e ricreate con parametri facoltativi, le chiamate per nome del sito vecchio funzionano): `register_for_event` (27), `report_athlete`, `lobby_report`, `admin_list_reports` (31). `admin_attention` vecchia rinominata `peaq_attention_base` (31). Il dettaglio è nell'intestazione di ogni script.
 
@@ -88,5 +90,5 @@ Le stesse soglie e gli XP sono anche nel codice (`lib/app/rating.ts`) e nella si
 - **Lavori pianificati che mancano**: offerte scadute della lista d'attesa (si chiudono alla prima azione sulla gara), istantanea settimanale dei club (la scrive la prima lettura del lunedì), certificati e segnalazioni da cancellare (dal pannello). Con `pg_cron` si possono automatizzare.
 - **Messaggi agli iscritti** e avvisi nuovi: il sito vecchio non li mostra. Non mandarne prima del merge.
 - **Annullare una pubblicazione** non toglie il premio dell'invito.
-- **Sicurezza da sistemare**: `has_role` eseguibile da `anon`; permessi di scrittura predefiniti su alcune tue tabelle (vedi `02b`); `events.created_by` leggibile senza accesso; tre tabelle senza chiave esterna sull'utente.
+- **Sicurezza**: i quattro punti aperti sono chiusi dallo script 32 (`events` non si legge più senza accesso, quindi neanche `created_by`). Restano, da decidere insieme: i permessi predefiniti di Supabase per le **tabelle future** (nascono aperte ad `anon` e `authenticated`: chiuderle come in `02b` e `32`); l'estensione **`pg_graphql`**, che nessun sito usa (i 206 avvisi del Security Advisor sono quasi tutti le 160 funzioni dell'app e le 42 tabelle viste da GraphQL); la **protezione dalle password rubate** di Supabase, solo con il piano Pro; l'inserimento di `anon` in `waitlist` da togliere dopo il merge.
 - **Ancora a mano**: email di accesso solo in italiano e con i vecchi colori; lint con 4875 errori di sola formattazione.
