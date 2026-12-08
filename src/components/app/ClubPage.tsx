@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { clubTint, NextRaceCard, OutingCards } from "./ClubOutings";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
-import { BackHeader, BottomBar, ButtonLink, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
+import { BackHeader, BottomBar, ButtonLink, Loading, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
 export type ClubTab = "board" | "ranking";
 export type PostAction = "delete" | "pin" | "unpin" | "hide";
@@ -30,7 +30,7 @@ const sheetRow = "flex min-h-14 w-full items-center text-left text-[1.0625rem] d
 const linkBtn = "block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** A group of the club score drawn after a «+» or «=» (Figma G4), with the sign in front. */
 const sign = "relative flex flex-col-reverse pl-5 before:absolute before:left-0 before:top-1 before:text-lg before:text-muted-foreground";
-const Spinner = () => <div className="flex justify-center py-10"><Loader2 className="size-7 animate-spin text-muted-foreground" aria-hidden /></div>;
+const Spinner = () => <Loading className="py-10" />;
 
 function Person({ name, league, className }: { name: string; league?: string | null; className?: string }) {
   return <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full border-2 bg-muted font-medium", className)} style={league ? { borderColor: `var(--league-${league})` } : undefined}>{initials(name)}</span>;
