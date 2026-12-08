@@ -88,7 +88,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
               {r.provisional && left > 0 ? <span className="text-muted-foreground">{left === 1 ? t.prof.provisionalLeft1 : fmt(t.prof.provisionalLeft, { n: left })}</span>
                 : delta != null ? <span className={cn("tabular-nums", delta > 0 ? "text-success" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>{fmt(t.prof.lastRace, { n: deltaText(delta) })}</span>
                 : <span />}
-              <span className="font-medium">{next ? fmt(t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</span>
+              <span className="font-medium">{next ? fmt(LEAGUE_FLOOR[next] - r.rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</span>
             </div>
             <LeagueBar league={league} rating={r.rating} />
           </Link>

@@ -28,7 +28,9 @@ const MEDAL = {
 /** "17 punti a Vetta", or "la lega più alta" in PEAQ. */
 const toNext = (league: League, rating: number, t: AppDict) => {
   const next = nextLeague(league);
-  return next ? fmt(t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - rating), league: t.leagues[next] }) : t.res.topLeague;
+  if (!next) return t.res.topLeague;
+  const n = Math.max(0, LEAGUE_FLOOR[next] - rating);
+  return fmt(n === 1 ? t.rank.toNext1 : t.rank.toNext, { n, league: t.leagues[next] });
 };
 /** How far the rating is inside its league, 0–1, for the thin bar. */
 const leagueSpan = (league: League, rating: number) => {

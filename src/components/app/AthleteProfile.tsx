@@ -149,7 +149,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
             </div>
             <div className="mt-5 h-2.5 rounded-full bg-black/10" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: leagueColorVar(them.league) }} /></div>
             <p className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
-              <span className="font-semibold">{next ? fmt(t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - them.rating), league: t.leagues[next] }) : t.soc.topLeague}</span>
+              <span className="font-semibold">{next ? fmt(LEAGUE_FLOOR[next] - them.rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - them.rating), league: t.leagues[next] }) : t.soc.topLeague}</span>
               {last && <span className="text-black/65">{arrow(last.delta)} {fmt(t.stats.chartDelta1, { n: signed(last.delta) })}</span>}
             </p>
             {/* The two ratings side by side, in one sentence: who has more, and by how much. */}
@@ -157,7 +157,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
               <p className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white/80 px-4 py-3 text-sm">
                 <span className="font-medium">
                   {diff > 0 ? fmt(t.soc.ahead, { p: points(diff), name: a.username }) : diff < 0 ? fmt(t.soc.behind, { p: points(-diff), name: a.username }) : t.soc.same}
-                  {diff < 0 && <span className="block font-normal text-black/65">{fmt(t.rank.toPass, { n: pointsToPass(them.rating, them.rating + diff), name: a.username })}</span>}
+                  {diff < 0 && <span className="block font-normal text-black/65">{fmt(pointsToPass(them.rating, them.rating + diff) === 1 ? t.rank.toPass1 : t.rank.toPass, { n: pointsToPass(them.rating, them.rating + diff), name: a.username })}</span>}
                 </span>
                 <span className="shrink-0 text-right text-black/65">{t.soc.you}<strong className="block text-base tabular-nums text-black">{me}</strong></span>
               </p>

@@ -178,7 +178,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
               <span className="text-7xl font-light tabular-nums leading-none">{r.rating}</span>
               <span className="rounded-full px-6 py-2.5 text-xl font-medium leading-6" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{t.leagues[league]}</span>
             </div>
-            <p className="mt-4">{next ? fmt(t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</p>
+            <p className="mt-4">{next ? fmt(LEAGUE_FLOOR[next] - r.rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</p>
             <div className="mt-2 h-2.5 rounded-full bg-[#e0e0e0]" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: `var(--league-${league})` }} /></div>
           </section>
         )}
