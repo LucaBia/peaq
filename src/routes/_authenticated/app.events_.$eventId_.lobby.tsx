@@ -11,7 +11,7 @@ import { lobbyService } from "@/lib/app/lobby";
 
 // "$eventId_" keeps this page out of the race page (which has no place to draw a child): same tab bar, its own screen.
 export const Route = createFileRoute("/_authenticated/app/events_/$eventId_/lobby")({
-  head: () => ({ meta: [{ title: `${appDict.it.lobby.title} — PEAQ` }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: appDict.it.titles.lobby }, { name: "robots", content: "noindex" }] }),
   component: Page,
 });
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { Download, Flag } from "lucide-react";
 import { adminClubs, clubsCsv, filterClubs, type ClubFilter } from "@/lib/admin/clubs";
@@ -10,7 +11,7 @@ import { AdminSearch, Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spin
 import { btnOutline, Chips } from "@/components/admin/extra";
 import { Notice } from "@/components/app/ui";
 
-export const Route = createFileRoute("/_authenticated/admin/clubs")({ component: ClubsPage });
+export const Route = createFileRoute("/_authenticated/admin/clubs")({ head: () => ({ meta: [{ title: appDict.it.titles.adminClubs }, { name: "robots", content: "noindex" }] }), component: ClubsPage });
 
 /** Clubs (Figma F19): every club with captain, members, score and state; filters by sport, under the minimum, reported, not active. */
 function ClubsPage() {

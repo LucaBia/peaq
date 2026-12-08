@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { adminExtra } from "@/lib/admin/extra";
@@ -8,7 +9,7 @@ import { RaceDayPhone } from "@/components/admin/RaceDay";
 import { Notice } from "@/components/app/ui";
 
 // The check-in desk of a race, made for a phone (Figma F7m): opened from the «Giorno di gara» section of the race page.
-export const Route = createFileRoute("/_authenticated/admin/raceday_/$eventId")({ component: Page });
+export const Route = createFileRoute("/_authenticated/admin/raceday_/$eventId")({ head: () => ({ meta: [{ title: appDict.it.titles.adminRaceday }, { name: "robots", content: "noindex" }] }), component: Page });
 
 function Page() {
   const { eventId } = Route.useParams();

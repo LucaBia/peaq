@@ -5,7 +5,7 @@ import { AuthScreen } from "@/components/app/AuthScreen";
 import { TermsLabel } from "@/components/app/Legal";
 import { SocialAuth } from "@/components/app/SocialAuth";
 import { Body, BottomBar, Checkbox, Field, Notice, PasswordInput, PrimaryButton, TextInput, Title } from "@/components/app/ui";
-import { useAppLang } from "@/lib/app/i18n";
+import { useAppLang, appDict } from "@/lib/app/i18n";
 import { accountService, isInviteCode } from "@/lib/app/account";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { isEmail, isStrongPassword } from "@/lib/app/validation";
@@ -17,7 +17,7 @@ const text = z.union([z.string(), z.number()]).optional().catch(undefined);
 export const Route = createFileRoute("/signup")({
   validateSearch: z.object({ email: text, invite: text }),
   head: () => ({ meta: [
-    { title: "Crea il tuo account — PEAQ" }, { name: "description", content: "Registrati a PEAQ e crea la tua identità di atleta." },
+    { title: appDict.it.titles.signup }, { name: "description", content: "Registrati a PEAQ e crea la tua identità di atleta." },
     { property: "og:title", content: "Crea il tuo account — PEAQ" }, { property: "og:description", content: "Registrati a PEAQ e crea la tua identità di atleta." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),

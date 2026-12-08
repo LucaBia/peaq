@@ -379,6 +379,10 @@ const it = {
     help: "Aiuto — PEAQ", faq: "FAQ — PEAQ", rules: "Regolamento — PEAQ", absences: "Gare saltate — PEAQ", people: "Chi partecipa — PEAQ", races: "Le mie gare — PEAQ", stats: "I miei numeri — PEAQ", stage: "Tappa — PEAQ",
     rating: "Come funziona il rating — PEAQ", leagues: "Le leghe — PEAQ", league: "Lega — PEAQ", units: "Unità — PEAQ",
     privacyPolicy: "Informativa sulla privacy — PEAQ", termsOfService: "Termini di servizio — PEAQ", cookiePolicy: "Cookie policy — PEAQ",
+    lobby: "Lobby — PEAQ", checkin: "Check-in — PEAQ",
+    adminActivity: "Admin · Registro attività — PEAQ", adminAdmins: "Admin · Amministratori — PEAQ", adminClubs: "Admin · Club — PEAQ", adminClub: "Admin · Dettaglio club — PEAQ", adminDiscounts: "Admin · Sconti — PEAQ", adminDocuments: "Admin · Documenti — PEAQ",
+    adminEvents: "Admin · Gare — PEAQ", adminEvent: "Admin · Modifica gara — PEAQ", adminOverview: "Admin · Panoramica — PEAQ", adminModeration: "Admin · Segnalazioni — PEAQ", adminMessages: "Admin · Messaggi — PEAQ", adminNumbers: "Admin · Pettorali — PEAQ",
+    adminPayments: "Admin · Pagamenti — PEAQ", adminRaceday: "Admin · Giorno di gara — PEAQ", adminSearch: "Admin · Ricerca — PEAQ", adminUsers: "Admin · Utenti — PEAQ",
   },
   /** Gara pilota: la gara vera è una riga di `events`; qui restano il regolamento, il tutorial e l'esempio della landing. */
   pilot: {
@@ -1506,6 +1510,10 @@ const en: AppDict = {
     help: "Help — PEAQ", faq: "FAQ — PEAQ", rules: "Rules — PEAQ", absences: "Missed races — PEAQ", people: "Who's in — PEAQ", races: "My races — PEAQ", stats: "My numbers — PEAQ", stage: "Stage — PEAQ",
     rating: "How the rating works — PEAQ", leagues: "The leagues — PEAQ", league: "League — PEAQ", units: "Units — PEAQ",
     privacyPolicy: "Privacy policy — PEAQ", termsOfService: "Terms of service — PEAQ", cookiePolicy: "Cookie policy — PEAQ",
+    lobby: "Lobby — PEAQ", checkin: "Check-in — PEAQ",
+    adminActivity: "Admin · Activity log — PEAQ", adminAdmins: "Admin · Administrators — PEAQ", adminClubs: "Admin · Clubs — PEAQ", adminClub: "Admin · Club details — PEAQ", adminDiscounts: "Admin · Discounts — PEAQ", adminDocuments: "Admin · Documents — PEAQ",
+    adminEvents: "Admin · Races — PEAQ", adminEvent: "Admin · Edit race — PEAQ", adminOverview: "Admin · Overview — PEAQ", adminModeration: "Admin · Reports — PEAQ", adminMessages: "Admin · Messages — PEAQ", adminNumbers: "Admin · Bibs — PEAQ",
+    adminPayments: "Admin · Payments — PEAQ", adminRaceday: "Admin · Race day — PEAQ", adminSearch: "Admin · Search — PEAQ", adminUsers: "Admin · Users — PEAQ",
   },
   pilot: {
     title: "PEAQ pilot race", place: "Le Chiuse, Padua", when: "Sunday 31 January 2027",

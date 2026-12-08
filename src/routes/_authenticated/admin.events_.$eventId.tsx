@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
+import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ExternalLink, Megaphone } from "lucide-react";
 import { adminExtra, errorCode, signupIsOpen, when, type EventStatus } from "@/lib/admin/extra";
@@ -19,7 +20,7 @@ import { PaymentsPanel } from "@/components/admin/Payments";
 import { Notice } from "@/components/app/ui";
 
 // "events_" keeps this page a sibling of the list (as in the athlete app) instead of nesting it inside the list.
-export const Route = createFileRoute("/_authenticated/admin/events_/$eventId")({ component: EventPage });
+export const Route = createFileRoute("/_authenticated/admin/events_/$eventId")({ head: () => ({ meta: [{ title: appDict.it.titles.adminEvent }, { name: "robots", content: "noindex" }] }), component: EventPage });
 
 /** The sections of a race page. To add one: a value here, an option in the chips, a line where the sections are drawn. */
 type Tab = "overview" | "details" | "athletes" | "starts" | "lobby" | "raceday" | "results" | "payments";

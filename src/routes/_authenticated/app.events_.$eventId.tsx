@@ -9,14 +9,14 @@ import { Notice } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { eventsService, hasStarted, signupIsFull, type AppEvent } from "@/lib/app/events";
-import { useAppLang } from "@/lib/app/i18n";
+import { useAppLang, appDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 import { activePause, canSignUp, hasName, pauseUntilOf, registerError, registrationService, signupState, type CancelInfo, type RegisterOutcome } from "@/lib/app/registration";
 
 // "events_" keeps this page a sibling of the Events list (same tab bar) instead of nesting it inside the list.
 export const Route = createFileRoute("/_authenticated/app/events_/$eventId")({
   head: () => ({ meta: [
-    { title: "Gara — PEAQ" }, { name: "description", content: "Dettaglio della gara PEAQ." },
+    { title: appDict.it.titles.event }, { name: "description", content: "Dettaglio della gara PEAQ." },
     { property: "og:title", content: "Gara — PEAQ" }, { property: "og:description", content: "Dettaglio della gara PEAQ." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
