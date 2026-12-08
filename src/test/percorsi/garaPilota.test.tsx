@@ -507,6 +507,7 @@ describe("gara pilota · pannello: risultati dai tempi del giro", () => {
     });
     quandoRpc("admin_publish_results", () => { righe = righe.map((r) => ({ ...r, published: true })); return 25; });
   });
+  afterEach(() => { vi.restoreAllMocks(); });
 
   it("l'interruttore «Rating di partenza dalla lega scelta» è acceso di partenza, e la lettura chiede già il rating da 250", async () => {
     conConferma(<EventResults event={eventoAdmin()} />);
@@ -530,7 +531,6 @@ describe("gara pilota · pannello: risultati dai tempi del giro", () => {
     expect(righe).toHaveLength(26);
     expect(righe[1]).toEqual(["101", "giometto", "", "", ""]);
     expect(righe.at(-1)).toEqual(["999", "elenab", "", "", ""]);
-    vi.restoreAllMocks();
   });
 
   it("CSV di Excel («;», BOM): solo i tempi, mm:ss e h:mm:ss, un pari tempo e un non partito → posti dai tempi → salva → anteprima → pubblica", async () => {
