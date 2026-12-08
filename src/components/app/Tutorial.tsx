@@ -41,8 +41,10 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
   const mini = "rounded-2xl bg-background p-2.5 shadow-sm";
   const bar = "h-1.5 rounded-full bg-border";
 
+  // One h1 for the page (the slide titles are h2) and a main landmark, as on the other pages.
   return (
-    <>
+    <main className="flex flex-1 flex-col">
+      <h1 className="sr-only">{s.label}</h1>
       <div className="grid grid-cols-3 items-center px-4">
         <div>{i > 0 && <button type="button" onClick={() => go(i - 1)} aria-label={t.common.back} className="flex size-11 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></button>}</div>
         {/* Read again when the slide changes, so a screen reader hears where it is. */}
@@ -119,6 +121,6 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
         <div className="flex justify-center gap-2" aria-hidden>{Array.from({ length: SLIDES }, (_, k) => <span key={k} className={cn("h-1.5 rounded-full transition-all", k === i ? "w-6 bg-foreground" : "w-1.5 bg-border")} />)}</div>
         <PrimaryButton onClick={() => (last ? onDone() : go(i + 1))}>{last && fromHelp ? s.done : s.next}</PrimaryButton>
       </BottomBar>
-    </>
+    </main>
   );
 }
