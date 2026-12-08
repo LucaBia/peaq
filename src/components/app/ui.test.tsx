@@ -6,8 +6,8 @@ import { useState } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui/switch";
-import { mostraPagina } from "@/test/aiuti";
-import { AppFrame, Checkbox, Field, OptionList, PasswordInput, SelectButton, Sheet } from "./ui";
+import { mostra, mostraPagina } from "@/test/aiuti";
+import { AppFrame, ButtonLink, Checkbox, Field, OptionList, PasswordInput, SelectButton, Sheet } from "./ui";
 
 function SceltaCitta() {
   const [aperto, setAperto] = useState(false);
@@ -62,6 +62,15 @@ describe("Componenti comuni", () => {
     fireEvent.click(mostra);
     expect(campo.type).toBe("text");
     expect(screen.getByRole("button", { name: "Nascondi password" })).toHaveTextContent("Nascondi");
+  });
+
+  it("il link con l'aspetto del pulsante è un link solo, senza un pulsante dentro", async () => {
+    await mostra(<AppFrame><main><ButtonLink to="/app/events">Trova una gara</ButtonLink><ButtonLink to="/app" variant="outline">Indietro</ButtonLink></main></AppFrame>);
+    const link = screen.getByRole("link", { name: "Trova una gara" });
+    expect(link).toHaveAttribute("href", "/app/events");
+    expect(link.className).toContain("rounded-full");
+    expect(within(link).queryByRole("button")).toBeNull();
+    expect(screen.getByRole("link", { name: "Indietro" }).className).toContain("border-foreground");
   });
 
   it("l'interruttore è uno «switch» con lo stato, e prende il nome dalla sua riga", () => {

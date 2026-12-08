@@ -1,5 +1,5 @@
-import { createContext, forwardRef, useContext, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { createContext, forwardRef, useContext, useId, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { createLink, Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { Check, ChevronDown, ChevronLeft, Eye, EyeOff, Loader2, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -83,22 +83,45 @@ export function BottomBar({ children }: { children: ReactNode }) {
   return <div className="pb-safe sticky bottom-0 z-20 mt-auto space-y-2 bg-background/95 px-6 pt-3 backdrop-blur">{children}</div>;
 }
 
-export const PrimaryButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; variant?: "primary" | "ghost" | "outline" }>(
+type ButtonVariant = "primary" | "ghost" | "outline";
+/**
+ * The look of PrimaryButton and ButtonLink: pill buttons and blue text links only in the athlete app (Figma), the admin
+ * panel keeps its own look. 56 px high (48 the ghost one), focus visible.
+ */
+const buttonCls = (athlete: boolean, variant: ButtonVariant, link = false) =>
+  cn("flex h-14 w-full items-center justify-center gap-2 font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    athlete ? "rounded-full text-lg" : "rounded-2xl text-base",
+    variant === "primary" && cn("bg-primary text-primary-foreground", athlete ? "disabled:bg-[#eef0f4] disabled:text-[#4a4f5c]" : "disabled:bg-muted disabled:text-muted-foreground"),
+    variant === "outline" && (athlete ? "border-[1.5px] border-foreground bg-background disabled:border-border disabled:text-[#4a4f5c]" : "border bg-background disabled:opacity-50"),
+    variant === "ghost" && (athlete ? cn("h-12 text-base font-medium text-primary disabled:text-muted-foreground", link ? "hover:underline" : "enabled:hover:underline") : "h-12 text-muted-foreground hover:text-foreground disabled:opacity-50"));
+
+export const PrimaryButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; variant?: ButtonVariant }>(
   ({ loading, disabled, children, className, variant = "primary", ...p }, ref) => {
-    const athlete = useContext(AthleteTheme); // pill buttons and blue text links only in the athlete app (Figma): the admin panel keeps its own look
+    const athlete = useContext(AthleteTheme);
     return (
-      <button ref={ref} disabled={disabled || loading} aria-busy={loading}
-        className={cn("flex h-14 w-full items-center justify-center gap-2 font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          athlete ? "rounded-full text-lg" : "rounded-2xl text-base",
-          variant === "primary" && cn("bg-primary text-primary-foreground", athlete ? "disabled:bg-[#eef0f4] disabled:text-[#4a4f5c]" : "disabled:bg-muted disabled:text-muted-foreground"),
-          variant === "outline" && (athlete ? "border-[1.5px] border-foreground bg-background disabled:border-border disabled:text-[#4a4f5c]" : "border bg-background disabled:opacity-50"),
-          variant === "ghost" && (athlete ? "h-12 text-base font-medium text-primary enabled:hover:underline disabled:text-muted-foreground" : "h-12 text-muted-foreground hover:text-foreground disabled:opacity-50"), className)} {...p}>
+      <button ref={ref} disabled={disabled || loading} aria-busy={loading} className={cn(buttonCls(athlete, variant), className)} {...p}>
         {loading && <Loader2 className="size-5 animate-spin" />}{children}
       </button>
     );
   },
 );
 PrimaryButton.displayName = "PrimaryButton";
+
+const ButtonAnchor = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: ButtonVariant }>(
+  ({ variant = "primary", className, ...p }, ref) => {
+    const athlete = useContext(AthleteTheme);
+    return <a ref={ref} className={cn(buttonCls(athlete, variant, true), className)} {...p} />;
+  },
+);
+ButtonAnchor.displayName = "ButtonAnchor";
+
+/**
+ * A link that looks like PrimaryButton (same variants: primary, outline, ghost), for a «button» that only opens another
+ * page: `<ButtonLink to="/app/events">Trova una gara</ButtonLink>`. It takes the place of
+ * `<Link><PrimaryButton tabIndex={-1}>…</PrimaryButton></Link>`, a button inside a link: not valid HTML, and screen
+ * readers found two things to press. Same props as the router's Link (to, params, search…).
+ */
+export const ButtonLink = createLink(ButtonAnchor);
 
 /** True inside a Field with the label in the box: its inputs are taller and leave room for the label. */
 const FieldInset = createContext(false);
