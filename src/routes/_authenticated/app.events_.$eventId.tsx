@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { EventDetail, type Rsvp } from "@/components/app/Events";
-import { RegisterBar, SignupScreen, type Left, type SignupInput } from "@/components/app/EventSignup";
+import { lobbyInBar, OfferCard, RegisterBar, registerPill, SignupScreen, type Left, type SignupInput } from "@/components/app/EventSignup";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
@@ -105,10 +105,17 @@ function RegisterPage({ event }: { event: AppEvent }) {
   const eventId = event.id;
   const { user } = Route.useRouteContext();
   const { step } = Route.useSearch();
+  const { t, lang } = useAppLang();
   const navigate = useNavigate({ from: Route.fullPath });
   const qc = useQueryClient();
   const athlete = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
   const reg = useQuery({ queryKey: ["event-registration", eventId, user.id], queryFn: () => registrationService.get(eventId) });
+  // The numbers of docs/sql/24 (same key as the Events tab): the waiting list in the "sold out" label and the opening date
+  // for everyone. An extra: without them (also before the script has been run) the page says a little less.
+  const summaries = useQuery({ queryKey: ["events", "summaries"], queryFn: eventsService.summaries, retry: false });
+  const summary = summaries.data?.[eventId];
+  // The cancel sheet lives in the bar and is opened from there or from the "…" menu of the page.
+  const [leaving, setLeaving] = useState(false);
   // Same keys as the Privacy and Dati personali pages, so they always agree. The contact is read only for the form.
   const privacy = useQuery({ queryKey: ["privacy", user.id], queryFn: () => accountService.privacy() });
   const details = useQuery({ queryKey: ["details", user.id], queryFn: () => accountService.details(), enabled: step === "signup" });
@@ -167,9 +174,14 @@ function RegisterPage({ event }: { event: AppEvent }) {
   const cancelCode = registerError(cancel.error);
   return (
     <EventDetail event={event} bib={bib} rsvp={rsvp} rsvpLoading={reg.isLoading} onBibRetry={athlete.isError && !athlete.data ? () => athlete.refetch() : undefined} result={result.data}
+      pill={result.data ? null : registerPill(t, lang, state, r, summary)}
+      top={state === "offered" && r ? <OfferCard reg={r} onExpire={() => void reg.refetch()} /> : undefined}
+      lobbyInBar={!result.data && lobbyInBar(state, event)}
+      menuCancel={!result.data && (state === "confirmed" || state === "pending_payment") ? { label: t.reg.cancel, onClick: () => setLeaving(true) } : undefined}
       // With my result out (a disqualification too) there is nothing left to decide.
       bar={result.data ? null : (
         <RegisterBar event={event} reg={r} loading={reg.isLoading} onRetry={reg.isError && !reg.data ? () => reg.refetch() : undefined} saving={cancel.isPending}
+          leaving={leaving} onLeaving={setLeaving} opensAtAll={summary?.opensAtAll}
           left={left} cancelError={cancel.isError ? (cancelCode === "closed" ? "started" : "generic") : null}
           onStart={() => { cancel.reset(); signup.reset(); void navigate({ search: { step: "signup" } }); }} onCancel={(info) => cancel.mutate(info)} />
       )} />

@@ -1,0 +1,49 @@
+import type { ReactNode } from "react";
+import { toast } from "sonner";
+import type { AppEvent } from "@/lib/app/events";
+import { fmt, useAppLang } from "@/lib/app/i18n";
+import { komootTour, komootTourUrl } from "@/lib/app/komoot";
+import { cn } from "@/lib/utils";
+import { SUPPORT_EMAIL } from "./Settings";
+import { Sheet } from "./ui";
+
+const row = "flex min-h-16 w-full flex-col justify-center border-b px-6 py-2.5 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
+function Item({ title, sub, danger }: { title: string; sub: string; danger?: boolean }): ReactNode {
+  return <><span className={cn("text-[1.0625rem] font-medium", danger && "text-destructive")}>{title}</span><span className="text-sm text-muted-foreground">{sub}</span></>;
+}
+
+/**
+ * The "…" menu of a race (Figma «C – Menu evento»): share the link, open the route in Komoot, report a problem by
+ * email and, for who is signed up, cancel (the page opens its own cancel sheet). «Aggiungi al calendario» is not here:
+ * a calendar file made in the page does not open in every in-app browser.
+ */
+export function EventMenu({ event: e, open, onOpenChange, cancel }: {
+  event: AppEvent; open: boolean; onOpenChange: (o: boolean) => void;
+  /** Set when I can cancel my place from here. */
+  cancel?: { label: string; onClick: () => void } | undefined;
+}) {
+  const { t } = useAppLang();
+  const tour = e.route ? komootTour(e.route) : null;
+  const share = async () => {
+    onOpenChange(false);
+    const url = `${window.location.origin}/app/events/${e.id}`;
+    // The phone's own share sheet where there is one; elsewhere (or if it refuses) the link is copied.
+    if (typeof navigator.share === "function") {
+      try { await navigator.share({ title: e.title, url }); return; } catch (err) { if ((err as { name?: string } | null)?.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast(t.ev.menuCopied); } catch { toast(fmt(t.ev.menuCopyFail, { url })); }
+  };
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title={e.title}>
+      <div className="border-t">
+        <button type="button" onClick={() => void share()} className={row}><Item title={t.ev.menuShare} sub={t.ev.menuShareSub} /></button>
+        {tour && <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" onClick={() => onOpenChange(false)} className={row}><Item title={t.ev.menuKomoot} sub={t.ev.menuKomootSub} /></a>}
+        {/* The phone opens its mail app; where there is none nothing happens, so the address is also said out loud (as in Help). */}
+        <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(fmt(t.ev.menuReportSubject, { race: e.title }))}`}
+          onClick={() => { onOpenChange(false); toast(fmt(t.help.mailToast, { email: SUPPORT_EMAIL })); }} className={row}><Item title={t.ev.menuReport} sub={t.ev.menuReportSub} danger /></a>
+        {cancel && <button type="button" onClick={() => { onOpenChange(false); cancel.onClick(); }} className={row}><Item title={cancel.label} sub={t.ev.menuCancelSub} danger /></button>}
+      </div>
+    </Sheet>
+  );
+}
