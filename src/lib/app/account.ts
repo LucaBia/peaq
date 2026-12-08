@@ -11,11 +11,12 @@ export type Privacy = { public_profile: boolean; show_in_rankings: boolean; acce
 /**
  * A row of the bell. `kind` decides which columns are filled: "new_follower" has the actor (one row per follower),
  * "race_result" has the event (its results were published), "waitlist_offer" has the event where a spot was offered
- * to me for 12 hours (docs/sql/19), "new_stage" has nothing more (a new Stage was reached, docs/sql/23).
+ * to me for 12 hours (docs/sql/19), "new_stage" has nothing more (a new Stage was reached, docs/sql/23),
+ * "membership_done" / "membership_rejected" neither (the PEAQ membership request was handled, docs/sql/31).
  * Other kinds can arrive before the app knows them.
  */
 export type AppNotification = {
-  id: string; kind: "new_follower" | "race_result" | "waitlist_offer" | "new_stage" | "event_message" | (string & {}); actor_id: string | null; actor_username: string | null;
+  id: string; kind: "new_follower" | "race_result" | "waitlist_offer" | "new_stage" | "event_message" | "membership_done" | "membership_rejected" | (string & {}); actor_id: string | null; actor_username: string | null;
   event_id: string | null; event_title: string | null; unread: boolean; created_at: string;
   /** Only for `event_message`: the text an admin wrote to the athletes of a race (docs/sql/25). */
   body?: string | null;
@@ -96,6 +97,24 @@ export const accountService = {
   async saveDetails(d: Details) { await run("save_details", { _first_name: d.first_name ?? "", _last_name: d.last_name ?? "", _emergency_name: d.emergency_contact_name ?? "", _emergency_phone: d.emergency_contact_phone ?? "" }); },
   /** The database enforces these: a hidden profile can't be opened or followed, and can stay out of the rankings. */
   async privacy(): Promise<Privacy> { return (await rows<Privacy>(fn("my_privacy")))[0] ?? { public_profile: true, show_in_rankings: true, accept_followers: true, photo_consent: false }; },
+  /**
+   * «Mostra la mia prossima gara» (docs/sql/31): on when nothing was saved. null when it can't be read (before script 31
+   * the column is missing): the switch is then not shown.
+   */
+  async nextRaceShown(userId: string): Promise<boolean | null> {
+    const { data, error } = await (supabase.from("athlete_settings").select("show_next_race" as "user_id").eq("user_id", userId).maybeSingle() as unknown as PromiseLike<{ data: { show_next_race?: boolean | null } | null; error: unknown }>);
+    if (error) return null;
+    return data?.show_next_race ?? true;
+  },
+  async setNextRaceShown(on: boolean) { await run("set_show_next_race" as DbFunction, { _on: on }); },
+  /**
+   * Whether the signed-in athlete is suspended (docs/sql/31), and since when; null when not. A failed read (or a database
+   * without script 31) never blocks the app: it reads as not suspended.
+   */
+  async suspension(): Promise<{ since: string } | null> {
+    const { data, error } = await rpc("my_suspension" as DbFunction);
+    return error || !data ? null : (data as { since: string });
+  },
   async savePrivacy(p: Privacy) { await run("save_privacy", { _public_profile: p.public_profile, _show_in_rankings: p.show_in_rankings, _accept_followers: p.accept_followers, _photo_consent: p.photo_consent }); },
   /** The text of a message from PEAQ comes from its own function: without it (database before docs/sql/25) the list still loads. */
   async notifications(): Promise<AppNotification[]> {

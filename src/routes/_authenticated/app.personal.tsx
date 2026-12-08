@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { PersonalScreen } from "@/components/app/Account";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
-import { athleteService } from "@/lib/app/athlete";
+import { athleteService, cityLockedUntil } from "@/lib/app/athlete";
 import { useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/personal")({
@@ -32,6 +32,6 @@ function Page() {
   );
   // Not keyed on the saved values: the screen stays mounted through a save, so its "Salvato." stays visible.
   return <PersonalScreen details={d} username={p.username ?? ""} dob={priv?.date_of_birth ?? ""} gender={priv?.gender ?? ""}
-    cityId={p.city_id ?? ""} cityLabel={c ? `${c.name}${c.region ? `, ${c.region}` : ""}` : ""}
+    cityId={p.city_id ?? ""} cityLockedUntil={cityLockedUntil((p as { city_changed_at?: string | null }).city_changed_at)} cityLabel={c ? `${c.name}${c.region ? `, ${c.region}` : ""}` : ""}
     onSettled={() => Promise.all([qc.invalidateQueries({ queryKey: ["athlete", user.id] }), qc.invalidateQueries({ queryKey: ["details", user.id] })])} />;
 }

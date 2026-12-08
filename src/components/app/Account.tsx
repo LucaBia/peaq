@@ -6,10 +6,10 @@ import { Switch } from "@/components/ui/switch";
 import { accountService, detailsProblem, inviteLink, type Details, type Privacy } from "@/lib/app/account";
 import { PerfFields, StartEstimate } from "./onboarding/PerformanceStep";
 import { BackHeader, Field, Notice, OptionList, PasswordInput, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput } from "./ui";
-import { athleteService, errorCode, type Discipline, type Performance } from "@/lib/app/athlete";
+import { athleteService, errorCode, lockedDay, type Discipline, type Performance } from "@/lib/app/athlete";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { countryName } from "@/lib/app/countries";
-import { useAppLang } from "@/lib/app/i18n";
+import { fmt, useAppLang } from "@/lib/app/i18n";
 import { isAdult, isEmail, isStrongPassword, readPerf, type PerfInput } from "@/lib/app/validation";
 import { LEGAL_PATH, legalVisible } from "@/lib/legal";
 import { cn } from "@/lib/utils";
@@ -35,8 +35,10 @@ function Page({ title, children, action, onSubmit }: { title: string; children: 
  * The props are what the database holds now: the page reads them again after every save (`onSettled`), and the fields
  * keep what was typed, so "Salvato." stays on screen until the next change.
  */
-export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: city0, cityLabel: label0, details: d0, onSettled }: {
+export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: city0, cityLabel: label0, details: d0, cityLockedUntil, onSettled }: {
   username: string; dob: string; gender: string; cityId: string; cityLabel: string; details: Details;
+  /** The city changes at most once every 6 months (docs/sql/31): the day (AAAA-MM-GG) it can change again, or null. */
+  cityLockedUntil?: string | null | undefined;
   /** Reads the saved values again; called after every try, also a failed one (the first half may have been saved). */
   onSettled: () => Promise<unknown>;
 }) {
@@ -59,6 +61,7 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: c
     : bad ? t.acc.need[bad] : !dirty ? t.acc.noChanges : null;
   // A message belongs to the values it was given for: it goes away at the next change.
   useEffect(() => { setMsg(null); }, [dob, gender, city.id, det]);
+  const longDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" });
 
   async function save() {
     if (missing || saving) return;
@@ -68,7 +71,7 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: c
       if (detDirty) await accountService.saveDetails({ first_name: det.first, last_name: det.last, emergency_contact_name: det.emName, emergency_contact_phone: det.emPhone });
       setMsg({ tone: "success", text: t.acc.saved });
     }
-    catch (e) { const c = errorCode(e); setMsg({ tone: "error", text: c === "underage" ? t.ob.p.dobErr : c === "invalid_name" ? t.acc.errName : c === "invalid_contact" ? t.acc.errContact : c === "invalid_phone" ? t.acc.errPhone : t.common.networkError }); }
+    catch (e) { const c = errorCode(e), until = lockedDay(e); setMsg({ tone: "error", text: c === "city_locked" ? (until ? fmt(t.persone31.cityLocked, { d: longDay(until) }) : t.persone31.cityRule) : c === "underage" ? t.ob.p.dobErr : c === "invalid_name" ? t.acc.errName : c === "invalid_contact" ? t.acc.errContact : c === "invalid_phone" ? t.acc.errPhone : t.common.networkError }); }
     // Read again in any case, and before the button comes back: after half a save the form must compare with what is stored.
     finally { await onSettled().catch(() => {}); setSaving(false); }
   }
@@ -83,7 +86,10 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: c
         <p className="px-1 text-sm text-muted-foreground">{t.acc.nameNote}</p>
         <Field id="dob" label={t.ob.p.dob} error={dob && !dobOk ? t.ob.p.dobErr : null}><TextInput id="dob" type="date" min="1900-01-01" value={dob} invalid={!!dob && !dobOk} onChange={(e) => setDob(e.target.value)} /></Field>
         <Field id="gender" label={t.ob.p.gender}><SelectButton id="gender" placeholder={t.ob.p.choose} value={gender ? t.ob.p.genders[gender as keyof typeof t.ob.p.genders] : undefined} onClick={() => setSheet("gender")} /></Field>
-        <Field id="city" label={t.ob.p.city} hint={t.acc.cityNote}><SelectButton id="city" placeholder={t.ob.p.choose} value={city.label || undefined} onClick={() => { setQ(""); setSheet("city"); }} /></Field>
+        {/* Changed less than 6 months ago (docs/sql/31): the city shows, locked, with the day it can change again. */}
+        {cityLockedUntil ? (
+          <Field id="city" label={t.ob.p.city} hint={t.persone31.cityRule} status={<span className="text-xs text-muted-foreground">{fmt(t.persone31.cityLockedShort, { d: longDay(cityLockedUntil) })}</span>}><TextInput id="city" value={city.label} disabled readOnly className="text-muted-foreground" /></Field>
+        ) : <Field id="city" label={t.ob.p.city} hint={t.persone31.cityRule}><SelectButton id="city" placeholder={t.ob.p.choose} value={city.label || undefined} onClick={() => { setQ(""); setSheet("city"); }} /></Field>}
         <h2 className="px-1 pt-3 text-sm text-muted-foreground">{t.acc.emergency}</h2>
         <Field id="em-name" label={t.acc.emName}><TextInput id="em-name" maxLength={120} value={det.emName} onChange={(e) => setDet({ ...det, emName: e.target.value })} /></Field>
         <Field id="em-phone" label={t.acc.emPhone} error={bad === "phone" && phoneLeft ? t.acc.errPhone : null}><TextInput id="em-phone" type="tel" inputMode="tel" maxLength={30} value={det.emPhone} invalid={bad === "phone" && phoneLeft} onChange={(e) => setDet({ ...det, emPhone: e.target.value })} onBlur={() => setPhoneLeft(true)} /></Field>
@@ -228,7 +234,9 @@ export function PasswordScreen({ email }: { email: string }) {
 }
 
 /** Privacy (Figma B4.11): who sees what, the athlete's own data to download, the legal texts and the blocked athletes. A part that could not be read says so and offers to try again. */
-export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocked = [], blockedRetry, unblockError, unblockingId, onUnblock, onDownload }: {
+export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocked = [], blockedRetry, unblockError, unblockingId, onUnblock, onDownload, nextRace }: {
+  /** «Mostra la mia prossima gara» (docs/sql/31), saved on its own; missing = not shown (database without script 31). */
+  nextRace?: { on: boolean; saving?: boolean; onChange: (v: boolean) => void } | undefined;
   /** «Scarica i miei dati»: saves the file on the device; `true` when a part could not be read and is missing from it. Rejects when nothing could be saved. */
   onDownload?: (() => Promise<boolean>) | undefined;
   /** Undefined while it is not read: no switches then, because one tap would save guesses over the real choices. */
@@ -260,6 +268,12 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
                 <Switch id={k} checked={privacy[k]} disabled={saving} onCheckedChange={(v) => onPrivacy?.({ ...privacy, [k]: v })} />
               </label>
             ))}
+            {nextRace && (
+              <label htmlFor="show_next_race" className="flex min-h-16 cursor-pointer items-center justify-between gap-4 px-5 py-2.5">
+                <span><span className="block">{t.persone31.nextRaceSwitch}</span><span className="block text-xs text-muted-foreground">{t.persone31.nextRaceHint}</span></span>
+                <Switch id="show_next_race" checked={nextRace.on} disabled={nextRace.saving} onCheckedChange={nextRace.onChange} />
+              </label>
+            )}
           </div>
         )}
         {(error || retry) && <Notice tone="error">{t.common.networkError}</Notice>}
