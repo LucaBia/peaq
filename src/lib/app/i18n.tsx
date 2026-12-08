@@ -6,7 +6,7 @@ const it = {
   common: {
     continue: "Avanti", back: "Indietro", skip: "Salta", retry: "Riprova", loading: "Caricamento…",
     close: "Chiudi", noResults: "Nessun risultato", networkError: "Connessione assente o errore del server. I tuoi dati sono al sicuro: riprova.",
-    language: "Lingua", comingSoon: "In arrivo",
+    language: "Lingua", comingSoon: "In arrivo", show: "Mostra", hide: "Nascondi",
     notFound: "Pagina non trovata", notFoundSub: "Il link è sbagliato o la pagina non c'è più.", crash: "La pagina non si è caricata", crashSub: "Qualcosa è andato storto da parte nostra. Riprova o torna alla pagina iniziale.", home: "Torna alla pagina iniziale",
   },
   auth: {
@@ -1127,7 +1127,7 @@ const en: AppDict = {
   common: {
     continue: "Next", back: "Back", skip: "Skip", retry: "Retry", loading: "Loading…",
     close: "Close", noResults: "No results", networkError: "No connection or server error. Your data is safe: try again.",
-    language: "Language", comingSoon: "Coming soon",
+    language: "Language", comingSoon: "Coming soon", show: "Show", hide: "Hide",
     notFound: "Page not found", notFoundSub: "The link is wrong or the page no longer exists.", crash: "This page didn't load", crashSub: "Something went wrong on our end. Try again or go back to the home page.", home: "Go to the home page",
   },
   auth: {

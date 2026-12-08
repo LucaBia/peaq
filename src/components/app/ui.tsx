@@ -1,4 +1,4 @@
-import { createContext, forwardRef, useContext, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { Check, ChevronDown, ChevronLeft, Eye, EyeOff, Loader2, Search, X } from "lucide-react";
@@ -27,7 +27,7 @@ export function LangSwitch() {
     <div role="group" aria-label={t.common.language} className="flex rounded-full border p-0.5 text-xs font-medium">
       {(["it", "en"] as const).map((l) => (
         <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
-          className={cn("relative min-h-8 min-w-11 rounded-full px-3 uppercase transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{l}</button>
+          className={cn("relative min-h-8 min-w-11 rounded-full px-3 uppercase transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{l}</button>
       ))}
     </div>
   );
@@ -119,7 +119,7 @@ export function Field({ label, error, hint, status, children, id, labelAbove }: 
   const live = <span aria-live="polite">{status}</span>;
   if (labelAbove || !athlete) return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between"><label htmlFor={id} className="text-sm font-medium">{label}</label>{live}</div>
+      <div className="flex items-baseline justify-between"><label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">{label}</label>{live}</div>
       <FieldDesc.Provider value={desc}>{children}</FieldDesc.Provider>
       {error ? <p id={`${id}-err`} role="alert" className="text-sm text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="text-sm text-muted-foreground">{hint}</p> : null}
     </div>
@@ -128,7 +128,7 @@ export function Field({ label, error, hint, status, children, id, labelAbove }: 
     <div className="space-y-2">
       <div className="relative">
         <div className="pointer-events-none absolute inset-x-5 top-3 z-10 flex items-center justify-between gap-3 leading-none">
-          <label htmlFor={id} className={cn("text-[0.6875rem] font-medium uppercase tracking-[0.08em]", error ? "text-destructive" : "text-muted-foreground")}>{label}</label>{live}
+          <label id={`${id}-label`} htmlFor={id} className={cn("text-[0.6875rem] font-medium uppercase tracking-[0.08em]", error ? "text-destructive" : "text-muted-foreground")}>{label}</label>{live}
         </div>
         <FieldDesc.Provider value={desc}><FieldInset.Provider value>{children}</FieldInset.Provider></FieldDesc.Provider>
       </div>
@@ -139,7 +139,7 @@ export function Field({ label, error, hint, status, children, id, labelAbove }: 
 
 export const inputCls = (invalid?: boolean, ok?: boolean, inset?: boolean) =>
   cn("w-full border bg-background outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground",
-    inset ? "h-[4.5rem] rounded-3xl border-[1.5px] px-5 pb-2 pt-7 text-[1.0625rem]" : "h-14 rounded-2xl px-4 text-base",
+    inset ? "h-[4.5rem] rounded-3xl border-[1.5px] px-5 pb-2 pt-7 text-lg" : "h-14 rounded-2xl px-4 text-base",
     invalid && "border-destructive focus:border-destructive", ok && "border-success focus:border-success");
 
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; ok?: boolean }>(
@@ -151,47 +151,65 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
 );
 TextInput.displayName = "TextInput";
 
+/**
+ * Password field with «Mostra» / «Nascondi» written on the right, in blue, as in Figma A4 and A6 (the eye icon only
+ * outside the Figma look). Its name says what it does («Mostra password»), so it has no aria-pressed: the name changes.
+ */
 export function PasswordInput(p: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   const [show, setShow] = useState(false);
   const { t } = useAppLang();
+  const athlete = useContext(AthleteTheme);
   return (
     <div className="relative">
-      <TextInput {...p} type={show ? "text" : "password"} className="pr-14" />
+      <TextInput {...p} type={show ? "text" : "password"} className={athlete ? "pr-28" : "pr-14"} />
       <button type="button" onClick={() => setShow(!show)} aria-label={show ? t.auth.hide : t.auth.show}
-        className="absolute right-2 top-1/2 flex size-12 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
-        {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+        className={cn("absolute top-1/2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring",
+          athlete ? "right-3 px-2 text-sm font-normal text-primary hover:underline" : "right-2 size-12 text-muted-foreground hover:text-foreground")}>
+        {athlete ? (show ? t.common.hide : t.common.show) : show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
       </button>
     </div>
   );
 }
 
+/**
+ * A field that opens a list in a Sheet. Inside its Field, the name read aloud is the label and then the value
+ * («Città, Padova»): a button named by its <label> alone would hide what was chosen.
+ */
 export function SelectButton({ id, value, placeholder, onClick, invalid }: { id: string; value?: ReactNode; placeholder: string; onClick: () => void; invalid?: boolean }) {
   const inset = useContext(FieldInset);
   const describedBy = useDescribedBy(id);
+  const inField = useContext(FieldDesc)?.id === id;
   return (
-    <button id={id} type="button" onClick={onClick} aria-describedby={describedBy} className={cn(inputCls(invalid, false, inset), "flex items-center justify-between text-left")}>
-      <span className={cn("truncate", !value && "text-muted-foreground")}>{value || placeholder}</span>
+    <button id={id} type="button" onClick={onClick} aria-haspopup="dialog" aria-labelledby={inField ? `${id}-label ${id}-value` : undefined} aria-describedby={describedBy}
+      className={cn(inputCls(invalid, false, inset), "flex items-center justify-between text-left")}>
+      <span id={`${id}-value`} className={cn("truncate", !value && "text-muted-foreground")}>{value || placeholder}</span>
       <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground", inset && "-mt-4")} />
     </button>
   );
 }
 
-/** Native-style bottom sheet. */
+/** The id of the title of the Sheet around: the lists inside it take it as their name. */
+const SheetTitle = createContext<string | undefined>(undefined);
+
+/**
+ * Native-style bottom sheet: a dialog named by its title that keeps the focus inside, closes with Esc and gives the
+ * focus back to what opened it (Radix Dialog, under vaul). No description: it would only repeat the title aloud.
+ */
 export function Sheet({ open, onOpenChange, title, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode }) {
   const athlete = useContext(AthleteTheme);
   const { t } = useAppLang();
+  const titleId = useId();
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-foreground/40" />
-        <Drawer.Content className={cn("theme-app fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-[430px] flex-col rounded-t-[1.75rem] bg-background outline-none", athlete && "theme-athlete")}>
-          <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-border" />
+        <Drawer.Content aria-describedby={undefined} className={cn("theme-app fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-[430px] flex-col rounded-t-[1.75rem] bg-background outline-none", athlete && "theme-athlete")}>
+          <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-border" aria-hidden />
           <div className="flex items-center justify-between gap-2 pb-1 pl-6 pr-3 pt-2">
-            <Drawer.Title className="text-lg font-semibold">{title}</Drawer.Title>
+            <Drawer.Title className="text-lg font-semibold"><span id={titleId}>{title}</span></Drawer.Title>
             <Drawer.Close aria-label={t.common.close} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><X className="size-5" /></Drawer.Close>
           </div>
-          <Drawer.Description className="sr-only">{title}</Drawer.Description>
-          <div className="pb-safe flex-1 overflow-y-auto">{children}</div>
+          <SheetTitle.Provider value={titleId}><div className="pb-safe flex-1 overflow-y-auto">{children}</div></SheetTitle.Provider>
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>
@@ -200,11 +218,12 @@ export function Sheet({ open, onOpenChange, title, children }: { open: boolean; 
 
 export function OptionList<V extends string>({ options, value, onSelect }: { options: { value: V; label: ReactNode; sub?: ReactNode }[]; value?: V | null | undefined; onSelect: (v: V) => void }) {
   const { t } = useAppLang();
-  if (!options.length) return <p className="px-6 py-8 text-center text-muted-foreground">{t.common.noResults}</p>;
+  const sheetTitle = useContext(SheetTitle);
+  if (!options.length) return <p role="status" className="px-6 py-8 text-center text-muted-foreground">{t.common.noResults}</p>;
   return (
-    <ul role="listbox" className="px-2">
+    <ul role="listbox" aria-labelledby={sheetTitle} className="px-2">
       {options.map((o) => (
-        <li key={o.value}>
+        <li key={o.value} role="none">
           <button type="button" role="option" aria-selected={value === o.value} onClick={() => onSelect(o.value)}
             className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left hover:bg-muted">
             <span><span className="block text-base">{o.label}</span>{o.sub && <span className="block text-sm text-muted-foreground">{o.sub}</span>}</span>
@@ -228,12 +247,17 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
   );
 }
 
+/**
+ * Check box as in Figma (C3): 20 × 20, grey border #B0B0B8, blue when ticked. The box can be touched in a 44 × 44 area
+ * around it (the whole text is touchable too) without changing the layout.
+ */
 export function Checkbox({ checked, onChange, children, id }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; id: string }) {
   return (
     <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm text-muted-foreground">
       <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span aria-hidden className={cn("mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-ring", checked && "border-primary bg-primary text-primary-foreground")}>
-        {checked && <Check className="size-4" />}
+      <span aria-hidden className={cn("relative flex size-5 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors before:absolute before:-inset-3 before:content-[''] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+        checked ? "border-primary bg-primary text-primary-foreground" : "border-[#b0b0b8] bg-background")}>
+        {checked && <Check className="size-3.5" strokeWidth={3} />}
       </span>
       <span>{children}</span>
     </label>
@@ -258,7 +282,10 @@ export function Segmented<V extends string>({ options, value, onChange, label }:
   );
 }
 
-/** Header of a page opened from a tab: back arrow + title. Give `to`, or `onBack` when the page is reached from several places. */
+/**
+ * Header of a page opened from a tab: back arrow + title. Give `to`, or `onBack` when the page is reached from several
+ * places. Title at 28 px, as in the 182 frames of Figma with the back arrow («Titolo pagina · 28 · Regular»).
+ */
 export function BackHeader({ title, to, onBack }: { title: string; to?: string; onBack?: () => void }) {
   const { t } = useAppLang();
   const cls = "flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
@@ -266,7 +293,7 @@ export function BackHeader({ title, to, onBack }: { title: string; to?: string; 
     <header className="pt-safe flex items-center gap-1 px-2 pb-2">
       {to ? <Link to={to} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></Link>
         : <button type="button" onClick={onBack} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></button>}
-      <h1 className="truncate text-[1.375rem] font-medium tracking-tight">{title}</h1>
+      <h1 className="truncate text-[1.75rem] font-medium tracking-tight">{title}</h1>
     </header>
   );
 }
