@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Calendar, CreditCard, FileCheck, Flag, Hash, LayoutDashboard, LogOut, Megaphone, ScrollText, Search, Shield, ShieldAlert, Users } from "lucide-react";
+import { ArrowLeft, Calendar, CreditCard, FileCheck, Flag, Hash, LayoutDashboard, LogOut, Megaphone, ScrollText, Search, Shield, ShieldAlert, Tag, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
 import { AthleteTheme, LangSwitch } from "@/components/app/ui";
 import { authService } from "@/lib/app/auth";
 import { PAYMENTS_PATH } from "@/lib/admin/payments";
+import { DISCOUNTS_PATH } from "@/lib/admin/discounts";
 import { ConfirmHost } from "./confirm";
 
 /**
@@ -20,7 +21,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
     { label: null, items: [{ to: "/admin", label: n.overview, Icon: LayoutDashboard, exact: true }] },
     { label: g.races, items: [{ to: "/admin/events", label: n.events, Icon: Calendar }] },
     { label: g.people, items: [{ to: "/admin/users", label: n.users, Icon: Users }, { to: "/admin/documents", label: n.documents, Icon: FileCheck }, { to: "/admin/numbers", label: n.numbers, Icon: Hash }, { to: "/admin/clubs", label: t.club.admin.nav, Icon: Flag }, { to: "/admin/moderation", label: n.moderation, Icon: ShieldAlert }] },
-    { label: g.money, items: [{ to: PAYMENTS_PATH, label: n.payments, Icon: CreditCard }] },
+    { label: g.money, items: [{ to: PAYMENTS_PATH, label: n.payments, Icon: CreditCard }, { to: DISCOUNTS_PATH, label: t.gara.admin.nav, Icon: Tag }] },
     { label: g.comm, items: [{ to: "/admin/notifications", label: n.messages, Icon: Megaphone }] },
     { label: g.system, items: [{ to: "/admin/admins", label: n.admins, Icon: Shield }, { to: "/admin/activity", label: n.activity, Icon: ScrollText }] },
   ] as const;

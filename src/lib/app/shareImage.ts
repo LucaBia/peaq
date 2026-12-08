@@ -2,8 +2,9 @@ import type { League } from "@/lib/app/rating";
 import { LEAGUE_HEX } from "@/lib/app/results";
 
 /**
- * The image of my result to share (Figma E2, "Bib" version): drawn on a canvas, 1080 × 1920 like a phone story, then
- * turned into a PNG. Browser only. Everything written on it is decided by the caller, already in the app's language.
+ * The image of my result to share (Figma E2): drawn on a canvas, 1080 × 1920 like a phone story, then turned into a
+ * PNG. Two versions: with my bib on white, or on a photo the athlete picks from the phone (it never leaves the browser:
+ * it is only drawn here). Browser only. Everything written on it is decided by the caller, already in the app's language.
  */
 export type ShareCard = {
   /** Race, place and date, on top. */
@@ -15,7 +16,11 @@ export type ShareCard = {
   stats: { value: string; label: string }[];
   /** On the band at the bottom ("Cresta · Rating 633"). */
   footer: string;
+  /** Photo version: the league in the pill at the bottom ("Cresta") and the line on the right ("Reach your peaq"). */
+  pill?: string; tagline?: string;
 };
+/** What can be drawn as the photo: a decoded picture with its size. */
+export type SharePhoto = CanvasImageSource & { width: number; height: number };
 
 const W = 1080, H = 1920, MUTED = "#6b7080", LINE = "#d9d9d9";
 const ink = (l: League) => (l === "cresta" || l === "peaq" ? "#ffffff" : "#000000");
@@ -96,10 +101,71 @@ export function drawShareCard(canvas: HTMLCanvasElement, card: ShareCard) {
   wordmark(c, W - 90 - 223, 1785 - 27, 55, ink(league), ink(league), color);
 }
 
-/** The image as a PNG. Waits for Kanit first, so the canvas doesn't fall back to another font. */
-export async function renderShareCard(card: ShareCard): Promise<Blob> {
+/** Where to draw a picture so that it fills `w` × `h` without stretching (the middle is kept, the edges cut). */
+export function coverRect(iw: number, ih: number, w: number, h: number): { x: number; y: number; w: number; h: number } {
+  const k = Math.max(w / iw, h / ih);
+  return { x: (w - iw * k) / 2, y: (h - ih * k) / 2, w: iw * k, h: ih * k };
+}
+
+/**
+ * The photo version (Figma E2 with a photo): the picture fills the story, darker at the top and at the bottom so the
+ * white writing reads on any photo; the wordmark and the race on top, the place, the numbers, the league and my bib below.
+ */
+export function drawSharePhoto(canvas: HTMLCanvasElement, card: ShareCard, photo: SharePhoto) {
+  canvas.width = W; canvas.height = H;
+  const c = canvas.getContext("2d");
+  if (!c) throw new Error("no_canvas");
+  const league = card.bib.league, color = LEAGUE_HEX[league];
+  c.fillStyle = "#0a0f1e"; c.fillRect(0, 0, W, H);
+  const r = coverRect(photo.width, photo.height, W, H);
+  c.drawImage(photo, r.x, r.y, r.w, r.h);
+  const top = c.createLinearGradient(0, 0, 0, 520);
+  top.addColorStop(0, "rgba(0,0,0,0.6)"); top.addColorStop(1, "rgba(0,0,0,0)");
+  c.fillStyle = top; c.fillRect(0, 0, W, 520);
+  const bottom = c.createLinearGradient(0, 980, 0, H);
+  bottom.addColorStop(0, "rgba(0,0,0,0)"); bottom.addColorStop(0.35, "rgba(0,0,0,0.55)"); bottom.addColorStop(1, "rgba(0,0,0,0.85)");
+  c.fillStyle = bottom; c.fillRect(0, 980, W, H - 980);
+
+  wordmark(c, 90, 110, 66, "#ffffff", "#ffffff", "#1f2430");
+  text(c, card.header.toUpperCase(), 90, 245, { weight: 400, px: 30, max: 900, color: "rgba(255,255,255,0.9)" });
+
+  text(c, card.big, 80, 1370, { weight: 900, px: 300, max: 900, color: "#ffffff", italic: true });
+  text(c, card.sub, 90, 1450, { weight: 300, px: 44, max: 900, color: "#ffffff" });
+  c.fillStyle = "rgba(255,255,255,0.35)"; c.fillRect(90, 1505, W - 180, 3);
+  card.stats.slice(0, 3).forEach((s, i) => {
+    const x = 90 + i * 300;
+    text(c, s.value, x, 1610, { weight: 500, px: 64, max: 270, color: "#ffffff" });
+    text(c, s.label, x, 1660, { weight: 300, px: 30, max: 270, color: "rgba(255,255,255,0.8)" });
+  });
+
+  const pillText = (card.pill ?? league).toUpperCase();
+  c.font = font(600, 30);
+  const pw = Math.min(c.measureText(pillText).width, 300) + 64;
+  rounded(c, 90, 1740, pw, 64, 32); c.fillStyle = color; c.fill();
+  text(c, pillText, 90 + pw / 2, 1773, { weight: 600, px: 30, max: 300, color: ink(league), align: "center", baseline: "middle" });
+  const me = [card.bib.number != null ? `#${card.bib.number}` : null, card.bib.username.toUpperCase()].filter(Boolean).join(" ");
+  text(c, me, 90 + pw + 28, 1773, { weight: 600, px: 36, max: card.tagline ? 430 - pw : 870 - pw, color: "#ffffff", baseline: "middle" });
+  if (card.tagline) text(c, card.tagline, W - 90, 1773, { weight: 300, px: 30, max: 330, color: "rgba(255,255,255,0.85)", align: "right", baseline: "middle" });
+}
+
+/** A picture chosen on the phone, decoded in the browser (turned upright where the phone says so). Nothing is uploaded. */
+export async function loadSharePhoto(file: Blob): Promise<SharePhoto> {
+  if (typeof createImageBitmap === "function") {
+    try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { /* older browsers: through an <img> below */ }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/** The image as a PNG, with my bib or on my photo. Waits for Kanit first, so the canvas doesn't fall back to another font. */
+export async function renderShareCard(card: ShareCard, photo?: SharePhoto | null): Promise<Blob> {
   try { await Promise.all([[300, ""], [400, ""], [500, ""], [600, ""], [900, "italic "]].map(([w, i]) => document.fonts.load(`${i}${w} 40px Kanit`))); } catch { /* drawn with the system font */ }
   const canvas = document.createElement("canvas");
-  drawShareCard(canvas, card);
+  if (photo) drawSharePhoto(canvas, card, photo); else drawShareCard(canvas, card);
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no_image"))), "image/png"));
 }

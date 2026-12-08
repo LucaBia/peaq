@@ -1,20 +1,22 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
 import { dateParts, PILOT_EVENT_ID, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { fmt, useAppLang } from "@/lib/app/i18n";
+import { socialLinks } from "@/lib/app/contacts";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
 import {
-  chatItems, checkinPayload, countdown, initials, lobbyPhaseAt, lobbyService, lobbyWindow, MESSAGE_MAX, relativeDay, sendError,
-  type Grid, type GridAthlete, type LobbyMessage, type LobbyState,
+  chatItems, checkinPayload, countdown, elapsed, initials, isAppleDevice, lobbyPhaseAt, lobbyService, lobbyWindow, mapsUrl, MESSAGE_MAX, minReached,
+  raceDayStep, relativeDay, sendError, type Grid, type GridAthlete, type LobbyMessage, type LobbyState,
 } from "@/lib/app/lobby";
 import { qrPath } from "@/lib/app/qr";
 import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
 import { Bib } from "./Bib";
+import { SUPPORT_EMAIL } from "./Settings";
 import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
 /** The sections of the lobby, as in Figma D1: «Gara» is race day, with the code for the check-in. */
@@ -78,20 +80,32 @@ function Tile({ n, unit, accent }: { n: number; unit: string; accent?: boolean }
   );
 }
 
-/** Time left to the start and how many are in. */
-function CountdownCard({ state }: { state: LobbyState }) {
+/**
+ * Time left to the start and how many are in (Figma D1–D3). The clock counts to my own start when my league has a start
+ * time; once I am off (checked in), it counts the time in race («In gara da»). The minimum of the race, when it has
+ * one, is said under the bar once reached.
+ */
+function CountdownCard({ state, min }: { state: LobbyState; min?: number | null | undefined }) {
   const { t } = useAppLang();
   const when = useWhen();
   const now = useNow();
   if (!state.startsAt) return null;
-  const c = countdown(state.startsAt, now);
+  const target = state.my?.startAt ?? state.startsAt;
+  const c = countdown(target, now);
+  const running = c.started && state.my != null && raceDayStep(state.my.status, target, now) === "running";
+  const e = running ? elapsed(target, now) : null;
   const share = state.capacity ? Math.min(100, Math.round((state.taken / state.capacity) * 100)) : null;
+  const reached = minReached(min, state.taken);
   return (
     <section className="rounded-[2rem] border px-6 py-4">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className={cn(label, "text-muted-foreground")}>{c.started ? t.lobby.started : t.lobby.startsIn}</p>
-          {c.started ? <p className="mt-1 text-2xl font-bold leading-tight">{fmt(t.lobby.startedAt, { time: when(state.startsAt).time })}</p> : (
+          <p className={cn(label, "text-muted-foreground")}>{e ? t.gara.day.inRaceFor : c.started ? t.lobby.started : t.lobby.startsIn}</p>
+          {e ? (
+            <div className="mt-2 flex gap-1.5" role="timer" aria-label={`${t.gara.day.inRaceFor} ${e.hours}:${String(e.minutes).padStart(2, "0")}`}>
+              <Tile n={e.hours} unit={t.lobby.hours} /><Tile n={e.minutes} unit={t.lobby.minutes} /><Tile n={e.seconds} unit={t.lobby.seconds} accent />
+            </div>
+          ) : c.started ? <p className="mt-1 text-2xl font-bold leading-tight">{fmt(t.lobby.startedAt, { time: when(target).time })}</p> : (
             <div className="mt-2 flex gap-1.5" role="timer" aria-label={fmt(t.lobby.timer, { h: c.hours, m: c.minutes })}>
               <Tile n={c.hours} unit={t.lobby.hours} /><Tile n={c.minutes} unit={t.lobby.minutes} /><Tile n={c.seconds} unit={t.lobby.seconds} accent />
             </div>
@@ -103,6 +117,7 @@ function CountdownCard({ state }: { state: LobbyState }) {
         </div>
       </div>
       {share != null && <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-2 rounded-full bg-primary" style={{ width: `${share}%` }} /></div>}
+      {reached && <p className="mt-1.5 flex items-center gap-1.5 text-[0.6875rem] font-medium text-[#166534]"><span aria-hidden className="size-2 rounded-full bg-success" />{fmt(t.gara.brief.minReached, { n: min! })}</p>}
     </section>
   );
 }
@@ -136,7 +151,7 @@ export function LobbyScreen({ eventId, state, event, me, tab, onTab }: {
           </>
         ) : (
           <>
-            <CountdownCard state={state} />
+            <CountdownCard state={state} min={event?.minParticipants} />
             <Segmented label={t.lobby.tabsLabel} value={tab} onChange={onTab} options={LOBBY_TABS.map((v) => ({ value: v, label: t.lobby.tabs[v] }))} />
             {tab === "chat" ? <ChatTab eventId={eventId} />
               : tab === "briefing" ? <BriefingTab eventId={eventId} state={state} event={event} />
@@ -332,12 +347,17 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
   const km = (m: number) => `${(m / 1000).toLocaleString(lang === "it" ? "it-IT" : "en-GB", { maximumFractionDigits: 1 })} km`;
   const chips = [event?.distanceM ? km(event.distanceM) : null, event?.laps ? (event.laps === 1 ? t.lobby.lap1 : fmt(t.lobby.lapsN, { n: event.laps })) : null, event?.lapM ? fmt(t.ev.lapValue, { n: event.lapM }) : null].filter((x): x is string => !!x);
   const cap = cn(label, "text-muted-foreground");
+  const social = socialLinks();
+  const pillCls = "flex min-h-11 items-center justify-center gap-1 rounded-full border px-3 text-center text-[0.9375rem] font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
     <div className="space-y-2">
       {meeting && (
         <section className={cn(card, "flex items-center gap-3")}>
           <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#ebf0ff] text-primary"><MapPin className="size-5" /></span>
-          <div className="min-w-0"><h2 className={cap}>{t.lobby.meeting}</h2><p className="font-medium leading-snug">{meeting}</p></div>
+          <div className="min-w-0 flex-1"><h2 className={cap}>{t.lobby.meeting}</h2><p className="font-medium leading-snug">{meeting}</p></div>
+          {/* The maps of the phone in a new tab: no map inside the app (another site, with its cookies). */}
+          <a href={mapsUrl(meeting, state.city, isAppleDevice())} target="_blank" rel="noopener noreferrer" aria-label={fmt(t.gara.brief.mapLabel, { place: meeting })}
+            className="inline-flex min-h-11 shrink-0 items-center gap-0.5 px-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{t.gara.brief.map}<ChevronRight className="size-4" aria-hidden /></a>
         </section>
       )}
       {(starts.length > 0 || state.startsAt) && (
@@ -363,11 +383,31 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
           {tour && <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-foreground px-4 text-sm font-medium text-background">{t.ev.routeOpen}<ExternalLink className="size-4" aria-hidden /></a>}
         </section>
       )}
-      {/* The only rules page so far is the one of the pilot relay. */}
-      {eventId === PILOT_EVENT_ID && <Link to="/app/rules" className="flex min-h-11 items-center justify-center gap-1 rounded-full border text-[0.9375rem] font-medium hover:bg-muted/50">{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
+      {social.length > 0 && (
+        <section className={cn(card, "flex flex-wrap items-center justify-between gap-2")}>
+          <h2 className={cap}>{t.gara.brief.community}</h2>
+          <ul className="flex flex-wrap gap-1.5">
+            {social.map((l) => (
+              <li key={l.network}>
+                <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  <span aria-hidden className="size-2 rounded-full" style={{ background: SOCIAL_DOT[l.network] }} />{t.gara.brief.social[l.network]}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div className={cn("grid gap-2", eventId === PILOT_EVENT_ID && "grid-cols-2")}>
+        {/* The only rules page so far is the one of the pilot relay. */}
+        {eventId === PILOT_EVENT_ID && <Link to="/app/rules" className={pillCls}>{t.ev.rulesLink}<ChevronRight className="size-4" aria-hidden /></Link>}
+        <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(state.title)}`} className={pillCls}>{t.gara.brief.contact}</a>
+      </div>
     </div>
   );
 }
+
+/** The coloured dot of each network, as in Figma. */
+const SOCIAL_DOT = { instagram: "#e1306c", tiktok: "#000000", strava: "#fc4c02" } as const;
 
 // ── Start grids
 
@@ -476,6 +516,17 @@ export function Qr({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** A step already done: green, with a tick, its time or place, and an optional action on the right. */
+function DoneRow({ title, sub, action }: { title: string; sub?: string | null | undefined; action?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-success/10 px-4 py-2">
+      <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white"><Check className="size-4" /></span>
+      <div className="min-w-0 flex-1"><p className="font-semibold text-[#166534]">{title}</p>{sub && <p className="text-xs text-muted-foreground">{sub}</p>}</div>
+      {action}
+    </div>
+  );
+}
+
 function Step({ n, title, sub }: { n: number; title: string; sub?: string }) {
   return (
     <div className="flex items-start gap-3 text-left">
@@ -486,12 +537,16 @@ function Step({ n, title, sub }: { n: number; title: string; sub?: string }) {
 }
 
 /**
- * Race day (Figma D3): my bib and my start, the code to show to the staff, and what to do once they have checked me in.
+ * Race day (Figma D3): my bib and my start, the code to show to the staff, and what to do once they have checked me in:
+ * go to the start, line up («Pronto al via», «Tutto pronto»), then «Gara in corso» until the result. The steps follow
+ * the clock and my registration (`raceDayStep`); the tap on «In griglia» only changes this screen.
  * The check-in is done by the staff only: while I wait, the page asks every few seconds whether it has happened.
  */
 export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: LobbyState; me: LobbyMe | null }) {
   const { t } = useAppLang();
   const when = useWhen();
+  const now = useNow(5000);
+  const [ready, setReady] = useState(false);
   const my = state.my;
   const waiting = my?.status === "confirmed";
   // Same query (and key) as the page: here it only asks more often while the staff has not scanned the code yet.
@@ -507,6 +562,8 @@ export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: L
   const league = my.league ?? "collina";
   const startAt = my.startAt ?? state.startsAt;
   const name = me?.username ?? "";
+  const step = raceDayStep(my.status, startAt, now);
+  const td = t.gara.day, lg = my.league ? t.leagues[my.league] : null;
   const qr = my.code ? (
     <>
       <div className="mt-4"><Qr value={checkinPayload(my.code)} label={fmt(t.lobby.qrLabel, { name })} /></div>
@@ -532,15 +589,33 @@ export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: L
             <p className="px-4 pt-2 text-center text-sm font-medium">{t.lobby.handsOff}</p>
           </>
         ) : <Notice>{t.lobby.noCode}</Notice>
-      ) : my.status === "checked_in" ? (
+      ) : my.status === "checked_in" && step !== "over" ? (
         <>
-          <div role="status" className="flex items-center gap-3 rounded-2xl bg-success/10 px-4 py-2">
-            <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white"><Check className="size-4" /></span>
-            <div className="min-w-0 flex-1"><p className="font-semibold text-[#166534]">{t.lobby.checkedIn}</p>{my.checkedInAt && <p className="text-xs text-muted-foreground">{fmt(t.lobby.checkedInAt, { time: when(my.checkedInAt).time })}</p>}</div>
-            {my.code && <button type="button" aria-expanded={show} onClick={() => setShow(!show)} className="min-h-11 shrink-0 text-sm font-medium text-[#166534] underline-offset-4 hover:underline">{show ? t.lobby.hideCode : t.lobby.showCode}</button>}
+          <div role="status">
+            <DoneRow title={t.lobby.checkedIn} sub={my.checkedInAt ? fmt(t.lobby.checkedInAt, { time: when(my.checkedInAt).time }) : null}
+              action={my.code && <button type="button" aria-expanded={show} onClick={() => setShow(!show)} className="min-h-11 shrink-0 text-sm font-medium text-[#166534] underline-offset-4 hover:underline">{show ? t.lobby.hideCode : t.lobby.showCode}</button>} />
           </div>
           {show && <section className={cn(card, "pt-1")}>{qr}</section>}
-          <section className="rounded-3xl border-2 border-primary p-5"><Step n={2} title={t.lobby.step2} /><p className="mt-2 text-sm">{t.lobby.step2Body}</p></section>
+          {step === "to_start" ? <section className="rounded-3xl border-2 border-primary p-5"><Step n={2} title={t.lobby.step2} /><p className="mt-2 text-sm">{t.lobby.step2Body}</p></section> : (
+            <>
+              <DoneRow title={td.atStart} sub={lg ? fmt(td.atStartSub, { league: lg }) : td.atStartSubAny} />
+              {step === "ready" && !ready
+                ? <section className="rounded-3xl border-2 border-primary p-5"><Step n={3} title={td.ready} /><p className="mt-2 text-sm">{lg ? fmt(td.readyBody, { league: lg }) : td.readyBodyAny}</p></section>
+                : <DoneRow title={td.ready} sub={lg ? fmt(td.readyDoneSub, { league: lg }) : td.readyDoneSubAny} />}
+              {step === "ready" && ready && <p className="px-4 pt-2 text-center text-lg font-bold text-[#166534]">{name ? fmt(td.seeYou, { name }) : td.seeYouNoName}</p>}
+              {step === "running" && <p className="px-4 pt-2 text-center text-lg font-bold text-[#166534]">{td.resultsAfter}</p>}
+            </>
+          )}
+          {startAt && (step === "ready" || step === "running") && (
+            <div className="sticky z-20 -mx-2.5 space-y-2 border-t bg-background/95 px-4 py-3 backdrop-blur" style={{ bottom: ABOVE_NAV }}>
+              <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#166534]"><span aria-hidden className="size-2 rounded-full bg-success" />
+                {step === "running" ? (lg ? fmt(td.leagueGone, { league: lg, time: when(startAt).time }) : fmt(td.anyGone, { time: when(startAt).time }))
+                  : lg ? fmt(td.leagueAt, { league: lg, time: when(startAt).time }) : fmt(td.anyAt, { time: when(startAt).time })}</p>
+              {step === "ready" && !ready
+                ? <PrimaryButton onClick={() => setReady(true)}><Flag className="size-5" aria-hidden />{lg ? fmt(td.readyCta, { league: lg }) : td.readyCtaAny}</PrimaryButton>
+                : <p role="status" className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-success px-4 text-lg font-semibold text-white"><Check className="size-5" aria-hidden />{step === "running" ? td.running : td.allSet}</p>}
+            </div>
+          )}
         </>
       ) : <Notice>{t.lobby.raceOver}</Notice>}
     </div>

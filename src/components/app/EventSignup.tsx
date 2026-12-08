@@ -8,8 +8,8 @@ import { fmt, useAppLang, type AppDict, type AppLang } from "@/lib/app/i18n";
 import { lobbyPhaseAt } from "@/lib/app/lobby";
 import type { League } from "@/lib/app/rating";
 import {
-  cancelInfo, emergencyProblem, euros, priceFor, signupBar, signupState,
-  type CancelInfo, type CancelOutcome, type RegisterError, type RegisterOutcome, type Registration, type SignupState,
+  cancelInfo, CODE_MAX, emergencyProblem, euros, isCodeShape, priceFor, registrationService, signupBar, signupState,
+  type CancelInfo, type CancelOutcome, type CodeCheck, type RegisterError, type RegisterOutcome, type Registration, type SignupState,
 } from "@/lib/app/registration";
 import { cn } from "@/lib/utils";
 import { PhotoConsent, type Pill } from "./Events";
@@ -194,6 +194,7 @@ function CancelSheet({ event: e, reg: r, open, onOpenChange, saving, onYes }: { 
           <p>{[e.title, d ? `${d.day} ${d.month}` : null, d?.time].filter(Boolean).join(" · ")}</p>
           <p className="mt-1 text-foreground">{body}</p>
           {info.credit && <p className="mt-1">{info.credit === "back" ? tr.creditBack : fmt(tr.creditLost, deadline)}</p>}
+          {info.code && <p className="mt-1">{info.code === "back" ? t.gara.code.back : fmt(t.gara.code.lost, deadline)}</p>}
         </div>
         <PrimaryButton className="bg-destructive text-white" disabled={saving} onClick={() => onYes(info)}>{info.kind === "leave" ? tr.leaveYes : info.kind === "decline" ? tr.declineYes : tr.cancelYes}</PrimaryButton>
         <PrimaryButton variant="outline" onClick={() => onOpenChange(false)}>{info.kind === "leave" ? tr.leaveNo : tr.cancelNo}</PrimaryButton>
@@ -202,7 +203,9 @@ function CancelSheet({ event: e, reg: r, open, onOpenChange, saving, onYes }: { 
   );
 }
 
-export type SignupInput = { league: League | null; emergencyName: string; emergencyPhone: string; useFree: boolean; photos: boolean };
+export type SignupInput = { league: League | null; emergencyName: string; emergencyPhone: string; useFree: boolean; photos: boolean;
+  /** The discount code, only when the database said it is the one that sets the price (docs/sql/27). */
+  code?: string | null };
 type SignupDone = { outcome: RegisterOutcome; photosFailed: boolean };
 
 /**
@@ -232,6 +235,7 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
   const [photosPick, setPhotos] = useState<boolean | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [wantFree, setWantFree] = useState(false);
+  const [check, setCheck] = useState<CodeCheck | null>(null);
 
   // A race without starts takes any league: mine. With starts, only my own among them (one start takes everyone).
   const options = e.waves.length > 0 ? startLeagues(e, own) : [...new Set(own)];
@@ -243,7 +247,13 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
   const photos = photosPick ?? savedPhotos ?? false;
   const waitlist = mode === "full", rules = hasRules(e);
   const canUseFree = !waitlist && r.priceCents > 0 && r.freeCredits > 0;
-  const price = priceFor(r.priceCents, { half: r.halfCredits, free: r.freeCredits }, canUseFree && wantFree);
+  const freeOn = canUseFree && wantFree;
+  // The discount code (docs/sql/27): only for a paid race with a free spot. It never adds up with a credit: the
+  // database said which one is better (`applied`), and the free race, when asked, always wins.
+  const codesOn = !!r.codesOn && !waitlist && r.priceCents > 0;
+  const okCheck = codesOn && check?.status === "ok" ? check : null;
+  const codeApplied = !!okCheck && !freeOn && okCheck.applied === "code" && okCheck.codeCents != null;
+  const price = codeApplied ? { cents: okCheck.codeCents!, credit: null } : priceFor(r.priceCents, { half: r.halfCredits, free: r.freeCredits }, freeOn);
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const rating = league ? ratings.find((x) => x.league === league && (e.discipline === "both" || x.discipline === e.discipline))?.rating : undefined;
   const contactProblem = emergencyProblem(emName, emPhone);
@@ -256,7 +266,7 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={tr.title} onBack={onBack} />
-      <form className="flex flex-1 flex-col" noValidate onSubmit={(ev) => { ev.preventDefault(); if (!missing && !saving) onSubmit({ league, emergencyName: emName, emergencyPhone: emPhone, useFree: canUseFree && wantFree, photos }); }}>
+      <form className="flex flex-1 flex-col" noValidate onSubmit={(ev) => { ev.preventDefault(); if (!missing && !saving) onSubmit({ league, emergencyName: emName, emergencyPhone: emPhone, useFree: freeOn, photos, ...(codeApplied ? { code: okCheck.code } : {}) }); }}>
         <div className="flex-1 space-y-3 px-4 pb-6 pt-2">
           <section className={cn(card, "flex items-start justify-between gap-4")}>
             <div className="min-w-0">
@@ -313,12 +323,13 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
 
           <section className={card}>
             <div className="flex items-baseline justify-between gap-4 text-[1.0625rem] font-medium">
-              <span>{price.credit === "free" ? tr.totalFree : price.credit === "half_price" ? tr.totalHalf : tr.total}</span>
+              <span>{codeApplied ? t.gara.code.total : price.credit === "free" ? tr.totalFree : price.credit === "half_price" ? tr.totalHalf : tr.total}</span>
               <span className="tabular-nums">{euros(price.cents, lang)}</span>
             </div>
             {waitlist ? <p className="mt-1 text-sm text-muted-foreground">{tr.totalWait}</p>
               : price.credit === "half_price" && <p className="mt-1 text-sm text-muted-foreground">{fmt(tr.halfAuto, { p: euros(price.cents, lang), full: euros(r.priceCents, lang) })}</p>}
           </section>
+          {codesOn && <CodeBox eventId={e.id} priceCents={r.priceCents} freeOn={freeOn} check={check} onCheck={setCheck} disabled={saving} />}
           {!waitlist && price.cents > 0 && <p className="px-1 text-center text-xs text-muted-foreground">{fmt(refundPast ? tr.refundPassed : tr.refundUntil, when(r.refundUntil))}</p>}
         </div>
 
@@ -357,13 +368,81 @@ function SignupResult({ event: e, reg: r, name, bib, league, done, onBack }: { e
             <div><dt className={cn(label, "text-muted-foreground")}>{tr.bibShort}</dt><dd className="mt-0.5 font-semibold tabular-nums">{bib ? `#${bib}` : "—"}</dd></div>
           </dl>
         </section>
-        <p className="px-1 text-[0.9375rem] text-muted-foreground">{pay ? fmt(tr.payBody, { p }) : wait ? tr.waitBody : tr.doneBody}</p>
+        <p className="px-1 text-[0.9375rem] text-muted-foreground">
+          {pay ? fmt(tr.payBody, { p }) : wait ? tr.waitBody : `${tr.doneBody} ${t.gara.after.lobby}`}
+          {/* PEAQ sends no receipt: the payment goes through the external link, whose service sends it. */}
+          {pay && ` ${t.gara.after.receipt}`}
+        </p>
+        {r.code && r.codeCents != null && !wait && <p className="px-1 text-sm text-muted-foreground">{fmt(t.gara.code.used, { code: r.code, p: euros(r.codeCents, lang) })}</p>}
         {done.photosFailed && <Notice tone="error">{tr.photosError}</Notice>}
+        {!wait && <InviteCard />}
       </div>
       <div className={barCls} style={barStyle}>
         {pay && <PayLink url={r.paymentUrl}>{fmt(tr.payPrice, { p })}</PayLink>}
         <PrimaryButton variant={pay ? "ghost" : "primary"} onClick={onBack}>{tr.toEvent}</PrimaryButton>
       </div>
     </main>
+  );
+}
+
+/**
+ * «Hai un codice sconto?» (Figma C3): a line under the total that opens a field. The code is checked by the database
+ * (check_discount_code) before the signup, which says the price and whether a credit is the better deal.
+ */
+function CodeBox({ eventId, priceCents, freeOn, check, onCheck, disabled }: {
+  eventId: string; priceCents: number; freeOn: boolean; check: CodeCheck | null; onCheck: (c: CodeCheck | null) => void; disabled?: boolean | undefined;
+}) {
+  const { t, lang } = useAppLang();
+  const tc = t.gara.code;
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const link = "mx-auto flex min-h-11 items-center gap-0.5 px-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring";
+  function apply() {
+    if (busy || !isCodeShape(text)) return;
+    setBusy(true); setFailed(false);
+    registrationService.checkCode(eventId, text, false)
+      .then(onCheck, () => { onCheck(null); setFailed(true); })
+      .finally(() => setBusy(false));
+  }
+  function remove() { onCheck(null); setText(""); setFailed(false); setOpen(true); }
+
+  if (check?.status === "ok") {
+    const note = freeOn ? tc.freeWins
+      : check.applied === "half_price" ? fmt(tc.creditBetter, { p: euros(check.finalCents ?? 0, lang) })
+      : fmt(tc.ok, { code: check.code ?? "", p: euros(check.codeCents ?? 0, lang), full: euros(check.priceCents ?? priceCents, lang) });
+    return (
+      <div className="space-y-1">
+        <Notice tone={freeOn || check.applied !== "code" ? "muted" : "success"}>{note}</Notice>
+        <button type="button" disabled={disabled} onClick={remove} className={link}>{tc.remove}</button>
+      </div>
+    );
+  }
+  if (!open) return <button type="button" disabled={disabled} onClick={() => setOpen(true)} className={link}>{tc.ask} {tc.add}<ChevronRight className="size-4" aria-hidden /></button>;
+  const missing = !text.trim() ? tc.need : !isCodeShape(text) ? tc.shape : null;
+  const problem = failed ? tc.errors.generic : check ? tc.errors[check.status] : null;
+  return (
+    <section className={cn(card, "space-y-2 py-3")}>
+      <Field id="reg-code" label={tc.label}>
+        <TextInput id="reg-code" value={text} maxLength={CODE_MAX} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done"
+          onChange={(ev) => { setText(ev.target.value); if (check || failed) { onCheck(null); setFailed(false); } }}
+          onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); apply(); } }} invalid={!!problem} />
+      </Field>
+      {problem && <Notice tone="error">{problem}</Notice>}
+      <PrimaryButton type="button" variant="outline" loading={busy} disabled={!!missing || disabled} onClick={apply}>{busy ? tc.checking : missing ?? tc.apply}</PrimaryButton>
+    </section>
+  );
+}
+
+/** «Invita un amico» after the signup (Figma C5): opens the page with my personal invite link. The prizes are not automatic yet. */
+function InviteCard() {
+  const { t } = useAppLang();
+  const ta = t.gara.after;
+  return (
+    <Link to="/app/invite" aria-label={ta.inviteOpen} className="flex min-h-16 items-center justify-between gap-4 rounded-3xl bg-[#ebf0ff] p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <span className="min-w-0"><span className="block text-xl font-medium">{ta.inviteTitle}</span><span className="mt-1 block text-[0.8125rem] text-muted-foreground">{ta.inviteBody}</span></span>
+      <span className="inline-flex shrink-0 items-center text-sm font-semibold text-primary">{ta.invite}<ChevronRight className="size-4" aria-hidden /></span>
+    </Link>
   );
 }
