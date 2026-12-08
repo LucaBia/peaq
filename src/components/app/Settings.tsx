@@ -15,7 +15,7 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
 }
 
 /** The address of «Scrivici una email» and «Segnala un problema» (Figma B4.12): in the v1 help is by email only. */
-export const SUPPORT_EMAIL = "hello@peaqrace.com";
+export const SUPPORT_EMAIL = "peaqrace@gmail.com";
 
 /** One line of a settings list: a link when it has `to`, an outside link (email) when it has `href`, a button when it has `onClick`, plain information otherwise. */
 function Row({ label, value, to, href, onClick }: { label: string; value?: ReactNode; to?: string; href?: string; onClick?: () => void }) {

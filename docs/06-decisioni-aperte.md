@@ -36,7 +36,7 @@ Fatte per andare avanti costruendo le schermate di Figma che mancavano. Se una n
 - **«Non lo so»**: fasce di Figma (corsa: meno di 10, 10–25, 25–50, più di 50 km a settimana; bici: meno di 50, 50–150, 150–300, più di 300). Sono nelle regole versione 3.
 - **Chiusura della registrazione** («Che la salita abbia inizio!»): messa in fondo, dopo le notifiche; Figma la mette prima del tutorial.
 - **«Scarica i miei dati»**: scarica subito un file; Figma dice «via email entro 48 ore».
-- **Aiuto**: l'indirizzo `hello@peaqrace.com` e «rispondiamo entro 24 h» vengono da Figma: da allineare a peaqrace@gmail.com.
+- **Aiuto**: Figma scrive `hello@peaqrace.com` e «entro 24 h»; l'app usa peaqrace@gmail.com e «entro 2 giorni lavorativi», come i Termini.
 - **Interruttori nuovi delle notifiche** (sorpassi, amici iscritti, riepilogo del lunedì, novità): spenti in partenza; quelle notifiche non esistono ancora.
 - **Club**: chiunque crea un club (Figma in due schermate dice «dalla Tappa 3»); punteggio sugli ultimi 6 mesi (una nota di Figma parla di stagioni) e per lo sport della scheda; un solo vice; nome unico in tutta Italia; la bacheca dei club aperti la legge chiunque abbia fatto l'accesso; chi è stato rimosso può rientrare subito in un club aperto; il link di invito fa entrare in qualsiasi club.
 - **Pagina web pubblica del club**: mostra a tutti nome, città, sport, numero di membri, posizione e punteggio; niente nomi dei membri. Da aggiungere alla Privacy.

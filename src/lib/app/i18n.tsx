@@ -286,7 +286,7 @@ const it = {
   },
   help: {
     title: "Aiuto e feedback", how: "Come funziona PEAQ", faq: "FAQ", rating: "Come funziona il rating", leagues: "Le leghe", stage: "Tappa e premi", rules: "Regolamento della gara pilota",
-    email: "Scrivici una email", replyTime: "Tempi di risposta", replyTimeValue: "Entro 24 h", report: "Segnala un problema", reportSubject: "Segnalazione di un problema nell'app PEAQ",
+    email: "Scrivici una email", replyTime: "Tempi di risposta", replyTimeValue: "Entro 2 giorni lavorativi", report: "Segnala un problema", reportSubject: "Segnalazione di un problema nell'app PEAQ",
     inviteValue: "Gara gratis", guides: "Guide", mailToast: "Si apre la tua app di posta · {email}",
   },
   faq: {
@@ -987,7 +987,7 @@ const en: AppDict = {
   },
   help: {
     title: "Help and feedback", how: "How PEAQ works", faq: "FAQ", rating: "How the rating works", leagues: "The leagues", stage: "Stage and prizes", rules: "Pilot race rules",
-    email: "Email us", replyTime: "Reply time", replyTimeValue: "Within 24 h", report: "Report a problem", reportSubject: "A problem in the PEAQ app",
+    email: "Email us", replyTime: "Reply time", replyTimeValue: "Within 2 working days", report: "Report a problem", reportSubject: "A problem in the PEAQ app",
     inviteValue: "Free race", guides: "Guides", mailToast: "Your mail app opens · {email}",
   },
   faq: {
