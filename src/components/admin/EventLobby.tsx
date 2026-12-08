@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, MessageSquare, ShieldCheck } from "lucide-react";
+import { MessageSquare, ShieldCheck } from "lucide-react";
 import { errorCode, when, type AdminEvent } from "@/lib/admin/extra";
 import { adminLobby, ANNOUNCEMENT_MAX, filterMessages, type AdminLobbyMessage, type LobbyFilter } from "@/lib/admin/lobby";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Notice } from "@/components/app/ui";
 import { askConfirm } from "./confirm";
 import { actionCls, btnPrimary, Card, Chips } from "./extra";
+import { Toggle } from "./form";
 import { Badge, EmptyState, Spinner } from "./ui";
 
 const KEY = ["admin", "lobby"] as const;
@@ -95,14 +96,11 @@ function Announce({ eventId, onSent }: { eventId: string; onSent: () => void }) 
   }
   return (
     <form onSubmit={submit} className="rounded-[14px] border bg-background p-5">
-      <label htmlFor={id} className="text-base font-bold">{ta.newTitle}</label>
+      <label htmlFor={id} className="text-lg font-normal">{ta.newTitle}</label>
       <textarea id={id} value={body} onChange={(e) => { setBody(e.target.value); setSent(false); send.reset(); }} rows={5} placeholder={ta.newPlaceholder}
         className="mt-3 block w-full resize-y rounded-xl border bg-muted/50 p-4 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground" />
-      <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-        <input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} className="peer sr-only" />
-        <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-ring", pin && "border-primary bg-primary text-primary-foreground")}>{pin && <Check className="size-4" />}</span>
-        <span><span className="font-medium">{ta.pin}</span><span className="block text-xs text-muted-foreground">{ta.pinHint}</span></span>
-      </label>
+      {/* An on/off switch, as in Figma F6 («Pin at the top of the chat»). */}
+      <div className="mt-3"><Toggle id={`${id}-pin`} checked={pin} onChange={setPin} label={ta.pin} sub={ta.pinHint} /></div>
       {send.isError && <div className="mt-3"><Notice tone="error">{t.admin.saveError}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         <span role="status" className="text-sm text-[#166534]">{sent ? ta.sent : ""}</span>

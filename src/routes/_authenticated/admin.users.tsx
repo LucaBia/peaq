@@ -56,31 +56,33 @@ function UsersPage() {
         <Panel>
           <table className="w-full border-collapse">
             <thead>
+              {/* Columns in the order of Figma F8: bib, name, email, city, sport, joined, state. */}
               <tr className="border-b">
+                <th className={headCls}>{tu.bib}</th>
                 <th className={headCls}>{tu.user}</th>
                 <th className={headCls}>{tu.email}</th>
-                <th className={headCls}>{tu.bib}</th>
-                <th className={headCls}>{tu.discipline}</th>
                 <th className={headCls}>{tu.city}</th>
-                <th className={headCls}>{tu.onboarding}</th>
+                <th className={headCls}>{tu.discipline}</th>
                 <th className={headCls}>{tu.joined}</th>
+                <th className={headCls}>{tu.onboarding}</th>
                 <th className={`${headCls} text-right`}>{tu.actions}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((a) => (
                 <tr key={a.user_id} className="border-b last:border-0">
+                  <td className={`${cellCls} tabular-nums`}>{a.bib_number ?? "—"}</td>
                   <td className={`${cellCls} font-medium`}>
-                    <button type="button" onClick={() => setCardOf(a.user_id)} aria-label={fmt(t.admin.athlete.open, { u: a.username ?? a.email })} className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-primary">{a.username ? `@${a.username}` : "—"}</button>
+                    {/* The name of the button holds the text you see («@elenab»), so voice control finds it by what it reads. */}
+                    <button type="button" onClick={() => setCardOf(a.user_id)} aria-label={fmt(t.admin.athlete.open, { u: a.username ? `@${a.username}` : a.email })} className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-primary">{a.username ? `@${a.username}` : "—"}</button>
                   </td>
                   <td className={cellCls}>{a.email}</td>
-                  <td className={`${cellCls} tabular-nums`}>{a.bib_number ?? "—"}</td>
-                  <td className={cellCls}>{a.discipline ? t.disc[a.discipline as "run"] : "—"}</td>
                   <td className={cellCls}>{(a.city_id && cities.data?.get(a.city_id)) || "—"}</td>
+                  <td className={cellCls}>{a.discipline ? t.disc[a.discipline as "run"] : "—"}</td>
+                  <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{day(a.created_at, lang)}</td>
                   <td className={cellCls}>
                     {a.onboarding_completed_at ? <Badge tone="success">{tu.done}</Badge> : <Badge>{tu.pending}</Badge>}
                   </td>
-                  <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{day(a.created_at, lang)}</td>
                   <td className={`${cellCls} text-right`}>
                     <button type="button" onClick={() => setBibOf(a)} className={actionCls}>{tu.changeBib}</button>
                   </td>

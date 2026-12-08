@@ -61,8 +61,8 @@ describe("admin · pagamenti", () => {
   it("i totali in alto: incassato, da incassare, da rimborsare, rimborsato; e chi ha eliminato l'account resta senza nome", async () => {
     conConferma(<PaymentsPanel />);
     await screen.findByText("elena@example.com");
-    // Ogni riquadro: il titolo, l'importo, e sotto quanti pagamenti sono.
-    const riquadro = (titolo: string) => screen.getAllByText(titolo).map((el) => el.parentElement!.parentElement!).find((el) => el.querySelector(".text-4xl"))!.querySelector(".text-4xl")!.textContent!.replace(/\s/g, " ");
+    // Ogni riquadro: il titolo, l'importo (in alto, come in Figma), e sotto quanti pagamenti sono.
+    const riquadro = (titolo: string) => screen.getAllByText(titolo).map((el) => el.parentElement!.querySelector("[data-stat-value]")).find(Boolean)!.textContent!.replace(/\s/g, " ");
     expect(riquadro("Incassato")).toBe(eur(1000));
     expect(riquadro("Da incassare")).toBe(eur(1000));
     expect(riquadro("Da rimborsare")).toBe(eur(500));

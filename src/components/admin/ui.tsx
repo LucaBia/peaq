@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, CreditCard, FileCheck, Flag, Hash, LayoutDashboard
 import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
 import { AthleteTheme, LangSwitch } from "@/components/app/ui";
+import { Wordmark } from "@/components/peaq/core";
 import { authService } from "@/lib/app/auth";
 import { PAYMENTS_PATH } from "@/lib/admin/payments";
 import { DISCOUNTS_PATH } from "@/lib/admin/discounts";
@@ -25,8 +26,9 @@ export function AdminFrame({ children }: { children: ReactNode }) {
     { label: g.comm, items: [{ to: "/admin/notifications", label: n.messages, Icon: Megaphone }] },
     { label: g.system, items: [{ to: "/admin/admins", label: n.admins, Icon: Shield }, { to: "/admin/activity", label: n.activity, Icon: ScrollText }] },
   ] as const;
+  // As in Figma: 16 px, black and light; the page you are on in blue (Regular) on pale blue.
   const linkCls =
-    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted data-[status=active]:bg-[#ebf0ff] data-[status=active]:text-primary";
+    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-base text-foreground transition-colors hover:bg-muted data-[status=active]:bg-[#ebf0ff] data-[status=active]:font-normal data-[status=active]:text-primary";
   // The search of the whole panel (Figma «Admin» F17): the text goes to its own page, which keeps it in the address.
   const [q, setQ] = useState("");
   function search() {
@@ -42,9 +44,12 @@ export function AdminFrame({ children }: { children: ReactNode }) {
     <div className="theme-app theme-athlete min-h-dvh bg-[#f7f7f7] text-foreground">
       <div className="mx-auto flex min-h-dvh max-w-[1280px] flex-col md:flex-row">
         <aside className="flex flex-col gap-1 border-b bg-background p-4 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
-          <div className="mb-4 flex items-center justify-between gap-2 px-2">
-            <span className="text-lg font-bold tracking-tight">
-              PEAQ <span className="text-muted-foreground">Admin</span>
+          {/* The logo and «Admin», as at the top of the Figma sidebar. In the 240 px column the language switch
+              doesn't fit next to them: it wraps to the line below. */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-3 px-2">
+            <span className="flex items-center gap-2">
+              <Wordmark className="h-5 w-auto shrink-0" />
+              <span className="text-base text-muted-foreground">Admin</span>
             </span>
             <LangSwitch />
           </div>
@@ -85,11 +90,16 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   );
 }
 
+/** Page title as in Figma «Admin»: 30 px Regular. */
+export const titleCls = "text-3xl font-normal";
+/** The link back to the list above a page title («‹ Events» in Figma): blue, 44 px tall; the icon is ChevronLeft. */
+export const backCls = "mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline";
+
 export function PageHead({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <h1 className={titleCls}>{title}</h1>
         {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
       </div>
       {action}
@@ -113,7 +123,8 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
         "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
         tone === "neutral" && "bg-muted text-muted-foreground",
         tone === "success" && "bg-success/12 text-[#166534]",
-        tone === "warning" && "bg-amber-500/15 text-amber-700",
+        // amber-800, not 700: on the pale amber the 700 stops at 4.46:1, under the 4.5:1 of the rule.
+        tone === "warning" && "bg-amber-500/15 text-amber-800",
         tone === "danger" && "bg-destructive/12 text-destructive",
       )}
     >
@@ -143,6 +154,8 @@ export function AdminSearch({ value, onChange, placeholder }: { value: string; o
   );
 }
 
+/** While a list loads: three dots to the eye, «Caricamento…» to a screen reader. */
 export function Spinner() {
-  return <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">…</div>;
+  const { t } = useAppLang();
+  return <div role="status" className="flex items-center justify-center py-16 text-sm text-muted-foreground"><span aria-hidden>…</span><span className="sr-only">{t.common.loading}</span></div>;
 }

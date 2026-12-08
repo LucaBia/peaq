@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, QrCode, Smartphone, Users } from "lucide-react";
+import { Check, ChevronLeft, QrCode, Smartphone, Users } from "lucide-react";
 import { toast } from "sonner";
 import { adminExtra, canEdit, day, type AdminEvent } from "@/lib/admin/extra";
 import { adminLobby, checkInError, firstStart, raceDayRows, raceDayStats, type CheckIn, type RaceDayFilter, type RaceDayRow } from "@/lib/admin/lobby";
@@ -12,7 +12,7 @@ import { parseCheckinPayload } from "@/lib/app/lobby";
 import { cn } from "@/lib/utils";
 import { Notice, Sheet } from "@/components/app/ui";
 import { actionCls, btnOutline, btnPrimary, Chips, LeagueChip, Stat } from "./extra";
-import { AdminSearch, Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
+import { AdminSearch, backCls, Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
 
 /**
  * Race day for the staff (Figma F7, F7m, F7n): who is in, who has checked in, and the check-in itself, by hand from the
@@ -170,13 +170,14 @@ export function RaceDayPhone({ event }: { event: AdminEvent }) {
 
   return (
     <div className="mx-auto max-w-md">
-      <Link to="/admin/events/$eventId" params={{ eventId: event.id }} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />{ta.back}</Link>
-      <h1 className="text-2xl font-bold tracking-tight">{ta.phoneTitle}</h1>
+      {/* Figma F7m: «‹ Admin» in blue, then «Check-in» at 28 px Regular and the 28 px count. */}
+      <Link to="/admin/events/$eventId" params={{ eventId: event.id }} className={backCls}><ChevronLeft className="size-4" aria-hidden />{ta.back}</Link>
+      <h1 className="text-[28px] font-normal leading-tight">{ta.phoneTitle}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{[event.title, event.date_tbd ? null : day(event.starts_at, lang)].filter(Boolean).join(" · ")}</p>
 
       <div className="mt-4 flex items-center justify-between gap-4 rounded-[14px] border bg-background p-5">
         <div>
-          <p className="text-3xl font-bold tabular-nums leading-none">{stats.present} / {stats.total}</p>
+          <p className="text-[28px] font-bold tabular-nums leading-none">{stats.present} / {stats.total}</p>
           <p className="mt-1.5 text-xs text-muted-foreground">{ta.present}</p>
         </div>
         <div className="h-2 w-2/5 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-2 rounded-full bg-primary" style={{ width: `${share}%` }} /></div>
@@ -246,8 +247,8 @@ function ScanSheet({ event, open, onClose, onChanged }: { event: AdminEvent; ope
           // Figma F7n: the athlete of the code, big enough to compare with the person in front of the desk.
           <>
             <div className="rounded-[14px] border p-5 text-center">
-              <p className="text-5xl font-bold tabular-nums leading-none">{result.bib_number != null ? `#${result.bib_number}` : "—"}</p>
-              <p className="mt-2 text-xl font-medium">{result.username ?? "—"}</p>
+              <p className="text-[64px] font-bold tabular-nums leading-none">{result.bib_number != null ? `#${result.bib_number}` : "—"}</p>
+              <p className="mt-2 text-[28px] font-normal leading-tight">{result.username ?? "—"}</p>
               <p className="mt-2 flex flex-wrap items-center justify-center gap-2 text-sm">
                 {result.league && <LeagueChip league={result.league}>{t.leagues[result.league]}</LeagueChip>}
                 {result.start_at && <span>{fmt(ta.startsAtTime, { time: time(result.start_at) })}</span>}

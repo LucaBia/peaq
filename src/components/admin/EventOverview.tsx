@@ -67,7 +67,8 @@ export function EventOverview({ event, hasResults, onTab, onDuplicated, extra }:
               </span>
               {i < steps.length - 1 && <span className={cn("h-0.5 flex-1", s.state === "done" ? "bg-primary" : "bg-input")} aria-hidden />}
             </div>
-            <p className={cn("mt-2 pr-3 text-sm", s.state === "current" ? "font-bold" : s.state === "todo" ? "text-muted-foreground" : "font-medium")}>{to.steps[s.key]}</p>
+            {/* The tick says a step is done only to the eye: a screen reader hears it after the name (the current one has aria-current). */}
+            <p className={cn("mt-2 pr-3 text-sm", s.state === "current" ? "font-bold" : s.state === "todo" ? "text-muted-foreground" : "font-medium")}>{to.steps[s.key]}{s.state === "done" && <span className="sr-only">: {to.checkDone}</span>}</p>
             <p className="pr-3 text-xs text-muted-foreground">{s.at ? when(s.at, lang) : " "}</p>
           </li>
         ))}

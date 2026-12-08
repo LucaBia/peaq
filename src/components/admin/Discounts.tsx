@@ -42,7 +42,7 @@ export function DiscountsPanel() {
     <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <CreateForm />
       <section aria-labelledby="discounts-list" className="min-w-0 space-y-3">
-        <h2 id="discounts-list" className="text-base font-bold">{ta.list}</h2>
+        <h2 id="discounts-list" className="text-lg font-normal">{ta.list}</h2>
         {err && <Notice tone="error">{err}</Notice>}
         {list.isLoading ? <Spinner /> : (list.data ?? []).length === 0 ? <Panel><EmptyState icon={<Tag className="size-8" aria-hidden />}>{ta.empty}</EmptyState></Panel> : (
           <Panel>

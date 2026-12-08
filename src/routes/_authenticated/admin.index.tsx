@@ -2,7 +2,9 @@ import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
-import { adminExtra, day, signupIsOpen, when } from "@/lib/admin/extra";
+import { adminExtra, day, when } from "@/lib/admin/extra";
+import { RACE_TZ } from "@/lib/admin/time";
+import { cn } from "@/lib/utils";
 import { adminAttention, attentionCount } from "@/lib/admin/overview";
 import { PAYMENTS_PATH } from "@/lib/admin/payments";
 import { euros } from "@/lib/app/registration";
@@ -45,24 +47,27 @@ function OverviewPage() {
   };
   return (
     <>
-      <PageHead title={to.title} sub={to.sub} action={<Link to="/admin/events/$eventId" params={{ eventId: "new" }} className={btnPrimary}><Plus className="size-4" aria-hidden />{to.qNew}</Link>} />
+      {/* Under the title, today's date (in Italy), as in Figma F0. */}
+      <PageHead title={to.title} sub={new Date().toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ })}
+        action={<Link to="/admin/events/$eventId" params={{ eventId: "new" }} className={btnPrimary}><Plus className="size-4" aria-hidden />{to.qNew}</Link>} />
       {overview.isError ? (
         <Notice tone="error">{t.admin.loadError}</Notice>
       ) : !o ? (
         <Spinner />
       ) : (
         <div className="space-y-6">
+          {/* In the order of Figma F0: races, athletes signed up, money collected, users; then the unfinished sign-ups. */}
           <div className={a ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-5" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-4"}>
-            <Stat to="/admin/users" label={to.athletes} value={o.athletes} sub={fmt(to.athletesSub, { n: o.athletes_week })} />
-            <Stat to="/admin/users" label={to.incomplete} value={o.signups_incomplete} sub={to.incompleteSub} />
             <Stat to="/admin/events" label={to.events} value={o.events_upcoming} sub={to.eventsSub} />
             <Stat to="/admin/events" label={to.registrations} value={o.registrations_upcoming} sub={to.registrationsSub} />
             {a && <Stat to={PAYMENTS_PATH} label={ta.collected} value={euros(a.collected_month_cents, lang)} sub={ta.collectedSub} />}
+            <Stat to="/admin/users" label={to.athletes} value={o.athletes} sub={fmt(to.athletesSub, { n: o.athletes_week })} />
+            <Stat to="/admin/users" label={to.incomplete} value={o.signups_incomplete} sub={to.incompleteSub} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
             {a ? (
-              <Card title={ta.title}>
+              <Card title={ta.title} sub={ta.sub}>
                 {waiting === 0 ? (
                   <EmptyState icon={<CheckCircle2 className="size-8" aria-hidden />}>{ta.empty}</EmptyState>
                 ) : (
@@ -83,8 +88,6 @@ function OverviewPage() {
                     {a.documents_to_delete > 0 && <RowLink to="/admin/documents" label={ta.docsDelete} right={<Badge>{a.documents_to_delete}</Badge>} />}
                   </>
                 )}
-                {/* The rows above already end with a line; the empty state doesn't. */}
-                <p className={waiting === 0 ? "border-t px-5 py-3 text-xs text-muted-foreground" : "px-5 py-3 text-xs text-muted-foreground"}>{ta.sub}</p>
               </Card>
             ) : (
               <Card title={to.todo}>
@@ -109,18 +112,27 @@ function OverviewPage() {
               ) : upcoming.length === 0 ? (
                 <EmptyState>{to.nextEmpty}</EmptyState>
               ) : (
-                upcoming.map((e) => (
-                  <Link key={e.id} to="/admin/events/$eventId" params={{ eventId: e.id }} className="flex min-h-13 items-center justify-between gap-3 border-b px-5 py-3 text-sm transition-colors last:border-0 hover:bg-muted">
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{e.title}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{[e.date_tbd ? t.admin.events.dateTbd : when(e.starts_at, lang), e.location].filter(Boolean).join(" · ")}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-                      <Badge tone={signupIsOpen(e) ? "success" : "neutral"}>{fmt(to.athletesN, { n: `${counts.isSuccess ? taken.get(e.id) ?? 0 : "—"}${e.capacity != null ? `/${e.capacity}` : ""}` })}</Badge>
-                      <ArrowRight className="size-4" aria-hidden />
-                    </span>
-                  </Link>
-                ))
+                upcoming.map((e) => {
+                  // As in Figma F0: places taken out of the places, with a bar (orange once full). The words say it all,
+                  // the bar only repeats it: no colour that means something on its own.
+                  const n = counts.isSuccess ? taken.get(e.id) ?? 0 : null;
+                  const share = n != null && e.capacity ? Math.min(100, Math.round((n / e.capacity) * 100)) : null;
+                  return (
+                    <Link key={e.id} to="/admin/events/$eventId" params={{ eventId: e.id }} className="flex min-h-13 items-center justify-between gap-3 border-b px-5 py-3 text-sm transition-colors last:border-0 hover:bg-muted">
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{e.title}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{[e.date_tbd ? t.admin.events.dateTbd : when(e.starts_at, lang), e.location].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-3 text-muted-foreground">
+                        <span className="flex flex-col items-end gap-1.5">
+                          <span className="whitespace-nowrap tabular-nums text-foreground">{fmt(to.athletesN, { n: `${n ?? "—"}${e.capacity != null ? ` / ${e.capacity}` : ""}` })}</span>
+                          {share != null && <span className="h-1.5 w-24 overflow-hidden rounded-full bg-muted" aria-hidden><span className={cn("block h-full rounded-full", share >= 100 ? "bg-amber-500" : "bg-primary")} style={{ width: `${share}%` }} /></span>}
+                        </span>
+                        <ArrowRight className="size-4" aria-hidden />
+                      </span>
+                    </Link>
+                  );
+                })
               )}
             </Card>
           </div>

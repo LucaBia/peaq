@@ -43,7 +43,7 @@ export function MembershipRequests() {
 
   return (
     <section className="mt-10" aria-labelledby="membership-requests">
-      <h2 id="membership-requests" className="text-lg font-bold tracking-tight">{ta.title}</h2>
+      <h2 id="membership-requests" className="text-lg font-normal">{ta.title}</h2>
       <p className="mb-4 text-sm text-muted-foreground">{ta.sub}</p>
       {list.isError && missingFunction(list.error) ? <Notice>{ta.unavailable}</Notice> : (
         <>
