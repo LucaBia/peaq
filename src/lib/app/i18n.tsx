@@ -363,6 +363,22 @@ const it = {
   },
   /** Risultati dell'atleta (Figma E1–E5): il mio risultato, promozione e retrocessione, classifica della gara, nuova posizione in città, immagine da condividere. */
   res: {
+    /** «Foto della gara» (Figma E1): la scheda nel risultato, il foglio con la galleria e la scheda «Foto» del pannello (docs/sql/42). */
+    photos: {
+      title: "Foto della gara", count: "{n} foto", count1: "1 foto", withYou: "{n} con te", withYou1: "1 con te", seeAll: "Vedi tutte",
+      sheetTitle: "Foto della gara", mineHeading: "Con te", allHeading: "Tutte le foto", loadError: "Non riesco a caricare le foto.",
+      alt: "Foto {n} di {total} della gara {race}", altMine: "Foto {n} di {total} della gara {race}, ci sei anche tu", noLink: "Foto non disponibile",
+      admin: {
+        tab: "Foto", title: "Foto della gara", intro: "Le vedono solo gli iscritti alla gara, nel risultato. Carica JPG o WebP: vengono ridotte a 2000 px.",
+        consentNote: "Scrivi i pettorali che si vedono in ogni foto. Chi non ha dato il consenso alle foto non si può taggare: il suo numero viene tolto.",
+        pick: "Scegli le foto", uploading: "Caricamento di {done} su {n}…", uploaded: "Caricate {n} foto.", uploaded1: "Caricata 1 foto.",
+        badType: "{name}: sono ammessi solo JPG e WebP.", tooBig: "{name}: pesa più di 5 MB anche dopo la riduzione.", failed: "{name}: non si è caricata.",
+        empty: "Nessuna foto per questa gara.", count: "{n} foto", count1: "1 foto", notReady: "Le foto non sono ancora attive nel database.",
+        bibsLabel: "Pettorali in questa foto", bibsHint: "Numeri separati da virgola o spazio, per esempio 12, 47, 103.", save: "Salva pettorali", saving: "Salvataggio…",
+        saved: "Pettorali salvati.", noConsent: "Tolti perché senza consenso alle foto: {list}.", unknown: "Tolti perché non sono di nessun atleta: {list}.",
+        del: "Cancella", delConfirm: "Cancellare questa foto? Non si può annullare.", photoAlt: "Foto {n}", error: "Qualcosa non ha funzionato. Riprova.",
+      },
+    },
     title: "Risultato della gara", backToRace: "Torna alla gara", notOut: "Il tuo risultato non è ancora stato pubblicato.",
     first: "Primo posto", second: "Secondo posto", third: "Terzo posto", position: "Posizione", ofGroup: "su {n} nella tua partenza",
     league: "Lega", time: "Tempo", finishTime: "Tempo finale", pace: "Ritmo", speed: "Velocità media", podiumPlace: "{n} posto", perKm: "{t}/km", athletes1: "1 atleta", athletesN: "{n} atleti",
@@ -1513,6 +1529,21 @@ const en: AppDict = {
     pointsAhead1: "1 point ahead", toNext1: "1 point to {league}", toPass1: "1 point to pass {name}", missing1: "1 point to go", ofRun1: "of 1 runner", ofBike1: "of 1 rider",
   },
   res: {
+    photos: {
+      title: "Race photos", count: "{n} photos", count1: "1 photo", withYou: "{n} with you", withYou1: "1 with you", seeAll: "See all",
+      sheetTitle: "Race photos", mineHeading: "With you", allHeading: "All photos", loadError: "I can't load the photos.",
+      alt: "Photo {n} of {total} from {race}", altMine: "Photo {n} of {total} from {race}, you are in it", noLink: "Photo not available",
+      admin: {
+        tab: "Photos", title: "Race photos", intro: "Only the athletes of the race see them, in their result. Upload JPG or WebP: they are shrunk to 2000 px.",
+        consentNote: "Write the bibs you can see in each photo. Athletes who haven't agreed to photos can't be tagged: their number is dropped.",
+        pick: "Choose photos", uploading: "Uploading {done} of {n}…", uploaded: "Uploaded {n} photos.", uploaded1: "Uploaded 1 photo.",
+        badType: "{name}: only JPG and WebP are allowed.", tooBig: "{name}: still over 5 MB after shrinking.", failed: "{name}: could not be uploaded.",
+        empty: "No photos for this race.", count: "{n} photos", count1: "1 photo", notReady: "Photos are not active in the database yet.",
+        bibsLabel: "Bibs in this photo", bibsHint: "Numbers separated by comma or space, for example 12, 47, 103.", save: "Save bibs", saving: "Saving…",
+        saved: "Bibs saved.", noConsent: "Dropped because they haven't agreed to photos: {list}.", unknown: "Dropped because no athlete has them: {list}.",
+        del: "Delete", delConfirm: "Delete this photo? This can't be undone.", photoAlt: "Photo {n}", error: "Something went wrong. Try again.",
+      },
+    },
     title: "Race result", backToRace: "Back to the race", notOut: "Your result hasn't been published yet.",
     first: "First place", second: "Second place", third: "Third place", position: "Position", ofGroup: "of {n} in your start",
     league: "League", time: "Time", finishTime: "Finish time", pace: "Pace", speed: "Avg speed", podiumPlace: "{n} place", perKm: "{t}/km", athletes1: "1 athlete", athletesN: "{n} athletes",

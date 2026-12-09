@@ -10,6 +10,7 @@ import { clock, leagueChangeSeen, markLeagueChangeSeen, myGroup, pace, podiumOf,
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { Bib } from "./Bib";
+import { RacePhotosCard } from "./RacePhotos";
 import { athletesLabel, cap, groupName, HiddenNote, RaceList } from "./RaceRanking";
 import { BackHeader, ButtonLink, Notice } from "./ui";
 
@@ -194,6 +195,9 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
             )}
           </section>
         )}
+
+        {/* Figma E1 «Foto della gara»: compare solo se il database ha le foto (docs/sql/42) e la gara ne ha. */}
+        <RacePhotosCard eventId={e.id} title={e.title} />
 
         {r.status === "finished" && <ButtonLink to="/app/events/$eventId/share" params={{ eventId: e.id }}>{t.res.share}</ButtonLink>}
 
