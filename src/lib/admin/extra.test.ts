@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { bibsCsv, clock, csvMoment, csvPhone, declared5k, type Registration } from "./extra";
+import { bibsCsv, canEdit, canRemove, clock, csvMoment, csvPhone, declared5k, type Registration } from "./extra";
+
+describe("canRemove", () => {
+  it("takes out who is in the race, has to pay, holds an offer or waits (decision of 9 December); never who has a result or left", () => {
+    for (const s of ["confirmed", "checked_in", "pending_payment", "offered", "waiting"]) expect(canRemove(s)).toBe(true);
+    for (const s of ["finished", "dnf", "dns", "cancelled_by_user", "cancelled_by_admin", "cancelled_event", "expired"]) expect(canRemove(s)).toBe(false);
+    // Check-in and change of league stay for who is in the race.
+    expect(canEdit("waiting") || canEdit("pending_payment")).toBe(false);
+  });
+});
 
 describe("declared5k", () => {
   it("brings a 10 km time to 5 km and keeps a 5 km time", () => {

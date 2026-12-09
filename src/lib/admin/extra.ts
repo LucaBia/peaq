@@ -80,6 +80,11 @@ export type Counts = { event_id: string; confirmed: number; checked_in: number }
 export const inRace = (status: string) => status === "confirmed" || status === "checked_in" || status === "finished" || status === "dnf";
 /** True while an admin can still check in, move or remove the athlete: once a result is in, the registration is locked. */
 export const canEdit = (status: string): status is "confirmed" | "checked_in" => status === "confirmed" || status === "checked_in";
+/**
+ * True while an admin can take the athlete out of the race (decision of 9 December): who is in it, and also who still
+ * has to pay, holds an offered spot or is on the waiting list. For these three the database needs docs/sql/44.
+ */
+export const canRemove = (status: string) => canEdit(status) || status === "pending_payment" || status === "offered" || status === "waiting";
 /** True when athletes get in from the app: the free confirmation, or the full signup of docs/sql/19. */
 export const signupFromApp = (e: Pick<EventRow, "signup_mode">) => e.signup_mode === "choose_league" || e.signup_mode === "register";
 /**
