@@ -47,7 +47,7 @@ const it = {
       choose: "Scegli", searchCity: "Cerca città",
       genders: { male: "Uomo", female: "Donna", non_binary: "Non binario", undisclosed: "Preferisco non dirlo" },
       errLocked: "Il nome utente non può più essere cambiato.",
-      need: { username: "Scegli un nome utente", dob: "Inserisci la data di nascita", gender: "Scegli il genere", city: "Scegli la città" },
+      need: { username: "Scegli un nome utente", check: "Nome utente da verificare", dob: "Inserisci la data di nascita", gender: "Scegli il genere", city: "Scegli la città" },
     },
     d: {
       title: "Di che squadra\nsei?", need: "Scegli uno sport", note: "Puoi cambiarlo più avanti, da Impostazioni › I miei sport.",
@@ -59,7 +59,7 @@ const it = {
       title: "Scegli il tuo\nnumero", placeholder: "Il tuo numero", hint: "Scrivi un numero o lascia che ne scegliamo uno libero.",
       pick: "Sceglilo tu per me", another: "Provane un altro", available: "Disponibile", taken: "Già preso", reserved: "Numeri 1–100 riservati ai riconoscimenti", invalid: "Scegli un numero da 101 a 999", noneFree: "Non abbiamo trovato un numero libero: scrivine uno tu.",
       confirm: "Conferma numero", conflict: "Qualcuno ha appena preso questo numero. Scegline un altro.", facts: [{ t: "Da 101 a 999.", d: "Tre cifre, stampate grandi sul pettorale." }, { t: "Tuo per sempre.", d: "È stampato sul pettorale e non si può cambiare." }, { t: "Da 1 a 100 sono riservati.", d: "Quelli da 51 a 100 sono il premio della Tappa 20." }],
-      assigned: "Il tuo numero è assegnato.", need: "Scegli un numero libero",
+      assigned: "Il tuo numero è assegnato.", need: "Scegli un numero libero", needCheck: "Numero da verificare",
     },
     perf: {
       title: "Quanto\nsei veloce?", sub: "Così la tua prima gara è già con persone del tuo livello.", distance: "Distanza recente",
@@ -102,7 +102,8 @@ const it = {
     },
     notif: {
       title: "Non perdere\nuna gara!", sub: "Ti avvisiamo quando:", items: ["aprono nuove gare", "apre la lobby della tua gara", "escono i risultati"],
-      note: "Le notifiche arriveranno con l'app per telefono.", save: "Attiva le notifiche", notNow: "Non ora",
+      // Decisione di Giovanni del 9 dicembre (P27): la scelta vale per le notifiche sul telefono; dentro l'app gli avvisi si vedono sempre.
+      note: "Le notifiche sul telefono arriveranno con l'app per telefono. Dentro l'app gli avvisi compaiono sempre.", save: "Attiva le notifiche", notNow: "Non ora",
     },
     closing: { title: "Che la salita\nabbia inizio!" },
   },
@@ -336,7 +337,7 @@ const it = {
       refundBody: "PEAQ deve ancora restituirti una quota. Potrai eliminare l'account dopo il rimborso: senza l'account non sapremmo a chi mandarlo. Per domande scrivi a {email}.",
     },
     documents: "Documenti", documentsSub: "Alcune gare richiedono certificato medico e tessera sportiva.", docReviewed: "Questo documento è già stato controllato: non si può più rimuovere.",
-    notifications: "Notifiche", notif: { newRaces: "Nuove gare", newEvents: "Nuove gare del tuo livello", lobby: "Apertura lobby e promemoria gare", results: "Risultati e rating", newFollowers: "Nuovi follower", rankPasses: "Sorpassi in classifica", friends: "Amici iscritti a una gara", weekly: "Riepilogo del lunedì", news: "Novità e offerte PEAQ", inApp: "«Nuove gare», «Apertura lobby e promemoria gare», «Risultati e rating» e «Nuovi follower» valgono già per le notifiche dentro l'app." },
+    notifications: "Notifiche", notif: { newRaces: "Nuove gare", newEvents: "Nuove gare del tuo livello", lobby: "Apertura lobby e promemoria gare", results: "Risultati e rating", newFollowers: "Nuovi follower", rankPasses: "Sorpassi in classifica", friends: "Amici iscritti a una gara", weekly: "Riepilogo del lunedì", news: "Novità e offerte PEAQ", inApp: "Gli interruttori valgono solo per le notifiche sul telefono, che arriveranno con l'app per telefono. Dentro l'app gli avvisi compaiono sempre." },
     password: "Cambia password", pwSent: "Email inviata. Apri il link per scegliere la nuova password.",
   },
   help: {
@@ -1250,7 +1251,7 @@ const en: AppDict = {
       choose: "Select", searchCity: "Search city",
       genders: { male: "Male", female: "Female", non_binary: "Non-binary", undisclosed: "Prefer not to say" },
       errLocked: "Your username can no longer be changed.",
-      need: { username: "Choose a username", dob: "Enter your date of birth", gender: "Choose your gender", city: "Choose your city" },
+      need: { username: "Choose a username", check: "Username not checked yet", dob: "Enter your date of birth", gender: "Choose your gender", city: "Choose your city" },
     },
     d: {
       title: "Which team\nare you on?", need: "Choose a sport", note: "You can change this later in Settings › My sports.",
@@ -1262,7 +1263,7 @@ const en: AppDict = {
       title: "Pick your\nnumber", placeholder: "Your number", hint: "Type a number or let us pick a free one.",
       pick: "Pick one for me", another: "Try another", available: "Available", taken: "Taken", reserved: "Numbers 1–100 are reserved for awards", invalid: "Pick a number from 101 to 999", noneFree: "We couldn't find a free number: type one yourself.",
       confirm: "Confirm number", conflict: "Someone just claimed this number. Pick another one.", facts: [{ t: "From 101 to 999.", d: "Three digits, printed big on your bib." }, { t: "Yours forever.", d: "It's printed on your bib and can't be changed." }, { t: "1 to 100 are reserved.", d: "51 to 100 are the prize of Stage 20." }],
-      assigned: "Your number is assigned.", need: "Choose a free number",
+      assigned: "Your number is assigned.", need: "Choose a free number", needCheck: "Number not checked yet",
     },
     perf: {
       title: "How fast\nare you?", sub: "So your first race is already against people at your level.", distance: "Recent distance",
@@ -1305,7 +1306,7 @@ const en: AppDict = {
     },
     notif: {
       title: "Don't miss\na race!", sub: "Get notified when:", items: ["new races open", "the lobby of your race opens", "your results are out"],
-      note: "Notifications will arrive with the mobile app.", save: "Turn on notifications", notNow: "Not now",
+      note: "Phone notifications will arrive with the mobile app. Inside the app, alerts always show.", save: "Turn on notifications", notNow: "Not now",
     },
     closing: { title: "Let your climb\nbegin!" },
   },
@@ -1534,7 +1535,7 @@ const en: AppDict = {
       refundBody: "PEAQ still owes you a refund. You can delete your account once it's done: without the account we wouldn't know who to send it to. Questions? Write to {email}.",
     },
     documents: "Documents", documentsSub: "Some races require a medical certificate and a sports membership card.", docReviewed: "This document has already been reviewed: it can no longer be removed.",
-    notifications: "Notifications", notif: { newRaces: "New races", newEvents: "New races at your level", lobby: "Lobby open and race reminders", results: "Results and rating", newFollowers: "New followers", rankPasses: "Ranking overtakes", friends: "Friends registering for a race", weekly: "Monday recap", news: "PEAQ news and offers", inApp: "“New races”, “Lobby open and race reminders”, “Results and rating” and “New followers” already apply to the notifications inside the app." },
+    notifications: "Notifications", notif: { newRaces: "New races", newEvents: "New races at your level", lobby: "Lobby open and race reminders", results: "Results and rating", newFollowers: "New followers", rankPasses: "Ranking overtakes", friends: "Friends registering for a race", weekly: "Monday recap", news: "PEAQ news and offers", inApp: "These switches only apply to phone notifications, which will arrive with the mobile app. Inside the app, alerts always show." },
     password: "Change password", pwSent: "Email sent. Open the link to choose your new password.",
   },
   help: {

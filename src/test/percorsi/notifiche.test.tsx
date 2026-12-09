@@ -122,9 +122,9 @@ describe("impostazioni · notifiche", () => {
     expect(cambia).toHaveBeenLastCalledWith({ ...scelte, chat_messages: true });
   });
 
-  it("la nota in fondo nomina i quattro interruttori che valgono anche dentro l'app (script 37: nuove gare e lobby aperta)", () => {
+  it("la nota in fondo dice che gli interruttori valgono solo per il telefono: dentro l'app gli avvisi compaiono sempre (deciso il 9 dicembre)", () => {
     mostraPagina(<NotificationsScreen prefs={scelte} error={false} onChange={() => {}} />);
-    expect(screen.getByText(/valgono già per le notifiche dentro l'app/).textContent).toContain("«Nuove gare», «Apertura lobby e promemoria gare», «Risultati e rating» e «Nuovi follower» valgono già");
+    expect(screen.getByText("Gli interruttori valgono solo per le notifiche sul telefono, che arriveranno con l'app per telefono. Dentro l'app gli avvisi compaiono sempre.")).toBeTruthy();
   });
 
   it("mentre salva gli interruttori sono fermi, e un errore si vede", () => {

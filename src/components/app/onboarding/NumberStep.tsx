@@ -5,14 +5,16 @@ import { useAppLang } from "@/lib/app/i18n";
 import { athleteService, errorCode } from "@/lib/app/athlete";
 import { BIB_MAX, BIB_MIN, bibRangeStatus, type BibStatus } from "@/lib/app/validation";
 import { cn } from "@/lib/utils";
-import { useOb } from "./context";
+import { useOb, type OnboardingData } from "./context";
 
 export function NumberStep() {
   const { t } = useAppLang();
   const { data, draft, setDraft, goTo, refresh } = useOb();
   const assigned = data.profile?.bib_number ?? null;
   const value = draft.bibInput ?? "";
-  const [status, setStatus] = useState<BibStatus | "checking" | null>(null);
+  // "error": the check itself failed (weak signal). It says so, with «Riprova», instead of looking like an empty field.
+  const [status, setStatus] = useState<BibStatus | "checking" | "error" | null>(null);
+  const [tries, setTries] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -22,9 +24,9 @@ export function NumberStep() {
     const local = bibRangeStatus(n);
     if (local) return setStatus(local);
     setStatus("checking");
-    const id = setTimeout(async () => { try { setStatus(await athleteService.bibStatus(n)); } catch { setStatus(null); } }, 350);
+    const id = setTimeout(async () => { try { setStatus(await athleteService.bibStatus(n)); } catch { setStatus("error"); } }, 350);
     return () => clearTimeout(id);
-  }, [value, assigned]);
+  }, [value, assigned, tries]);
 
   async function pick() {
     setBusy(true); setErr(null);
@@ -46,11 +48,17 @@ export function NumberStep() {
       const c = errorCode(e);
       if (c === "taken") { setStatus("taken"); setErr(t.ob.n.conflict); }
       else if (c === "reserved") setStatus("reserved");
+      else if (c === "already_assigned") {
+        // A number is already mine: an earlier «Conferma» was saved but its answer got lost (weak signal), or the
+        // sign-up is open in two browsers. Read the profile again: the step then shows that number, with «Avanti».
+        const r = (await refresh()) as { data?: OnboardingData } | undefined;
+        if (!r?.data?.profile?.bib_number) setErr(t.common.networkError);
+      }
       else setErr(t.common.networkError);
     } finally { setBusy(false); }
   }
 
-  const label = status && status !== "checking" ? t.ob.n[status] : null;
+  const label = status && status !== "checking" && status !== "error" ? t.ob.n[status] : null;
   const free = status === "available";
   return (
     <>
@@ -82,10 +90,16 @@ export function NumberStep() {
             </ul>
           </>
         )}
+        {!assigned && status === "error" && (
+          <div className="mt-6 space-y-3">
+            <Notice tone="error">{t.common.networkError}</Notice>
+            <PrimaryButton variant="outline" onClick={() => setTries((n) => n + 1)}>{t.common.retry}</PrimaryButton>
+          </div>
+        )}
         {err && <div className="mt-6"><Notice tone="error">{err}</Notice></div>}
       </Body>
       <BottomBar>
-        <PrimaryButton onClick={confirm} loading={busy && !!value} disabled={!assigned && status !== "available"}>{assigned ? t.common.continue : status === "available" ? t.ob.n.confirm : t.ob.n.need}</PrimaryButton>
+        <PrimaryButton onClick={confirm} loading={busy && !!value} disabled={!assigned && status !== "available"}>{assigned ? t.common.continue : status === "available" ? t.ob.n.confirm : status === "error" ? t.ob.n.needCheck : t.ob.n.need}</PrimaryButton>
       </BottomBar>
     </>
   );

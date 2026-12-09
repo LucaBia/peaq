@@ -85,6 +85,19 @@ describe("registrazione · passo 1: nome utente e dati personali", () => {
     fireEvent.change(campo("username"), { target: { value: "è!" } });
     expect(screen.getByText("Caratteri non validi")).toBeTruthy();
   });
+
+  it("se la verifica del nome utente non riesce lo dice, con «Riprova», invece di chiedere un nome già scritto", async () => {
+    quandoRpc("username_available", erroreDb("Failed to fetch"));
+    await mostra(<Passo data={dati(null)}><PersonalStep /></Passo>, { pagina: false });
+    fireEvent.change(await campoPronto("username"), { target: { value: "elenab" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Connessione assente o errore del server/);
+    expect(pulsante("Nome utente da verificare")).toBeDisabled();
+    quandoRpc("username_available", true);
+    fireEvent.click(pulsante("Riprova"));
+    expect(await screen.findByText("Disponibile")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(chiamate("username_available")).toEqual([{ _username: "elenab" }, { _username: "elenab" }]);
+  });
 });
 
 describe("registrazione · passo 2: sport", () => {
@@ -149,6 +162,45 @@ describe("registrazione · passo 3: pettorale", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sceglilo tu per me" }));
     await waitFor(() => expect(campo("bib").value).toMatch(/^\d{3}$/));
     expect(Number(campo("bib").value)).toBeGreaterThanOrEqual(101);
+  });
+
+  it("un numero già salvato (la risposta di prima si era persa): «Conferma» rilegge il profilo e mostra il numero assegnato", async () => {
+    quandoRpc("bib_status", "available");
+    quandoRpc("claim_bib", erroreDb("already_assigned"));
+    const conNumero = dati({ username: "elenab", discipline: "run", bib_number: 236 });
+    // Come la pagina vera: «rileggi» porta i dati nuovi del profilo e li restituisce.
+    function Rilegge({ dopo }: { dopo: OnboardingData }) {
+      const [data, setData] = useState(senzaNumero);
+      const [draft, setDraft] = useState<Draft>({ bibInput: "404" });
+      const ctx: Ctx = { userId: "io", data, draft, setDraft: (p) => setDraft((d) => ({ ...d, ...p })), goTo: vaiA, back: () => {}, refresh: async () => { setData(dopo); return { data: dopo }; } };
+      return <OnboardingCtx.Provider value={ctx}><NumberStep /></OnboardingCtx.Provider>;
+    }
+    const { unmount } = await mostra(<Rilegge dopo={conNumero} />, { pagina: false });
+    fireEvent.click(await screen.findByRole("button", { name: "Conferma numero" }));
+    expect(await screen.findByText("Il tuo numero è assegnato.")).toBeTruthy();
+    expect(screen.getByText("236")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(pulsante("Avanti"));
+    await waitFor(() => expect(vaiA).toHaveBeenCalledWith(4));
+    unmount();
+
+    // Se nemmeno la rilettura riesce, lo dice invece di restare in silenzio.
+    await mostra(<Rilegge dopo={senzaNumero} />, { pagina: false });
+    fireEvent.click(await screen.findByRole("button", { name: "Conferma numero" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Connessione assente o errore del server/);
+  });
+
+  it("se la verifica del numero non riesce lo dice, con «Riprova», e il pulsante non chiede un numero già scritto", async () => {
+    quandoRpc("bib_status", erroreDb("Failed to fetch"));
+    await mostra(<Passo data={senzaNumero}><NumberStep /></Passo>, { pagina: false });
+    fireEvent.change(await campoPronto("bib"), { target: { value: "404" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Connessione assente o errore del server/);
+    expect(pulsante("Numero da verificare")).toBeDisabled();
+    quandoRpc("bib_status", "available");
+    fireEvent.click(pulsante("Riprova"));
+    expect(await screen.findByText("Disponibile")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(pulsante("Conferma numero")).not.toBeDisabled();
   });
 
   it("chi ha già il numero lo vede assegnato e va solo avanti", async () => {
@@ -244,6 +296,8 @@ describe("registrazione · pettorale, notifiche e chiusura", () => {
   it("«Attiva le notifiche» accende le tre della registrazione e passa alla chiusura", async () => {
     await mostra(<Passo data={pronto}><NotificationsStep /></Passo>, { pagina: false });
     for (const voce of ["aprono nuove gare", "apre la lobby della tua gara", "escono i risultati"]) expect(await screen.findByText(voce)).toBeTruthy();
+    // La scelta vale per le notifiche sul telefono; dentro l'app gli avvisi si vedono sempre (deciso il 9 dicembre).
+    expect(screen.getByText("Le notifiche sul telefono arriveranno con l'app per telefono. Dentro l'app gli avvisi compaiono sempre.")).toBeTruthy();
     fireEvent.click(pulsante("Attiva le notifiche"));
     await waitFor(() => expect(vaiA).toHaveBeenCalledWith(9));
     expect(scritture("notification_preferences")).toHaveLength(1);

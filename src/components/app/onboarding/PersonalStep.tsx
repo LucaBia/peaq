@@ -21,7 +21,9 @@ export function PersonalStep() {
   const username = draft.username ?? "";
   const [sheet, setSheet] = useState<null | "gender" | "city">(null);
   const [q, setQ] = useState("");
-  const [uState, setUState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid">("idle");
+  // "error": the check itself failed (weak signal). It says so, with «Riprova», instead of asking for a name already written.
+  const [uState, setUState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid" | "error">("idle");
+  const [tries, setTries] = useState(0);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [dobTouched, setDobTouched] = useState(false);
@@ -31,10 +33,10 @@ export function PersonalStep() {
     if (!isValidUsername(username)) return setUState("invalid");
     setUState("checking");
     const id = setTimeout(async () => {
-      try { setUState((await athleteService.usernameAvailable(username)) ? "ok" : "taken"); } catch { setUState("idle"); }
+      try { setUState((await athleteService.usernameAvailable(username)) ? "ok" : "taken"); } catch { setUState("error"); }
     }, 400);
     return () => clearTimeout(id);
-  }, [username]);
+  }, [username, tries]);
 
   const cities = useQuery({ queryKey: ["cities", q], queryFn: () => athleteService.searchCities(q), enabled: sheet === "city" });
 
@@ -42,7 +44,7 @@ export function PersonalStep() {
   const valid = uState === "ok" && dobOk && !!draft.gender && !!draft.cityId;
   // What the switched-off button says: the first thing still missing.
   const need = t.ob.p.need;
-  const missing = uState === "checking" ? t.ob.p.checking : uState !== "ok" ? need.username : !draft.dob ? need.dob : !dobOk ? t.ob.p.dobErr.replace(/\.$/, "") : !draft.gender ? need.gender : need.city;
+  const missing = uState === "checking" ? t.ob.p.checking : uState === "error" ? need.check : uState !== "ok" ? need.username : !draft.dob ? need.dob : !dobOk ? t.ob.p.dobErr.replace(/\.$/, "") : !draft.gender ? need.gender : need.city;
 
   async function next() {
     if (!valid || saving) return;
@@ -63,7 +65,7 @@ export function PersonalStep() {
   const uStatus = { idle: null, checking: <span className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />{t.ob.p.checking}</span>,
     ok: <span className="flex items-center gap-1 text-xs font-medium text-success"><Check className="size-3" />{t.ob.p.available}</span>,
     taken: <span className="flex items-center gap-1 text-xs font-medium text-destructive"><X className="size-3" />{t.ob.p.taken}</span>,
-    invalid: <span className="text-xs font-medium text-destructive">{t.ob.p.invalidUser}</span> }[uState];
+    invalid: <span className="text-xs font-medium text-destructive">{t.ob.p.invalidUser}</span>, error: null }[uState];
 
   return (
     <>
@@ -75,6 +77,12 @@ export function PersonalStep() {
               value={username} ok={uState === "ok"} invalid={uState === "taken" || uState === "invalid"}
               onChange={(e) => setDraft({ username: e.target.value.toLowerCase().replace(/\s/g, "") })} />
           </Field>
+          {uState === "error" && (
+            <div className="space-y-3">
+              <Notice tone="error">{t.common.networkError}</Notice>
+              <PrimaryButton variant="outline" onClick={() => setTries((n) => n + 1)}>{t.common.retry}</PrimaryButton>
+            </div>
+          )}
           <Field id="dob" label={t.ob.p.dob} error={dobTouched && draft.dob && !dobOk ? t.ob.p.dobErr : null}>
             <TextInput id="dob" type="date" autoComplete="bday" max={maxDob()} min="1900-01-01" value={draft.dob ?? ""} invalid={dobTouched && !!draft.dob && !dobOk}
               onChange={(e) => setDraft({ dob: e.target.value })} onBlur={() => setDobTouched(true)} />

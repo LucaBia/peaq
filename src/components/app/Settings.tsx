@@ -200,7 +200,8 @@ export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs:
             </label>
           ))}
         </div>
-        <p className="px-4 text-sm text-muted-foreground">{t.ob.notif.note} {t.set.notif.inApp}</p>
+        {/* The switches are for the phone notifications only; inside the app the alerts always show (P27, 9 December). */}
+        <p className="px-4 text-sm text-muted-foreground">{t.set.notif.inApp}</p>
         {error && <Notice tone="error">{t.common.networkError}</Notice>}
       </div>
     </main>

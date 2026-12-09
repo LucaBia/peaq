@@ -47,7 +47,10 @@ function Onboarding() {
     const { profile, priv, progress } = q.data;
     const maxStep = !profile ? 1 : !profile.discipline ? 2 : !profile.bib_number ? 3 : 9;
     const s = Math.min(progress?.current_step ?? 1, maxStep);
-    if (s >= 9 && profile?.onboarding_completed_at) { finish(); return; }
+    // A finished sign-up (step 5 done) never starts again: bib, tutorial and notifications (6–8) show only right after
+    // step 5, in the same visit. Coming back later (a login on another phone, a confirmed email) opens the app, so «Non
+    // ora» can't switch off notifications turned on in Settings in the meantime.
+    if (profile?.onboarding_completed_at) { finish(); return; }
     const saved = (progress?.draft ?? {}) as Draft;
     setDraftState({
       ...saved,
