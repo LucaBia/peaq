@@ -66,6 +66,7 @@ const it = {
     cities: "Poi le gare aperte a tutti, a partire da", city1: "Milano", city2: "Padova",
   },
   final: { title: "Il tuo pettorale\nti aspetta", sub: "Crea l'account, scegli il numero e sei pronto per la prima gara.", cta: "Crea il tuo pettorale", have: "Hai già un account?", login: "Accedi" },
+  marquee: { pause: "Pausa", play: "Riprendi", label: "Scorrimento delle leghe" },
   footer: { tagline: "Reach your peaq", privacy: "Privacy", terms: "Termini", cookie: "Cookie", rights: "Tutti i diritti riservati.", adults: "Per atleti dai 18 anni in su." },
 };
 
@@ -132,6 +133,7 @@ const en: typeof it = {
     cities: "Then races open to everyone, starting from", city1: "Milan", city2: "Padua",
   },
   final: { title: "Your bib\nis waiting", sub: "Create your account, choose your number and you are ready for your first race.", cta: "Create your bib", have: "Already have an account?", login: "Log in" },
+  marquee: { pause: "Pause", play: "Resume", label: "Leagues ticker" },
   footer: { tagline: "Reach your peaq", privacy: "Privacy", terms: "Terms", cookie: "Cookies", rights: "All rights reserved.", adults: "For athletes aged 18 and over." },
 };
 

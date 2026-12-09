@@ -49,7 +49,7 @@ describe("regole versione 4 · i testi dicono i numeri del calcolo", () => {
     expect(it_.guide.stage.earn.find((e) => e.t === "Promozione di lega")!.v).toBe(`+${GAME_RULES.promotionXp}`);
     expect(JSON.stringify(it_.guide.stage.earn)).not.toContain("mese");
     expect(it_.guide.stage.prizes.find((p) => p.s === 20)!.t).toBe("Numero di pettorale da 51 a 100");
-    expect(en.guide.stage.prizes.find((p) => p.s === 20)!.t).toBe("A bib number from 51 to 100");
+    expect(en.guide.stage.prizes.find((p) => p.s === 20)!.t).toBe("A Bib number from 51 to 100");
   });
   it("inviti: niente più «a mano», né nell'app né nel pannello", () => {
     for (const d of [it_, en]) {

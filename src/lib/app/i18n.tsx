@@ -1394,7 +1394,7 @@ const en: AppDict = {
     },
     leagues: {
       title: "Leagues", sub: "Six leagues, from Valle to PEAQ. Tap a league to see who races there.", range: "Rating {r}", here: "You are here",
-      tag: { valle: "Just starting", collina: "Found their rhythm", passo: "Training with a plan", cresta: "Racing to win", vetta: "The strongest in town", peaq: "The best of all" },
+      tag: { valle: "Just starting", collina: "Found their rhythm", passo: "Training with a plan", cresta: "Racing to win", vetta: "The fastest in town", peaq: "The very best" },
     },
     league: {
       who: "Who's there", story: "A story",
@@ -1412,9 +1412,9 @@ const en: AppDict = {
       intro: "XP measure how much you race: they go up with every race and never go down. They are a different thing from your rating.",
       prizesTitle: "Rewards",
       prizes: [
-        { s: 2, t: "Next race at half price" }, { s: 3, t: "24 h early registration" }, { s: 5, t: "Waiting list priority" },
-        { s: 6, t: "Free cancellation up to 24 h before" }, { s: 8, t: "One race at half price" }, { s: 10, t: "A free PEAQ jersey" },
-        { s: 12, t: "One free race" }, { s: 15, t: "48 h early registration" }, { s: 18, t: "Another free race" }, { s: 20, t: "A bib number from 51 to 100" },
+        { s: 2, t: "Next race at half price" }, { s: 3, t: "24 h early registration" }, { s: 5, t: "Waitlist priority" },
+        { s: 6, t: "Cancel free up to 24 h before" }, { s: 8, t: "One race at half price" }, { s: 10, t: "PEAQ jersey as a gift" },
+        { s: 12, t: "One free race" }, { s: 15, t: "48 h early registration" }, { s: 18, t: "Another free race" }, { s: 20, t: "A Bib number from 51 to 100" },
       ],
       inXp: "in {n} XP", earnTitle: "How to earn XP",
       credits: {
@@ -1422,9 +1422,9 @@ const en: AppDict = {
         until: "valid until {d}", noExpiry: "no expiry", note: "The half-price credit applies by itself when you sign up; you choose when to use the free race.", error: "We couldn't read your credits.",
       },
       earn: [
-        { t: "Race finished", v: "+100" }, { t: "Every race km (run / bike)", v: "+5 / +1" }, { t: "Podium in your start", v: "+60 / +40 / +25" },
-        { t: "Rating points gained", v: "+1 each (max 50)" }, { t: "Your very first race", v: "+100" }, { t: "League promotion", v: "+150" },
-        { t: "Friend completes first race", v: "+100" }, { t: "Started but didn't finish", v: "+30" },
+        { t: "Race finished", v: "+100" }, { t: "Every km (run / bike)", v: "+5 / +1" }, { t: "Podium in your start", v: "+60 / +40 / +25" },
+        { t: "Rating points gained", v: "+1 each (max 50)" }, { t: "First race ever", v: "+100" }, { t: "League promotion", v: "+150" },
+        { t: "Friend completes first race", v: "+100" }, { t: "Started but did not finish", v: "+30" },
       ],
       invite: { title: "Invite a friend", body: "They get their first race at half price, you get a free race and +100 XP.", cta: "Invite" },
     },

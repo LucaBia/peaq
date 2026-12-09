@@ -86,14 +86,14 @@ export function BottomBar({ children }: { children: ReactNode }) {
 type ButtonVariant = "primary" | "ghost" | "outline";
 /**
  * The look of PrimaryButton and ButtonLink: pill buttons and blue text links only in the athlete app (Figma), the admin
- * panel keeps its own look. 56 px high (48 the ghost one), focus visible.
+ * panel keeps its own look. 64 px high with the text at 20 (Figma; it grows rather than cut a long disabled message; the ghost one is 48 and 16), focus visible.
  */
 const buttonCls = (athlete: boolean, variant: ButtonVariant, link = false) =>
-  cn("flex h-14 w-full items-center justify-center gap-2 font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-    athlete ? "rounded-full text-lg" : "rounded-2xl text-base",
+  cn("flex w-full items-center justify-center gap-2 font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+    athlete ? "min-h-16 rounded-full px-6 py-2 text-xl leading-tight text-balance" : "h-14 rounded-2xl text-base",
     variant === "primary" && cn("bg-primary text-primary-foreground", athlete ? "disabled:bg-[#eef0f4] disabled:text-[#4a4f5c]" : "disabled:bg-muted disabled:text-muted-foreground"),
     variant === "outline" && (athlete ? "border-[1.5px] border-foreground bg-background disabled:border-border disabled:text-[#4a4f5c]" : "border bg-background disabled:opacity-50"),
-    variant === "ghost" && (athlete ? cn("h-12 text-base font-medium text-primary disabled:text-muted-foreground", link ? "hover:underline" : "enabled:hover:underline") : "h-12 text-muted-foreground hover:text-foreground disabled:opacity-50"));
+    variant === "ghost" && (athlete ? cn("min-h-12 text-base font-medium text-primary disabled:text-muted-foreground", link ? "hover:underline" : "enabled:hover:underline") : "h-12 text-muted-foreground hover:text-foreground disabled:opacity-50"));
 
 export const PrimaryButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; variant?: ButtonVariant }>(
   ({ loading, disabled, children, className, variant = "primary", ...p }, ref) => {
