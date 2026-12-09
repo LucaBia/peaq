@@ -92,7 +92,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           <Peaks className="bottom-9" />
           <div className="relative p-5 pb-4">
             <div className="flex items-start gap-3">
-              <Crest name={club.name} color={club.color} invert className="size-16 text-2xl" />
+              <Crest name={club.name} color={club.color} clubId={club.id} invert className="size-16 text-2xl" />
               <div className="min-w-0 flex-1 pt-1">
                 <h2 className="truncate text-2xl font-semibold leading-tight">{club.name}</h2>
                 <p className="mt-0.5 truncate text-sm">{[club.city, tc.sportLabel[club.sport]].filter(Boolean).join(" · ")}</p>
@@ -321,7 +321,7 @@ export function ClubStopped({ club, onLeave }: { club: ClubDetail; onLeave: () =
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={tc.title} to="/app/clubs" />
       <div className="space-y-4 px-4 pb-8 pt-2">
-        <div className="flex items-center gap-3 px-2"><Crest name={club.name} color={club.color} className="size-12 text-base" /><h2 className="truncate text-xl font-semibold">{club.name}</h2></div>
+        <div className="flex items-center gap-3 px-2"><Crest name={club.name} color={club.color} clubId={club.id} className="size-12 text-base" /><h2 className="truncate text-xl font-semibold">{club.name}</h2></div>
         <Notice>{club.status === "hidden" ? tc.suspended : tc.closed}</Notice>
         {error && <Notice tone="error">{tc.err[error]}</Notice>}
         <PrimaryButton variant="outline" loading={!!busy} onClick={() => { setBusy(true); setError(null); onLeave().catch((e) => { setError(clubError(e)); setBusy(false); }); }}>{tc.leave}</PrimaryButton>
@@ -519,7 +519,7 @@ export function InviteScreen({ invite, busy, error, onJoin }: { invite: ClubInvi
         <div className="space-y-4 px-4 pb-6">
           <section className="relative overflow-hidden rounded-3xl px-6 pb-7 pt-7 text-center" style={clubGradient(invite.color)}>
             <Peaks />
-            <Crest name={invite.name} color={invite.color} invert className="relative mx-auto size-20 text-3xl" />
+            <Crest name={invite.name} color={invite.color} clubId={invite.id} invert className="relative mx-auto size-20 text-3xl" />
             {/* Full white on the club colour: at 90% it stays under 4.5:1 on green and teal. */}
             <p className="relative mt-4 text-[0.9375rem]">{tc.invitedIn}</p>
             <h2 className="relative text-[1.75rem] font-medium leading-tight">{invite.name}</h2>

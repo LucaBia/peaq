@@ -1,9 +1,10 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import { athleteService } from "@/lib/app/athlete";
 import { countryName } from "@/lib/app/countries";
+import { LOGO_TYPES, LogoError, resizeLogo, useClubLogo, type LogoChange } from "@/lib/app/clubLogos";
 import {
   CLUB_COLORS, CLUB_NAME_MAX, clubHex, clubInitials, isClubName, membersMissing, normalizeClubLink, thousands, weekMove,
   type ClubColor, type ClubDetail, type ClubEntry, type ClubErrorKey, type ClubInput, type ClubRow, type ClubSport, type LinkKind, type MyClub, type RankSport,
@@ -31,12 +32,19 @@ function WeekMove({ move }: { move: ReturnType<typeof weekMove> }) {
   );
 }
 
-/** The crest of a club: its initials on its colour (or the colour on white, over a coloured background). No logo upload in v1. */
-export function Crest({ name, color, className, invert }: { name: string; color: ClubColor | string; className?: string; invert?: boolean }) {
+/**
+ * The crest of a club: its logo when the club has one (`clubId` finds it, or `src` is a picture not saved yet), otherwise
+ * its initials on its colour (or the colour on white, over a coloured background).
+ */
+export function Crest({ name, color, className, invert, clubId, src }: { name: string; color: ClubColor | string; className?: string; invert?: boolean; clubId?: string | null | undefined; src?: string | null | undefined }) {
   const hex = clubHex(color);
+  const saved = useClubLogo(clubId);
+  const logo = src ?? saved;
   return (
-    <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full font-semibold leading-none", className)}
-      style={invert ? { background: "#fff", color: hex } : { background: hex, color: "#fff" }}>{clubInitials(name)}</span>
+    <span aria-hidden className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold leading-none", className)}
+      style={logo ? { background: "#fff" } : invert ? { background: "#fff", color: hex } : { background: hex, color: "#fff" }}>
+      {logo ? <img src={logo} alt="" className="size-full object-cover" draggable={false} /> : clubInitials(name)}
+    </span>
   );
 }
 
@@ -80,7 +88,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
     <li key={c.id} className={cn("flex items-center gap-3 py-3", c.mine && "-mx-2 rounded-2xl bg-primary/[0.04] px-2")}>
       <span className="w-6 shrink-0 text-center font-medium tabular-nums">{c.rank ?? "–"}</span>
       <Link to="/app/clubs/$clubId" params={{ clubId: c.id }} search={{ sport }} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-        <Crest name={c.name} color={c.color} className="size-8 text-xs" />
+        <Crest name={c.name} color={c.color} clubId={c.id} className="size-8 text-xs" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{c.name}</span>
           {/* Who can join only matters to who can join (Figma G2); in a club, the members alone (G1). */}
@@ -120,7 +128,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
         {error && <Notice tone="error">{tc.err[error]}</Notice>}
         {mine ? (myRow ? <MyClubCard club={myRow} detail={detail} sport={sport} />
           : <Link to="/app/clubs/$clubId" params={{ clubId: mine.id }} className={cn(clubCard, "flex min-h-16 items-center gap-3 p-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
-              <Crest name={mine.name} color={mine.color} className="size-11 text-sm" />
+              <Crest name={mine.name} color={mine.color} clubId={mine.id} className="size-11 text-sm" />
               <span className="min-w-0 flex-1"><span className={cn(clubLabel, "block text-muted-foreground")}>{tc.yourClub}</span><span className="block truncate font-semibold">{mine.name}</span><span className="block text-xs text-muted-foreground">{mine.status === "active" ? `${tc.sportLabel[mine.sport]} · ${tc.mineElsewhere}` : mine.status === "hidden" ? tc.suspended : tc.closed}</span></span>
               <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             </Link>)
@@ -149,7 +157,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
                   const body = c && <><p className="mt-3 w-full truncate text-[0.9375rem] font-medium">{c.name}</p><p className="text-xs text-muted-foreground">{membersText(t, c.members)}</p><p className="text-lg font-medium tabular-nums">{thousands(c.score ?? 0, lang)}</p></>;
                   const crest = (
                     <span className="relative">
-                      {c ? <Crest name={c.name} color={c.color} className={place === 1 ? "size-[4.25rem] text-xl" : "size-14 text-base"} /> : <span className="flex size-14 items-center justify-center rounded-full border-2 border-dashed text-muted-foreground" aria-hidden>?</span>}
+                      {c ? <Crest name={c.name} color={c.color} clubId={c.id} className={place === 1 ? "size-[4.25rem] text-xl" : "size-14 text-base"} /> : <span className="flex size-14 items-center justify-center rounded-full border-2 border-dashed text-muted-foreground" aria-hidden>?</span>}
                       <span className={cn("absolute -bottom-2 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full text-xs font-bold ring-2 ring-background", c ? "bg-foreground text-background" : "bg-muted text-muted-foreground")}>{c?.rank ?? place}</span>
                     </span>
                   );
@@ -182,7 +190,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
         <ul className="divide-y px-6 pb-4">
           {hidden.map((h) => (
             <li key={h.id} className="flex items-center gap-3 py-3">
-              <Crest name={h.name} color={h.color} className="size-9 text-xs" />
+              <Crest name={h.name} color={h.color} clubId={h.id} className="size-9 text-xs" />
               <span className="min-w-0 flex-1 truncate font-medium">{h.name}</span>
               <button type="button" onClick={() => onUnhide?.(h.id)} aria-label={`${tc.showAgain}: ${h.name}`} className="min-h-11 shrink-0 rounded-full border-[1.5px] px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{tc.showAgain}</button>
             </li>
@@ -214,7 +222,7 @@ function MyClubCard({ club, detail, sport }: { club: ClubRow; detail?: ClubDetai
   return (
     <Link to="/app/clubs/$clubId" params={{ clubId: club.id }} search={{ sport }} className="relative block overflow-hidden rounded-3xl p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={clubGradient(club.color)}>
       <div className="flex items-start gap-3">
-        <Crest name={club.name} color={club.color} invert className="size-12 text-[1.0625rem]" />
+        <Crest name={club.name} color={club.color} clubId={club.id} invert className="size-12 text-[1.0625rem]" />
         {/* Full white on the club colour: white at 85–90% (Figma) stays under 4.5:1 on green and teal. */}
         <div className="min-w-0 flex-1">
           <p className={clubLabel}>{tc.yourClub}</p>
@@ -240,10 +248,10 @@ const LINKS: LinkKind[] = ["whatsapp", "instagram", "strava"];
  * Create a club (Figma G7, G7c) and edit it (G8b): colour, name, city, sport (only when creating), who can join and the
  * three optional links. The button says what is missing. `error` is the refusal of the last save.
  */
-export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, saved, onSubmit }: {
-  mode: "create" | "edit"; backTo: string; minMembers?: number; busy?: boolean; error?: ClubErrorKey | null; saved?: boolean;
+export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, saved, clubId, onSubmit }: {
+  mode: "create" | "edit"; backTo: string; /** The club being edited: its logo is shown and can be changed or removed. */ clubId?: string; minMembers?: number; busy?: boolean; error?: ClubErrorKey | null; saved?: boolean;
   initial: { name: string; cityId: string | null; cityLabel: string | null; sport: ClubSport; entry: ClubEntry; color: ClubColor; whatsapp: string; instagram: string; strava: string };
-  onSubmit: (input: ClubInput) => void;
+  onSubmit: (input: ClubInput, logo: LogoChange) => void;
 }) {
   const { t, lang } = useAppLang();
   const tc = t.club;
@@ -251,6 +259,21 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
   const [sheet, setSheet] = useState(false);
   const [q, setQ] = useState("");
   const [touched, setTouched] = useState(false);
+  // The logo: a picture chosen (already cut and shrunk, saved with the club), or «taken away». Captain or vice only: the form is the captain's.
+  const [logoBlob, setLogoBlob] = useState<Blob | null>(null);
+  const [logoRemoved, setLogoRemoved] = useState(false);
+  const [logoErr, setLogoErr] = useState<keyof typeof tc.logoErr | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const savedLogo = useClubLogo(clubId);
+  useEffect(() => { if (!logoBlob) { setLogoUrl(null); return; } const u = URL.createObjectURL(logoBlob); setLogoUrl(u); return () => URL.revokeObjectURL(u); }, [logoBlob]);
+  const hasLogo = !!logoBlob || (!!savedLogo && !logoRemoved);
+  const pickLogo = async (file: File | undefined) => {
+    if (!file) return;
+    setLogoErr(null);
+    try { setLogoBlob(await resizeLogo(file)); setLogoRemoved(false); setTouched(true); }
+    catch (e) { setLogoErr(e instanceof LogoError ? e.key : "read"); }
+  };
   const cities = useQuery({ queryKey: ["cities", q], queryFn: () => athleteService.searchCities(q), enabled: sheet });
   const set = (patch: Partial<typeof v>) => { setV((x) => ({ ...x, ...patch })); setTouched(true); };
   const links = { whatsapp: normalizeClubLink("whatsapp", v.whatsapp), instagram: normalizeClubLink("instagram", v.instagram), strava: normalizeClubLink("strava", v.strava) };
@@ -260,7 +283,8 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
   const submit = () => {
     if (missing || !v.cityId || busy) return;
     setTouched(false);
-    onSubmit({ name: v.name, cityId: v.cityId, sport: v.sport, entry: v.entry, color: v.color, whatsapp: links.whatsapp.url, instagram: links.instagram.url, strava: links.strava.url });
+    onSubmit({ name: v.name, cityId: v.cityId, sport: v.sport, entry: v.entry, color: v.color, whatsapp: links.whatsapp.url, instagram: links.instagram.url, strava: links.strava.url },
+      logoBlob ? { file: logoBlob } : logoRemoved && savedLogo ? { remove: true } : null);
   };
   const group = (title: string, children: ReactNode, hint?: string) => (
     <div><p className={cn(clubLabel, "mb-2 px-1 text-muted-foreground")}>{title}</p>{children}{hint && <p className="mt-2 px-1 text-sm text-muted-foreground">{hint}</p>}</div>
@@ -271,7 +295,7 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
         <BackHeader title={mode === "create" ? tc.createTitle : tc.editTitle} to={backTo} />
         <form className="space-y-4 px-4 pb-6 pt-2" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
           <div className="flex items-center gap-4">
-            <Crest name={v.name || "?"} color={v.color} className="size-[4.5rem] text-2xl" />
+            <Crest name={v.name || "?"} color={v.color} src={logoUrl ?? (logoRemoved ? null : undefined)} clubId={logoRemoved ? null : clubId} className="size-[4.5rem] text-2xl" />
             <div className="min-w-0 flex-1">
               <p id="club-color" className={cn(clubLabel, "text-muted-foreground")}>{tc.color}</p>
               <div role="radiogroup" aria-labelledby="club-color" className="-mx-1.5 mt-1 flex flex-wrap">
@@ -283,6 +307,16 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
               </div>
               <p className="text-xs text-muted-foreground">{tc.colorHint}</p>
             </div>
+          </div>
+
+          <div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => fileRef.current?.click()} className="min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{hasLogo ? tc.logoChange : tc.logoAdd}</button>
+              {hasLogo && <button type="button" onClick={() => { setLogoBlob(null); setLogoRemoved(true); setLogoErr(null); setTouched(true); }} className="min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{tc.logoRemove}</button>}
+              <input ref={fileRef} type="file" accept={LOGO_TYPES.join(",")} className="sr-only" tabIndex={-1} aria-label={tc.logoAdd} data-testid="club-logo-file"
+                onChange={(e) => { void pickLogo(e.target.files?.[0]); e.target.value = ""; }} />
+            </div>
+            {logoErr ? <p role="alert" className="mt-2 px-1 text-sm text-destructive">{tc.logoErr[logoErr]}</p> : <p className="mt-2 px-1 text-sm text-muted-foreground">{tc.logoHint}</p>}
           </div>
 
           <Field id="club-name" label={tc.name} error={taken ? tc.err.nameTaken : error === "invalidName" && !touched ? tc.err.invalidName : null}>

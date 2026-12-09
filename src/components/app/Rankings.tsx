@@ -194,7 +194,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
           })}
         </ol>
       )}
-      {filter !== "all" && filter !== "following" && shown.length > 0 && shown.length < 10 && (away?.city ?? me.city) && (
+      {filter !== "all" && shown.length > 0 && shown.length < 10 && (away?.city ?? me.city) && (
         <p className="mt-3 px-2 text-[0.8125rem] text-muted-foreground">
           {fmt(shown.length === 1 ? (sport === "run" ? t.rank.fewRun1 : t.rank.fewBike1) : sport === "run" ? t.rank.fewRun : t.rank.fewBike, { n: shown.length, city: (away?.city ?? me.city)!, league: t.leagues[filter] })}{" "}
           {nextLeague(filter) ? fmt(t.rank.fewNeed, { range: leagueRange(filter) }) : fmt(t.rank.fewNeedTop, { n: LEAGUE_FLOOR[filter] })}
