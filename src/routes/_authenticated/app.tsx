@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } fro
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
-import { SuspendedScreen } from "@/components/app/Suspended";
+import { openWhileSuspended, SuspendedScreen } from "@/components/app/Suspended";
 import { AppFrame, Body, BottomBar, Checkbox, Notice, PrimaryButton, Title } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,6 +44,9 @@ function AppLayout() {
   // Terms and Privacy never accepted, or accepted in an older version (versions are dates, so they sort as text): the
   // app waits for the new yes. Asked only once the database has answered: while it reads, or when the read fails (no
   // connection), the app stays as it is.
+  // A suspended account keeps its rights (privacy policy: «Impostazioni › Elimina account»): Settings, where the account
+  // is deleted, and Privacy, where the data is downloaded, still open, without the tab bar; every other page shows the suspension.
+  if (suspension.data && openWhileSuspended(path)) return <AppFrame><div className="flex flex-1 flex-col"><Outlet /></div></AppFrame>;
   if (suspension.data) return <AppFrame><SuspendedScreen since={suspension.data.since} onSignOut={async () => { await qc.cancelQueries(); qc.clear(); await authService.signOut(); await nav({ to: "/welcome", replace: true }); }} /></AppFrame>;
   if (legal.isSuccess && (legal.data ?? "") < LEGAL_VERSION) return <AppFrame><LegalGate onAccepted={() => qc.setQueryData(["legal", user.id], LEGAL_VERSION)} /></AppFrame>;
   return (
