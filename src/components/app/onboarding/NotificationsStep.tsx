@@ -4,8 +4,9 @@ import { useAppLang } from "@/lib/app/i18n";
 import { athleteService } from "@/lib/app/athlete";
 import { useOb } from "./context";
 
-const ALL = { new_events: true, lobby_opening: true, results: true };
-const NONE = { new_events: false, lobby_opening: false, results: false };
+// `new_races` (docs/sql/37) follows `new_events`: in the Settings they are one switch, «Nuove gare».
+const ALL = { new_events: true, new_races: true, lobby_opening: true, results: true };
+const NONE = { new_events: false, new_races: false, lobby_opening: false, results: false };
 
 /** One choice, as in Figma A13: all three notifications on, or none for now. */
 export function NotificationsStep() {

@@ -186,7 +186,8 @@ export type NotifPrefs = NotifChoices;
  */
 export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs: NotifPrefs; error: boolean; saving?: boolean; onChange: (p: NotifPrefs) => void }) {
   const { t } = useAppLang();
-  const rows = [["new_events", t.set.notif.newEvents], ["new_races", t.set.notif.newRaces], ["lobby_opening", t.set.notif.lobby], ["chat_messages", t.profilo.notif.chat], ["results", t.set.notif.results],
+  // One switch for the new races (decided on 9 December): «Nuove gare» also moves the older `new_events` choice of the sign-up.
+  const rows = [["new_races", t.set.notif.newRaces], ["lobby_opening", t.set.notif.lobby], ["chat_messages", t.profilo.notif.chat], ["results", t.set.notif.results],
     ["new_followers", t.set.notif.newFollowers], ["news_offers", t.set.notif.news], ["club_posts", t.profilo.notif.club],
     ["rank_passes", t.set.notif.rankPasses], ["friends_signup", t.set.notif.friends], ["weekly_summary", t.set.notif.weekly]] as const;
   return (
@@ -197,7 +198,7 @@ export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs:
           {/* Figma B4.6: one row every 64 px, the name 16 px Regular; the whole row is the switch's label, so it is all tappable. */}
           {rows.map(([k, l]) => (
             <label key={k} htmlFor={k} className="flex min-h-16 cursor-pointer items-center justify-between gap-4 px-5 text-base font-medium">
-              {l}<Switch id={k} checked={prefs[k]} disabled={saving} onCheckedChange={(v) => onChange({ ...prefs, [k]: v })} />
+              {l}<Switch id={k} checked={prefs[k]} disabled={saving} onCheckedChange={(v) => onChange(k === "new_races" ? { ...prefs, new_races: v, new_events: v } : { ...prefs, [k]: v })} />
             </label>
           ))}
         </div>

@@ -243,18 +243,18 @@ const it = {
         { s: 6, t: "Annulli gratis fino a 24 h prima" }, { s: 8, t: "Una gara a metà prezzo" }, { s: 10, t: "Maglia PEAQ in regalo" },
         { s: 12, t: "Una gara gratis" }, { s: 15, t: "Iscrizione anticipata di 48 h" }, { s: 18, t: "Un'altra gara gratis" }, { s: 20, t: "Numero di pettorale da 51 a 100" },
       ],
-      // Una riga per premio, sotto il nome, nell'avviso «Nuova Tappa» (testi da approvare da Giovanni).
+      // Una riga per premio, sotto il nome, nell'avviso «Nuova Tappa» (testi approvati da Giovanni il 9 dicembre).
       prizeText: {
         2: "Si applica da solo alla tua prossima iscrizione. Vale 12 mesi.",
         3: "Ti iscrivi alle gare un giorno prima degli altri.",
-        5: "Se una gara è piena, nella lista d'attesa passi davanti agli altri.",
-        6: "Annulli l'iscrizione gratis fino a 24 ore prima del via.",
-        8: "Vale per una gara a tua scelta. Lo usi entro 12 mesi.",
-        10: "Ti regaliamo una maglia PEAQ.",
+        5: "Se una gara è piena, in lista d'attesa passi davanti a chi non ha ancora la Tappa 5.",
+        6: "Annulli gratis fino a 24 ore prima del via, invece di 48.",
+        8: "Si applica da solo alla tua prossima iscrizione. Vale 12 mesi.",
+        10: "Ti regaliamo una maglia PEAQ. Ti scriviamo noi per la taglia.",
         12: "Vale per una gara a tua scelta. La usi quando vuoi, entro 12 mesi.",
         15: "Ti iscrivi alle gare due giorni prima degli altri.",
         18: "Vale per una gara a tua scelta. La usi quando vuoi, entro 12 mesi.",
-        20: "Puoi scegliere un numero di pettorale da 51 a 100. Resta tuo per sempre.",
+        20: "Scegli un numero libero da 51 a 100: scrivici e te lo assegniamo. Resta tuo per sempre.",
       } as Record<number, string>,
       inXp: "tra {n} XP", earnTitle: "Come guadagnare XP",
       credits: {
@@ -338,7 +338,7 @@ const it = {
       refundBody: "PEAQ deve ancora restituirti una quota. Potrai eliminare l'account dopo il rimborso: senza l'account non sapremmo a chi mandarlo. Per domande scrivi a {email}.",
     },
     documents: "Documenti", documentsSub: "Alcune gare richiedono certificato medico e tessera sportiva.", docReviewed: "Questo documento è già stato controllato: non si può più rimuovere.",
-    notifications: "Notifiche", notif: { newRaces: "Nuove gare", newEvents: "Nuove gare del tuo livello", lobby: "Apertura lobby e promemoria gare", results: "Risultati e rating", newFollowers: "Nuovi follower", rankPasses: "Sorpassi in classifica", friends: "Amici iscritti a una gara", weekly: "Riepilogo del lunedì", news: "Novità e offerte PEAQ", inApp: "Gli interruttori valgono solo per le notifiche sul telefono, che arriveranno con l'app per telefono. Dentro l'app gli avvisi compaiono sempre." },
+    notifications: "Notifiche", notif: { newRaces: "Nuove gare", lobby: "Apertura lobby e promemoria gare", results: "Risultati e rating", newFollowers: "Nuovi follower", rankPasses: "Sorpassi in classifica", friends: "Amici iscritti a una gara", weekly: "Riepilogo del lunedì", news: "Novità e offerte PEAQ", inApp: "Gli interruttori valgono solo per le notifiche sul telefono, che arriveranno con l'app per telefono. Dentro l'app gli avvisi compaiono sempre." },
     password: "Cambia password", pwSent: "Email inviata. Apri il link per scegliere la nuova password.",
   },
   help: {
@@ -1479,14 +1479,14 @@ const en: AppDict = {
       prizeText: {
         2: "It applies by itself to your next registration. Valid for 12 months.",
         3: "You register for races one day before everyone else.",
-        5: "When a race is full, you move ahead of the others on the waiting list.",
-        6: "You cancel your registration for free up to 24 hours before the start.",
-        8: "Good for a race of your choice. Use it within 12 months.",
-        10: "We give you a PEAQ jersey.",
+        5: "When a race is full, on the waiting list you move ahead of anyone not yet at Stage 5.",
+        6: "You cancel for free up to 24 hours before the start, instead of 48.",
+        8: "It applies by itself to your next registration. Valid for 12 months.",
+        10: "We give you a PEAQ jersey. We'll write to you for the size.",
         12: "Good for a race of your choice. Use it whenever you like, within 12 months.",
         15: "You register for races two days before everyone else.",
         18: "Good for a race of your choice. Use it whenever you like, within 12 months.",
-        20: "You can choose a bib number from 51 to 100. It stays yours for good.",
+        20: "Pick a free number from 51 to 100: write to us and we'll assign it. It stays yours for good.",
       } as Record<number, string>,
       inXp: "in {n} XP", earnTitle: "How to earn XP",
       credits: {
@@ -1567,7 +1567,7 @@ const en: AppDict = {
       refundBody: "PEAQ still owes you a refund. You can delete your account once it's done: without the account we wouldn't know who to send it to. Questions? Write to {email}.",
     },
     documents: "Documents", documentsSub: "Some races require a medical certificate and a sports membership card.", docReviewed: "This document has already been reviewed: it can no longer be removed.",
-    notifications: "Notifications", notif: { newRaces: "New races", newEvents: "New races at your level", lobby: "Lobby open and race reminders", results: "Results and rating", newFollowers: "New followers", rankPasses: "Ranking overtakes", friends: "Friends registering for a race", weekly: "Monday recap", news: "PEAQ news and offers", inApp: "These switches only apply to phone notifications, which will arrive with the mobile app. Inside the app, alerts always show." },
+    notifications: "Notifications", notif: { newRaces: "New races", lobby: "Lobby open and race reminders", results: "Results and rating", newFollowers: "New followers", rankPasses: "Ranking overtakes", friends: "Friends registering for a race", weekly: "Monday recap", news: "PEAQ news and offers", inApp: "These switches only apply to phone notifications, which will arrive with the mobile app. Inside the app, alerts always show." },
     password: "Change password", pwSent: "Email sent. Open the link to choose your new password.",
   },
   help: {

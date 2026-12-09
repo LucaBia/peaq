@@ -102,18 +102,18 @@ describe("campanella", () => {
 describe("impostazioni · notifiche", () => {
   const scelte: NotifPrefs = { new_events: true, new_races: true, lobby_opening: true, results: true, new_followers: true, rank_passes: false, friends_signup: false, weekly_summary: false, news_offers: false, chat_messages: false, club_posts: false };
 
-  it("undici interruttori nell'ordine di Figma («Nuove gare» acceso in partenza, i sei nuovi spenti), e ogni tocco chiede di salvare tutta la scelta", () => {
+  it("dieci interruttori nell'ordine di Figma («Nuove gare» acceso in partenza, i sei nuovi spenti), e ogni tocco chiede di salvare tutta la scelta", () => {
     const cambia = vi.fn();
     mostraPagina(<NotificationsScreen prefs={scelte} error={false} onChange={cambia} />);
     // Nome e stato di ogni interruttore letti una volta sola: cercarli uno a uno per nome (dieci) è lento.
     const tutti = screen.getAllByRole("switch"), nomi = tutti.map((s) => s.closest("label")!.textContent);
-    expect(nomi).toEqual(["Nuove gare del tuo livello", "Nuove gare", "Apertura lobby e promemoria gare", "Messaggi in chat", "Risultati e rating",
+    expect(nomi).toEqual(["Nuove gare", "Apertura lobby e promemoria gare", "Messaggi in chat", "Risultati e rating",
       "Nuovi follower", "Novità e offerte PEAQ", "Post e richieste del club", "Sorpassi in classifica", "Amici iscritti a una gara", "Riepilogo del lunedì"]);
     const accesi = Object.fromEntries(tutti.map((s, i) => [nomi[i], s.getAttribute("aria-checked")]));
-    for (const voce of ["Nuove gare del tuo livello", "Nuove gare", "Apertura lobby e promemoria gare", "Risultati e rating", "Nuovi follower"]) expect(accesi[voce]).toBe("true");    for (const voce of ["Sorpassi in classifica", "Amici iscritti a una gara", "Riepilogo del lunedì", "Novità e offerte PEAQ", "Messaggi in chat", "Post e richieste del club"]) expect(accesi[voce]).toBe("false");
+    for (const voce of ["Nuove gare", "Apertura lobby e promemoria gare", "Risultati e rating", "Nuovi follower"]) expect(accesi[voce]).toBe("true");    for (const voce of ["Sorpassi in classifica", "Amici iscritti a una gara", "Riepilogo del lunedì", "Novità e offerte PEAQ", "Messaggi in chat", "Post e richieste del club"]) expect(accesi[voce]).toBe("false");
     const tocca = (voce: string) => fireEvent.click(tutti[nomi.indexOf(voce)]!);
     tocca("Nuove gare");
-    expect(cambia).toHaveBeenLastCalledWith({ ...scelte, new_races: false });
+    expect(cambia).toHaveBeenLastCalledWith({ ...scelte, new_races: false, new_events: false });
     tocca("Risultati e rating");
     expect(cambia).toHaveBeenLastCalledWith({ ...scelte, results: false });
     tocca("Riepilogo del lunedì");
