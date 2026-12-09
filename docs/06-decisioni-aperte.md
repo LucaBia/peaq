@@ -2,6 +2,20 @@
 
 Aggiornato al 9 dicembre 2026 (sera). Prima di implementare una di queste parti, chiedere a Giovanni.
 
+## Controllo finale prima del merge (9 dicembre, notte)
+
+Rilettura indipendente di tutte le modifiche del 9 dicembre (script 43–46, app, pannello, sito), controllo del database vero (tutte le funzioni e le tabelle usate dall'app esistono, ogni tabella ha le sue protezioni) e giro di circa 50 pagine nel browser a misura di telefono, in italiano e in inglese: nessun problema grave. Corretti una ventina di casi medi o piccoli; quelli nel database sono nello script **47**. I limiti rari rimasti sono elencati in `docs/00-per-luca.md`, «Da sapere».
+
+Scelte prese correggendo (da confermare):
+- **Pagamento «non arrivato» che arriva dopo**: si può segnare solo se l'iscrizione è chiusa; se l'atleta si è iscritto di nuovo, si segna il pagamento nuovo.
+- **«Rimetti in gara»** c'è anche per le iscrizioni scadute e per quelle chiuse dall'annullamento della gara. Se lo sconto dell'iscrizione veniva da un credito o da un codice usato nel frattempo altrove, il database rifiuta e l'atleta si iscrive di nuovo (script 47).
+- **Account sospeso**: può aprire anche la pagina di una gara, solo per annullare l'iscrizione ed eliminare l'account.
+- **Gare con «data da definire»** (script 47): chi annulla è sempre rimborsato; la lista d'attesa non offre posti finché la data non c'è.
+- **Pannello**: nelle gare con una sola partenza elenco e file dicono «Partenza unica» al posto della lega.
+
+Da decidere:
+- **Tempo dichiarato corretto dopo un'iscrizione**: chi corregge il tempo in «I miei sport» può cambiare lega, ma l'iscrizione già presa a una gara con più partenze resta nella partenza della lega vecchia. Bloccare la correzione finché ha un posto in una gara futura, spostare l'iscrizione, o avvisare l'admin in «Da sistemare»?
+
 ## Decise il 9 dicembre sera: gara pilota e ultime scelte
 
 Decise da Giovanni e costruite (844 prove verdi; script **46** eseguito; prova generale della pilota rifatta a secco, 66 controlli coerenti):
