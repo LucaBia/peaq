@@ -26,6 +26,8 @@ function Page() {
   const raced = result.data?.status === "finished" || result.data?.status === "dnf";
   const ranking = useQuery({ queryKey: ["race-ranking", eventId, user.id], queryFn: () => resultsService.ranking(eventId), enabled: raced, retry: false });
   const move = useQuery({ queryKey: ["race-city-move", eventId, user.id], queryFn: () => resultsService.cityMove(eventId), enabled: !!result.data?.rated, retry: false });
+  // «My club» (docs/sql/26): not readable (no club, block not run yet) = no club card.
+  const club = useQuery({ queryKey: ["race-club", eventId, user.id], queryFn: () => resultsService.myClub(eventId), enabled: raced, retry: false });
 
   if (event.isLoading || athlete.isLoading || (!!event.data && result.isLoading)) return <Spinner />;
   if (!event.data) return <Problem tone={event.isError ? "error" : "muted"} onRetry={event.isError ? () => event.refetch() : undefined}>{event.isError ? t.common.networkError : t.ev.notFound}</Problem>;
@@ -33,5 +35,5 @@ function Page() {
   if (!result.data) return <Problem eventId={eventId}>{t.res.notOut}</Problem>;
   const p = athlete.data?.profile;
   return <RaceResultScreen event={event.data} result={result.data} bib={p?.bib_number ?? null} username={p?.username ?? ""}
-    groups={ranking.data} cityMove={move.data} athleteLinks={SOCIAL_OPEN} />;
+    groups={ranking.data} cityMove={move.data} club={club.data ?? null} athleteLinks={SOCIAL_OPEN} />;
 }

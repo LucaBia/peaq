@@ -6,7 +6,8 @@ import { fmt, ordinal, useAppLang, type AppDict } from "@/lib/app/i18n";
 import { dateParts, type AppEvent } from "@/lib/app/events";
 import { initials, type RankEntry } from "@/lib/app/rankings";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
-import { clock, leagueChangeSeen, markLeagueChangeSeen, myGroup, pace, podiumOf, signed, type CityMove, type MyRaceResult, type RaceGroup, type RaceRow, type XpLine } from "@/lib/app/results";
+import { clubHex } from "@/lib/app/clubs";
+import { clock, leagueChangeSeen, markLeagueChangeSeen, myGroup, pace, podiumOf, signed, type CityMove, type MyRaceResult, type RaceClub, type RaceGroup, type RaceRow, type XpLine } from "@/lib/app/results";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { Bib } from "./Bib";
@@ -52,10 +53,12 @@ const places = (m: CityMove) => (m.before != null ? `#${m.before} › #${m.after
  * Other athletes' times are never shown; mine only when the race recorded one. The promotion or relegation screen
  * (E1b, E1c) opens first, once per race on each phone, and again from the line under the rating.
  */
-export function RaceResultScreen({ event: e, result: r, bib, username, groups, cityMove, athleteLinks }: {
+export function RaceResultScreen({ event: e, result: r, bib, username, groups, cityMove, club, athleteLinks }: {
   event: AppEvent; result: MyRaceResult; bib: number | null; username: string;
   /** The race ranking; undefined while it loads or when it can't be read (the page then shows my result alone). */
   groups?: RaceGroup[] | undefined; cityMove?: CityMove | null | undefined; athleteLinks: boolean;
+  /** My club in this race (docs/sql/26); null or undefined: no club or not readable, no club card. */
+  club?: RaceClub | null | undefined;
 }) {
   const { t, lang } = useAppLang();
   const changed = r.move && r.leagueAfter && r.ratingAfter != null ? { kind: r.move, league: r.leagueAfter, rating: r.ratingAfter } : null;
@@ -162,6 +165,8 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
           </Link>
         )}
 
+        {raced && club && <ClubCard club={club} groups={groups} />}
+
         {/* Figma E1 «Promozione»: the bib of the new league, from the next race. */}
         {promoted && bib != null && (
           <section className="flex items-center gap-4 rounded-[1.75rem] border-[1.5px] px-5 py-3">
@@ -214,6 +219,31 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
         <ButtonLink to="/app/events/$eventId" params={{ eventId: e.id }} variant="ghost">{t.common.close}</ButtonLink>
       </div>
     </main>
+  );
+}
+
+/**
+ * The club card of Figma E1: the club, the points the race gave it, the clubmates with a published place in this race
+ * (same rules as the ranking: never times, never hidden profiles, never who did not finish) and the club ranking.
+ * Without «#3 a Milano»: the city position of a club is not worked out.
+ */
+function ClubCard({ club, groups }: { club: RaceClub; groups: RaceGroup[] | undefined }) {
+  const { t, lang } = useAppLang();
+  const ids = new Set(club.userIds);
+  const mates = (groups ?? []).flatMap((g) => g.rows).filter((r) => ids.has(r.userId) && !r.me && r.status === "finished" && r.place != null)
+    .sort((a, b) => a.place! - b.place! || a.username.localeCompare(b.username));
+  return (
+    <section className={cn(card, "space-y-1.5")}>
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="size-9 shrink-0 rounded-lg" style={{ background: clubHex(club.color) }} />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-medium">{club.name}</h2>
+          {club.points != null && <p className="text-sm font-medium tabular-nums">{fmt(t.outing.myClubPoints, { p: club.points })}</p>}
+        </div>
+      </div>
+      {mates.length > 0 && <p className="text-[0.9375rem]">{fmt(t.res.clubMates, { list: mates.map((r) => `${r.username} ${ordinal(r.place!, lang)}`).join(", ") })}</p>}
+      <Link to="/app/clubs/$clubId" params={{ clubId: club.id }} className={cn("-mb-2 inline-flex min-h-11 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline", ring)}>{t.res.clubRanking}<ChevronRight className="size-4" aria-hidden /></Link>
+    </section>
   );
 }
 

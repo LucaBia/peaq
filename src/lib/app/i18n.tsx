@@ -363,6 +363,7 @@ const it = {
   },
   /** Risultati dell'atleta (Figma E1–E5): il mio risultato, promozione e retrocessione, classifica della gara, nuova posizione in città, immagine da condividere. */
   res: {
+    clubMates: "Compagni in gara: {list}", clubRanking: "Classifica club",
     title: "Risultato della gara", backToRace: "Torna alla gara", notOut: "Il tuo risultato non è ancora stato pubblicato.",
     first: "Primo posto", second: "Secondo posto", third: "Terzo posto", position: "Posizione", ofGroup: "su {n} nella tua partenza",
     league: "Lega", time: "Tempo", finishTime: "Tempo finale", pace: "Ritmo", speed: "Velocità media", podiumPlace: "{n} posto", perKm: "{t}/km", athletes1: "1 atleta", athletesN: "{n} atleti",
@@ -421,6 +422,7 @@ const it = {
   },
   /** Lobby della gara e giorno di gara (docs/sql/21): app atleti, e in `admin` le schede «Lobby» e «Giorno di gara» del pannello. */
   lobby: {
+    entriesClosed: "Iscrizioni chiuse",
     title: "Lobby", checkinTitle: "Check-in", backToEvent: "Torna alla gara", enter: "Entra nella lobby",
     startsIn: "Parte tra", started: "Partita", startedAt: "Via alle {time}", hours: "ore", minutes: "min", seconds: "sec", registered: "iscritti", timer: "Mancano {h} ore e {m} minuti al via",
     tabs: { chat: "Chat", briefing: "Briefing", grids: "Griglie", race: "Gara" }, tabsLabel: "Sezioni della lobby",
@@ -1513,6 +1515,7 @@ const en: AppDict = {
     pointsAhead1: "1 point ahead", toNext1: "1 point to {league}", toPass1: "1 point to pass {name}", missing1: "1 point to go", ofRun1: "of 1 runner", ofBike1: "of 1 rider",
   },
   res: {
+    clubMates: "Clubmates in the race: {list}", clubRanking: "Club ranking",
     title: "Race result", backToRace: "Back to the race", notOut: "Your result hasn't been published yet.",
     first: "First place", second: "Second place", third: "Third place", position: "Position", ofGroup: "of {n} in your start",
     league: "League", time: "Time", finishTime: "Finish time", pace: "Pace", speed: "Avg speed", podiumPlace: "{n} place", perKm: "{t}/km", athletes1: "1 athlete", athletesN: "{n} athletes",
@@ -1568,6 +1571,7 @@ const en: AppDict = {
     ],
   },
   lobby: {
+    entriesClosed: "Entries closed",
     title: "Lobby", checkinTitle: "Check-in", backToEvent: "Back to the race", enter: "Enter the lobby",
     startsIn: "Starts in", started: "Started", startedAt: "Start at {time}", hours: "hrs", minutes: "min", seconds: "sec", registered: "registered", timer: "{h} hours and {m} minutes to the start",
     tabs: { chat: "Chat", briefing: "Briefing", grids: "Grids", race: "Race day" }, tabsLabel: "Lobby sections",

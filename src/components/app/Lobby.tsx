@@ -3,7 +3,7 @@ import type { ReportReason } from "@/lib/app/clubs";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, Info, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Flag, Info, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
 import { dateParts, isPilotRelay, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { useUnits } from "@/lib/app/units";
@@ -19,6 +19,7 @@ import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
 import { Bib } from "./Bib";
+import { EventMenu } from "./EventMenu";
 import { SUPPORT_EMAIL } from "./Settings";
 import { ButtonLink, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
@@ -46,12 +47,20 @@ function useWhen() {
   return (iso: string | number) => { const p = dateParts(new Date(iso).toISOString(), lang); return { date: `${p.day} ${p.month}`, time: p.time }; };
 }
 
-function Header({ eventId, title }: { eventId: string; title: string }) {
+function Header({ eventId, title, event }: { eventId: string; title: string; /** With the race: the "…" menu of its page, top right (Figma D1). */ event?: AppEvent | null | undefined }) {
   const { t } = useAppLang();
+  const [menu, setMenu] = useState(false);
   return (
     <header className="pt-safe flex items-center gap-1 px-2 pb-2">
       <Link to="/app/events/$eventId" params={{ eventId }} aria-label={t.lobby.backToEvent} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
-      <h1 className="truncate text-[1.75rem] font-normal tracking-tight">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-[1.75rem] font-normal tracking-tight">{title}</h1>
+      {event && (
+        <>
+          <button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog" aria-expanded={menu}
+            className="mr-2 flex size-11 shrink-0 items-center justify-center rounded-full border bg-background shadow-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><Ellipsis className="size-5" aria-hidden /></button>
+          <EventMenu event={event} open={menu} onOpenChange={setMenu} />
+        </>
+      )}
     </header>
   );
 }
@@ -93,7 +102,7 @@ function Tile({ n, unit, accent }: { n: number; unit: string; accent?: boolean }
  * time; once I am off (checked in), it counts the time in race («In gara da»). The minimum of the race, when it has
  * one, is said under the bar once reached.
  */
-function CountdownCard({ state, min }: { state: LobbyState; min?: number | null | undefined }) {
+function CountdownCard({ state, min, entriesClosed }: { state: LobbyState; min?: number | null | undefined; /** Lobby open: entries closed 24 hours before the start, always (Figma D1). */ entriesClosed?: boolean }) {
   const { t } = useAppLang();
   const when = useWhen();
   const now = useNow();
@@ -125,7 +134,12 @@ function CountdownCard({ state, min }: { state: LobbyState; min?: number | null 
         </div>
       </div>
       {share != null && <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-2 rounded-full bg-primary" style={{ width: `${share}%` }} /></div>}
-      {reached && <p className="mt-1.5 flex items-center gap-1.5 text-[0.6875rem] font-medium text-[#166534]"><span aria-hidden className="size-2 rounded-full bg-success" />{fmt(t.gara.brief.minReached, { n: min! })}</p>}
+      {(reached || entriesClosed) && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[0.6875rem] font-medium">
+          {reached && <p className="flex items-center gap-1.5 text-[#166534]"><span aria-hidden className="size-2 rounded-full bg-success" />{fmt(t.gara.brief.minReached, { n: min! })}</p>}
+          {entriesClosed && <p className="text-muted-foreground">{t.lobby.entriesClosed}</p>}
+        </div>
+      )}
     </section>
   );
 }
@@ -142,7 +156,7 @@ export function LobbyScreen({ eventId, state, event, me, tab, onTab }: {
   const open = state.phase === "open";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <Header eventId={eventId} title={t.lobby.title} />
+      <Header eventId={eventId} title={t.lobby.title} event={open ? event : null} />
       <div className={cn("flex flex-1 flex-col gap-2 px-2.5 pt-1", !(open && tab === "chat") && "pb-6")}>
         <EventPill eventId={eventId} state={state} />
         {state.phase === "cancelled" ? <Cancelled state={state} />
@@ -159,7 +173,7 @@ export function LobbyScreen({ eventId, state, event, me, tab, onTab }: {
           </>
         ) : (
           <>
-            <CountdownCard state={state} min={event?.minParticipants} />
+            <CountdownCard state={state} min={event?.minParticipants} entriesClosed />
             <Segmented label={t.lobby.tabsLabel} value={tab} onChange={onTab} options={LOBBY_TABS.map((v) => ({ value: v, label: t.lobby.tabs[v] }))} />
             {tab === "chat" ? <ChatTab eventId={eventId} />
               : tab === "briefing" ? <BriefingTab eventId={eventId} state={state} event={event} />
@@ -302,7 +316,7 @@ function ChatTab({ eventId }: { eventId: string }) {
               const name = m.username ?? "—";
               return (
                 <li key={m.id} className="flex items-start gap-2.5">
-                  <span aria-hidden className="mt-5 flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">{initials(m.username)}</span>
+                  <span aria-hidden className={cn("mt-5 flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-medium", !m.league && "bg-muted")} style={m.league ? { background: leagueColorVar(m.league), color: leagueInk(m.league) } : undefined}>{initials(m.username)}</span>
                   <div className="min-w-0 max-w-[80%]">
                     <div className="flex h-6 items-center gap-1 text-[0.6875rem] text-muted-foreground">
                       {SOCIAL_OPEN && m.authorId
