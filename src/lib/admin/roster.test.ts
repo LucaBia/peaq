@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paymentByUser, ratingText, restoreMoney, restoreToPay } from "./roster";
+import { paymentByUser, ratingText, restoreMoney, restoreToPay, weeklyBand, weeklyText } from "./roster";
 
 describe("restoreMoney · «Rimetti in gara» e i soldi (docs/sql/45, P09)", () => {
   const paga = (latest: Parameters<typeof restoreMoney>[0]["latest"], priceCents = 2000) => restoreMoney({ register: true, priceCents, paymentsRead: true, latest });
@@ -55,5 +55,18 @@ describe("paymentByUser", () => {
     expect(m.get("a")).toBe("paid");
     expect(m.get("b")).toBe("toPay");
     expect(m.has("c")).toBe(false);
+  });
+});
+
+describe("weeklyText", () => {
+  it("gives the km a week of the race's sport, and nothing for who declared a time or skipped", () => {
+    const w = { user_id: "a", run_weekly_band: 2, bike_weekly_band: 4 };
+    expect(weeklyText(w, "run")).toBe("10–25");
+    expect(weeklyText(w, "bike")).toBe("> 300");
+    expect(weeklyText({ user_id: "b", run_weekly_band: null, bike_weekly_band: 1 }, "both")).toBe("< 50");
+    expect(weeklyText({ user_id: "c", run_weekly_band: null, bike_weekly_band: null }, "run")).toBeNull();
+    expect(weeklyText(undefined, "run")).toBeNull();
+    expect(weeklyBand(w, "run")).toBe(2);
+    expect(weeklyBand(undefined, "run")).toBe(0);
   });
 });

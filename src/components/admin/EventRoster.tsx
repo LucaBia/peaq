@@ -4,7 +4,7 @@ import { CameraOff, Download, UserPlus, Users } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
 import { adminExtra, bibsCsv, canEdit, canRemove, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, when, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
 import { adminPayments, rosterCounts, signupWindow } from "@/lib/admin/payments";
-import { adminRatings, paymentByUser, ratingText, restoreMoney } from "@/lib/admin/roster";
+import { adminRatings, paymentByUser, ratingText, restoreMoney, weeklyBand, weeklyText } from "@/lib/admin/roster";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,8 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   const payments = useQuery({ queryKey: ["admin", "payments", event.id], queryFn: () => adminPayments.list(event.id), enabled: register });
   // The rating of each athlete (docs/sql/40): until that script is on the database the column is left out.
   const ratings = useQuery({ queryKey: ["admin", "ratings", event.id], queryFn: () => adminRatings.list(event.id), retry: false });
+  // The km a week of who answered «Non lo so» (docs/sql/46), to place them in the right band; left out without the script.
+  const weekly = useQuery({ queryKey: ["admin", "weekly", event.id], queryFn: () => adminRatings.weekly(event.id), retry: false });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "registrations", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "payments"] }); qc.invalidateQueries({ queryKey: ["admin", "counts"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); };
 
   const setOpen = useMutation({
@@ -97,7 +99,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
 
   /** «bibs»: only what goes on a bib, for whoever prints them; «all»: the full list with contacts, for the race staff. */
   function download(kind: "bibs" | "all") {
-    const csv = kind === "bibs" ? bibsCsv(all, { league: (l) => t.leagues[l] })
+    const csv = kind === "bibs" ? bibsCsv(all, { league: (l) => t.leagues[l] }, weekly.isSuccess ? { text: (u) => weeklyText(weeklyOf.get(u), event.discipline), band: (u) => weeklyBand(weeklyOf.get(u), event.discipline) } : undefined)
       : registrationsCsv(all, { status: (s) => registrationStatus(s, tr), league: (l) => t.leagues[l], yes: tr.csvYes, no: tr.csvNo });
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const slug = event.title.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -123,6 +125,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
     : { open: tr.open, closed: tr.closed, openSub: tr.openSub, closedSub: tr.closedSub, draftSub: tr.closedDraftSub, doOpen: tr.doOpen, doClose: tr.doClose, need: tr.needPublished, openConfirm: tr.openConfirm, closeConfirm: tr.closeConfirm };
   const win = signupWindow(event), counts = rosterCounts(all);
   const ratingOf = useMemo(() => new Map((ratings.data ?? []).map((r) => [r.user_id, r])), [ratings.data]);
+  const weeklyOf = useMemo(() => new Map((weekly.data ?? []).map((r) => [r.user_id, r])), [weekly.data]);
   const payOf = useMemo(() => paymentByUser(payments.data ?? []), [payments.data]);
   const paid = (payments.data ?? []).filter((p) => p.status === "paid" && inRace(p.registration_status ?? "")).length;
   // As the numbers of Figma F3 (and `Stat`): the number on top at 28 px, the label under it; in the page the label
@@ -229,7 +232,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                     <td className={cellCls}>
                       <span className="font-medium">{r.username ?? "—"}</span>
                       {r.photo_consent === false && <span title={tr.noPhotoHint} className="ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-xs font-semibold text-amber-900"><CameraOff className="size-3" aria-hidden />{tr.noPhoto}</span>}
-                      <span className="block text-xs text-muted-foreground">{[name || r.email, r.source === "admin" ? tr.byAdmin : null, declared5k(r) != null ? fmt(tr.time5k, { t: clock(declared5k(r)!) }) : null].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-xs text-muted-foreground">{[name || r.email, r.source === "admin" ? tr.byAdmin : null, declared5k(r) != null ? fmt(tr.time5k, { t: clock(declared5k(r)!) }) : weeklyText(weeklyOf.get(r.user_id), event.discipline) ? fmt(tr.weeklyKm, { r: weeklyText(weeklyOf.get(r.user_id), event.discipline)! }) : null].filter(Boolean).join(" · ")}</span>
                     </td>
                     <td className={cellCls}>
                       {r.league ? <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip> : "—"}

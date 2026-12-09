@@ -278,14 +278,16 @@ export function registrationsCsv(list: Registration[], text: { status: (s: strin
 
 /**
  * The list for printing the bibs: only bib, username, declared 5 km time and league, nothing private. Fastest declared
- * time first, who didn't declare one at the end (then by bib). Same format as `registrationsCsv`.
+ * time first, who didn't declare one at the end (who runs more km a week first, then by bib). Same format as
+ * `registrationsCsv`. `weekly` (docs/sql/46) adds the column «km_a_settimana» for who answered «Non lo so».
  */
-export function bibsCsv(list: Registration[], text: { league: (l: League) => string }): string {
-  const head = ["pettorale", "nome_utente", "tempo_5km_dichiarato", "lega"];
+export function bibsCsv(list: Registration[], text: { league: (l: League) => string }, weekly?: { text: (userId: string) => string | null; band: (userId: string) => number }): string {
+  const head = ["pettorale", "nome_utente", "tempo_5km_dichiarato", ...(weekly ? ["km_a_settimana"] : []), "lega"];
   const order = (r: Registration) => declared5k(r) ?? Number.POSITIVE_INFINITY;
+  const band = (r: Registration) => (declared5k(r) == null && weekly ? weekly.band(r.user_id) : 0);
   const lines = list.filter((r) => inRace(r.status))
-    .sort((a, b) => order(a) - order(b) || (a.bib_number ?? Number.MAX_SAFE_INTEGER) - (b.bib_number ?? Number.MAX_SAFE_INTEGER))
-    .map((r) => { const s = declared5k(r); return [r.bib_number, r.username, s == null ? null : clock(s), r.league ? text.league(r.league) : null].map(cell).join(";"); });
+    .sort((a, b) => order(a) - order(b) || band(b) - band(a) || (a.bib_number ?? Number.MAX_SAFE_INTEGER) - (b.bib_number ?? Number.MAX_SAFE_INTEGER))
+    .map((r) => { const s = declared5k(r); return [r.bib_number, r.username, s == null ? null : clock(s), ...(weekly ? [s == null ? weekly.text(r.user_id) : null] : []), r.league ? text.league(r.league) : null].map(cell).join(";"); });
   return `\uFEFF${[head.join(";"), ...lines].join("\r\n")}`;
 }
 

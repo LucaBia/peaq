@@ -57,4 +57,16 @@ describe("bibsCsv", () => {
     ]);
     expect(csv).not.toContain("Cognome");
   });
+  it("with the weekly km (docs/sql/46): one more column for who has no declared time, and who runs more comes first among them", () => {
+    const list = [r(300, "lento", "confirmed", 5, 1800), r(101, "poco", "confirmed"), r(102, "tanto", "confirmed"), r(103, "saltato", "confirmed")];
+    const bands: Record<string, [string, number]> = { poco: ["< 10", 1], tanto: ["25–50", 3], lento: ["10–25", 2] };
+    const csv = bibsCsv(list, { league: () => "Collina" }, { text: (u) => bands[u]?.[0] ?? null, band: (u) => bands[u]?.[1] ?? 0 });
+    expect(csv.replace("\uFEFF", "").split("\r\n")).toEqual([
+      "pettorale;nome_utente;tempo_5km_dichiarato;km_a_settimana;lega",
+      '"300";"lento";"30:00";"";"Collina"',
+      '"102";"tanto";"";"25–50";"Collina"',
+      '"101";"poco";"";"< 10";"Collina"',
+      '"103";"saltato";"";"";"Collina"',
+    ]);
+  });
 });

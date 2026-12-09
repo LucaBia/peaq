@@ -10,7 +10,26 @@ export type RatingRow = { user_id: string; run_rating: number | null; bike_ratin
 export const adminRatings = {
   /** Newer than the generated types: the cast goes away when they are regenerated. */
   list: (eventId: string) => rows<RatingRow>("admin_event_ratings" as DbFunction, { _event_id: eventId }),
+  /** The weekly km band chosen with «Non lo so» at sign-up (docs/sql/46); without that script the line is left out. */
+  weekly: (eventId: string) => rows<WeeklyRow>("admin_event_weekly" as DbFunction, { _event_id: eventId }),
 };
+
+export type WeeklyRow = { user_id: string; run_weekly_band: number | null; bike_weekly_band: number | null };
+/** The bands of the sign-up (rules version 3): km a week, run and bike. The same in every language. */
+const WEEKLY = { run: ["< 10", "10–25", "25–50", "> 50"], bike: ["< 50", "50–150", "150–300", "> 300"] } as const;
+/**
+ * «10–25»: the km a week of who didn't declare a time, for the race's sport (a race for both sports shows the run one,
+ * then the bike one). Null when the athlete declared a time or skipped the question.
+ */
+export function weeklyText(w: WeeklyRow | undefined, discipline: string): string | null {
+  if (!w) return null;
+  const run = w.run_weekly_band ? WEEKLY.run[w.run_weekly_band - 1] ?? null : null;
+  const bike = w.bike_weekly_band ? WEEKLY.bike[w.bike_weekly_band - 1] ?? null : null;
+  return discipline === "bike" ? bike : discipline === "run" ? run : run ?? bike;
+}
+/** The band itself (1–4) for the race's sport, to put who runs more first among those without a declared time. */
+export const weeklyBand = (w: WeeklyRow | undefined, discipline: string): number =>
+  (discipline === "bike" ? w?.bike_weekly_band : w?.run_weekly_band ?? (discipline === "run" ? null : w?.bike_weekly_band)) ?? 0;
 
 /**
  * The rating of the race's sport: «412». A race for both sports shows run and bike («412 / 388»); an athlete without
