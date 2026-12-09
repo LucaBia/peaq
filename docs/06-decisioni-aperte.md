@@ -30,6 +30,10 @@ Scelte prese costruendo le correzioni (da confermare):
 - La **classifica dei club** di questa settimana è stata fotografata lunedì con la regola vecchia: fino a lunedì 14 dicembre le frecce ▲▼ possono mostrare spostamenti dovuti solo al cambio di regola.
 - **«Scarica i miei dati»** comprende inviti, codici, club, uscite e post. Restano fuori la chat delle gare, le segnalazioni fatte e i file dei documenti, e il messaggio lo dice.
 
+- **«Rimetti in gara»** in una gara a pagamento: chi torna «da pagare» paga lo stesso importo di prima, anche se intanto ha usato quel credito o quel codice in un'altra gara, e non riceve un avviso (lo vede nell'app). «Aggiungi» non propone più chi ha annullato o è stato tolto: si rimette dalla sua riga.
+- **Documenti senza scadenza**: risultano «Da caricare di nuovo · Manca la scadenza» anche quelli ancora da controllare; nel pannello › Controlli «Approva» è spento («Manca la scadenza») e resta «Rifiuta». Nel database la scadenza resta facoltativa finché il sito vecchio è online.
+- **Risultato di un account eliminato**: nel pannello non si vede, quindi nella tabella dei risultati il suo posto risulta «mancante»; l'avviso chiede conferma e si va avanti.
+
 Ancora aperto: le segnalazioni su un post del club cancellato restano aperte in «Da sistemare» (`delete_club_post`); il certificato «per le gare con rating» resta da chiarire con UISP.
 
 ## Confronto con Figma e accessibilità (9 dicembre)
