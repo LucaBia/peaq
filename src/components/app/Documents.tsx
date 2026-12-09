@@ -289,7 +289,9 @@ export function DocumentsScreen({ userId, documents, onDocs, doc }: { userId: st
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={title} to="/app/settings" />
       <div className="space-y-4 px-4 pb-8 pt-2">
-        {!doc && <><p className="px-1 text-[0.9375rem] text-muted-foreground">{t.set.documentsSub}</p><FriendlyNote /></>}
+        {!doc && <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.set.documentsSub}</p>}
+        {/* Also on the two pages opened from Settings: the pilot and the friendly races need neither (docs/05). */}
+        <FriendlyNote />
         <DocumentsForm userId={userId} initial={documents} onDocs={onDocs} only={doc} onPeaq={() => nav({ to: "/app/documents", search: { doc: "peaq" } })} />
       </div>
     </main>

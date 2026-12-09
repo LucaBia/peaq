@@ -235,6 +235,8 @@ describe("registrazione · pettorale, notifiche e chiusura", () => {
   it("il pettorale ha numero, nome utente e il colore della lega del rating di partenza", async () => {
     await mostra(<Passo data={pronto}><BibStep /></Passo>, { pagina: false });
     expect(await screen.findByRole("img", { name: "PEAQ 236 — elenab — Corsa — Passo" })).toBeTruthy();
+    // Il pettorale fisico si stampa per ogni gara nel colore della lega di quel giorno (docs/06, 8 dicembre).
+    expect(screen.getByText("Il numero è tuo per sempre. Lo ritiri al ritrovo di ogni gara, stampato nel colore della tua lega.")).toBeTruthy();
     fireEvent.click(pulsante("Avanti"));
     expect(vaiA).toHaveBeenCalledWith(7);
   });

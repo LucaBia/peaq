@@ -122,6 +122,11 @@ describe("impostazioni · notifiche", () => {
     expect(cambia).toHaveBeenLastCalledWith({ ...scelte, chat_messages: true });
   });
 
+  it("la nota in fondo nomina i quattro interruttori che valgono anche dentro l'app (script 37: nuove gare e lobby aperta)", () => {
+    mostraPagina(<NotificationsScreen prefs={scelte} error={false} onChange={() => {}} />);
+    expect(screen.getByText(/valgono già per le notifiche dentro l'app/).textContent).toContain("«Nuove gare», «Apertura lobby e promemoria gare», «Risultati e rating» e «Nuovi follower» valgono già");
+  });
+
   it("mentre salva gli interruttori sono fermi, e un errore si vede", () => {
     mostraPagina(<NotificationsScreen prefs={scelte} error saving onChange={() => {}} />);
     for (const s of screen.getAllByRole("switch")) expect(s).toBeDisabled();

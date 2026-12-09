@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InviteScreen } from "@/components/app/Account";
+import { FaqScreen } from "@/components/app/Settings";
 import { Route as RottaPrivacy } from "@/routes/_authenticated/app.privacy";
 import { Route as RottaImpostazioni } from "@/routes/_authenticated/app.settings";
 import { mostraPagina, tra } from "@/test/aiuti";
@@ -310,6 +311,20 @@ describe("privacy · scarica i miei dati", () => {
     fireEvent.click(await screen.findByRole("switch", { name: /Profilo pubblico/ }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("switch", { name: /Profilo pubblico/ }).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("FAQ (scelta 60 del 9 dicembre)", () => {
+  it("ci sono le assenze e le griglie, con le regole di docs/01 e docs/06, senza «onda»", () => {
+    mostraPagina(<FaqScreen />);
+    const risposta = (domanda: string) => screen.getByText(domanda).closest("details")!.querySelector("p")!.textContent!;
+    const assenze = risposta("E se non posso venire a una gara?");
+    expect(assenze).toContain("gratis fino a 48 ore prima del via (24 ore dalla Tappa 6)");
+    expect(assenze).toContain("dopo due assenze senza annullare in 6 mesi non puoi iscriverti per una settimana");
+    const griglie = risposta("Come funzionano le griglie di partenza?");
+    expect(griglie).toContain("Dentro ogni partenza la griglia segue il rating: davanti chi ce l'ha più alto");
+    expect(griglie).toContain("Nella gara pilota non ci sono posizioni in griglia");
+    expect(griglie).not.toMatch(/\bond[ae]\b|due minuti/);
   });
 });
 

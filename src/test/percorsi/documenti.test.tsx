@@ -48,7 +48,10 @@ describe("documenti · certificato medico, uno per sport", () => {
     expect(within(atletica).getByRole("button", { name: /Sostituisci certificato/ })).toBeTruthy();
     const ciclismo = screen.getByText("Certificato agonistico · Ciclismo").closest("section")!;
     expect(within(ciclismo).getByRole("heading").textContent).toBe("Da caricare");
-    expect(ciclismo.textContent).toContain("Serve per le gare di bici");
+    // Per quali gare serve lo decide UISP (docs/06): «alcune gare», e la nota delle gare amichevoli anche qui.
+    expect(ciclismo.textContent).toContain("Lo chiedono alcune gare di bici");
+    expect(screen.getByText(/Per le gare amichevoli e di prova non serve niente di tutto questo/)).toBeTruthy();
+    expect(screen.queryByText(/gare con rating/)).toBeNull();
 
     fireEvent.click(within(ciclismo).getByRole("button", { name: /Carica il certificato/ }));
     expect(pulsante("Scegli un file")).toBeDisabled();
@@ -88,7 +91,8 @@ describe("documenti · tessera", () => {
   it("senza tessera: «Falla con PEAQ» apre la richiesta, «Aggiungila» il modulo per un altro ente", async () => {
     azzeraRotta({ search: { doc: "card" } });
     mostraPagina(<Documenti />);
-    expect(await screen.findByText("Le gare con rating si corrono sotto un ente sportivo: serve una tessera annuale. Per le amichevoli no.")).toBeTruthy();
+    expect(await screen.findByText("Alcune gare richiedono la tessera annuale di un ente sportivo. Per le amichevoli non serve.")).toBeTruthy();
+    expect(screen.getByText(/Per le gare amichevoli e di prova non serve niente di tutto questo/)).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: /Hai già una tessera di un altro ente\? Aggiungila/ }));
     expect(pulsante("Scegli l'ente e scrivi il numero")).toBeDisabled();
     fireEvent.click(pulsante(/Falla con PEAQ.*Richiedila/));
