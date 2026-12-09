@@ -69,8 +69,8 @@ function DeleteBlocked({ races, onOpen }: { races: DeleteBlockRace[] | null; onO
 }
 
 /** Settings (Figma B4): only the rows that work today; the others arrive with their pages. */
-export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout, onDelete, onCheckDelete, membershipRequested = false }: {
-  bib: number | null; username: string; discipline: "run" | "bike" | "both" | null; documents: Doc[]; email: string | null; isAdmin: boolean; onLogout: () => void;
+export function SettingsScreen({ bib, discipline, documents, email, isAdmin, onLogout, onDelete, onCheckDelete, membershipRequested = false }: {
+  bib: number | null; /** Not shown here any more (the Username row is in Personal data); the page still passes it. */ username?: string; discipline: "run" | "bike" | "both" | null; documents: Doc[]; email: string | null; isAdmin: boolean; onLogout: () => void;
   /** A request for the PEAQ card is open (docs/sql/28): the card row says so while there is no card yet. */
   membershipRequested?: boolean | undefined;
   /**
@@ -128,7 +128,6 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
       <div className="space-y-6 px-4 pb-8 pt-2">
         <Group title={t.set.profile}>
           <Row label={t.set.bib} value={bib ? `#${bib}` : "—"} />
-          <Row label={t.set.username} value={username} />
           <Row label={t.acc.personal} value={t.acc.personalValue} to="/app/personal" />
           <Row label={t.set.sports} value={discipline ? t.disc[discipline] : "—"} to="/app/sports" />
           <Row label={t.set.medical} value={doc("medical_certificate", t.set.notAdded)} to="/app/documents" search={{ doc: "medical" }} />

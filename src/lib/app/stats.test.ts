@@ -8,16 +8,17 @@ const pt = (rating: number, delta: number, eventTitle = "Gara"): RatingPoint => 
 
 describe("summarize", () => {
   it("is all empty before the first race", () => {
-    expect(summarize([], [], 300)).toEqual({ races: 0, podiums: 0, km: 0, avgPlace: null, maxRating: null, best: null });
+    expect(summarize([], [], 300)).toEqual({ races: 0, podiums: 0, podiumPlaces: [], km: 0, avgPlace: null, maxRating: null, best: null });
   });
   it("counts finished races, podiums, km, average place, best rating and best race", () => {
     const s = summarize([res(1), res(4), res(null, "dnf"), res(3, "finished", 10000)], [pt(320, 20), pt(378, 58, "Parco Nord 5K"), pt(360, -18)], 360);
     expect([s.races, s.podiums, s.km, s.avgPlace, s.maxRating]).toEqual([3, 2, 20, 3, 378]);
+    expect(s.podiumPlaces).toEqual([1, 3]);
     expect(s.best?.eventTitle).toBe("Parco Nord 5K");
   });
   it("works with one race", () => {
     const s = summarize([res(2, "finished", 3500)], [pt(262, 12, "Gara pilota PEAQ")], 262);
-    expect(s).toEqual({ races: 1, podiums: 1, km: 3.5, avgPlace: 2, maxRating: 262, best: pt(262, 12, "Gara pilota PEAQ") });
+    expect(s).toEqual({ races: 1, podiums: 1, podiumPlaces: [2], km: 3.5, avgPlace: 2, maxRating: 262, best: pt(262, 12, "Gara pilota PEAQ") });
   });
   it("after one race that went down, the highest rating is the one before it", () => {
     const s = summarize([res(9)], [pt(238, -12)], 238);
@@ -29,7 +30,7 @@ describe("summarize", () => {
   });
   it("a race that only did not finish counts for the rating, not for races, km and places", () => {
     const s = summarize([res(null, "dnf")], [pt(240, -10)], 240);
-    expect(s).toEqual({ races: 0, podiums: 0, km: 0, avgPlace: null, maxRating: 250, best: null });
+    expect(s).toEqual({ races: 0, podiums: 0, podiumPlaces: [], km: 0, avgPlace: null, maxRating: 250, best: null });
   });
 });
 

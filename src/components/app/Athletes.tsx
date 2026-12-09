@@ -1,11 +1,11 @@
-import { type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { initials } from "@/lib/app/rankings";
 import type { AthleteRow } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
-import { BackHeader, Notice, PrimaryButton, SearchBox, Segmented } from "./ui";
+import { BackHeader, Notice, PrimaryButton, Segmented } from "./ui";
 
 type Tab = "followers" | "following";
 
@@ -37,6 +37,33 @@ export function Counters({ items }: { items: { n: number; label: string; to?: Ta
         const inner = <><span className="text-2xl tabular-nums leading-tight">{n}</span><span className="text-sm text-muted-foreground">{label}</span></>;
         return to ? <Link key={label} to="/app/athletes" search={{ tab: to }} className={cn(cell, "hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring")}>{inner}</Link> : <div key={label} className={cell}>{inner}</div>;
       })}
+    </div>
+  );
+}
+
+/**
+ * The athlete search (Figma B6 · tastiera): the field, and «Annulla» in blue beside it while one searches (the field has
+ * focus or a text). It empties the field and takes the focus away; a touch area of 44 px.
+ */
+function AthleteSearch({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  const { t } = useAppLang();
+  const [focus, setFocus] = useState(false);
+  const searching = focus || value.length > 0;
+  return (
+    <div className="sticky top-0 bg-background px-6 pb-3">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <input id="athlete-search" autoFocus value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder}
+            onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+            className="h-12 w-full rounded-xl bg-muted pl-12 pr-4 text-base outline-none focus:ring-2 focus:ring-ring" />
+        </div>
+        {searching && (
+          // The press must not take the focus from the field first: the button would disappear before the click.
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(""); (document.getElementById("athlete-search") as HTMLInputElement | null)?.blur(); setFocus(false); }}
+            className="min-h-11 shrink-0 rounded-full px-2 text-base font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.common.cancel}</button>
+        )}
+      </div>
     </div>
   );
 }
@@ -80,7 +107,7 @@ export function AthletesScreen({ meId, followers, following, tab, onTab, query, 
       <BackHeader title={t.soc.title} to="/app" />
       <div className="space-y-4 px-4 pb-8 pt-2">
         {!searching && <Segmented label={t.soc.title} value={tab} onChange={onTab} options={[{ value: "followers", label: count(followers, t.soc.followers) }, { value: "following", label: count(following, t.soc.following) }]} />}
-        <SearchBox value={query} onChange={onQuery} placeholder={t.soc.search} />
+        <AthleteSearch value={query} onChange={onQuery} placeholder={t.soc.search} />
         {followError && <Notice tone="error">{followError === "refused" ? t.soc.notAccepting : t.soc.actionError}</Notice>}
         {!list ? (retry ? (
           <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" loading={retry.busy} onClick={retry.run}>{t.common.retry}</PrimaryButton></div>

@@ -20,7 +20,7 @@ const card = "block rounded-3xl border p-5 transition-colors hover:bg-muted/50 f
 /** A change of rating as it is read aloud: +24, −9 (a real minus), 0; with an arrow, so the colour is not the only sign. */
 const deltaText = (n: number) => `${n > 0 ? "▲" : n < 0 ? "▼" : "•"} ${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
 
-/** Profile tab: league-coloured top with the bib number, the counters right under it, then rating, Stage and my next races. */
+/** Profile tab (Figma B1): league-coloured top with the bib number, then the sport switch, rating and Stage, the counters and the club, and my next races. */
 export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, followers = 0, following = 0, socialLinks = false, upcoming, mine, onUpcomingRetry, actions, club, lastDelta }: {
   /** The line under the counters: the athlete's club, or «join a club» with null. Left out (undefined), no line. */
   club?: { id: string; name: string; color: string } | null | undefined;
@@ -70,16 +70,6 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
       </section>
 
       <div className="relative -mt-6 space-y-3 rounded-t-[1.75rem] bg-background px-4 pb-8 pt-4">
-        <Counters items={[{ n: racesDone, label: t.soc.races }, { n: followers, label: t.soc.followers, ...(socialLinks && { to: "followers" as const }) }, { n: following, label: t.soc.following, ...(socialLinks && { to: "following" as const }) }]} />
-
-        {club !== undefined && (
-          <Link to={club ? "/app/clubs/$clubId" : "/app/clubs"} params={club ? { clubId: club.id } : {}} className="flex min-h-14 items-center gap-3 rounded-3xl border px-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-            {club && <Crest name={club.name} color={club.color} className="size-8 text-[0.6875rem]" />}
-            <span className="min-w-0 flex-1 truncate">{club ? <><span className="text-sm text-muted-foreground">{t.club.profileLine} · </span><span className="font-semibold">{club.name}</span></> : <span className="font-medium">{t.club.profileNone}</span>}</span>
-            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-          </Link>
-        )}
-
         {sports.length > 1 && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={sports.map((s) => ({ value: s, label: t.ev[s] }))} />}
 
         {r ? (
@@ -113,6 +103,16 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
           </div>
           <p className="mt-3 text-xs text-muted-foreground">{nextPrize ? fmt(t.prof.nextPrize, { n: nextPrize.s, prize: nextPrize.t }) : t.prof.allPrizes}</p>
         </Link>
+
+        <Counters items={[{ n: racesDone, label: t.soc.races }, { n: followers, label: t.soc.followers, ...(socialLinks && { to: "followers" as const }) }, { n: following, label: t.soc.following, ...(socialLinks && { to: "following" as const }) }]} />
+
+        {club !== undefined && (
+          <Link to={club ? "/app/clubs/$clubId" : "/app/clubs"} params={club ? { clubId: club.id } : {}} className="flex min-h-14 items-center gap-3 rounded-3xl border px-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            {club && <Crest name={club.name} color={club.color} className="size-8 text-[0.6875rem]" />}
+            <span className="min-w-0 flex-1 truncate">{club ? <><span className="text-sm text-muted-foreground">{t.club.profileLine} · </span><span className="font-semibold">{club.name}</span></> : <span className="font-medium">{t.club.profileNone}</span>}</span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          </Link>
+        )}
 
         {/* With two sports the races follow the switch, as in Figma B1 Run and Bike; with one, all of them. */}
         <NextRaces races={upcoming && (sports.length > 1 ? upcoming.filter((e) => matchesSport(e, sport)) : upcoming)} any={(upcoming?.length ?? 0) > 0}

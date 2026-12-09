@@ -69,11 +69,11 @@ describe("impostazioni · elimina account", () => {
     expect(screen.getByRole("link", { name: "Pannello admin" }).getAttribute("href")).toBe("/admin");
   });
 
-  it("le righe del profilo: pettorale e nome utente si leggono ma non si cambiano da qui", async () => {
+  it("le righe del profilo: il pettorale si legge ma non si cambia da qui; il nome utente non è più nella lista (Figma B4)", async () => {
     mostraPagina(<Impostazioni />);
     expect((await screen.findByText("Il mio pettorale")).parentElement!.textContent).toContain("#236");
     expect(screen.getByText("Il mio pettorale").closest("a, button")).toBeNull();
-    expect(screen.getByText("Nome utente").closest("a, button")).toBeNull();
+    expect(screen.queryByText("Nome utente")).toBeNull();
     expect(screen.getByRole("link", { name: /Certificato medico.*Non aggiunto/ }).getAttribute("href")).toBe("/app/documents");
   });
 

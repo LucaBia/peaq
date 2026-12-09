@@ -98,6 +98,15 @@ describe("profilo di un altro atleta (B9)", () => {
     expect(link.textContent).toContain("Prossima gara");
     expect(link.textContent).toContain("Milano");
   });
+  it("il club con il ruolo porta alla pagina del club; senza club (o senza lo script 36) la riga non c'è (Figma B9)", async () => {
+    const { unmount } = await mostra(<AthleteScreen athlete={atleta} isMe={false} stats={null} club={{ id: "k1", name: "Whyrun Milano", color: "blue", role: "vice" }} onToggle={() => {}} onReport={mai} onBlock={mai} />);
+    const link = screen.getByRole("link", { name: /Whyrun Milano/ });
+    expect(link.getAttribute("href")).toBe("/app/clubs/k1");
+    expect(link.textContent).toContain("Whyrun Milano · Vice");
+    unmount();
+    await mostra(<AthleteScreen athlete={atleta} isMe={false} stats={null} club={null} onToggle={() => {}} onReport={mai} onBlock={mai} />);
+    expect(screen.queryByRole("link", { name: /Whyrun/ })).toBeNull();
+  });
   it("segnalare: prima il motivo (il pulsante spento dice cosa manca), poi i dettagli facoltativi", async () => {
     const segnala = vi.fn(mai);
     await mostra(<AthleteScreen athlete={atleta} isMe={false} stats={null} onToggle={() => {}} onReport={segnala} onBlock={mai} />);
