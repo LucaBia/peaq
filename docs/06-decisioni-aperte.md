@@ -19,6 +19,22 @@ Scelte prese costruendo (da confermare):
 
 Da fare: una riga nella Privacy (descrizione, sito e copertina sono pubblici sulla pagina web: avvocato); Figma (crea club, pagina del club, pagina web); guardare la pagina di un club dal vivo, perché nel database non ce n'è ancora nessuno. Più avanti, se serve: uscite aperte anche a chi non è del club e gare organizzate dai club (regole e responsabilità da decidere).
 
+## Club più vivi (10 dicembre)
+
+Decise da Giovanni e costruite (script **53** eseguito, sola lettura; 920 prove verdi):
+1. **I numeri del club** in cima alla Bacheca: gare finite, km in gara e podi degli ultimi 6 mesi; «In salita», il membro cresciuto di più negli ultimi 30 giorni.
+2. **Riepiloghi delle gare** in Bacheca, da soli, mescolati ai post («4 di noi al traguardo, 3 podi, +50 punti club»).
+3. **«Chi viene?»**: i membri vedono chi del club è iscritto alla prossima gara, con «Vengo anch'io» che apre la pagina della gara.
+4. **Sfide tra club**: solo l'annuncio «In arrivo». Le regole sono da decidere prima di costruirle.
+
+Scelte prese costruendo (da confermare):
+- I numeri contano i **membri di oggi**; i punti di un riepilogo sono quelli portati al club quel giorno (possono non essere «N × 10»).
+- «N di noi» conta solo chi è arrivato. Nel riepilogo compare il nome solo di chi è sul podio; mai i tempi.
+- I podi nel conteggio comprendono chi ha il profilo non pubblico (il numero sì, il nome no).
+- «Chi viene?» elenca solo i posti confermati (chi deve pagare conta nel numero), al massimo 8 nomi; mai chi ha nascosto la sua prossima gara.
+- In un club «corsa e bici» i riepiloghi mostrano tutti gli sport; i numeri seguono lo sport scelto.
+- «In salita» rispetta «Mostrami nelle classifiche».
+
 ## Punti non garantiti, uno per uno (9 dicembre, notte)
 
 1. **Mai provato dal vivo**: fatta la prova dal vivo con l'account di Giovanni sul database vero (gara di prova, conferma con nome e cognome, lobby, chat, check-in dal pannello, annullamento; la gara di prova è stata poi tolta dal database). Ha fatto trovare e correggere il pettorale della lobby con la lega sbagliata nelle gare con una sola partenza. Resta la prova in due sul sito online dopo il merge: i passi sono in `docs/00-per-luca.md`, «Prova dal vivo in 15 minuti». Accesso con Apple e Google e pagamenti si possono provare solo lì.
