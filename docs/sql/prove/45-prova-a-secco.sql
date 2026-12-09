@@ -156,7 +156,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   perform public.admin_set_payment(pay, 'paid');
   perform set_config('request.jwt.claims', json_build_object('sub', q1, 'role', 'authenticated')::text, true);
-  x := x || ' / ' || public.cancel_registration(ed) || ' · ' || (select status from public.payments where id = pay)
+  -- In due istruzioni: una lettura nella stessa istruzione dell'annullamento vedrebbe lo stato di prima.
+  x := x || ' / ' || public.cancel_registration(ed);
+  x := x || ' · ' || (select status from public.payments where id = pay)
     || ' · credito segnato ' || (select (c.used_registration_id is null and c.released_registration_id = rid)::text from public.race_credits c where c.id = cr);
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   perform public.admin_set_registration(ed, q1, 'confirmed', 'collina');
