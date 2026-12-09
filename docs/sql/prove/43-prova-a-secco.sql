@@ -144,6 +144,8 @@ begin
     '26_nuovo_capitano_del_club_4', (select m.role from public.club_members m where m.club_id = k4 and m.user_id = q));
 
   -- ══ 5. Chat dopo 30 giorni (P10). Gara di 40 giorni fa (lobby chiusa da 39), di 10 giorni fa, con la data da definire.
+  --      Torna l'admin: l'ultimo atleta della sezione 4 ha eliminato l'account (created_by deve esistere).
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   insert into public.events (title, discipline, starts_at, status) values ('Prova 43 · 40 giorni fa', 'run', now() - interval '40 days', 'published') returning id into ev_old;
   insert into public.events (title, discipline, starts_at, status) values ('Prova 43 · 10 giorni fa', 'run', now() - interval '10 days', 'published') returning id into ev_new;
   insert into public.events (title, discipline, starts_at, status, date_tbd) values ('Prova 43 · data da definire', 'run', now() - interval '100 days', 'published', true) returning id into ev_tbd;
