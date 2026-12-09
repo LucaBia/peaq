@@ -22,7 +22,8 @@ function Item({ title, sub, danger }: { title: string; sub: string; danger?: boo
 export function EventMenu({ event: e, open, onOpenChange, cancel }: {
   event: AppEvent; open: boolean; onOpenChange: (o: boolean) => void;
   /** Set when I can cancel my place from here. */
-  cancel?: { label: string; onClick: () => void } | undefined;
+  /** `free`: a paid race, still before its cancel deadline (the sub line then says it is free until then). */
+  cancel?: { label: string; onClick: () => void; free?: boolean | undefined } | undefined;
 }) {
   const { t } = useAppLang();
   const [calendar, setCalendar] = useState(false);
@@ -46,7 +47,7 @@ export function EventMenu({ event: e, open, onOpenChange, cancel }: {
         {/* The phone opens its mail app; where there is none nothing happens, so the address is also said out loud (as in Help). */}
         <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(fmt(t.ev.menuReportSubject, { race: e.title }))}`}
           onClick={() => { onOpenChange(false); toast(fmt(t.help.mailToast, { email: SUPPORT_EMAIL })); }} className={row}><Item title={t.ev.menuReport} sub={t.ev.menuReportSub} danger /></a>
-        {cancel && <button type="button" onClick={() => { onOpenChange(false); cancel.onClick(); }} className={row}><Item title={cancel.label} sub={t.ev.menuCancelSub} danger /></button>}
+        {cancel && <button type="button" onClick={() => { onOpenChange(false); cancel.onClick(); }} className={row}><Item title={cancel.label} sub={cancel.free ? t.ev.menuCancelFree : t.ev.menuCancelSub} danger /></button>}
       </div>
     </Sheet>
     <CalendarSheet event={e} open={calendar} onOpenChange={setCalendar} />
