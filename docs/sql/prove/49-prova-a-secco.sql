@@ -246,7 +246,7 @@ end $$;
 --  17_annuncio_di_un_admin_non_filtrato            ["mandato", 1]
 --  18_nome_utente                                  ["blocked_word", "blocked_word", "salvato", "prova49_cazzola"]
 --  19_nome_utente_di_prima_resta                   ["salvato", "blocked_word", "prova49_merda"]
---  20_elenco                                       [42, 42, true, "asshole", true]   (42 parole, tutte dell'elenco di base, in ordine
+--  20_elenco                                       [47, 47, true, "asshole", true]   (47 parole, tutte dell'elenco di base, in ordine
 --                                                   alfabetico; di più se un admin ne ha già aggiunte e lo script viene rieseguito)
 --  21_admin_aggiunge                               ["true", "false", 1, true, true, false, 1]   (aggiunta una volta sola, con chi
 --                                                   l'ha aggiunta; ferma «prova49cosi» e «PROVA49COSÌ!», non «prova49cosina»; una
@@ -263,6 +263,6 @@ end $$;
 --  32_interne_non_per_authenticated                0
 --  33_security_definer_e_search_path               11
 --  34_una_sola_versione_per_funzione               12    (nessuna firma nuova accanto a quelle di prima)
---  35_elenco_di_base                               [42, 0]
+--  35_elenco_di_base                               [47, 0]
 --  36_pilota_pubblicata_con_le_conferme_chiuse     true
 --  37_pilota_intatta                               true

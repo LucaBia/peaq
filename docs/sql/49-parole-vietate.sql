@@ -41,10 +41,12 @@
 --     · admin_add_blocked_word(parola): toglie gli spazi intorno e le maiuscole; rifiuta con «invalid_word» una parola
 --       di meno di 3 caratteri, di più di 40 o con uno spazio dentro; se c'è già non fa niente (risponde false);
 --     · admin_remove_blocked_word(parola): la toglie (false se non c'era).
---  E. Elenco di base: 42 parole, inserite con «on conflict do nothing». Attenzione: rieseguendo lo script, le parole
+--  E. Elenco di base: 47 parole, inserite con «on conflict do nothing». Attenzione: rieseguendo lo script, le parole
 --     di base che un admin ha tolto dal pannello tornano nell'elenco.
---     Lasciate fuori apposta, perché sono anche parole normali, nomi di luogo o cognomi comuni: «negro» (cognome
---     diffuso in Veneto), «troia» (città), «figa», «culo», «finocchio», «dick», «cock», «ass». Un admin le può aggiungere.
+--     Dentro per decisione di Giovanni (9 dicembre), anche se sono pure parole normali, nomi di luogo o cognomi:
+--     «negro» (cognome diffuso in Veneto), «troia» (città), «figa», «culo», «finocchio». Chi ha quel cognome nel nome
+--     utente o scrive «finocchio» in un post viene fermato: un admin le può togliere dal pannello.
+--     Lasciate fuori, perché in inglese sono anche parole normali o nomi: «dick», «cock», «ass». Un admin le può aggiungere.
 --
 -- Limiti da sapere: il filtro ferma la parola scritta intera e giusta; non ferma le varianti («str0nzo», «s t r o n z o»,
 -- «stronzone»), che si aggiungono una per una dal pannello, né le bestemmie scritte in due parole («porco dio»): nell'elenco
@@ -375,14 +377,14 @@ end $$;
 revoke execute on function public.admin_remove_blocked_word(text) from public, anon;
 grant execute on function public.admin_remove_blocked_word(text) to authenticated;
 
--- ══ E. Elenco di base: 42 parole. Insulti e parolacce in italiano (19), bestemmie scritte attaccate (4), offese
--- discriminatorie in italiano (7), insulti e offese discriminatorie in inglese (12).
+-- ══ E. Elenco di base: 47 parole. Insulti e parolacce in italiano (22), bestemmie scritte attaccate (4), offese
+-- discriminatorie in italiano (9), insulti e offese discriminatorie in inglese (12).
 insert into public.blocked_words (word) values
   ('stronzo'), ('stronza'), ('stronzi'), ('stronze'), ('coglione'), ('coglioni'), ('cogliona'),
   ('vaffanculo'), ('fanculo'), ('cazzo'), ('minchia'), ('merda'), ('merde'),
-  ('puttana'), ('puttane'), ('zoccola'), ('mignotta'), ('bastardo'), ('bastarda'),
+  ('puttana'), ('puttane'), ('zoccola'), ('mignotta'), ('bastardo'), ('bastarda'), ('troia'), ('figa'), ('culo'),
   ('porcodio'), ('diocane'), ('dioporco'), ('porcamadonna'),
-  ('frocio'), ('froci'), ('ricchione'), ('culattone'), ('terrone'), ('terroni'), ('mongoloide'),
+  ('frocio'), ('froci'), ('ricchione'), ('culattone'), ('terrone'), ('terroni'), ('mongoloide'), ('negro'), ('finocchio'),
   ('fuck'), ('fucking'), ('motherfucker'), ('shit'), ('bitch'), ('asshole'), ('cunt'), ('whore'), ('slut'),
   ('faggot'), ('nigger'), ('nigga')
 on conflict do nothing;
