@@ -23,7 +23,7 @@ export function useDay() {
 // its tint stops at 4.4:1: the text takes the darker green of the success messages (6.2:1).
 const TONE: Record<DocState | "waiting", string> = {
   none: "", approved: "bg-[#15803d]/10 text-[#166534]", pending: "bg-[#f58214]/15 text-[#8a4100]", waiting: "bg-[#f5c800]/25 text-[#6b5500]",
-  expired: "bg-destructive/10 text-destructive", rejected: "bg-destructive/10 text-destructive",
+  expired: "bg-destructive/10 text-destructive", rejected: "bg-destructive/10 text-destructive", no_expiry: "bg-destructive/10 text-destructive",
 };
 
 /** One document as Figma shows it (C3, Membership): what it is, its state in words, a coloured label, then a line of detail. */

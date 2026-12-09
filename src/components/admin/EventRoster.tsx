@@ -4,7 +4,7 @@ import { CameraOff, Download, UserPlus, Users } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
 import { adminExtra, bibsCsv, canEdit, canRemove, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, when, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
 import { adminPayments, rosterCounts, signupWindow } from "@/lib/admin/payments";
-import { adminRatings, paymentByUser, ratingText } from "@/lib/admin/roster";
+import { adminRatings, paymentByUser, ratingText, restoreMoney } from "@/lib/admin/roster";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -70,14 +70,16 @@ export function EventRoster({ event }: { event: AdminEvent }) {
     const text = r.status === "waiting" ? tr.removeConfirmWaiting : register ? tr.removeConfirmSpot : tr.removeConfirm;
     void askConfirm(fmt(text, { u: r.username ?? "—" }), { danger: true }).then((ok) => { if (ok) act(r, "cancelled_by_admin"); });
   };
-  // «Rimetti in gara» confirms the athlete again and leaves the payments as they are (docs/sql/15, `admin_set_registration`):
-  // in a race with full signup the question says where the athlete's money is.
+  // «Rimetti in gara» (docs/sql/45, decided by Giovanni on 9 December, P09): in a race with full signup the money comes
+  // back with the athlete. A payment to refund (or kept after a late cancellation) is paid again; one refunded or never
+  // arrived is asked again («da pagare»); the credit or discount code used goes back to the registration. The question
+  // says which, from the athlete's latest payment.
   const askRestore = (r: Registration) => {
-    const k = payOf.get(r.user_id);
-    const pay = !register ? null : !payments.isSuccess ? tr.restorePayUnknown
-      : k === "paid" || (!k && !event.price_cents) ? null
-      : k === "toRefund" ? tr.restoreToRefund : k === "refunded" ? tr.restoreRefunded : tr.restoreUnpaid;
-    void askConfirm([fmt(tr.restoreAsk, { u: r.username ?? "—" }), pay].filter(Boolean).join("\n\n"), { yes: tr.restore }).then((ok) => { if (ok) act(r, "confirmed"); });
+    const m = restoreMoney({ register, priceCents: event.price_cents, paymentsRead: payments.isSuccess, latest: payOf.get(r.user_id) });
+    const money = { none: tr.restoreConfirmed, noPayment: tr.restoreNoPayment, paid: tr.restorePaid, toRefund: tr.restoreToRefund,
+      refunded: tr.restoreRefunded, unpaid: tr.restoreUnpaid, unknown: tr.restorePayUnknown }[m];
+    const credit = register && m !== "none" ? tr.restoreCredit : null;
+    void askConfirm([fmt(tr.restoreAsk, { u: r.username ?? "—" }), money, credit].filter(Boolean).join("\n\n"), { yes: tr.restore }).then((ok) => { if (ok) act(r, "confirmed"); });
   };
 
   const all = useMemo(() => list.data ?? [], [list.data]);
@@ -268,7 +270,8 @@ export function EventRoster({ event }: { event: AdminEvent }) {
         </Panel>
       )}
 
-      <AddAthlete event={event} leagues={leagues} open={adding} taken={new Set(all.filter((r) => inRace(r.status) || r.status === "pending_payment").map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
+      {/* Who cancelled or was removed comes back with «Rimetti in gara» on their row, whose question says what happens to the money (P09). */}
+      <AddAthlete event={event} leagues={leagues} open={adding} taken={new Set(all.filter((r) => inRace(r.status) || r.status === "pending_payment" || r.status === "cancelled_by_admin" || r.status === "cancelled_by_user").map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
       {/* The row as the list has it now, not as it was when the sheet opened. */}
       <ChangeLeague event={event} leagues={leagues} athlete={moving ? all.find((r) => r.user_id === moving.user_id) ?? moving : null} onClose={() => setMoving(null)} onDone={refresh} />
     </>

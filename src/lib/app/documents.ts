@@ -4,8 +4,11 @@ import type { DocumentRow } from "@/lib/app/athlete";
 /**
  * How a document looks to the athlete (Figma C3 and «N · B4 – Membership»): to upload, being checked, approved,
  * expired or rejected. An approved document whose date has passed is expired even before an admin marks it.
+ * "no_expiry" (decided by Giovanni on 9 December, P80): a certificate or card without an expiry date, uploaded from the
+ * old site where the date was optional. The date is now required for every document, so it doesn't count as valid and
+ * the athlete is asked to upload it again («Da caricare di nuovo»), whether it was approved or still being checked.
  */
-export type DocState = "none" | "pending" | "approved" | "expired" | "rejected";
+export type DocState = "none" | "pending" | "approved" | "expired" | "rejected" | "no_expiry";
 export type CertSport = "run" | "bike";
 export const CERT_SPORTS: readonly CertSport[] = ["run", "bike"];
 
@@ -25,6 +28,7 @@ export function docState(d: Pick<DocumentRow, "status" | "expires_on"> | null, t
   if (!d) return "none";
   if (d.status === "expired") return "expired";
   if (d.status === "rejected") return "rejected";
-  if (d.status === "approved") return d.expires_on && d.expires_on < today ? "expired" : "approved";
+  if (!d.expires_on) return "no_expiry";
+  if (d.status === "approved") return d.expires_on < today ? "expired" : "approved";
   return "pending";
 }
