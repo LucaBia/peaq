@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Flag, Info, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
-import { dateParts, isPilotRelay, singleStart, type AppEvent, type EventDiscipline } from "@/lib/app/events";
+import { dateParts, eventsService, isPilotRelay, singleStart, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { useUnits } from "@/lib/app/units";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { socialLinks } from "@/lib/app/contacts";
@@ -621,6 +621,11 @@ export function RaceDayPanel({ eventId, state, me, single = false }: { eventId: 
     before.current = my?.status;
   }, [my?.status, t.ev.checkedIn]);
   const [show, setShow] = useState(false);
+  // Results are published also for who gets no outcome written on the registration (a disqualification): after the
+  // start, the published result itself says so (same query and key as the race page).
+  const outcome = !!my && ["finished", "dnf", "dns"].includes(my.status);
+  const started = !!state.startsAt && Date.parse(state.startsAt) < now;
+  const result = useQuery({ queryKey: ["event-result", eventId, me?.userId], queryFn: () => eventsService.myResult(eventId, me!.userId), enabled: !!my && !!me && !outcome && started, retry: false });
   if (!my) return null;
 
   const league = (single ? me?.ownLeague : null) ?? my.league ?? "collina";
@@ -687,7 +692,7 @@ export function RaceDayPanel({ eventId, state, me, single = false }: { eventId: 
             </div>
           )}
         </>
-      ) : ["finished", "dnf", "dns"].includes(my.status) ? (
+      ) : outcome || result.data ? (
         // Results published (admin_publish_results writes the outcome on my registration): say it, with the way to my result.
         <>
           <Notice>{t.lobby.resultsOut}</Notice>

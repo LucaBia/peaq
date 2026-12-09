@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { AuthScreen } from "@/components/app/AuthScreen";
 import { Body, BottomBar, ButtonLink, Title } from "@/components/app/ui";
-import { appDict, useAppLang } from "@/lib/app/i18n";
+import { appDict, detectLang, useAppLang } from "@/lib/app/i18n";
 import { usePageTitle } from "@/lib/app/pageTitle";
 import { supabase } from "@/integrations/supabase/client";
 import { keepNextFromLink } from "@/lib/app/auth";
@@ -36,7 +37,12 @@ function Confirm() {
     if (params.get("error") || params.get("error_code")) {
       // Expired or already used, but maybe already logged in here (the button of the email tapped twice): then the
       // sign-up goes on instead of «Link scaduto».
-      supabase.auth.getSession().then(({ data: d }) => { if (d.session) go(); else setFailed(true); }, () => setFailed(true));
+      // With a change of email still waiting on the account, the dead link was that one: say so, the email stays as it was.
+      supabase.auth.getSession().then(({ data: d }) => {
+        if (!d.session) { setFailed(true); return; }
+        if (d.session.user.new_email) toast.message(appDict[detectLang()].auth.emailLinkExpired, { duration: 8000 });
+        go();
+      }, () => setFailed(true));
       return () => { done = true; };
     }
     const { data } = supabase.auth.onAuthStateChange((_e, s) => { if (s) go(); });
