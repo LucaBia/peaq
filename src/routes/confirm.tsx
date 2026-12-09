@@ -28,11 +28,17 @@ function Confirm() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1) + "&" + window.location.search.slice(1));
-    if (params.get("error") || params.get("error_code")) { setFailed(true); return; }
     // The race link someone opened before signing up, carried by the email: the sign-up ends on it in this browser too.
+    // Kept also when the link has expired: a new email sent from here («Invia di nuovo») carries it again.
     keepNextFromLink(window.location.search);
     let done = false;
     const go = () => { if (!done) { done = true; nav({ to: "/onboarding", replace: true }); } };
+    if (params.get("error") || params.get("error_code")) {
+      // Expired or already used, but maybe already logged in here (the button of the email tapped twice): then the
+      // sign-up goes on instead of «Link scaduto».
+      supabase.auth.getSession().then(({ data: d }) => { if (d.session) go(); else setFailed(true); }, () => setFailed(true));
+      return () => { done = true; };
+    }
     const { data } = supabase.auth.onAuthStateChange((_e, s) => { if (s) go(); });
     supabase.auth.getSession().then(({ data: d }) => { if (d.session) go(); });
     const timer = setTimeout(() => { if (!done) setFailed(true); }, 8000);

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { safeNext } from "@/lib/app/validation";
 import { detectLang } from "@/lib/app/i18n";
+import { LEGAL_VERSION } from "@/lib/app/legalVersion";
 
 const origin = () => window.location.origin;
 
@@ -76,7 +77,8 @@ export const authService = {
   /** `invite`: the code of the sign-up link, kept on the new account so it counts even if the email is opened in another browser. */
   async signUp(email: string, password: string, invite?: string | null) {
     // `lang` picks the language of the access emails (docs/email): the confirmation one is written right after this call.
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: confirmUrl(), data: { lang: lang(), ...(invite ? { invite_code: invite } : {}) } } });
+    // `legal`: the version of Terms and Privacy of the box ticked here, saved by the onboarding only if it is still the current one.
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: confirmUrl(), data: { lang: lang(), legal: LEGAL_VERSION, ...(invite ? { invite_code: invite } : {}) } } });
     if (error) throw error;
     // Supabase hides existing accounts by returning a user with no identities.
     if (data.user && data.user.identities?.length === 0) throw { code: "user_already_exists" };

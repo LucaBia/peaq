@@ -5,7 +5,7 @@ import { AthleteScreen } from "@/components/app/AthleteProfile";
 import { ClubsScreen } from "@/components/app/Clubs";
 import { Rankings } from "@/components/app/Rankings";
 import { InboxScreen } from "@/components/app/Stats";
-import { SuspendedScreen } from "@/components/app/Suspended";
+import { openWhileSuspended, SuspendedScreen } from "@/components/app/Suspended";
 import { SuspensionBlock } from "@/components/admin/Suspension";
 import { numberBand, suspensionError } from "@/lib/admin/people";
 import { cityLockedUntil, lockedDay } from "@/lib/app/athlete";
@@ -206,6 +206,14 @@ describe("account sospeso e tessera", () => {
     expect(screen.getByRole("link", { name: "Scrivi a peaqrace@gmail.com" }).getAttribute("href")).toMatch(/^mailto:peaqrace@gmail\.com\?subject=/);
     fireEvent.click(screen.getByRole("button", { name: "Esci" }));
     expect(esci).toHaveBeenCalled();
+  });
+  it("il sospeso può ancora scaricare i suoi dati ed eliminare l'account: Privacy e Impostazioni restano aperte, il resto no", async () => {
+    await mostra(<SuspendedScreen since="2026-12-01T10:00:00Z" onSignOut={vi.fn(mai)} />);
+    expect(screen.getByText("Anche da sospeso puoi scaricare i tuoi dati o eliminare l'account.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Scarica i miei dati" }).getAttribute("href")).toBe("/app/privacy");
+    expect(screen.getByRole("link", { name: "Elimina account" }).getAttribute("href")).toBe("/app/settings");
+    for (const aperta of ["/app/settings", "/app/privacy", "/app/settings/"]) expect(openWhileSuspended(aperta)).toBe(true);
+    for (const chiusa of ["/app", "/app/events", "/app/personal", "/app/settings-x", "/app/privacy/altro"]) expect(openWhileSuspended(chiusa)).toBe(false);
   });
   it("campanella: tessera pronta o non accettata, tutte e due aprono la pagina della Tessera PEAQ", async () => {
     const n = (id: string, kind: string) => ({ id, kind, actor_id: null, actor_username: null, event_id: null, event_title: null, unread: true, created_at: "2026-12-08T09:00:00Z" });

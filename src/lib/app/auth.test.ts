@@ -12,6 +12,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import { authService, keepNextFromLink, peekNext, rememberNext, takeNext } from "./auth";
+import { LEGAL_VERSION, legalAtSignup } from "./legalVersion";
 
 const redirect = (i: number) => (calls[i]!.args as { options: { emailRedirectTo: string } }).options.emailRedirectTo;
 const GARA = "/app/events/431dd231-6d5a-4d22-99e7-b68c03f0eb5f";
@@ -47,11 +48,12 @@ describe("il link della gara viaggia nell'email di conferma", () => {
   it("la registrazione salva la lingua sull'account, per l'email di conferma (docs/email)", async () => {
     localStorage.setItem("peaq-lang", "en");
     await authService.signUp("elena@example.com", "unaPasswordLunga1", "ABC123");
-    expect((calls[0]!.args as { options: { data: unknown } }).options.data).toEqual({ lang: "en", invite_code: "ABC123" });
+    // Anche la versione di Termini e Privacy della casella spuntata: la registrazione la salva solo se è ancora quella di adesso.
+    expect((calls[0]!.args as { options: { data: unknown } }).options.data).toEqual({ lang: "en", legal: LEGAL_VERSION, invite_code: "ABC123" });
     calls.length = 0;
     localStorage.removeItem("peaq-lang");
     await authService.signUp("luca@example.com", "unaPasswordLunga1");
-    expect((calls[0]!.args as { options: { data: unknown } }).options.data).toEqual({ lang: "it" });
+    expect((calls[0]!.args as { options: { data: unknown } }).options.data).toEqual({ lang: "it", legal: LEGAL_VERSION });
   });
 
   it("la lingua delle email segue quella dell'app: si scrive sull'account solo quando cambia", async () => {
@@ -64,6 +66,15 @@ describe("il link della gara viaggia nell'email di conferma", () => {
     session.user = null; calls.length = 0;
     await authService.keepEmailLang();
     expect(calls).toEqual([]);
+  });
+
+  it("la versione dei Termini spuntata alla registrazione: quella salvata sull'account, quella di adesso con Apple e Google, altrimenti non si sa", () => {
+    expect(legalAtSignup({ user_metadata: { lang: "it", legal: LEGAL_VERSION }, app_metadata: { provider: "email" } })).toBe(LEGAL_VERSION);
+    expect(legalAtSignup({ user_metadata: { legal: "2026-12-02" }, app_metadata: { provider: "email" } })).toBe("2026-12-02");
+    // Un account fatto dal sito vecchio (main) non ha la versione: la casella era un testo più vecchio.
+    expect(legalAtSignup({ user_metadata: {}, app_metadata: { provider: "email" } })).toBeNull();
+    expect(legalAtSignup({ user_metadata: { full_name: "Elena" }, app_metadata: { provider: "google" } })).toBe(LEGAL_VERSION);
+    expect(legalAtSignup(null)).toBeNull();
   });
 
   it("un indirizzo fuori dall'app, o il solo profilo, non viene tenuto", () => {

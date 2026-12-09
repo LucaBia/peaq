@@ -26,9 +26,10 @@ const vaiA = vi.fn(async (_n: number) => {}), rileggi = vi.fn(async () => {});
 const dati = (profile: Record<string, unknown> | null, altro: Partial<Record<keyof OnboardingData, unknown>> = {}) =>
   ({ profile, priv: null, perf: null, ratings: [], progression: null, progress: null, documents: [], ...altro }) as unknown as OnboardingData;
 
-function Passo({ data, bozza, children }: { data: OnboardingData; bozza?: Draft; children: ReactNode }) {
+/** `termini`: la versione di Termini e Privacy spuntata alla registrazione (di solito quella di adesso). */
+function Passo({ data, bozza, termini = LEGAL_VERSION, children }: { data: OnboardingData; bozza?: Draft; termini?: string | null; children: ReactNode }) {
   const [draft, setDraft] = useState<Draft>(bozza ?? {});
-  const ctx: Ctx = { userId: "io", data, draft, setDraft: (p) => setDraft((d) => ({ ...d, ...p })), goTo: vaiA, back: () => {}, refresh: rileggi };
+  const ctx: Ctx = { userId: "io", data, legalAtSignup: termini, draft, setDraft: (p) => setDraft((d) => ({ ...d, ...p })), goTo: vaiA, back: () => {}, refresh: rileggi };
   return <OnboardingCtx.Provider value={ctx}>{children}</OnboardingCtx.Provider>;
 }
 const pulsante = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -84,6 +85,33 @@ describe("registrazione · passo 1: nome utente e dati personali", () => {
     expect(pulsante("Scegli un nome utente")).toBeDisabled();
     fireEvent.change(campo("username"), { target: { value: "è!" } });
     expect(screen.getByText("Caratteri non validi")).toBeTruthy();
+  });
+
+  it("chi si era registrato con un testo più vecchio dei Termini (il sito vecchio) non viene segnato sulla versione nuova: glielo chiede l'app dopo", async () => {
+    // null: un account del sito vecchio, senza versione; "2026-12-02": una casella spuntata prima del cambio di versione.
+    for (const termini of [null, "2026-12-02"]) {
+      azzeraDb(); vaiA.mockClear();
+      quandoRpc("username_available", true); quandoRpc("save_personal_info", null); quandoRpc("accept_legal", null);
+      const { unmount } = await mostra(<Passo data={dati(null)} termini={termini} bozza={{ username: "elenab", dob: "1995-05-20", gender: "female", cityId: "it-padova", cityLabel: "Padova" }}><PersonalStep /></Passo>, { pagina: false });
+      fireEvent.click(await screen.findByRole("button", { name: "Avanti" }));
+      await waitFor(() => expect(vaiA).toHaveBeenCalledWith(2));
+      expect(chiamate("save_personal_info")).toHaveLength(1);
+      expect(chiamate("accept_legal")).toEqual([]);
+      unmount();
+    }
+  });
+
+  it("se la verifica del nome utente non riesce lo dice, con «Riprova», invece di chiedere un nome già scritto", async () => {
+    quandoRpc("username_available", erroreDb("Failed to fetch"));
+    await mostra(<Passo data={dati(null)}><PersonalStep /></Passo>, { pagina: false });
+    fireEvent.change(await campoPronto("username"), { target: { value: "elenab" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Connessione assente o errore del server/);
+    expect(pulsante("Nome utente da verificare")).toBeDisabled();
+    quandoRpc("username_available", true);
+    fireEvent.click(pulsante("Riprova"));
+    expect(await screen.findByText("Disponibile")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(chiamate("username_available")).toEqual([{ _username: "elenab" }, { _username: "elenab" }]);
   });
 });
 
@@ -149,6 +177,45 @@ describe("registrazione · passo 3: pettorale", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sceglilo tu per me" }));
     await waitFor(() => expect(campo("bib").value).toMatch(/^\d{3}$/));
     expect(Number(campo("bib").value)).toBeGreaterThanOrEqual(101);
+  });
+
+  it("un numero già salvato (la risposta di prima si era persa): «Conferma» rilegge il profilo e mostra il numero assegnato", async () => {
+    quandoRpc("bib_status", "available");
+    quandoRpc("claim_bib", erroreDb("already_assigned"));
+    const conNumero = dati({ username: "elenab", discipline: "run", bib_number: 236 });
+    // Come la pagina vera: «rileggi» porta i dati nuovi del profilo e li restituisce.
+    function Rilegge({ dopo }: { dopo: OnboardingData }) {
+      const [data, setData] = useState(senzaNumero);
+      const [draft, setDraft] = useState<Draft>({ bibInput: "404" });
+      const ctx: Ctx = { userId: "io", data, draft, setDraft: (p) => setDraft((d) => ({ ...d, ...p })), goTo: vaiA, back: () => {}, refresh: async () => { setData(dopo); return { data: dopo }; } };
+      return <OnboardingCtx.Provider value={ctx}><NumberStep /></OnboardingCtx.Provider>;
+    }
+    const { unmount } = await mostra(<Rilegge dopo={conNumero} />, { pagina: false });
+    fireEvent.click(await screen.findByRole("button", { name: "Conferma numero" }));
+    expect(await screen.findByText("Il tuo numero è assegnato.")).toBeTruthy();
+    expect(screen.getByText("236")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(pulsante("Avanti"));
+    await waitFor(() => expect(vaiA).toHaveBeenCalledWith(4));
+    unmount();
+
+    // Se nemmeno la rilettura riesce, lo dice invece di restare in silenzio.
+    await mostra(<Rilegge dopo={senzaNumero} />, { pagina: false });
+    fireEvent.click(await screen.findByRole("button", { name: "Conferma numero" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Connessione assente o errore del server/);
+  });
+
+  it("se la verifica del numero non riesce lo dice, con «Riprova», e il pulsante non chiede un numero già scritto", async () => {
+    quandoRpc("bib_status", erroreDb("Failed to fetch"));
+    await mostra(<Passo data={senzaNumero}><NumberStep /></Passo>, { pagina: false });
+    fireEvent.change(await campoPronto("bib"), { target: { value: "404" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Connessione assente o errore del server/);
+    expect(pulsante("Numero da verificare")).toBeDisabled();
+    quandoRpc("bib_status", "available");
+    fireEvent.click(pulsante("Riprova"));
+    expect(await screen.findByText("Disponibile")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(pulsante("Conferma numero")).not.toBeDisabled();
   });
 
   it("chi ha già il numero lo vede assegnato e va solo avanti", async () => {
@@ -235,6 +302,8 @@ describe("registrazione · pettorale, notifiche e chiusura", () => {
   it("il pettorale ha numero, nome utente e il colore della lega del rating di partenza", async () => {
     await mostra(<Passo data={pronto}><BibStep /></Passo>, { pagina: false });
     expect(await screen.findByRole("img", { name: "PEAQ 236 — elenab — Corsa — Passo" })).toBeTruthy();
+    // Il pettorale fisico si stampa per ogni gara nel colore della lega di quel giorno (docs/06, 8 dicembre).
+    expect(screen.getByText("Il numero è tuo per sempre. Lo ritiri al ritrovo di ogni gara, stampato nel colore della tua lega.")).toBeTruthy();
     fireEvent.click(pulsante("Avanti"));
     expect(vaiA).toHaveBeenCalledWith(7);
   });
@@ -242,6 +311,8 @@ describe("registrazione · pettorale, notifiche e chiusura", () => {
   it("«Attiva le notifiche» accende le tre della registrazione e passa alla chiusura", async () => {
     await mostra(<Passo data={pronto}><NotificationsStep /></Passo>, { pagina: false });
     for (const voce of ["aprono nuove gare", "apre la lobby della tua gara", "escono i risultati"]) expect(await screen.findByText(voce)).toBeTruthy();
+    // La scelta vale per le notifiche sul telefono; dentro l'app gli avvisi si vedono sempre (deciso il 9 dicembre).
+    expect(screen.getByText("Le notifiche sul telefono arriveranno con l'app per telefono. Dentro l'app gli avvisi compaiono sempre.")).toBeTruthy();
     fireEvent.click(pulsante("Attiva le notifiche"));
     await waitFor(() => expect(vaiA).toHaveBeenCalledWith(9));
     expect(scritture("notification_preferences")).toHaveLength(1);

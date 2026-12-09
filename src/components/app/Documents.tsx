@@ -100,7 +100,7 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
   function certCard(sport: CertSport) {
     const d = latestDoc(docs, "medical_certificate", sport), s = docState(d);
     const title = s === "none" ? td.toUpload : s === "rejected" ? td.uploadAgain : s === "expired" ? (d?.expires_on ? fmt(td.expiredOn, { d: day(d.expires_on) }) : td.badge.expired)
-      : d?.expires_on ? fmt(td.validUntil, { d: day(d.expires_on) }) : td.inReview;
+      : d?.expires_on ? fmt(td.validUntil, { d: day(d.expires_on) }) : s === "approved" ? td.approvedNoExpiry : td.inReview;
     const foot = s === "none" ? td.need[sport] : s === "rejected" && d?.review_note ? fmt(td.why, { r: d.review_note }) : s === "rejected" ? td.rejectedInfo
       : s === "expired" ? td.expiredInfo : s === "pending" ? `${fmt(td.uploadedOn, { d: day(d!.created_at, false) })} · ${td.pendingInfo}` : d ? fmt(td.uploadedOn, { d: day(d.created_at, false) }) : null;
     const action = s === "pending" ? null : s === "approved" ? td.replace : s === "none" ? td.uploadCta : td.uploadNew;
@@ -181,7 +181,7 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
       {cardDoc && (
         <StatusCard label={fmt(td.cardLabel, { org: orgLabel(cardDoc.organization) })} alert={cs === "expired" || cs === "rejected"} tone={cs} badge={td.cardBadge[cs as "approved"]}
           title={cs === "rejected" ? td.uploadAgain : cs === "expired" ? (cardDoc.expires_on ? fmt(td.cardExpiredOn, { d: day(cardDoc.expires_on) }) : td.cardBadge.expired)
-            : cardDoc.expires_on ? fmt(td.cardValid, { d: day(cardDoc.expires_on) }) : td.inReview}
+            : cardDoc.expires_on ? fmt(td.cardValid, { d: day(cardDoc.expires_on) }) : cs === "approved" ? td.cardNoExpiry : td.inReview}
           foot={cs === "rejected" && cardDoc.review_note ? fmt(td.why, { r: cardDoc.review_note })
             : cardDoc.card_number ? (cs === "expired" ? fmt(td.cardNumber, { n: cardDoc.card_number }) : fmt(td.cardNumberOn, { n: cardDoc.card_number, d: day(cardDoc.created_at, false) })) : null}>
           {removeBtn(cardDoc)}
@@ -289,7 +289,9 @@ export function DocumentsScreen({ userId, documents, onDocs, doc }: { userId: st
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={title} to="/app/settings" />
       <div className="space-y-4 px-4 pb-8 pt-2">
-        {!doc && <><p className="px-1 text-[0.9375rem] text-muted-foreground">{t.set.documentsSub}</p><FriendlyNote /></>}
+        {!doc && <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.set.documentsSub}</p>}
+        {/* Also on the two pages opened from Settings: the pilot and the friendly races need neither (docs/05). */}
+        <FriendlyNote />
         <DocumentsForm userId={userId} initial={documents} onDocs={onDocs} only={doc} onPeaq={() => nav({ to: "/app/documents", search: { doc: "peaq" } })} />
       </div>
     </main>

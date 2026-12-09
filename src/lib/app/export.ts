@@ -19,26 +19,34 @@ export function buildExport(userId: string, email: string | null, parts: Record<
 /** "peaq-elenab-2026-12-07.json": only letters, digits, dots, dashes and underscores of the username. */
 export const exportFileName = (username: string | null | undefined, now = new Date()) => `peaq-${(username ?? "").replace(/[^a-zA-Z0-9._-]/g, "") || "dati"}-${now.toISOString().slice(0, 10)}.json`;
 
-/** The tables where the athlete reads their own rows by `user_id`. */
+/** The tables where the athlete reads their own rows by `user_id`: the part of the file is named after the table. */
 const OWN = ["athlete_profiles", "athlete_private", "athlete_performance", "athlete_ratings", "athlete_progression", "athlete_documents", "athlete_settings",
-  "notification_preferences", "registrations", "results", "rating_history", "payments", "race_credits", "invite_codes", "notifications", "membership_requests"] as const;
+  "notification_preferences", "registrations", "results", "rating_history", "payments", "race_credits", "invite_codes", "notifications", "membership_requests",
+  "discount_redemptions", "club_members", "club_join_requests", "club_outing_participants"] as const;
+/**
+ * Own rows found by another column: the invites sent and the one received, and the posts written in a club. A post can
+ * be read only while one is a member of its club and it is not hidden: the others are not in the file, and the page
+ * says so (`acc.downloadDone`), as it does for the lobby chats and the reports, which an athlete can't read back.
+ */
+const BY = [["invites_sent", "invites", "inviter_id"], ["invited_by", "invites", "invited_user_id"], ["club_posts", "club_posts", "author_id"]] as const;
+const PARTS = [...OWN.map((t) => [t, t, "user_id"] as const), ...BY];
 
 export const exportService = {
   /** Reads every part, each on its own: one that fails doesn't stop the others. */
   async collect(userId: string, email: string | null): Promise<ExportFile> {
     const safe = async (fn: () => PromiseLike<unknown>) => { try { return await fn(); } catch (e) { return e instanceof Error ? e : new Error("not_read"); } };
     // The same query for every table: typed on one of them, since only the rows as they are go in the file.
-    const own = (table: (typeof OWN)[number]) => safe(async () => {
-      const { data, error } = await supabase.from(table as "athlete_ratings").select("*").eq("user_id", userId);
+    const own = (table: string, column: string) => safe(async () => {
+      const { data, error } = await supabase.from(table as "athlete_ratings").select("*").eq(column as "user_id", userId);
       if (error) throw new Error(error.message);
       return data;
     });
     const names = (list: { username: string }[]) => list.map((a) => a.username);
     const [tables, details, following, followers, blocked] = await Promise.all([
-      Promise.all(OWN.map(own)), safe(() => accountService.details()),
+      Promise.all(PARTS.map(([, table, column]) => own(table, column))), safe(() => accountService.details()),
       safe(async () => names(await socialService.following(userId))), safe(async () => names(await socialService.followers(userId))), safe(async () => names(await socialService.blocked())),
     ]);
-    return buildExport(userId, email, { ...Object.fromEntries(OWN.map((t, i) => [t, tables[i]])), athlete_details: details, following, followers, blocked });
+    return buildExport(userId, email, { ...Object.fromEntries(PARTS.map(([key], i) => [key, tables[i]])), athlete_details: details, following, followers, blocked });
   },
   /** Hands the file to the browser, which saves it in the downloads. */
   download(file: ExportFile, name: string) {

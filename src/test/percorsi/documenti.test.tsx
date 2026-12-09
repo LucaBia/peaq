@@ -48,7 +48,10 @@ describe("documenti · certificato medico, uno per sport", () => {
     expect(within(atletica).getByRole("button", { name: /Sostituisci certificato/ })).toBeTruthy();
     const ciclismo = screen.getByText("Certificato agonistico · Ciclismo").closest("section")!;
     expect(within(ciclismo).getByRole("heading").textContent).toBe("Da caricare");
-    expect(ciclismo.textContent).toContain("Serve per le gare di bici");
+    // Per quali gare serve lo decide UISP (docs/06): «alcune gare», e la nota delle gare amichevoli anche qui.
+    expect(ciclismo.textContent).toContain("Lo chiedono alcune gare di bici");
+    expect(screen.getByText(/Per le gare amichevoli e di prova non serve niente di tutto questo/)).toBeTruthy();
+    expect(screen.queryByText(/gare con rating/)).toBeNull();
 
     fireEvent.click(within(ciclismo).getByRole("button", { name: /Carica il certificato/ }));
     expect(pulsante("Scegli un file")).toBeDisabled();
@@ -65,6 +68,23 @@ describe("documenti · certificato medico, uno per sport", () => {
     fireEvent.click(pulsante("Carica"));
     await waitFor(() => expect(scritture("athlete_documents")).toHaveLength(1));
     expect(scritture("athlete_documents")[0]!.valori).toMatchObject({ user_id: "io", doc_type: "medical_certificate", sport: "bike", expires_on: "2027-10-20" });
+  });
+
+  it("approvato senza scadenza (caricato dal sito vecchio): dice «Approvato», non «In verifica»; così anche la tessera", async () => {
+    tabella("athlete_documents", [documento({ id: "m1", status: "approved", expires_on: null, sport: "run" })]);
+    azzeraRotta({ search: { doc: "medical" } });
+    const { unmount } = mostraPagina(<Documenti />);
+    const atletica = (await screen.findByText("Certificato agonistico · Atletica")).closest("section")!;
+    expect(within(atletica).getByRole("heading").textContent).toBe("Approvato, senza scadenza");
+    expect(atletica.textContent).not.toContain("In verifica");
+    unmount();
+
+    tabella("athlete_documents", [documento({ id: "t1", doc_type: "membership_card", organization: "UISP", card_number: "260114582", expires_on: null, status: "approved" })]);
+    azzeraRotta({ search: { doc: "card" } });
+    mostraPagina(<Documenti />);
+    const tessera = (await screen.findByText("Tessera · UISP")).closest("section")!;
+    expect(within(tessera).getByRole("heading").textContent).toBe("Attiva, senza scadenza");
+    expect(tessera.textContent).not.toContain("In verifica");
   });
 
   it("scaduto o rifiutato: bordo rosso, il motivo e «Carica un nuovo certificato»", async () => {
@@ -88,7 +108,8 @@ describe("documenti · tessera", () => {
   it("senza tessera: «Falla con PEAQ» apre la richiesta, «Aggiungila» il modulo per un altro ente", async () => {
     azzeraRotta({ search: { doc: "card" } });
     mostraPagina(<Documenti />);
-    expect(await screen.findByText("Le gare con rating si corrono sotto un ente sportivo: serve una tessera annuale. Per le amichevoli no.")).toBeTruthy();
+    expect(await screen.findByText("Alcune gare richiedono la tessera annuale di un ente sportivo. Per le amichevoli non serve.")).toBeTruthy();
+    expect(screen.getByText(/Per le gare amichevoli e di prova non serve niente di tutto questo/)).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: /Hai già una tessera di un altro ente\? Aggiungila/ }));
     expect(pulsante("Scegli l'ente e scrivi il numero")).toBeDisabled();
     fireEvent.click(pulsante(/Falla con PEAQ.*Richiedila/));

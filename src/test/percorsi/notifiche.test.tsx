@@ -122,6 +122,11 @@ describe("impostazioni · notifiche", () => {
     expect(cambia).toHaveBeenLastCalledWith({ ...scelte, chat_messages: true });
   });
 
+  it("la nota in fondo dice che gli interruttori valgono solo per il telefono: dentro l'app gli avvisi compaiono sempre (deciso il 9 dicembre)", () => {
+    mostraPagina(<NotificationsScreen prefs={scelte} error={false} onChange={() => {}} />);
+    expect(screen.getByText("Gli interruttori valgono solo per le notifiche sul telefono, che arriveranno con l'app per telefono. Dentro l'app gli avvisi compaiono sempre.")).toBeTruthy();
+  });
+
   it("mentre salva gli interruttori sono fermi, e un errore si vede", () => {
     mostraPagina(<NotificationsScreen prefs={scelte} error saving onChange={() => {}} />);
     for (const s of screen.getAllByRole("switch")) expect(s).toBeDisabled();
