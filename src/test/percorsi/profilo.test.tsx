@@ -5,7 +5,7 @@ import { RatingGuide, StageGuide } from "@/components/app/Guides";
 import { ProfileScreen, type ProfileRating } from "@/components/app/Profile";
 import { InboxScreen, RacesScreen, StatsScreen } from "@/components/app/Stats";
 import type { MyRace, RaceResult, RatingPoint } from "@/lib/app/stats";
-import type { AthleteRow } from "@/lib/app/social";
+import { followErrorOf, type AthleteRow } from "@/lib/app/social";
 import { gara, mostra, tra } from "@/test/aiuti";
 
 /**
@@ -250,5 +250,12 @@ describe("Atleti (Figma B6)", () => {
     await mostra(<AthletesScreen meId="io" followers={[atleta("u1", "elenab", true), atleta("u2", "saram", false)]} following={[]} tab="followers" onTab={() => {}} query="" onQuery={() => {}} results={undefined} onToggle={() => {}} />);
     expect(screen.getByRole("button", { name: "Segui già elenab" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Segui saram" })).toBeTruthy();
+  });
+
+  it("il limite giornaliero dei «segui» lo dice chiaro, anche dalla lista (P44)", async () => {
+    expect([followErrorOf(new Error("not_accepting")), followErrorOf({ message: "too_many_follows" }), followErrorOf(new Error("Failed to fetch")), followErrorOf(null)])
+      .toEqual(["refused", "tooMany", "failed", "failed"]);
+    await mostra(<AthletesScreen meId="io" followers={[atleta("u2", "saram", false)]} following={[]} tab="followers" onTab={() => {}} query="" onQuery={() => {}} results={undefined} followError="tooMany" onToggle={() => {}} />);
+    expect(screen.getByText("Oggi hai già iniziato a seguire 50 atleti, il massimo. Riprova domani.")).toBeTruthy();
   });
 });

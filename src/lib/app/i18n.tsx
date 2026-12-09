@@ -484,7 +484,7 @@ const it = {
     qrLabel: "Codice per il check-in di {name}", bibLine: "Pettorale {n} · {name}", handsOff: "Non devi toccare niente: lo staff scansiona il codice.",
     checkedIn: "Check-in fatto", checkedInAt: "alle {time}", showCode: "Mostra codice", hideCode: "Nascondi codice",
     step2: "Vai alla partenza", step2Body: "Lo staff ti ha registrato. Vai in zona partenza con il pettorale addosso: non devi toccare niente.",
-    raceOver: "La gara è finita. Il tuo risultato compare nella pagina della gara appena viene pubblicato.", noCode: "Il codice per il check-in non è disponibile. Chiedi allo staff di cercarti per nome o pettorale.",
+    raceOver: "La gara è finita. Il tuo risultato compare nella pagina della gara appena viene pubblicato.", resultsOut: "La gara è finita e i risultati sono pubblicati.", noCode: "Il codice per il check-in non è disponibile. Chiedi allo staff di cercarti per nome o pettorale.",
     checkinOpensOn: "Il codice arriva il {date} alle {time}", checkinTbd: "Il codice arriva 24 ore prima del via",
     admin: {
       tabLobby: "Lobby", tabRaceDay: "Giorno di gara",
@@ -1673,7 +1673,7 @@ const en: AppDict = {
     qrLabel: "Check-in code of {name}", bibLine: "Bib {n} · {name}", handsOff: "Nothing to tap: the staff scans your code.",
     checkedIn: "Checked in", checkedInAt: "at {time}", showCode: "Show code", hideCode: "Hide code",
     step2: "Go to the start", step2Body: "The staff has checked you in. Go to the start area wearing your bib: there is nothing to tap.",
-    raceOver: "The race is over. Your result appears on the race page as soon as it is published.", noCode: "The check-in code is not available. Ask the staff to look you up by name or bib.",
+    raceOver: "The race is over. Your result appears on the race page as soon as it is published.", resultsOut: "The race is over and the results are published.", noCode: "The check-in code is not available. Ask the staff to look you up by name or bib.",
     checkinOpensOn: "The code arrives on {date} at {time}", checkinTbd: "The code arrives 24 hours before the start",
     admin: {
       tabLobby: "Lobby", tabRaceDay: "Race day",

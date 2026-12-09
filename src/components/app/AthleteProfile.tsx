@@ -122,7 +122,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
           </p>
           {club && (
             <Link to="/app/clubs/$clubId" params={{ clubId: club.id }} className="mt-2.5 flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3.5 text-[0.9375rem] transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              <Crest name={club.name} color={club.color} className="size-6 text-[0.625rem]" />
+              <Crest name={club.name} color={club.color} clubId={club.id} className="size-6 text-[0.625rem]" />
               <span className="min-w-0 truncate"><span className="font-semibold">{club.name}</span> · {t.club.roles[club.role]}</span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Link>

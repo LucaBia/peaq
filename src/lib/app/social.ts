@@ -39,6 +39,16 @@ export const toAthletePublic = (r: AthletePublicDb): AthletePublic => ({
   },
 });
 
+/**
+ * Why a follow or unfollow did not go through, to say it clearly: `refused` = the athlete doesn't accept new followers,
+ * `tooMany` = the daily limit of docs/sql/31 (50 «segui» a day), `failed` = anything else (try again).
+ */
+export type FollowError = "refused" | "tooMany" | "failed";
+export function followErrorOf(e: unknown): FollowError {
+  const m = String((e as { message?: unknown } | null | undefined)?.message ?? "");
+  return m.includes("not_accepting") ? "refused" : m.includes("too_many_follows") ? "tooMany" : "failed";
+}
+
 const call = async (fn: DbFunction, userId: string) => { const { error } = await rpc(fn, { _user_id: userId }); if (error) throw error; };
 
 export const socialService = {

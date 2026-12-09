@@ -1,7 +1,9 @@
 import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AthleteScreen } from "@/components/app/AthleteProfile";
 import { Crest } from "@/components/app/Clubs";
 import { changeClubLogo, loadClubLogos, resetClubLogos, resizeLogo } from "@/lib/app/clubLogos";
+import { toAthletePublic } from "@/lib/app/social";
 import { mostra } from "@/test/aiuti";
 import { azzeraDb, chiamate, quandoRpc } from "@/test/dbFinto";
 
@@ -13,6 +15,16 @@ describe("logo del club (docs/sql/39)", () => {
     quandoRpc("club_logos", [{ club_id: "c1", logo_path: "c1/abc.webp" }]);
     const { container } = await mostra(<Crest name="Whyrun Milano" color="blue" clubId="c1" />, { pagina: false });
     await waitFor(() => expect(container.querySelector("img")?.getAttribute("src")).toContain("c1/abc.webp"));
+  });
+  it("anche nel profilo di un altro atleta, accanto al club e al ruolo (P43)", async () => {
+    quandoRpc("club_logos", [{ club_id: "k1", logo_path: "k1/abc.webp" }]);
+    const atleta = toAthletePublic({
+      user_id: "u2", username: "elenab", bib_number: 204, league: "cresta", discipline: "run", city: "Milano", following: false,
+      run_rating: 598, run_league: "cresta", bike_rating: null, bike_league: null, level: 6, xp: 1400, races_done: 14, followers: 312, following_count: 205,
+    });
+    const nulla = () => Promise.resolve();
+    const { container } = await mostra(<AthleteScreen athlete={atleta} isMe={false} stats={null} club={{ id: "k1", name: "Whyrun Milano", color: "blue", role: "vice" }} onToggle={() => {}} onReport={nulla} onBlock={nulla} />);
+    await waitFor(() => expect(container.querySelector('a[href="/app/clubs/k1"] img')?.getAttribute("src")).toContain("k1/abc.webp"));
   });
   it("senza logo, o prima dello script, resta lo stemma con le iniziali e nessun errore", async () => {
     // «club_logos» non risponde: errore del database, come prima dello script 39.
