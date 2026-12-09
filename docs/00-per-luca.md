@@ -5,9 +5,9 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 ## In breve
 
 - `Giometto` contiene tutto `main` (che non è cambiato): il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–46 (38 e 41 non esistono); il 47 è da eseguire. Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–47 (38 e 41 non esistono). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento con link esterno, lobby e check-in, club, foto della gara, regole di gioco versione 4.
-- Build, `tsc` e 844 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
+- Build, `tsc` e 846 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Gli inviti partono entro il 16 dicembre.
 
 ## Da fare per andare online, in ordine
@@ -64,7 +64,7 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `44` | Controllo del 9 dicembre: pagamenti e crediti persi (`forfeited_at`), avviso «nuove gare» all'apertura delle iscrizioni, avvisi sempre visibili nell'app, «Togli dalla gara» per tutti gli stati |
 | `45` | Decisioni del 9 dicembre: annullare una pubblicazione, almeno 5 classificati, risultato di un account eliminato, «Rimetti in gara» con i soldi (`race_credits.released_registration_id`) |
 | `46` | `admin_event_weekly`: km a settimana degli iscritti, sola lettura |
-| `47` | **Da eseguire.** Casi limite: gare con «data da definire» (rimborso e lista d'attesa), «Rimetti in gara» con uno sconto non più valido (`discount_gone`), sospensioni rimaste senza utente, segnalazioni su un post cancellato |
+| `47` | Casi limite (eseguito il 9 dicembre, prova a secco 27/27): gare con «data da definire» (rimborso e lista d'attesa), «Rimetti in gara» con uno sconto non più valido (`discount_gone`), sospensioni rimaste senza utente, segnalazioni su un post cancellato |
 
 - **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta` e `peaq-nuove-gare` ogni 15 minuti; `peaq-club-settimana` la domenica alle 23:05 UTC; `peaq-conservazione` ogni notte alle 02:30 UTC.
 - **Firme cambiate** (ricreate con parametri facoltativi: le chiamate del sito vecchio funzionano): `register_for_event` (27), `report_athlete`, `lobby_report`, `admin_list_reports` (31).
@@ -81,7 +81,7 @@ Pagine in `src/routes/_authenticated/`, componenti in `src/components/app/` e `a
 - **Termini e Privacy**: testi in `docs/legale/`; versione in `lib/app/legalVersion.ts` (cambiandola, tutti riaccettano).
 - **Rating di partenza**: regola unica, dal profilo (tempo dichiarato). Il parametro `_start_from_league` resta nel database ma il pannello manda sempre `false`.
 - **Gare con una sola partenza**: l'app e il pannello scrivono «Partenza unica» al posto della lega (`singleStart` in `lib/app/events.ts`).
-- **«I miei sport»**: lascia correggere il tempo dichiarato come `peaq_performance_start` (script 29); se cambia la regola nel database, cambia anche `correctableSports` in `Account.tsx`.
+- **«I miei sport»**: lascia correggere il tempo dichiarato come `peaq_performance_start` (script 29); se cambia la regola nel database, cambia anche `correctableSports` in `Account.tsx`. Con un posto in una gara futura con più partenze la correzione aspetta (`sportsHeldByRaces`, solo nell'app: il database non lo impedisce).
 - **Spegnere i club**: `CLUBS_OPEN` in `lib/app/clubs.ts`.
 - **Componenti comuni** (`components/app/ui.tsx`): `ButtonLink`, `Loading`, `Segmented`. Colore di una lega su bianco solo con `LEAGUE_TEXT`; i posti con `ordinal(n, lang)`; titoli delle schede da `lib/app/pageTitle.ts`.
 - **Logo**: `Wordmark` e `LogoSymbol` in `components/peaq/logo.tsx`. La scritta è provvisoria.
@@ -114,4 +114,4 @@ Le stesse soglie e gli XP sono anche in `lib/app/rating.ts` e nella simulazione 
   - Il logo di un club sospeso si toglie solo riattivando prima il club (`club_logos()` elenca i club attivi).
   - Un link di cambio email scaduto, aperto con l'accesso già fatto, porta nell'app senza dire che è scaduto.
   - Annullare una pubblicazione non toglie il premio dell'invito.
-- **Decisioni aperte** (in `docs/06`): cosa succede a un'iscrizione quando l'atleta corregge il tempo dichiarato e cambia lega; le scelte «da confermare» prese costruendo; quello che è rimandato a dopo la pilota.
+- **Decisioni aperte** (in `docs/06`): le scelte «da confermare» prese costruendo e quello che è rimandato a dopo la pilota.

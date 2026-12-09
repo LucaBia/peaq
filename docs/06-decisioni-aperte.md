@@ -4,7 +4,7 @@ Aggiornato al 9 dicembre 2026 (sera). Prima di implementare una di queste parti,
 
 ## Controllo finale prima del merge (9 dicembre, notte)
 
-Rilettura indipendente di tutte le modifiche del 9 dicembre (script 43–46, app, pannello, sito), controllo del database vero (tutte le funzioni e le tabelle usate dall'app esistono, ogni tabella ha le sue protezioni) e giro di circa 50 pagine nel browser a misura di telefono, in italiano e in inglese: nessun problema grave. Corretti una ventina di casi medi o piccoli; quelli nel database sono nello script **47**. I limiti rari rimasti sono elencati in `docs/00-per-luca.md`, «Da sapere».
+Rilettura indipendente di tutte le modifiche del 9 dicembre (script 43–46, app, pannello, sito), controllo del database vero (tutte le funzioni e le tabelle usate dall'app esistono, ogni tabella ha le sue protezioni) e giro di circa 50 pagine nel browser a misura di telefono, in italiano e in inglese: nessun problema grave. Corretti una ventina di casi medi o piccoli; quelli nel database sono nello script **47** (eseguito il 9 dicembre, prova a secco 27/27). I limiti rari rimasti sono elencati in `docs/00-per-luca.md`, «Da sapere».
 
 Scelte prese correggendo (da confermare):
 - **Pagamento «non arrivato» che arriva dopo**: si può segnare solo se l'iscrizione è chiusa; se l'atleta si è iscritto di nuovo, si segna il pagamento nuovo.
@@ -13,8 +13,7 @@ Scelte prese correggendo (da confermare):
 - **Gare con «data da definire»** (script 47): chi annulla è sempre rimborsato; la lista d'attesa non offre posti finché la data non c'è.
 - **Pannello**: nelle gare con una sola partenza elenco e file dicono «Partenza unica» al posto della lega.
 
-Da decidere:
-- **Tempo dichiarato corretto dopo un'iscrizione**: chi corregge il tempo in «I miei sport» può cambiare lega, ma l'iscrizione già presa a una gara con più partenze resta nella partenza della lega vecchia. Bloccare la correzione finché ha un posto in una gara futura, spostare l'iscrizione, o avvisare l'admin in «Da sistemare»?
+Deciso da Giovanni (9 dicembre, notte): **tempo dichiarato corretto dopo un'iscrizione** → chi ha un posto in una gara futura con più partenze non può correggere il tempo finché non annulla l'iscrizione (o scrive a PEAQ). Costruito nell'app; una gara con una sola partenza, come la pilota, non blocca.
 
 ## Decise il 9 dicembre sera: gara pilota e ultime scelte
 

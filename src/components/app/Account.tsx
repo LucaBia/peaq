@@ -123,6 +123,16 @@ export function correctableSports(ratings: { discipline: string; rated_races?: n
   return (["run", "bike"] as const).filter((s) => ratings.some((r) => r.discipline === s && (r.rated_races ?? 0) === 0) && !raced.has(s));
 }
 
+/**
+ * The sports whose declaration is held by a race: the athlete has a place (or waits for one) in a race still to come
+ * that has more than one start, so correcting the time could change league and leave the registration in the start of
+ * the old one (decided on 9 December: the correction waits; a race with one start only, like the pilot, never holds).
+ */
+export function sportsHeldByRaces(events: { id: string; discipline: string; startsAt: string | null; waves: unknown[] }[], mine: Record<string, unknown>, now = Date.now()): Sport[] {
+  const held = events.filter((e) => e.id in mine && e.waves.length > 1 && (e.startsAt === null || Date.parse(e.startsAt) > now));
+  return (["run", "bike"] as const).filter((s) => held.some((e) => e.discipline === s || e.discipline === "both"));
+}
+
 /** What was declared for the sports to fix, as the fields show it: the time on its distance, the W/kg, or «Non lo so» with the band. */
 function declaredInput(perf: Declared | null, run: boolean, bike: boolean, lang: string): PerfInput {
   const v: PerfInput = {};
@@ -144,7 +154,7 @@ const wkgKey = (wkg: number | null, band: number | null) => (wkg != null ? `w${w
  * one, read again after every try. A sport added now asks for the level, as in the sign-up; a sport not raced yet
  * (`correctable`) shows what was declared, and it can be fixed (P18: the promise of the guide «Come funziona il rating»).
  */
-export function SportsScreen({ discipline, rated, perf, correctable = [], onSettled }: {
+export function SportsScreen({ discipline, rated, perf, correctable = [], held = [], onSettled }: {
   discipline: Discipline | null;
   /** The sports that already have a rating (also one left before: it is kept and found again). */
   rated: string[];
@@ -152,6 +162,8 @@ export function SportsScreen({ discipline, rated, perf, correctable = [], onSett
   perf: Declared | null;
   /** The rated sports whose declaration can still be fixed (`correctableSports`). */
   correctable?: Sport[] | undefined;
+  /** The sports that could be fixed but are held by a race with several starts (`sportsHeldByRaces`): said, not offered. */
+  held?: Sport[] | undefined;
   onSettled: () => Promise<unknown>;
 }) {
   const { t, lang } = useAppLang();
@@ -227,6 +239,7 @@ export function SportsScreen({ discipline, rated, perf, correctable = [], onSett
           <StartEstimate value={value} showRun={addRun || fixRun} showBike={addBike || fixBike} />
         </>
       )}
+      {sel && SPORTS[sel].some((s) => rated.includes(s) && held.includes(s)) && <Notice>{t.acc.fixHeld}</Notice>}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
     </Page>
   );

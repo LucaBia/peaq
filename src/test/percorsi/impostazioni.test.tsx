@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { correctableSports, InviteScreen } from "@/components/app/Account";
+import { correctableSports, InviteScreen, sportsHeldByRaces } from "@/components/app/Account";
 import { FaqScreen } from "@/components/app/Settings";
 import { Route as RottaPrivacy } from "@/routes/_authenticated/app.privacy";
 import { Route as RottaImpostazioni } from "@/routes/_authenticated/app.settings";
@@ -397,6 +397,14 @@ describe("i miei sport · correggere il tempo dichiarato (fino alla prima gara)"
     // Non partito o squalificato: il tempo resta correggibile.
     expect(correctableSports(r, [{ discipline: "run", status: "dns" }, { discipline: "run", status: "dsq" }])).toEqual(["run", "bike"]);
     expect(correctableSports([{ discipline: "run", rated_races: 2 }], [])).toEqual([]);
+  });
+  it("un posto in una gara futura con più partenze tiene ferma la correzione; una gara con una sola partenza (la pilota) o già corsa no", () => {
+    const ora = Date.parse("2026-12-10T10:00:00Z");
+    const gara = (id: string, discipline: string, startsAt: string | null, partenze: number) => ({ id, discipline, startsAt, waves: Array.from({ length: partenze }, () => ({})) });
+    const gare = [gara("crit", "bike", "2027-03-27T09:00:00Z", 4), gara("pilota", "run", "2027-01-31T15:05:00Z", 1), gara("vecchia", "run", "2026-11-01T09:00:00Z", 3), gara("altra", "run", "2027-05-01T09:00:00Z", 3)];
+    expect(sportsHeldByRaces(gare, { crit: {}, pilota: {}, vecchia: {} }, ora)).toEqual(["bike"]);
+    expect(sportsHeldByRaces(gare, { pilota: {} }, ora)).toEqual([]);
+    expect(sportsHeldByRaces([gara("doppia", "both", null, 2)], { doppia: {} }, ora)).toEqual(["run", "bike"]);
   });
 });
 

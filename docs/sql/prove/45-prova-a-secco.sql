@@ -280,7 +280,7 @@ end $$;
 --  18_P09_mai_arrivato                   ["pending_payment / cancelled", "pending_payment", ["failed 2000", "pending 2000"]]
 --  19_P09_perso                          ["pending_payment / no_refund", "confirmed", "paid · perso false", true]
 --  20_P09_gara_gratis                    ["confirmed / cancelled", "confirmed", 1, 0]
---  21_P09_gara_a_conferma                ["confirmed", 0, false]
+--  21_P09_gara_a_conferma                ["confirmed", 0, true]   (dal blocco 47 il registro ha «payment» anche senza soldi, con null)
 --  22_funzioni_interne_non_chiamabili    0
 --  23_funzioni_admin_non_per_anon        0
 --  24_funzioni_admin_per_il_pannello     6
