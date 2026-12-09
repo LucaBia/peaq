@@ -14,7 +14,9 @@ import bikeImg from "@/assets/sport-bike.jpg";
  */
 export type EventRow = Database["public"]["Tables"]["events"]["Row"] & { route_url?: string | null; payment_url?: string | null;
   /** Race day schedule and rules of this race (docs/sql/30): free text written by the admin. */
-  day_schedule?: string | null; race_rules?: string | null };
+  day_schedule?: string | null; race_rules?: string | null;
+  /** Climb in metres and kind of course (docs/sql/40): they may not exist yet, then the page shows no chips. */
+  elevation_m?: number | null; terrain?: string | null };
 type WaveRow = { number: number; leagues: string[]; starts_at: string | null };
 export type EventDiscipline = "run" | "bike" | "both";
 export type EventFormat = "classic" | "elimination";
@@ -54,6 +56,8 @@ export type AppEvent = {
   minParticipants?: number | null;
   /** «Programma della giornata» and «Regole di questa gara» (docs/sql/30), free text; null when there is none. */
   daySchedule?: string | null; raceRules?: string | null;
+  /** Positive climb in metres and kind of course, for the chips under the map; absent or null when not written. */
+  elevationM?: number | null; terrain?: "piatto" | "ondulato" | "salita" | null;
 };
 
 /** The pilot race: Sunday 31 January 2027, first leg at 16:05 in Padova (decided on 2 Dec 2026). Only for the landing example; the real race is a row of `events`. */
@@ -80,6 +84,8 @@ export const toAppEvent = (r: EventRow & { event_waves?: WaveRow[] | null }): Ap
   signup: r.signup_mode === "choose_league" || r.signup_mode === "register" ? r.signup_mode : "none", signupOpen: r.signup_open, waves: toWaves(r.event_waves),
   minParticipants: r.min_participants ?? null,
   daySchedule: r.day_schedule?.trim() || null, raceRules: r.race_rules?.trim() || null,
+  elevationM: typeof r.elevation_m === "number" && r.elevation_m >= 0 ? r.elevation_m : null,
+  terrain: r.terrain === "piatto" || r.terrain === "ondulato" || r.terrain === "salita" ? r.terrain : null,
 });
 
 /** My place in a race: the registration status, the league I start with, and how many spots are taken. */

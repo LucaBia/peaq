@@ -315,6 +315,8 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
               </p>
             )}
             <p className="mt-3 border-t pt-3 text-sm"><span className="text-muted-foreground">{tr.bib}: </span><span className="font-semibold tabular-nums">{bib ? `#${bib}` : tr.noBib}</span></p>
+            {/* Figma C3: small starts are merged once signups close, so the times of a race with several starts come later. */}
+            {e.waves.length > 1 && <p className="mt-2 text-sm text-muted-foreground">{tr.timesLater}</p>}
           </section>
 
           {needName && (

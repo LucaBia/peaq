@@ -212,7 +212,7 @@ function RegisterPage({ event }: { event: AppEvent }) {
       top={state === "offered" && r ? <OfferCard reg={r} onExpire={() => void reg.refetch()} /> : undefined}
       lobbyInBar={!result.data && lobbyInBar(state, event)}
       friends={extras.friends} pausedUntil={!result.data && state && canSignUp(state) ? pausedUntil : null}
-      menuCancel={!result.data && (state === "confirmed" || state === "pending_payment") ? { label: t.reg.cancel, onClick: () => setLeaving(true) } : undefined}
+      menuCancel={!result.data && (state === "confirmed" || state === "pending_payment") ? { label: t.reg.cancel, onClick: () => setLeaving(true), free: r != null && r.priceCents > 0 && Date.parse(r.refundUntil) > Date.now() } : undefined}
       // With my result out (a disqualification too) there is nothing left to decide.
       bar={result.data ? null : (
         <RegisterBar event={event} reg={r} loading={reg.isLoading} onRetry={reg.isError && !reg.data ? () => reg.refetch() : undefined} saving={cancel.isPending}

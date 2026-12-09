@@ -340,3 +340,43 @@ describe("menu «…» della gara", () => {
     expect(annulla).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("biglietto, percorso e menu: allineati a Figma (9 dicembre)", () => {
+  const rsvp = (): Rsvp => ({ name: "elenab", status: null, league: null, taken: 12, open: true, saving: false, photos: false, own: ["collina"], error: false, onConfirm: () => {}, onCancel: () => {} });
+  const quattro = gara({ signup: "choose_league", free: true, priceCents: 0, distanceM: 10000, laps: 2, waves: [["valle"], ["collina"], ["passo"], ["cresta"]].map((leagues) => ({ leagues: leagues as League[], startsAt: null })) });
+
+  it("data senza l'anno, «Tutte · 4 leghe» e «10 km · 2 giri» insieme", async () => {
+    await mostra(<EventDetail event={quattro} bib={236} rsvp={rsvp()} />);
+    const campo = (nome: string) => screen.getByText(nome, { selector: "dt" }).nextElementSibling!.textContent;
+    expect(campo("Leghe")).toBe("Tutte · 4 leghe");
+    expect(campo("Distanza")).toBe("10 km · 2 giri");
+    expect(campo("Data")).not.toMatch(/20\d\d/);
+  });
+  it("sotto la mappa i chip del dislivello e del terreno; senza dati nessun chip", async () => {
+    const perc = gara({ route: "https://www.komoot.com/it-it/tour/3397426263", elevationM: 20, terrain: "piatto" });
+    await mostra(<EventDetail event={perc} bib={236} bar={null} />);
+    expect(screen.getByText("20 m disl.")).toBeTruthy();
+    expect(screen.getByText("piatto")).toBeTruthy();
+    cleanup();
+    await mostra(<EventDetail event={gara({ route: "https://www.komoot.com/it-it/tour/3397426263" })} bar={null} bib={236} />);
+    expect(screen.queryByText(/disl\./)).toBeNull();
+  });
+  it("nel menu «…» «Gratis fino al termine» solo se il rimborso è ancora possibile", async () => {
+    await mostra(<EventDetail event={gara()} bib={236} bar={null} menuCancel={{ label: "Annulla l'iscrizione", onClick: () => {}, free: true }} />);
+    fireEvent.click(pulsante("Altre azioni"));
+    expect(await screen.findByRole("button", { name: /Annulla l'iscrizione.*Gratis fino al termine indicato nella gara/ })).toBeTruthy();
+    cleanup();
+    await mostra(<EventDetail event={gara()} bib={236} bar={null} menuCancel={{ label: "Annulla l'iscrizione", onClick: () => {} }} />);
+    fireEvent.click(pulsante("Altre azioni"));
+    expect(await screen.findByRole("button", { name: /Annulla l'iscrizione.*Prima ti diciamo cosa succede al tuo posto/ })).toBeTruthy();
+  });
+  it("nel modulo con più partenze: «Orari decisi a iscrizioni chiuse»; con una sola no", async () => {
+    const due = gara({ waves: [{ leagues: ["valle", "collina"], startsAt: null }, { leagues: ["passo", "cresta"], startsAt: null }] });
+    const modulo = (evento: AppEvent) => <SignupScreen event={evento} reg={iscrizione()} mode="open" bib={236} name="elenab" ratings={[{ discipline: "run", rating: 312, league: "collina" }]} own={["collina"]} photos={false} saving={false} error={null} done={null} onSubmit={() => {}} onBack={() => {}} />;
+    await mostra(modulo(due));
+    expect(screen.getByText("Orari decisi a iscrizioni chiuse")).toBeTruthy();
+    cleanup();
+    await mostra(modulo(gara({ waves: [{ leagues: ["collina"], startsAt: null }] })));
+    expect(screen.queryByText("Orari decisi a iscrizioni chiuse")).toBeNull();
+  });
+});

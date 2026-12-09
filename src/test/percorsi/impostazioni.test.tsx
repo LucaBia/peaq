@@ -104,7 +104,7 @@ describe("impostazioni · elimina account con gare in programma", () => {
     tabella("events", [
       gara("g1", "Night 10K", { starts_at: tra(24 * 10) }),
       gara("g2", "Gravel Crit", { starts_at: tra(24 * 20) }),
-      // Data da definire: la data scritta è solo indicativa, la gara è comunque in programma.
+      // Data in arrivo: la data scritta è solo indicativa, la gara è comunque in programma.
       gara("g3", "Corsa d'inverno", { date_tbd: true, starts_at: tra(-24 * 30), signup_mode: "choose_league", price_cents: 0 }),
       gara("g4", "Corsa di ieri", { starts_at: tra(-24) }),
     ]);
@@ -115,7 +115,7 @@ describe("impostazioni · elimina account con gare in programma", () => {
     expect((await screen.findByText("Prima annulla le tue iscrizioni")).parentElement!.textContent).toContain("apri ognuna e annulla l'iscrizione (o esci dalla lista d'attesa)");
     const gare = within(screen.getByRole("list", { name: "Gare da annullare" })).getAllByRole("link");
     expect(gare.map((a) => a.getAttribute("href"))).toEqual(["/app/events/g1", "/app/events/g2", "/app/events/g3"]);
-    expect(gare.map((a) => a.textContent)).toEqual([expect.stringMatching(/^Night 10K.* · Da pagare$/), expect.stringMatching(/^Gravel Crit.* · In lista d'attesa$/), "Corsa d'invernoData da definire · Confermato"]);
+    expect(gare.map((a) => a.textContent)).toEqual([expect.stringMatching(/^Night 10K.* · Da pagare$/), expect.stringMatching(/^Gravel Crit.* · In lista d'attesa$/), "Corsa d'invernoData in arrivo · Confermato"]);
     // La gara di ieri non conta: dopo il via l'iscrizione non si annulla più.
     expect(screen.queryByText("Corsa di ieri")).toBeNull();
     // Nessuna promessa di rimborso: le regole le dice la pagina della gara quando si annulla.

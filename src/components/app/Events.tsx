@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { useUnits } from "@/lib/app/units";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
-import { dateParts, hasStarted, holdsSpot, isUpcoming, matchesSport, onlyLeague, startLeagues, type AppEvent, type EventFriend, type MyResult } from "@/lib/app/events";
+import { dateParts, hasStarted, holdsSpot, isUpcoming, isPilotRelay, matchesSport, onlyLeague, startLeagues, type AppEvent, type EventFriend, type MyResult } from "@/lib/app/events";
 import { lastEventsSearch, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
@@ -43,6 +43,8 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
   const empty = sport === "all" ? t.ev.emptyAll : sport === "bike" ? t.ev.emptyBike : t.ev.emptyRun;
   const poster = (e: AppEvent, size: "lg" | "sm") => <EventPoster key={e.id} event={e} size={size} tag={tagOf(e)} />;
   const row = (e: AppEvent) => <EventRow key={e.id} event={e} tag={tagOf(e)} summary={summaries?.[e.id]} />;
+  // Figma C1: whoever has just signed up to the pilot, when it is the only race to come, is told what happens next.
+  const onlyPilot = first && rest.length === 0 && isPilotRelay(first) && tagOf(first).kind === "in" ? <p className="px-2 pt-2 text-center text-[0.9375rem] text-muted-foreground">{t.ev.onlyPilot}</p> : null;
   const pastTitle = <h2 className={cn(label, "px-2 pt-4 text-muted-foreground")}>{t.ev.past}</h2>;
 
   return (
@@ -65,12 +67,14 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
             layout === "list" ? (
               <div className="mt-4 space-y-3 pb-8">
                 {first ? upcoming.map(row) : <p className="px-2 py-6 text-center text-muted-foreground">{empty}</p>}
+                {onlyPilot}
                 {past.length > 0 && <>{pastTitle}{past.map(row)}</>}
               </div>
             ) : (
               <div className="mt-4 space-y-3 pb-8">
                 {first ? poster(first, "lg") : <p className="px-2 py-6 text-center text-muted-foreground">{empty}</p>}
                 {rest.length > 0 && <div className="grid grid-cols-2 gap-3">{rest.map((e) => poster(e, "sm"))}</div>}
+                {onlyPilot}
                 {past.length > 0 && <>{pastTitle}<div className="grid grid-cols-2 gap-3">{past.map((e) => poster(e, "sm"))}</div></>}
               </div>
             )
@@ -123,7 +127,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   /** Shown above the ticket: the spot offered from the waiting list. */
   top?: ReactNode;
   /** «Annulla l'iscrizione» in the "…" menu, for a race whose own `bar` holds the cancel sheet. */
-  menuCancel?: { label: string; onClick: () => void } | undefined;
+  menuCancel?: { label: string; onClick: () => void; free?: boolean | undefined } | undefined;
   /** The lobby button is in the bar (Figma C6), so the page does not repeat it. */
   lobbyInBar?: boolean | undefined;
   /** People I know with a spot (docs/sql/30), for the «Iscritti» row; undefined hides it. */
@@ -149,12 +153,14 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   const startLeague = mine ?? only ?? (ownStart.length === 1 ? ownStart[0]! : null);
   const startWave = startLeague && !only ? e.waves.find((w) => w.leagues.includes(startLeague)) : undefined;
   const startTime = d && startWave?.startsAt ? dateParts(startWave.startsAt, lang).time : null;
+  const lapsText = (n: number) => n === 1 ? t.ev.lapsOne : fmt(t.ev.lapsMany, { n });
+  const allLeagues = [...new Set(e.waves.flatMap((w) => w.leagues))];
   const extras: [string, string][] = [
     ...(e.lapM ? [[t.ev.lap, fmt(t.ev.lapValue, { n: e.lapM })] as [string, string]] : []),
-    ...(e.distanceM ? [[t.ev.distance, meters(e.distanceM)] as [string, string]] : []),
-    ...(e.laps ? [[t.ev.laps, String(e.laps)] as [string, string]] : []),
+    // «10 km · 2 giri» in one field (Figma C2); laps alone keep their own.
+    ...(e.distanceM ? [[t.ev.distance, [meters(e.distanceM), e.laps ? lapsText(e.laps) : null].filter(Boolean).join(" · ")] as [string, string]] : e.laps ? [[t.ev.laps, String(e.laps)] as [string, string]] : []),
     ...(e.format === "elimination" ? [[t.ev.format, t.ev.formatElimination] as [string, string]] : []),
-    ...(e.waves.length > 0 ? [[t.ev.leagues, e.waves.length === 1 ? t.ev.oneStart : fmt(t.ev.startsN, { n: e.waves.length })] as [string, string]] : []),
+    ...(e.waves.length > 0 ? [[t.ev.leagues, allLeagues.length > 1 ? fmt(t.ev.allLeaguesN, { n: allLeagues.length }) : t.ev.oneStart] as [string, string]] : []),
   ];
   // The free confirmation has its bar here: the pill and the cancel of the "…" menu follow the same rules as that bar.
   const ownBar = bar === undefined && choose && !result;
@@ -189,7 +195,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
             <p className="font-display relative text-[2rem] uppercase leading-none">{e.title}</p>
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-5">
-            <Field name={t.ev.date}>{d ? d.full : t.ev.dateTbd}</Field>
+            <Field name={t.ev.date}>{d ? d.short : t.ev.dateTbd}</Field>
             <Field name={t.ev.start}>{d ? d.time : t.ev.timeTbd}</Field>
             <Field name={t.ev.place} className={extras.length % 2 === 0 ? "col-span-2" : undefined}>{e.location ?? "—"}</Field>
             {extras.map(([name, value]) => <Field key={name} name={name}>{value}</Field>)}
@@ -388,7 +394,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar, friend
         </div>
       )}
       {/* Figma C2: the route right under the ticket, then who is in, the schedule and the information. */}
-      {e.route && <RouteMap link={e.route} race={e.title} />}
+      {e.route ? <RouteMap link={e.route} race={e.title} chips={<CourseChips event={e} />} /> : (e.elevationM != null || e.terrain) ? <section><h2 className={cn(label, "px-1 text-muted-foreground")}>{t.ev.route}</h2><div className="mt-3"><CourseChips event={e} /></div></section> : null}
       <FriendsRow event={e} friends={friends} taken={rsvp?.taken} />
       {!result && !mine && !rsvpLoading && (
         // Always shown: it is the only place where the price is written. Light blue as the «Iscritti» row (Figma C2, pilot);
@@ -456,11 +462,19 @@ function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar, friend
   );
 }
 
+/** Under the map (Figma C2): «20 m disl.» and «piatto» / «ondulato» / «salita». Nothing when the race has neither. */
+function CourseChips({ event: e }: { event: AppEvent }) {
+  const { t } = useAppLang();
+  const chips = [e.elevationM != null ? fmt(t.ev.elevChip, { n: e.elevationM }) : null, e.terrain ? t.ev.terrain[e.terrain] : null].filter((x): x is string => !!x);
+  if (chips.length === 0) return null;
+  return <ul className="flex flex-wrap gap-1.5 px-1">{chips.map((c) => <li key={c} className="rounded-full bg-muted px-3 py-1 text-sm font-medium">{c}</li>)}</ul>;
+}
+
 /**
  * The route of the race, drawn on Komoot. Komoot's map is another site with its own cookies, so it loads only after a
  * tap; until then a drawn placeholder says what it is. "Open in Komoot" always works, also to save it on a watch.
  */
-function RouteMap({ link, race }: { link: string; race: string }) {
+function RouteMap({ link, race, chips }: { link: string; race: string; chips?: ReactNode }) {
   const { t } = useAppLang();
   const [show, setShow] = useState(false);
   const tour = komootTour(link);
@@ -487,6 +501,7 @@ function RouteMap({ link, race }: { link: string; race: string }) {
           {t.ev.routeOpen}<ExternalLink className="size-4" aria-hidden />
         </a>
       </div>
+      {chips && <div className="mt-3">{chips}</div>}
     </section>
   );
 }

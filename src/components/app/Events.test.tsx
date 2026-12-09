@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { AppEvent, EventSummary, MyReg } from "@/lib/app/events";
+import { PILOT_EVENT_ID, type AppEvent, type EventSummary, type MyReg } from "@/lib/app/events";
 import { appDict, AppLangProvider } from "@/lib/app/i18n";
 import type { Registration } from "@/lib/app/registration";
 import { EventDetail, EventsList, type Rsvp } from "./Events";
@@ -36,9 +36,20 @@ describe("Events tab (Figma C1)", () => {
     expect(screen.getByRole("link", { name: /Night 10K.*Corsa · 10 km · 34 \/ 60.*Iscritto.*Parti con Cresta/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Monte Grappa Hill Run.*60 \/ 60.*Esaurito.*4 in lista d'attesa/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Sempione Crit.*Bici · 40 km · 18 iscritti/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Gara pilota.*Data da definire/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Gara pilota.*Data in arrivo/ })).toBeTruthy();
     // The first button offers the other view.
     expect(screen.getByRole("button", { name: "Mostra come manifesti" })).toBeTruthy();
+  });
+  it("only the pilot to come and I am in: the text of Figma under it; with another race or not in, no text", async () => {
+    const pilot = race({ id: PILOT_EVENT_ID, title: "Gara pilota PEAQ", signup: "choose_league" });
+    await show(<EventsList events={[pilot]} mine={{ [PILOT_EVENT_ID]: { status: "confirmed", league: "collina" } }} summaries={{}} />);
+    expect(screen.getByText(/Per ora c'è solo la gara pilota\. Le prossime gare arrivano dopo\. Ti avvisiamo quando aprono le iscrizioni/)).toBeTruthy();
+    cleanup();
+    await show(<EventsList events={[pilot, night]} mine={{ [PILOT_EVENT_ID]: { status: "confirmed", league: "collina" } }} summaries={{}} />);
+    expect(screen.queryByText(/Per ora c'è solo/)).toBeNull();
+    cleanup();
+    await show(<EventsList events={[pilot]} mine={{}} summaries={{}} />);
+    expect(screen.queryByText(/Per ora c'è solo/)).toBeNull();
   });
   it("posters without the extras: the races as they are, and the button for the list", async () => {
     await show(<EventsList events={all} />);

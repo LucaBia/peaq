@@ -162,7 +162,7 @@ describe("gara pilota · la pagina della gara e la conferma", () => {
     mostraPagina(<Gara />);
     expect(await screen.findByRole("heading", { level: 1, name: "Staffetta PEAQ" })).toBeTruthy();
     const biglietto = (nome: string) => screen.getByText(nome, { selector: "dt" }).nextElementSibling!.textContent;
-    expect(biglietto("Data")).toBe("dom 31 gennaio 2027");
+    expect(biglietto("Data")).toBe("dom 31 gen");
     expect(biglietto("Partenza")).toBe("16:05");
     expect(biglietto("Luogo")).toBe("Le Chiuse, Padova");
     expect(biglietto("Anello")).toBe("2370 m");
