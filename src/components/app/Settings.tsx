@@ -4,8 +4,10 @@ import { Check, ChevronRight, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { fmt, useAppLang } from "@/lib/app/i18n";
+import { deleteRefusal, type DeleteBlockRace, type DeleteBlocks } from "@/lib/app/account";
 import type { DocumentRow, NotifChoices } from "@/lib/app/athlete";
 import { CERT_SPORTS, docState, latestDoc } from "@/lib/app/documents";
+import { dateParts } from "@/lib/app/events";
 import { useUnits, type Units } from "@/lib/app/units";
 import { cn } from "@/lib/utils";
 import { BackHeader, Notice, PrimaryButton, Sheet } from "./ui";
@@ -33,21 +35,82 @@ function Row({ label, value, to, search, href, onClick }: { label: string; value
   return to ? <Link to={to} search={search as never} className={cn(cls, tap)}>{inner}</Link> : onClick ? <button type="button" onClick={onClick} className={cn(cls, tap)}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
 
+/**
+ * Why the account can't be deleted yet (docs/sql/35): my races still to run, with a link to each, where the
+ * registration is cancelled with the usual rules; or, when the database refused for a race the app can't list (one
+ * withdrawn from the panel), how to get help. `races` null while they are being read.
+ */
+function DeleteBlocked({ races, onOpen }: { races: DeleteBlockRace[] | null; onOpen: () => void }) {
+  const { t, lang } = useAppLang();
+  const tb = t.set.deleteBlock;
+  // The tags of «Le mie gare» and of the Events tab, so a race reads the same everywhere.
+  const tag = (r: DeleteBlockRace) => r.status === "pending_payment" ? t.races.mine.toPay : r.status === "waiting" ? t.races.mine.waiting
+    : r.status === "offered" ? t.ev.tagOffered : r.signup === "register" ? t.reg.registeredTag : t.ev.tagConfirmed;
+  return (
+    <>
+      <Notice><strong className="block pb-0.5 font-medium text-foreground">{tb.title}</strong>{races?.length === 0 ? fmt(tb.hidden, { email: SUPPORT_EMAIL }) : tb.body}</Notice>
+      {races && races.length > 0 && (
+        <ul aria-label={tb.list} className="divide-y overflow-hidden rounded-3xl border">
+          {races.map((r) => (
+            <li key={r.id}>
+              <Link to="/app/events/$eventId" params={{ eventId: r.id }} onClick={onOpen} className={cn("flex min-h-[3.75rem] items-center gap-3 px-5 py-2 hover:bg-muted/50", insetFocus)}>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base font-medium">{r.title}</span>
+                  <span className="block text-sm text-muted-foreground">{r.startsAt ? dateParts(r.startsAt, lang).short : t.ev.dateTbd} · {tag(r)}</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 /** Settings (Figma B4): only the rows that work today; the others arrive with their pages. */
-export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout, onDelete, membershipRequested = false }: {
+export function SettingsScreen({ bib, username, discipline, documents, email, isAdmin, onLogout, onDelete, onCheckDelete, membershipRequested = false }: {
   bib: number | null; username: string; discipline: "run" | "bike" | "both" | null; documents: Doc[]; email: string | null; isAdmin: boolean; onLogout: () => void;
   /** A request for the PEAQ card is open (docs/sql/28): the card row says so while there is no card yet. */
   membershipRequested?: boolean | undefined;
-  /** Deletes the account for good; rejects when a step fails, with "admin_cannot_delete" for an admin. Never offered to an admin. */
+  /**
+   * Deletes the account for good; rejects when a step fails, with "admin_cannot_delete" for an admin and
+   * "future_registrations" or "refund_pending" when something is still open (docs/sql/35). Never offered to an admin.
+   */
   onDelete?: (() => Promise<void>) | undefined;
+  /** What stops the deletion (docs/sql/35): read when the sheet opens and again right before deleting. */
+  onCheckDelete?: (() => Promise<DeleteBlocks>) | undefined;
 }) {
   const { t, lang } = useAppLang();
   const [confirm, setConfirm] = useState(false);
   const [del, setDel] = useState<null | "ask" | "busy" | "admin" | "error">(null);
+  // Races still to run and refunds still to make stop the deletion (docs/sql/35, decided on 9 Dec 2026). `blocks` is
+  // what the app reads (null until read); `refused` is what the database answered, which also counts what the app
+  // can't list. Without onCheckDelete the sheet asks as it always did.
+  const [blocks, setBlocks] = useState<DeleteBlocks | null>(null);
+  const [refused, setRefused] = useState<"future_registrations" | "refund_pending" | null>(null);
+  const readBlocks = async () => { if (!onCheckDelete) return null; const b = await onCheckDelete(); setBlocks(b); return b; };
+  function askDelete() {
+    setBlocks(null); setRefused(null); setDel("ask");
+    // A failed read blocks nothing here: it is done again before deleting, and that one must succeed.
+    readBlocks().catch(() => {});
+  }
   async function remove() {
     setDel("busy");
-    try { await onDelete?.(); } catch (e) { setDel(String((e as { message?: string })?.message).includes("admin_cannot_delete") ? "admin" : "error"); }
+    try {
+      // Read again right before deleting (a race may have been joined in the meantime): the files can't come back.
+      const b = await readBlocks();
+      if (b && (b.races.length > 0 || b.refund)) { setDel("ask"); return; }
+      await onDelete?.();
+    } catch (e) {
+      const refusal = deleteRefusal(e);
+      if (refusal) { setBlocks(null); setRefused(refusal); setDel("ask"); readBlocks().catch(() => {}); return; }
+      setDel(String((e as { message?: string })?.message).includes("admin_cannot_delete") ? "admin" : "error");
+    }
   }
+  const futureBlock = (blocks?.races.length ?? 0) > 0 || refused === "future_registrations";
+  const refundBlock = !futureBlock && (!!blocks?.refund || refused === "refund_pending");
+  const tb = t.set.deleteBlock;
   const { units } = useUnits(lang);
   // Of the two certificates (athletics, cycling) the row says the best news: a valid one, else one being checked, …
   const doc = (type: "medical_certificate" | "membership_card", none: string) => {
@@ -87,14 +150,19 @@ export function SettingsScreen({ bib, username, discipline, documents, email, is
         <button type="button" onClick={() => setConfirm(true)} className="flex min-h-[3.75rem] w-full items-center justify-center rounded-3xl border text-lg font-medium text-destructive hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.set.logout}</button>
         {/* An admin can't delete the account (the database refuses): the reason takes the place of the button. */}
         {isAdmin ? <p className="px-4 text-center text-sm text-muted-foreground">{t.set.deleteAdmin}</p>
-          : onDelete && <button type="button" onClick={() => setDel("ask")} className="mx-auto flex min-h-11 items-center px-3 text-sm underline-offset-4 hover:underline">{t.set.delete}</button>}
+          : onDelete && <button type="button" onClick={askDelete} className="mx-auto flex min-h-11 items-center px-3 text-sm underline-offset-4 hover:underline">{t.set.delete}</button>}
       </div>
       <Sheet open={del !== null} onOpenChange={(o) => { if (!o && del !== "busy") setDel(null); }} title={t.set.deleteTitle}>
         <div className="space-y-3 px-6 pb-2">
           <p className="pb-2 text-muted-foreground">{t.set.deleteBody}</p>
+          {futureBlock && <DeleteBlocked races={blocks?.races ?? null} onOpen={() => setDel(null)} />}
+          {refundBlock && <Notice><strong className="block pb-0.5 font-medium text-foreground">{tb.refundTitle}</strong>{fmt(tb.refundBody, { email: SUPPORT_EMAIL })}</Notice>}
           {del === "admin" && <Notice tone="error">{t.set.deleteAdmin}</Notice>}
           {del === "error" && <Notice tone="error">{t.common.networkError}</Notice>}
-          <PrimaryButton onClick={remove} loading={del === "busy"} disabled={del === "admin"} className="bg-destructive text-white disabled:bg-[#eef0f4] disabled:text-[#4a4f5c]">{t.set.delete}</PrimaryButton>
+          {/* Turned off, the button says what is missing (rule 6). */}
+          <PrimaryButton onClick={remove} loading={del === "busy"} disabled={del === "admin" || futureBlock || refundBlock} className="bg-destructive text-white disabled:bg-[#eef0f4] disabled:text-[#4a4f5c]">
+            {futureBlock ? tb.button : refundBlock ? tb.refundButton : t.set.delete}
+          </PrimaryButton>
           <PrimaryButton variant="outline" disabled={del === "busy"} onClick={() => setDel(null)}>{t.set.deleteKeep}</PrimaryButton>
         </div>
       </Sheet>

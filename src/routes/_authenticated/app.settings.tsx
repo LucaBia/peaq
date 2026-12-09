@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { SettingsScreen } from "@/components/app/Settings";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { currentUserIsAdmin } from "@/lib/admin/api";
+import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { authService } from "@/lib/app/auth";
 import { appDict, useAppLang } from "@/lib/app/i18n";
@@ -39,9 +40,10 @@ function Page() {
   const p = q.data.profile;
   // Deleting is offered only once the admin check has answered: an admin is refused by the database, and gets the
   // explanation instead of the button. deleteAccount throws at the first step that fails, so logout runs only after
-  // the account is really gone.
+  // the account is really gone. Races still to run and refunds still to make are checked first (docs/sql/35).
   return <SettingsScreen bib={p?.bib_number ?? null} username={p?.username ?? ""} discipline={(p?.discipline as "run" | null) ?? null}
     documents={q.data.documents} email={user.email ?? null} isAdmin={!!isAdmin.data} onLogout={logout}
     membershipRequested={membership.data?.request?.status === "received"}
+    onCheckDelete={isAdmin.data === false ? () => accountService.deleteBlocks(user.id) : undefined}
     onDelete={isAdmin.data === false ? async () => { await athleteService.deleteAccount(user.id); await logout(); } : undefined} />;
 }

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { eventsService, hasStarted, type SignupMode } from "@/lib/app/events";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 
 // Database functions of docs/sql/06, 07 and 12; their names are checked against the generated types.
@@ -34,6 +35,22 @@ export function detailsProblem(d: { first: string; last: string; emName: string;
   if (first !== last) return first ? "last" : "first";
   if (emName !== emPhone) return emName ? "emPhone" : "emName";
   return emPhone && !isPhone(d.emPhone) ? "phone" : null;
+}
+
+/** A race that stops «Elimina account» (docs/sql/35): one of mine, not started yet or with the date to be announced. */
+export type DeleteBlockRace = { id: string; title: string; startsAt: string | null; status: string; signup: SignupMode };
+/**
+ * What stops the deletion of the account (docs/sql/35, decided by Giovanni on 9 Dec 2026): the races still to run where
+ * I hold or wait for a spot, to cancel first with the usual rules, and a refund PEAQ still has to make (without the
+ * account the staff would no longer know who to send it to).
+ */
+export type DeleteBlocks = { races: DeleteBlockRace[]; refund: boolean };
+/** Registrations that stop the deletion: a spot held or being paid, the waiting list, an offered spot not run out. */
+const DELETE_BLOCKING = new Set(["pending_payment", "confirmed", "checked_in", "waiting", "offered"]);
+/** The refusal of delete_my_account and forget_my_documents (docs/sql/35), or null for any other error. */
+export function deleteRefusal(e: unknown): "future_registrations" | "refund_pending" | null {
+  const m = (e as { message?: string } | null)?.message ?? "";
+  return /\bfuture_registrations\b/.test(m) ? "future_registrations" : /\brefund_pending\b/.test(m) ? "refund_pending" : null;
 }
 
 const INVITE_KEY = "peaq-invite";
@@ -116,6 +133,23 @@ export const accountService = {
     return error || !data ? null : (data as { since: string });
   },
   async savePrivacy(p: Privacy) { await run("save_privacy", { _public_profile: p.public_profile, _show_in_rankings: p.show_in_rankings, _accept_followers: p.accept_followers, _photo_consent: p.photo_consent }); },
+  /**
+   * What stops «Elimina account» (docs/sql/35), read with the services of «Le mie gare»: my published races not started
+   * yet (the date to be announced too) where I hold or wait for a spot, and whether a refund is still to make. The
+   * database decides the same way and also counts a race withdrawn from the panel, which the app can't read: that one
+   * shows up only as the refusal of the deletion. Plain reads, so it works the same before docs/sql/35 is run.
+   */
+  async deleteBlocks(userId: string): Promise<DeleteBlocks> {
+    const [events, mine, refunds] = await Promise.all([
+      eventsService.listPublished(),
+      eventsService.myEvents(userId),
+      supabase.from("payments").select("id").eq("user_id", userId).eq("status", "to_refund").limit(1),
+    ]);
+    if (refunds.error) throw refunds.error;
+    const races = events.filter((e) => DELETE_BLOCKING.has(mine[e.id] ?? "") && !hasStarted(e))
+      .map((e) => ({ id: e.id, title: e.title, startsAt: e.startsAt, status: mine[e.id]!, signup: e.signup }));
+    return { races, refund: (refunds.data ?? []).length > 0 };
+  },
   /** The text of a message from PEAQ comes from its own function: without it (database before docs/sql/25) the list still loads. */
   async notifications(): Promise<AppNotification[]> {
     const [list, texts] = await Promise.all([rows<AppNotification>(fn("my_notifications")), rows<{ id: string; body: string | null }>("my_event_messages" as DbFunction).catch(() => [])]);
