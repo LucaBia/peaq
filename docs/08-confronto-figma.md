@@ -6,56 +6,56 @@ Come leggere ogni voce: la domanda, cosa mostra Figma e cosa fa l'app, la propos
 
 ---
 
-## Le 10 più importanti
+## Le 10 più importanti (decise il 9 dicembre)
 
-Cambiano di più per gli atleti o servono prima della gara pilota del 31 gennaio 2027.
+Cambiano di più per gli atleti o servono prima della gara pilota del 31 gennaio 2027. Giovanni le ha decise il 9 dicembre: la decisione è scritta accanto al titolo e in `docs/06`.
 
-**1. Tutorial, pagina 5: testo della pilota o testo di Figma?** (A)
+**1. Tutorial, pagina 5: testo della pilota o testo di Figma?** (A) → **Deciso: subito il testo di Figma.**
 - Figma: «Dall'iscrizione alla partenza» (ci si iscrive in Eventi, la lobby apre 24 ore prima, il check-in lo fa lo staff). L'app: «Dalla conferma alla partenza» (una sola partenza, tutti da 250, un giro per la squadra), scelto il 28 novembre perché allora iscrizione e lobby non c'erano.
 - Proposta: tornare al testo di Figma dopo la pilota; se vuoi, anche subito.
 - Serve: solo testo. [Figma 1485-19737](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1485-19737)
 
-**2. Il genere è facoltativo o obbligatorio?** (A, S)
+**2. Il genere è facoltativo o obbligatorio?** (A, S) → **Deciso: come oggi, obbligatorio con «Preferisco non dirlo»; Figma da aggiornare.**
 - Figma scrive «Genere (facoltativo)». L'app lo chiede sempre (c'è «Preferisco non dirlo»).
 - Proposta: tenerlo come ora. Se lo vuoi facoltativo, va accettato anche dal database e va scritto «(facoltativo)».
 - Serve: solo testo; Luca se diventa facoltativo. [Figma 1485-928](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1485-928) [Figma 1485-6363](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1485-6363)
 
-**3. La password va scritta due volte?** (A)
+**3. La password va scritta due volte?** (A) → **Deciso: una volta sola, con «Mostra».**
 - Figma: solo email e password, con «Mostra». L'app: la password due volte.
 - Proposta: togliere il secondo campo (una cosa in meno per i 25 invitati della pilota).
 - Serve: solo testo. [Figma 1485-870](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1485-870)
 
-**4. Schermata «Scegli la lingua» prima della registrazione** (A)
+**4. Schermata «Scegli la lingua» prima della registrazione** (A) → **Deciso: niente schermata; alla prima apertura la lingua del telefono, poi l'interruttore IT/EN.**
 - Figma (solo nel blocco inglese): schermata con «English» e «Italiano». L'app: interruttore IT/EN in alto, e parte sempre in italiano anche se il telefono è in inglese.
 - Proposta: tenere l'interruttore, senza schermata in più; se vuoi, l'app parte in inglese quando il telefono è in inglese.
 - Serve: solo testo. [Figma 1652-965](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1652-965)
 
-**5. «Prossime gare» nel Profilo: le mie o tutte?** (B)
+**5. «Prossime gare» nel Profilo: le mie o tutte?** (B) → **Deciso: le mie gare, come Figma, prima della pilota.**
 - Figma mostra le mie gare: card blu «La tua prossima gara», «Lobby ›», «In lista d'attesa · 5°»; chi non ha gare vede «Ancora nessuna gara… Trova la tua prima gara». L'app mostra le prossime 3 gare pubblicate, anche se non sei iscritto.
 - Proposta: fare come Figma (l'app legge già le mie iscrizioni), possibilmente prima della pilota.
 - Serve: solo testo e pagina. [Figma 1657-965](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1657-965) [Figma 1657-2295](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1657-2295)
 
-**6. «Le mie gare»: variazione del rating e XP** (B)
+**6. «Le mie gare»: variazione del rating e XP** (B) → **Deciso: sì, pronti per i risultati della pilota (script di sola lettura).**
 - Figma: due pagine (gare passate e prossime), riepilogo (Gare, Podi, XP), gare per mese con la variazione («+24», «Cresta · 588 › 612»). L'app: una pagina con due schede, senza variazione né XP perché il database non li dà nella stessa lettura.
 - Proposta: aggiungere variazione e XP quando il database li dà; tenere le due schede.
 - Serve: Luca e database. [Figma 1657-1271](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1657-1271) [Figma 1658-2441](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1658-2441)
 
-**7. Il regolamento si accetta in ogni iscrizione?** (C)
+**7. Il regolamento si accetta in ogni iscrizione?** (C) → **Deciso: sì, in ogni iscrizione; da far vedere all'avvocato.**
 - Figma: «Accetto il regolamento di gara · Leggi ›» in ogni iscrizione. L'app lo chiede solo per la gara pilota. Il regolamento generale PEAQ ora esiste.
 - Proposta: sì, in tutte le gare con iscrizione (il pulsante dice «Accetta il regolamento di gara» finché la casella è vuota).
 - Serve: solo testo; avvocato per sicurezza. [Figma 1485-2888](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1485-2888)
 
-**8. Elimina account: che fine fanno le iscrizioni future?** (S)
+**8. Elimina account: che fine fanno le iscrizioni future?** (S) → **Deciso: prima si annullano le iscrizioni, con le regole di sempre; l'app lo chiede prima di eliminare.**
 - Figma promette: «Le iscrizioni alle prossime gare vengono annullate e rimborsate». L'app non dice niente delle iscrizioni (i risultati restano senza nome, pettorale libero subito) e i rimborsi li fa un admin a mano.
 - Proposta: decidere se l'eliminazione annulla le iscrizioni e mette i pagamenti «da rimborsare», poi scriverlo nel foglio di conferma.
 - Serve: Luca e database; avvocato per la promessa di rimborso. [Figma 1672-1304](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1672-1304)
 
-**9. Di quanto è salito o sceso il rating (classifiche)** (G)
+**9. Di quanto è salito o sceso il rating (classifiche)** (G) → **Deciso: sì, dopo la pilota.**
 - Figma: «▲ 14 in 30 giorni» in alto, una freccetta accanto a ogni atleta, «▲ 21 dopo Night 10K» dopo una gara. L'app non ha il numero: il database dà solo il rating di oggi.
 - Proposta: chiedere a Luca di calcolarlo dai risultati degli ultimi 30 giorni, oppure toglierlo da Figma.
 - Serve: Luca e database. [Figma 1657-2111](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=1657-2111)
 
-**10. Giorno di gara al banco: cosa serve davvero allo staff** (E)
+**10. Giorno di gara al banco: cosa serve davvero allo staff** (E) → **Deciso: per la pilota basta così; il funzionamento senza rete è una richiesta per Luca dopo la pilota.**
 - Figma: «pettorale consegnato» (prima gara o nuova lega), «non partito», funzionamento senza rete, lista di partenza esportabile. L'app: check-in, «Ritirato» (deciso l'8 dicembre) e CSV negli Iscritti.
 - Domande: con il pettorale stampato per ogni gara serve ancora «pettorale consegnato»? Serve «non partito» al banco? Serve il funzionamento senza rete (campo senza copertura a Le Chiuse)?
 - Proposta: per la pilota basta quello che c'è; tenere «senza rete» come richiesta per Luca.

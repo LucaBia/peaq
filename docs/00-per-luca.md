@@ -90,7 +90,7 @@ Le stesse soglie e gli XP sono anche nel codice (`lib/app/rating.ts`) e nella si
 
 ## Da sapere
 
-- **Non c'è ancora**: pagamento dentro l'app, notifiche push, chat in tempo reale (la lobby si rilegge ogni 10 secondi), filtri della ricerca gare, avviso a chi invita quando riceve il premio, lettura del QR da iPhone (su Safari si cerca per nome o pettorale).
+- **Non c'è ancora**: pagamento dentro l'app, notifiche push, chat in tempo reale (la lobby si rilegge ogni 10 secondi), filtri della ricerca gare, avviso a chi invita quando riceve il premio, lettura del QR da iPhone (su Safari si cerca per nome o pettorale), check-in senza rete (richiesta di Giovanni per dopo la pilota, decisione del 9 dicembre in `docs/06`).
 - **Non provato dal vivo** (solo prove a secco e test): accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, chat, club e uscite, check-in, pubblicazione e correzione dei risultati.
 - **Lavori automatici**: dallo script 33 lista d'attesa, classifica dei club del lunedì e conservazione di segnalazioni e sospensioni vanno da soli. Restano a mano i **certificati da cancellare** (sono file: Supabase li cancella solo dallo Storage, quindi dal pannello; «Da sistemare» li conta) e i pagamenti «da pagare» (nessuna scadenza, decisione del 7 dicembre).
 - **Messaggi agli iscritti** e avvisi nuovi: il sito vecchio non li mostra. Non mandarne prima del merge.

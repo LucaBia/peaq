@@ -4,18 +4,19 @@ Aggiornato al 9 dicembre 2026. Prima di implementare una di queste parti, chiede
 
 ## Confronto con Figma e accessibilità (9 dicembre)
 
-Ogni schermata dell'app è stata confrontata con Figma «App Finale» (italiano e inglese) e con il pannello «Admin», e ne è stata controllata l'accessibilità (contrasto, testo da 11 pt, zone da toccare di 44 pt, nomi per i lettori di schermo, tastiera). Le differenze chiare sono già corrette; le 103 scelte rimaste, con una proposta per ognuna e i link a Figma, sono in `docs/08-confronto-figma.md`. Le più importanti:
+Ogni schermata dell'app è stata confrontata con Figma «App Finale» (italiano e inglese) e con il pannello «Admin», e ne è stata controllata l'accessibilità (contrasto, testo da 11 pt, zone da toccare di 44 pt, nomi per i lettori di schermo, tastiera). Le differenze chiare sono già corrette; le 103 scelte rimaste, con una proposta per ognuna e i link a Figma, sono in `docs/08-confronto-figma.md` (le prime 10 sono decise, qui sotto; le altre sono ancora aperte).
 
-1. Tutorial, pagina 5: tenere il testo della pilota o tornare a quello di Figma (iscrizione, lobby, check-in).
-2. Genere facoltativo, come Figma, o obbligatorio, come oggi.
-3. Password scritta una volta sola, come Figma, invece di due.
-4. Schermata «Scegli la lingua» prima della registrazione, o solo l'interruttore IT/EN (e partire in inglese se il telefono è in inglese).
-5. «Prossime gare» nel Profilo: le mie gare, come Figma, invece delle prossime 3 gare per tutti.
-6. «Le mie gare» con variazione del rating e XP (servono dati dal database).
-7. Regolamento da accettare in ogni iscrizione, non solo nella pilota.
-8. Eliminare l'account annulla e rimborsa le iscrizioni future? Figma lo promette.
-9. Quanto è salito o sceso il rating nelle classifiche (servono dati dal database).
-10. Giorno di gara al banco: «pettorale consegnato», «non partito», funzionamento senza rete.
+Decise da Giovanni il 9 dicembre (da costruire):
+1. **Tutorial, pagina 5**: subito il testo di Figma («Dall'iscrizione alla partenza»: iscrizione in Eventi, lobby 24 ore prima, check-in dello staff), anche per gli invitati della pilota.
+2. **Genere**: resta obbligatorio, con «Preferisco non dirlo» (come oggi). Figma da aggiornare: togliere «(facoltativo)».
+3. **Password nella registrazione**: una volta sola, con «Mostra»; si toglie «Ripeti la password».
+4. **Lingua**: niente schermata «Scegli la lingua»; alla prima apertura l'app parte nella lingua del telefono (inglese o italiano), poi vale l'interruttore IT/EN. Figma da aggiornare: togliere A2b.
+5. **«Prossime gare» nel Profilo**: le gare dell'atleta come Figma (card «La tua prossima gara» con la lobby, lista d'attesa, «Trova la tua prima gara» per chi non ne ha), prima della pilota.
+6. **«Le mie gare»**: variazione del rating e XP di ogni gara, con il riepilogo, pronti per i risultati della pilota (script di sola lettura nel database).
+7. **Regolamento**: casella «Accetto il regolamento di gara · Leggi ›» in ogni iscrizione, mai già spuntata; da far vedere all'avvocato.
+8. **Eliminare l'account con gare future**: prima si annullano le iscrizioni, con le regole di sempre (rimborso solo nei tempi); l'app lo chiede prima di eliminare. Oggi le iscrizioni spariscono con l'account e il pagamento resta senza nome né gara (script nel database). Figma da aggiornare: togliere «vengono annullate e rimborsate».
+9. **Movimento del rating nelle classifiche** («▲ 14 in 30 giorni», frecce, «dopo Night 10K»): sì, dopo la pilota (script di sola lettura nel database).
+10. **Banco del giorno di gara**: per la pilota basta quello che c'è (check-in con il QR, «Ritirato», CSV; «non partito» con i risultati); niente «pettorale consegnato», perché il pettorale si stampa per ogni gara. Il funzionamento senza rete resta una richiesta per Luca dopo la pilota.
 
 Scelte già applicate dal confronto (da confermare): barra delle schede senza icone, come Figma; grigio #8A8F9C per interruttori spenti e caselle vuote (quello di Figma non arriva a 3:1); avvisi brevi in basso come Figma; titolo delle pagine a 28 pt; schede chiare dei club al 4% invece dell'8% perché il grigio si legga.
 
