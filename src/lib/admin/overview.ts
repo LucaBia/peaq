@@ -115,9 +115,11 @@ export const waitingList = (list: Registration[]) =>
 
 /**
  * A copy of a race to save as a new draft (Figma F1b «Duplicate»): same fields and same starts, no athletes. The
- * dates of the registrations are not copied: they belong to the date of the old race.
+ * dates of the registrations are not copied: they belong to the date of the old race. The programme of the day and
+ * the rules of the race (docs/sql/30) are copied when the race has them, as the form writes them.
  */
-export function duplicateEvent(e: AdminEvent, suffix: string): { input: EventInput; waves: WaveInput[] } {
+type ScriptColumns = { day_schedule?: string | null; race_rules?: string | null };
+export function duplicateEvent(e: AdminEvent & ScriptColumns, suffix: string): { input: EventInput & ScriptColumns; waves: WaveInput[] } {
   const title = `${e.title.slice(0, 120 - suffix.length - 1)} ${suffix}`;
   return {
     input: {
@@ -126,6 +128,7 @@ export function duplicateEvent(e: AdminEvent, suffix: string): { input: EventInp
       format: e.format, distance_m: e.distance_m, lap_m: e.lap_m, laps: e.laps, briefing: e.briefing, image_path: e.image_path, signup_mode: e.signup_mode,
       route_url: e.route_url ?? null,
       ...(e.elevation_m != null && { elevation_m: e.elevation_m }), ...(e.terrain != null && { terrain: e.terrain }),
+      ...(e.day_schedule != null && { day_schedule: e.day_schedule }), ...(e.race_rules != null && { race_rules: e.race_rules }),
       ...(e.signup_mode === "register" && { payment_url: e.payment_url ?? null, registration_opens_at: null, registration_closes_at: null }),
     },
     waves: e.event_waves.map((w) => ({ leagues: w.leagues, starts_at: w.starts_at })),

@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+import { CLUB_LOGOS } from "@/lib/app/clubLogos";
 import type { ClubColor, ClubEntry, ClubRole, ClubSport, ClubStatus, RankSport, ReportReason } from "@/lib/app/clubs";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 
@@ -49,8 +51,19 @@ export const adminClubs = {
   async detail(clubId: string): Promise<AdminClubDetail | null> { return ((await run("admin_club_detail", { _club_id: clubId })) as AdminClubDetail | null) ?? null; },
   /** active = visible, hidden = suspended, closed = closed for good. Members keep ratings and XP. */
   async setStatus(clubId: string, status: ClubStatus, reason: string): Promise<void> { await run("admin_set_club_status", { _club_id: clubId, _status: status, _reason: reason }); },
-  /** Takes the logo off a club (docs/sql/39), with a reason. */
-  async removeLogo(clubId: string, reason: string): Promise<void> { await run("admin_remove_club_logo", { _club_id: clubId, _reason: reason }); },
+  /**
+   * Takes the logo off a club (docs/sql/39), with a reason, then deletes its file from the public folder, as the captain's
+   * change of logo does: whoever has the address of the picture stops seeing it. The path is read first (afterwards the
+   * club has none); the file goes only once the database has said yes, and only a file of this club's own folder.
+   * Returns false when the file could not be deleted (the logo is off the club anyway).
+   */
+  async removeLogo(clubId: string, reason: string): Promise<boolean> {
+    const path = (await rows<{ club_id: string; logo_path: string }>(fn("club_logos")).catch(() => [])).find((r) => r.club_id === clubId)?.logo_path ?? null;
+    await run("admin_remove_club_logo", { _club_id: clubId, _reason: reason });
+    if (!path || !path.startsWith(`${clubId}/`)) return path === null;
+    const { error } = await supabase.storage.from(CLUB_LOGOS).remove([path]).catch((e: unknown) => ({ error: e }));
+    return !error;
+  },
   async rename(clubId: string, name: string, reason: string): Promise<void> { await run("admin_rename_club", { _club_id: clubId, _name: name, _reason: reason }); },
   async setCaptain(clubId: string, userId: string, reason: string): Promise<void> { await run("admin_set_club_captain", { _club_id: clubId, _user_id: userId, _reason: reason }); },
   async hidePost(postId: string, hidden: boolean, reason: string): Promise<void> { await run("admin_set_club_post_hidden", { _post_id: postId, _hidden: hidden, _reason: reason }); },

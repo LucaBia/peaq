@@ -35,10 +35,11 @@ function ClubDetailPage() {
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "club", clubId] }); qc.invalidateQueries({ queryKey: ["admin", "clubs"] }); };
   const fail = (e: unknown) => setErr(/name_taken/.test(errorCode(e)) ? ta.nameTaken : /already_open/.test(errorCode(e)) ? ta.alreadyOpen : t.admin.saveError);
   const apply = useMutation({
-    mutationFn: (a: Ask) => a.k === "status" ? adminClubs.setStatus(clubId, a.status, reason.trim()) : a.k === "rename" ? adminClubs.rename(clubId, name, reason.trim())
-      : a.k === "logo" ? adminClubs.removeLogo(clubId, reason.trim()).then(() => loadClubLogos(true))
+    // The logo also loses its file (lib/admin/clubs.ts): `false` when the file stayed in the folder.
+    mutationFn: async (a: Ask): Promise<boolean | void> => a.k === "status" ? adminClubs.setStatus(clubId, a.status, reason.trim()) : a.k === "rename" ? adminClubs.rename(clubId, name, reason.trim())
+      : a.k === "logo" ? adminClubs.removeLogo(clubId, reason.trim()).then(async (gone) => { await loadClubLogos(true); return gone; })
       : a.k === "captain" ? adminClubs.setCaptain(clubId, a.m.user_id, reason.trim()) : adminClubs.hidePost(a.p.id, !a.p.hidden, reason.trim()),
-    onSuccess: () => { setAsk(null); refresh(); }, onError: fail,
+    onSuccess: (gone) => { setAsk(null); refresh(); if (gone === false) setErr(ta.logoFileLeft); }, onError: fail,
   });
   const review = useMutation({ mutationFn: ({ id, status }: { id: string; status: ContentReportStatus }) => adminClubs.reviewReport(id, status), onSuccess: refresh, onError: (e) => { fail(e); refresh(); } });
   const open = (a: Ask) => { setReason(""); setName(club.data?.name ?? ""); setErr(null); apply.reset(); setAsk(a); };

@@ -114,6 +114,13 @@ describe("duplicateEvent", () => {
     expect(copy.waves).toEqual([{ leagues: ["valle", "collina"], starts_at: START }]);
     expect("status" in copy.input || "signup_open" in copy.input || "id" in copy.input).toBe(false);
   });
+  it("copies the programme of the day and the rules of the race when the race has them (docs/sql/30)", () => {
+    const copy = duplicateEvent({ ...event(), day_schedule: "15:30 ritrovo\n16:05 via", race_rules: "Cambio nella zona prima della linea." } as AdminEvent, "(copia)");
+    expect(copy.input).toMatchObject({ day_schedule: "15:30 ritrovo\n16:05 via", race_rules: "Cambio nella zona prima della linea." });
+    // Without them (empty, or before the script) the copy doesn't send the two columns.
+    const plain = duplicateEvent({ ...event(), day_schedule: null } as AdminEvent, "(copia)");
+    expect("day_schedule" in plain.input || "race_rules" in plain.input).toBe(false);
+  });
   it("keeps the title within 120 characters and leaves payment fields alone on a free confirmation", () => {
     const copy = duplicateEvent(event({ title: "x".repeat(120) }), "(copia)");
     expect(copy.input.title).toHaveLength(120);
