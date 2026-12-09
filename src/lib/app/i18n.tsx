@@ -281,6 +281,15 @@ const it = {
     downloadPartial: "File salvato, ma alcune parti non si sono potute leggere: nel file sono elencate. Riprova tra poco per averle tutte.",
   },
   races: { title: "Le mie gare", all: "Tutte le gare", next: "Prossime", done: "Fatte", noneDone: "Non hai ancora finito una gara.", mine: { toPay: "Da pagare", waiting: "In lista d'attesa", offered: "Posto offerto: confermalo" }, status: { dnf: "Ritirato", dns: "Non partito", dsq: "Squalificato", finished: "Arrivato" } },
+  // Le mie gare nel Profilo (Figma B1) e in «Le mie gare» (B3), decise il 9 dicembre.
+  mieGare: {
+    seeAll: "Vedi tutte", next: "La tua prossima gara", today: "Oggi", tomorrow: "Domani", inDays: "Tra {n} giorni", lobby: "Lobby", info: "Info",
+    startWith: "Parti con {league}", lobbyOpen: "lobby aperta", lobbyOn: "la lobby apre il {date}", lobbyAt: "la lobby apre alle {time}",
+    waiting: "In lista d'attesa · {n}", inLine: "Sei {n} in lista",
+    firstLabel: "Prossima gara", firstTitle: "Ancora nessuna gara", firstSub: "Fai una gara per avere il tuo primo vero rating.", firstCta: "Trova la tua prima gara",
+    noneTitle: "Nessuna gara in programma", noneSub: "Le gare a cui ti iscrivi compaiono qui.",
+    rating: "Rating", unchanged: "invariato", ratingSr: "Rating {delta}, da {a} a {b}", ratingSameSr: "Rating invariato, {n}", inLeague: "in {league}",
+  },
   inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", offer: "Si è liberato un posto in {race}: hai 12 ore", offerAny: "Si è liberato un posto in una gara: hai 12 ore", unread: "Non letta", stage: "Hai raggiunto una nuova Tappa", message: "Messaggio da PEAQ · {race}", messageAny: "Messaggio da PEAQ", today: "Oggi", earlier: "Precedenti" },
   soc: {
     title: "Atleti", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
@@ -1414,6 +1423,14 @@ const en: AppDict = {
     downloadPartial: "File saved, but some parts could not be read: the file lists them. Try again in a moment to get them all.",
   },
   races: { title: "My races", all: "See all races", next: "Upcoming", done: "Done", noneDone: "You haven't finished a race yet.", mine: { toPay: "To pay", waiting: "On the waiting list", offered: "Spot offered: confirm it" }, status: { dnf: "Did not finish", dns: "Did not start", dsq: "Disqualified", finished: "Finished" } },
+  mieGare: {
+    seeAll: "See all", next: "Your next race", today: "Today", tomorrow: "Tomorrow", inDays: "In {n} days", lobby: "Lobby", info: "Info",
+    startWith: "You start with {league}", lobbyOpen: "lobby open", lobbyOn: "lobby opens {date}", lobbyAt: "lobby opens at {time}",
+    waiting: "On the waiting list · {n}", inLine: "You're {n} in line",
+    firstLabel: "Next race", firstTitle: "No races yet", firstSub: "Join a race at your level to get your first real rating.", firstCta: "Find your first race",
+    noneTitle: "No races coming up", noneSub: "The races you sign up for show up here.",
+    rating: "Rating", unchanged: "unchanged", ratingSr: "Rating {delta}, from {a} to {b}", ratingSameSr: "Rating unchanged, {n}", inLeague: "in {league}",
+  },
   inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", offer: "A spot has freed up in {race}: you have 12 hours", offerAny: "A spot has freed up in a race: you have 12 hours", unread: "Unread", stage: "You reached a new Stage", message: "Message from PEAQ · {race}", messageAny: "Message from PEAQ", today: "Today", earlier: "Earlier" },
   soc: {
     title: "Athletes", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",

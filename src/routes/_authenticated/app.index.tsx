@@ -9,9 +9,8 @@ import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { currentUserIsAdmin } from "@/lib/admin/api";
 import { CLUBS_OPEN, clubsService } from "@/lib/app/clubs";
-import { eventsService, isUpcoming } from "@/lib/app/events";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
-import { statsService } from "@/lib/app/stats";
+import { statsService, useMyUpcoming } from "@/lib/app/stats";
 import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/")({
@@ -37,7 +36,9 @@ function Profile() {
   // Only the count of unread notifications, for the number on the bell; refreshed every minute and when the app comes back.
   const inbox = useQuery({ queryKey: ["inbox-unread", user.id], queryFn: () => accountService.notifications(), refetchInterval: 60_000 });
   const social = useQuery({ queryKey: ["social", "counts", user.id], queryFn: () => socialService.counts(user.id), enabled: SOCIAL_OPEN });
-  const events = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
+  // «Prossime gare» (Figma B1): my races still to come, with the status of each, the league I start with and my place on
+  // the waiting list (decided on 9 December: my races, not all the published ones).
+  const next = useMyUpcoming(user.id);
   // «Nuova Tappa» (docs/sql/23): shown once, in place of the Profile, until «Grande!» marks it read.
   const stage = useQuery({ queryKey: ["stage-notice", user.id], queryFn: () => accountService.stageNotice(user.id) });
   const [closing, setClosing] = useState(false);
@@ -59,7 +60,7 @@ function Profile() {
   const icon = "flex size-11 items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-current";
   const unread = (inbox.data ?? []).filter((n) => n.unread).length;
   const offline = !online || q.isError || q.fetchStatus === "paused";
-  const retry = () => { void q.refetch(); void events.refetch(); void inbox.refetch(); if (SOCIAL_OPEN) void social.refetch(); };
+  const retry = () => { void q.refetch(); next.retry(); void inbox.refetch(); if (SOCIAL_OPEN) void social.refetch(); };
   if (stage.data) {
     const notice = stage.data;
     // If marking it read fails the notice closes all the same, and comes back at the next visit.
@@ -75,8 +76,8 @@ function Profile() {
   return (
     <>
     <ProfileScreen bib={p.bib_number} username={p.username ?? ""} ratings={ratings} level={progression?.level ?? 1} xp={progression?.xp ?? 0}
-      racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN} upcoming={(events.data ?? []).filter(isUpcoming).slice(0, 3)}
-      onUpcomingRetry={events.isError && !events.data ? () => events.refetch() : undefined}
+      racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN}
+      upcoming={next.upcoming} mine={next.mine} onUpcomingRetry={next.failed ? next.retry : undefined}
       club={club.isSuccess ? club.data : undefined} lastDelta={lastDelta}
       actions={<>
         {isAdmin.data && <Link to="/admin" aria-label={t.set.admin} className={icon}><Shield className="size-5" /></Link>}

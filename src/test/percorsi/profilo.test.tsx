@@ -4,9 +4,9 @@ import { AthletesScreen } from "@/components/app/Athletes";
 import { RatingGuide, StageGuide } from "@/components/app/Guides";
 import { ProfileScreen, type ProfileRating } from "@/components/app/Profile";
 import { InboxScreen, RacesScreen, StatsScreen } from "@/components/app/Stats";
-import type { RaceResult, RatingPoint } from "@/lib/app/stats";
+import type { MyRace, RaceResult, RatingPoint } from "@/lib/app/stats";
 import type { AthleteRow } from "@/lib/app/social";
-import { gara, mostra } from "@/test/aiuti";
+import { gara, mostra, tra } from "@/test/aiuti";
 
 /**
  * Area B dopo il confronto con Figma (9 dicembre): Profilo (B1), I miei numeri (B2), Tappa (B7), Come funziona il
@@ -63,28 +63,158 @@ describe("I miei numeri (Figma B2)", () => {
   });
 });
 
+describe("Prossime gare nel Profilo (Figma B1, deciso il 9 dicembre: le mie gare)", () => {
+  const profilo = (over: Partial<Parameters<typeof ProfileScreen>[0]> = {}) =>
+    <ProfileScreen bib={236} username="giometto" ratings={[rating()]} level={7} xp={2310} racesDone={20} upcoming={[]} {...over} />;
+  // Night 10K tra 5 ore: la lobby (aperta da 24 ore prima del via) è già aperta.
+  const night = gara({ id: "e1", title: "Night 10K", startsAt: tra(5), location: "Milano" });
+  const grappa = gara({ id: "e2", title: "Monte Grappa Hill Run", startsAt: "2031-11-15T08:00:00Z", location: "Bassano" });
+  const panettone = gara({ id: "e3", title: "Panettone Run 10K", startsAt: "2031-12-06T09:00:00Z", location: "Milano" });
+
+  it("la prima gara con il posto è la card blu, con «Lobby ›» a lobby aperta; le altre dicono il posto in lista e quando apre la lobby", async () => {
+    await mostra(profilo({ upcoming: [night, grappa, panettone], mine: {
+      e1: { status: "confirmed", league: "cresta" }, e2: { status: "waiting", league: "cresta", waitingPosition: 5 }, e3: { status: "confirmed", league: "cresta" },
+    } }));
+    expect(screen.getByText("La tua prossima gara")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Night 10K" }).getAttribute("href")).toBe("/app/events/e1");
+    expect(screen.getByRole("link", { name: "Lobby · Night 10K" }).getAttribute("href")).toBe("/app/events/e1/lobby");
+    expect(screen.getByText("Parti con Cresta · lobby aperta")).toBeTruthy();
+    expect(screen.getByText(/^(Oggi|Domani)$/)).toBeTruthy();
+    const attesa = screen.getByRole("link", { name: /Monte Grappa Hill Run/ });
+    expect(attesa.getAttribute("href")).toBe("/app/events/e2");
+    expect(attesa.textContent).toContain("In lista d'attesa · 5°");
+    expect(screen.getByRole("link", { name: /Panettone Run 10K/ }).textContent).toContain("La lobby apre il 5 dic");
+    expect(screen.getByRole("link", { name: "Vedi tutte" }).getAttribute("href")).toBe("/app/races");
+  });
+
+  it("senza un posto confermato niente card blu: da pagare e posto offerto stanno nell'elenco", async () => {
+    await mostra(profilo({ upcoming: [grappa, panettone], mine: { e2: { status: "pending_payment", league: "cresta" }, e3: { status: "offered", league: null } } }));
+    expect(screen.queryByText("La tua prossima gara")).toBeNull();
+    expect(screen.getByRole("link", { name: /Monte Grappa Hill Run/ }).textContent).toContain("Da pagare");
+    expect(screen.getByRole("link", { name: /Panettone Run 10K/ }).textContent).toContain("Posto offerto: confermalo");
+  });
+
+  it("la card blu dice quanti giorni mancano; senza lobby aperta è tutta un link alla gara e «Info ›» è solo un segno", async () => {
+    await mostra(profilo({ upcoming: [grappa], mine: { e2: { status: "confirmed", league: "passo" } } }));
+    expect(screen.getByText(/^Tra \d+ giorni$/)).toBeTruthy();
+    expect(screen.getByText("Parti con Passo · la lobby apre il 14 nov")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Lobby/ })).toBeNull();
+    expect(screen.getByText("Info").closest("[aria-hidden]")).toBeTruthy();
+  });
+
+  it("con corsa e bici le gare seguono l'interruttore, come Figma B1 Run e Bike", async () => {
+    const gravel = gara({ id: "b1", title: "Colli Berici Gravel", discipline: "bike", startsAt: "2031-11-21T09:00:00Z", location: "Vicenza" });
+    await mostra(profilo({ ratings: [rating(), rating({ discipline: "bike", rating: 438, league: "passo" })], upcoming: [grappa, gravel],
+      mine: { e2: { status: "confirmed", league: "cresta" }, b1: { status: "confirmed", league: "passo" } } }));
+    expect(screen.getByRole("link", { name: "Monte Grappa Hill Run" })).toBeTruthy();
+    expect(screen.queryByText("Colli Berici Gravel")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Bici" }));
+    expect(screen.getByRole("link", { name: "Colli Berici Gravel" })).toBeTruthy();
+    expect(screen.queryByText("Monte Grappa Hill Run")).toBeNull();
+  });
+
+  it("chi non ha mai corso: «Ancora nessuna gara» e «Trova la tua prima gara», che porta a Eventi (Figma B1 · nuovo iscritto)", async () => {
+    await mostra(profilo({ racesDone: 0 }));
+    expect(screen.getByRole("heading", { name: "Prossima gara" })).toBeTruthy();
+    expect(screen.getByText("Ancora nessuna gara")).toBeTruthy();
+    expect(screen.getByText("Fai una gara per avere il tuo primo vero rating.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Trova la tua prima gara" }).getAttribute("href")).toBe("/app/events");
+  });
+
+  it("chi ha già corso e non ha gare in programma non legge «primo vero rating»", async () => {
+    await mostra(profilo());
+    expect(screen.getByText("Nessuna gara in programma")).toBeTruthy();
+    expect(screen.queryByText("Ancora nessuna gara")).toBeNull();
+    expect(screen.getByRole("link", { name: "Trova una gara" }).getAttribute("href")).toBe("/app/events");
+  });
+
+  it("mentre le gare si leggono gira la rotella: non dice «nessuna gara»", async () => {
+    await mostra(profilo({ upcoming: undefined, racesDone: 0 }));
+    expect(screen.getByRole("status").textContent).toContain("Caricamento…");
+    expect(screen.queryByText("Ancora nessuna gara")).toBeNull();
+  });
+
+  it("la landing passa solo la gara di esempio, senza iscrizioni: è la prossima gara", async () => {
+    await mostra(profilo({ upcoming: [grappa] }));
+    expect(screen.getByText("La tua prossima gara")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Monte Grappa Hill Run" })).toBeTruthy();
+    expect(screen.getByText("La lobby apre il 14 nov")).toBeTruthy();
+  });
+});
+
 describe("Le mie gare (Figma B3)", () => {
-  it("prossime: il giorno sul riquadro e lo stato con i colori della scheda Eventi (verde mio, blu ancora aperto)", async () => {
+  it("prossime: il giorno sul riquadro, lo stato con i colori della scheda Eventi e accanto lega e lobby, o il posto in lista", async () => {
     const night = gara({ id: "e1", title: "Night 10K", startsAt: "2031-11-10T18:15:00Z", location: "Milano", distanceM: 10000, signup: "register" });
     const grappa = gara({ id: "e2", title: "Monte Grappa Hill Run", startsAt: "2031-11-15T08:00:00Z", location: "Bassano", signup: "register" });
-    await mostra(<RacesScreen upcoming={[night, grappa]} results={[]} mine={{ e1: "confirmed", e2: "waiting" }} />);
+    await mostra(<RacesScreen upcoming={[night, grappa]} results={[]} mine={{ e1: { status: "confirmed", league: "cresta" }, e2: { status: "waiting", league: null, waitingPosition: 5 } }} />);
     const riga = screen.getByRole("link", { name: /Night 10K/ });
     expect(riga.textContent).toContain("10nov");
     expect(riga.textContent).toContain("Milano · 10 km");
     expect(screen.getByText("Iscritto").className).toContain("bg-success");
+    expect(screen.getByText("Parti con Cresta · la lobby apre il 9 nov")).toBeTruthy();
     expect(screen.getByText("In lista d'attesa").className).toContain("bg-primary");
+    expect(screen.getByText("Sei 5° in lista")).toBeTruthy();
+    // Una sola disciplina: niente Corsa/Bici.
+    expect(screen.queryByRole("button", { name: "Bici" })).toBeNull();
   });
 
-  it("fatte: il posto nel cerchio, distanza e tempo per le proprie gare, la parola per chi si è ritirato", async () => {
-    const fatte: RaceResult[] = [
-      { sport: "run", status: "finished", position: 3, distanceM: 10000, timeMs: 2_478_000, eventTitle: "Colli Euganei 10K", at: "2026-10-12T08:00:00Z" },
-      { sport: "run", status: "dnf", position: null, distanceM: 8000, timeMs: null, eventTitle: "Padova Night Run", at: "2026-09-28T18:00:00Z" },
-    ];
-    await mostra(<RacesScreen upcoming={[]} results={fatte} />);
+  // Gare del 2025: il mese si scrive con l'anno, qualunque sia il giorno in cui girano le prove.
+  const fatte: RaceResult[] = [
+    { sport: "run", status: "finished", position: 3, distanceM: 10000, timeMs: 2_478_000, eventTitle: "Colli Euganei 10K", at: "2025-10-12T08:00:00Z", eventId: "e1" },
+    { sport: "run", status: "dnf", position: null, distanceM: 8000, timeMs: null, eventTitle: "Padova Night Run", at: "2025-09-28T18:00:00Z", eventId: "e2" },
+    { sport: "run", status: "finished", position: 2, distanceM: 5000, timeMs: 1_198_000, eventTitle: "Brenta River 5K", at: "2025-09-14T08:00:00Z", eventId: "e3" },
+  ];
+  const corsa = (over: Partial<MyRace>): MyRace => ({ eventId: "e1", sport: "run", title: null, at: null, status: "finished", place: null, rated: true, ratingBefore: 588, ratingAfter: 612,
+    league: "cresta", leagueAfter: "cresta", promoted: false, xp: 0, km: null, ...over });
+
+  it("fatte, prima dello script 34: le gare per mese con posto, distanza e tempo; il riepilogo senza XP; ogni gara apre il suo risultato", async () => {
+    await mostra(<RacesScreen upcoming={[]} results={fatte} extra={null} />);
     fireEvent.click(screen.getByRole("button", { name: "Fatte" }));
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Ottobre 2025", "Settembre 2025"]);
+    expect(screen.getAllByRole("term").map((x) => x.textContent)).toEqual(["Gare", "Podi"]);
+    expect(screen.getAllByRole("definition").map((x) => x.textContent)).toEqual(["2", "2"]);
     expect(screen.getByText("3°")).toBeTruthy();
-    expect(screen.getByText("12 ott 2026 · Corsa · 10 km · 41:18")).toBeTruthy();
-    expect(screen.getByText("28 set 2026 · Corsa · 8 km · Ritirato")).toBeTruthy();
+    expect(screen.getByText("12 ott · 10 km · 41:18")).toBeTruthy();
+    expect(screen.getByText("28 set · 8 km · Ritirato")).toBeTruthy();
+    expect(screen.queryByText("Rating")).toBeNull();
+    expect(screen.getByRole("link", { name: /Colli Euganei 10K/ }).getAttribute("href")).toBe("/app/events/e1/result");
+  });
+
+  it("fatte, con lo script 34: variazione con segno e colore, lega con il rating prima e dopo, XP di ogni gara e nel riepilogo", async () => {
+    const extra = {
+      e1: corsa({ eventId: "e1", place: 3, xp: 223 }),
+      e2: corsa({ eventId: "e2", status: "dnf", ratingBefore: 594, ratingAfter: 588, xp: 30 }),
+      // Meno di 5 classificati nella partenza: il rating non si muove.
+      e3: corsa({ eventId: "e3", place: 2, rated: false, ratingBefore: 571, ratingAfter: 571, xp: 165 }),
+    };
+    await mostra(<RacesScreen upcoming={[]} results={fatte} extra={extra} />);
+    fireEvent.click(screen.getByRole("button", { name: "Fatte" }));
+    expect(screen.getAllByRole("term").map((x) => x.textContent)).toEqual(["Gare", "Podi", "XP guadagnati"]);
+    expect(screen.getAllByRole("definition").map((x) => x.textContent)).toEqual(["2", "2", "418"]);
+    expect(screen.getByText("+24").className).toContain("text-success");
+    expect(screen.getByText("−6").className).toContain("text-destructive");
+    // Cresta su bianco: il rosso della lega, che arriva a 4,5:1.
+    expect(screen.getByText("Cresta · 588 › 612").style.color).toBe("rgb(225, 35, 45)");
+    expect(screen.getByText("12 ott · 10 km · 41:18 · +223 XP")).toBeTruthy();
+    expect(screen.getByText("28 set · 8 km · Ritirato · +30 XP")).toBeTruthy();
+    expect(screen.getByText("invariato")).toBeTruthy();
+    expect(screen.getByText("Cresta · 571")).toBeTruthy();
+    // Il lettore di schermo legge una frase, non la freccia.
+    const riga = screen.getByRole("link", { name: /Colli Euganei 10K/ });
+    expect(riga.textContent).toContain("Rating +24, da 588 a 612, in Cresta");
+    expect(screen.getByRole("link", { name: /Brenta River 5K/ }).textContent).toContain("Rating invariato, 571, in Cresta");
+  });
+
+  it("corsa e bici: Corsa/Bici divide le gare fatte e il riepilogo", async () => {
+    const bici: RaceResult = { sport: "bike", status: "finished", position: 5, distanceM: 32000, timeMs: null, eventTitle: "Monte Venda Climb", at: "2025-10-04T08:00:00Z", eventId: "b1" };
+    await mostra(<RacesScreen upcoming={[]} results={[...fatte, bici]} extra={{ b1: corsa({ eventId: "b1", sport: "bike", league: "passo", ratingBefore: 447, ratingAfter: 438, xp: 132 }) }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Fatte" }));
+    expect(screen.queryByText("Monte Venda Climb")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Bici" }));
+    expect(screen.getByText("Monte Venda Climb")).toBeTruthy();
+    expect(screen.queryByText("Colli Euganei 10K")).toBeNull();
+    expect(screen.getAllByRole("definition").map((x) => x.textContent)).toEqual(["1", "0", "132"]);
+    expect(screen.getByText("Passo · 447 › 438").style.color).toBe("rgb(179, 85, 0)");
   });
 });
 

@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import { dateParts, type AppEvent } from "@/lib/app/events";
-import { fmt, useAppLang } from "@/lib/app/i18n";
+import { dateParts, matchesSport, type AppEvent } from "@/lib/app/events";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
+import { lobbyPhaseAt } from "@/lib/app/lobby";
 import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
+import { capital, daysTo, lobbyPhrase, spotHeld, type MyUpcoming } from "@/lib/app/stats";
 import { cn } from "@/lib/utils";
 import { Counters } from "./Athletes";
 import { Crest } from "./Clubs";
-import { Notice, PrimaryButton, Segmented } from "./ui";
+import { ButtonLink, Loading, Notice, PrimaryButton, Segmented } from "./ui";
 
 type Sport = "run" | "bike";
 export type ProfileRating = { discipline: string; rating: number; league: string; provisional: boolean; placement_races_completed: number; placement_races_required: number };
@@ -18,12 +20,19 @@ const card = "block rounded-3xl border p-5 transition-colors hover:bg-muted/50 f
 /** A change of rating as it is read aloud: +24, −9 (a real minus), 0; with an arrow, so the colour is not the only sign. */
 const deltaText = (n: number) => `${n > 0 ? "▲" : n < 0 ? "▼" : "•"} ${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
 
-/** Profile tab: league-coloured top with the bib number, the counters right under it, then rating, Stage and upcoming races. */
-export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, followers = 0, following = 0, socialLinks = false, upcoming, onUpcomingRetry, actions, club, lastDelta }: {
+/** Profile tab: league-coloured top with the bib number, the counters right under it, then rating, Stage and my next races. */
+export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, followers = 0, following = 0, socialLinks = false, upcoming, mine, onUpcomingRetry, actions, club, lastDelta }: {
   /** The line under the counters: the athlete's club, or «join a club» with null. Left out (undefined), no line. */
   club?: { id: string; name: string; color: string } | null | undefined;
-  bib: number | null; username: string; ratings: ProfileRating[]; level: number; xp: number; racesDone: number; upcoming: AppEvent[]; actions?: ReactNode;
-  /** Set when the races could not be loaded: an error with "try again" instead of "no races scheduled". */
+  bib: number | null; username: string; ratings: ProfileRating[]; level: number; xp: number; racesDone: number; actions?: ReactNode;
+  /**
+   * My races still to come, soonest first (see `upcomingMine`); undefined while they are read. The landing passes a
+   * sample race without `mine`: every race given is then one where I have a spot.
+   */
+  upcoming: AppEvent[] | undefined;
+  /** My registration to each race of `upcoming`, by race id: status, league I start with, place on the waiting list. */
+  mine?: Record<string, MyUpcoming> | undefined;
+  /** Set when the races could not be loaded: an error with "try again" instead of "no races". */
   onUpcomingRetry?: (() => void) | undefined;
   followers?: number; following?: number;
   /** Followers and Following open their lists: only once following is switched on (see lib/app/social.ts). */
@@ -31,7 +40,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
   /** How much the last race moved the rating of each sport (Figma B1 «▲ +24 nell'ultima gara»): left out until it is read. */
   lastDelta?: Partial<Record<Sport, number | undefined>> | undefined;
 }) {
-  const { t, lang } = useAppLang();
+  const { t } = useAppLang();
   const sports = (["run", "bike"] as const).filter((s) => ratings.some((r) => r.discipline === s));
   const [sport, setSport] = useState<Sport>(sports[0] ?? "run");
   const r = ratings.find((x) => x.discipline === sport);
@@ -105,30 +114,124 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
           <p className="mt-3 text-xs text-muted-foreground">{nextPrize ? fmt(t.prof.nextPrize, { n: nextPrize.s, prize: nextPrize.t }) : t.prof.allPrizes}</p>
         </Link>
 
-        <section className="pt-3">
-          <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{t.prof.nextRaces}</h2>
-          {onUpcomingRetry ? <div className="mt-3 space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onUpcomingRetry}>{t.common.retry}</PrimaryButton></div>
-          : upcoming.length === 0 ? <p className="mt-2 px-1 text-sm text-muted-foreground">{t.app.noUpcoming}</p> : (
-            <ul className="mt-3 space-y-3">
-              {upcoming.map((e) => (
-                <li key={e.id}>
-                  <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="relative flex h-32 flex-col justify-between overflow-hidden rounded-3xl bg-black p-4 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                    <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/20 to-black/80" />
-                    <div className="relative flex items-start justify-between gap-2">
-                      {/* On its own dark chip: over a light photo the shade alone does not reach 4.5:1. */}
-                      <span className={cn(label, "rounded-full bg-black/60 px-2.5 py-1")}>{e.startsAt ? dateParts(e.startsAt, lang).full : t.ev.dateTbd}</span>
-                      {e.inviteOnly && <span className={cn(label, "rounded-full bg-white px-2.5 py-1 text-black")}>{t.ev.inviteOnly}</span>}
-                    </div>
-                    <div className="relative"><p className="font-display text-2xl uppercase leading-none">{e.title}</p><p className="mt-1 text-xs text-white/90">{e.location}</p></div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {/* With two sports the races follow the switch, as in Figma B1 Run and Bike; with one, all of them. */}
+        <NextRaces races={upcoming && (sports.length > 1 ? upcoming.filter((e) => matchesSport(e, sport)) : upcoming)} any={(upcoming?.length ?? 0) > 0}
+          mine={mine} racesDone={racesDone} onRetry={onUpcomingRetry} />
       </div>
     </main>
+  );
+}
+
+/**
+ * «Prossime gare» (Figma B1): my races still to come. The soonest where the spot is mine is the blue card «La tua prossima
+ * gara», with «Lobby ›» once its lobby is open; then two more at most, each with what is still open: the waiting list and
+ * my place in it, a spot offered, a payment to make, or when the lobby opens. «Vedi tutte ›» opens «Le mie gare».
+ * Without races: «Ancora nessuna gara» for who has never raced (Figma B1 · nuovo iscritto), otherwise «Nessuna gara in
+ * programma»; both lead to Events. `any`: I have races to come in some sport (maybe not the one on screen).
+ */
+function NextRaces({ races, any, mine, racesDone, onRetry }: {
+  races: AppEvent[] | undefined; any: boolean; mine: Record<string, MyUpcoming> | undefined; racesDone: number; onRetry: (() => void) | undefined;
+}) {
+  const { t } = useAppLang();
+  const title = <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{t.prof.nextRaces}</h2>;
+  if (onRetry) return <section className="space-y-3 pt-3">{title}<Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onRetry}>{t.common.retry}</PrimaryButton></section>;
+  if (!races) return <section className="pt-3">{title}<Loading /></section>;
+  if (races.length === 0) {
+    const first = racesDone === 0 && !any;
+    return (
+      <section className="mt-3 rounded-[1.75rem] border p-5">
+        <h2 className="font-light text-muted-foreground">{t.mieGare.firstLabel}</h2>
+        <p className="mt-1 text-2xl">{first ? t.mieGare.firstTitle : t.mieGare.noneTitle}</p>
+        <p className="mt-2 font-light">{first ? t.mieGare.firstSub : t.mieGare.noneSub}</p>
+        <ButtonLink to="/app/events" className="mt-4">{first ? t.mieGare.firstCta : t.inbox.find}</ButtonLink>
+      </section>
+    );
+  }
+  const now = Date.now();
+  // Without `mine` (the landing) every race given is one of mine with a spot.
+  const my = (e: AppEvent): MyUpcoming => mine?.[e.id] ?? { status: "confirmed", league: null };
+  const next = races.find((e) => spotHeld(my(e).status));
+  const others = races.filter((e) => e !== next).slice(0, next ? 2 : 3);
+  return (
+    <section className="space-y-3 pt-3">
+      <div className="flex items-center justify-between gap-3">
+        {title}
+        <Link to="/app/races" className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{t.mieGare.seeAll}<ChevronRight className="size-4" aria-hidden /></Link>
+      </div>
+      {next && <NextCard e={next} my={my(next)} now={now} />}
+      {others.length > 0 && (
+        <ul className="divide-y overflow-hidden rounded-[1.75rem] border">
+          {others.map((e) => <li key={e.id}><OtherRace e={e} my={my(e)} now={now} /></li>)}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** "mar 10 nov · 19:15 · Milano", or "Data da definire · Milano". */
+function useWhen() {
+  const { t, lang } = useAppLang();
+  return (e: AppEvent) => {
+    const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
+    return [d ? d.short : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ");
+  };
+}
+
+/**
+ * The blue card «La tua prossima gara» (Figma B1): how many days to go, where and when, the league I start with and the
+ * lobby. The whole card opens the race; once the lobby is open «Lobby ›» opens it, as a link of its own above the card.
+ */
+function NextCard({ e, my, now }: { e: AppEvent; my: MyUpcoming; now: number }) {
+  const { t, lang } = useAppLang();
+  const when = useWhen();
+  const days = daysTo(e.startsAt, now);
+  const chip = days === 0 ? t.mieGare.today : days === 1 ? t.mieGare.tomorrow : days != null && days > 1 ? fmt(t.mieGare.inDays, { n: days }) : null;
+  const open = lobbyPhaseAt(e.startsAt, now) === "open";
+  const note = [my.league ? fmt(t.mieGare.startWith, { league: t.leagues[my.league] }) : null, lobbyPhrase(t, lang, e.startsAt, now)].filter(Boolean).join(" · ");
+  const pill = "flex shrink-0 items-center gap-0.5 rounded-full bg-white px-4 text-[0.9375rem] font-medium text-primary";
+  return (
+    <div className="relative rounded-[1.75rem] bg-primary p-5 text-white">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-xs font-medium uppercase tracking-[0.08em] text-white/90">{t.mieGare.next}</p>
+        {chip && <span className={cn(label, "shrink-0 rounded-full bg-white/20 px-2.5 py-1")}>{chip}</span>}
+      </div>
+      <Link to="/app/events/$eventId" params={{ eventId: e.id }}
+        className="mt-1 block truncate text-[1.75rem] font-medium leading-tight outline-none after:absolute after:inset-0 after:rounded-[1.75rem] focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring">{e.title}</Link>
+      <div className="mt-1 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[0.9375rem] font-light text-white/90">{when(e)}</p>
+          {note && <p className="mt-1 text-[0.8125rem] text-white/90">{capital(note)}</p>}
+        </div>
+        {open ? (
+          // White focus ring: the blue one of the app would disappear on the blue card.
+          <Link to="/app/events/$eventId/lobby" params={{ eventId: e.id }} aria-label={`${t.mieGare.lobby} · ${e.title}`}
+            className={cn(pill, "relative z-10 min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white")}>{t.mieGare.lobby}<ChevronRight className="size-4" aria-hidden /></Link>
+        ) : <span aria-hidden className={cn(pill, "min-h-9")}>{t.mieGare.info}<ChevronRight className="size-4" /></span>}
+      </div>
+    </div>
+  );
+}
+
+/** Another race of mine still to come (Figma B1 «Card Altre prossime»): name, when and where, what is still open. */
+function OtherRace({ e, my, now }: { e: AppEvent; my: MyUpcoming; now: number }) {
+  const { t, lang } = useAppLang();
+  const when = useWhen();
+  const lobby = spotHeld(my.status) ? lobbyPhrase(t, lang, e.startsAt, now) : null;
+  const note = my.status === "waiting" ? (my.waitingPosition ? fmt(t.mieGare.waiting, { n: ordinal(my.waitingPosition, lang) }) : t.races.mine.waiting)
+    : my.status === "offered" ? t.races.mine.offered
+    : my.status === "pending_payment" ? t.races.mine.toPay
+    : lobby && capital(lobby);
+  return (
+    <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="flex min-h-[4.5rem] flex-col justify-center gap-1 px-6 py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate text-lg">{e.title}</span>
+        <span aria-hidden className="flex shrink-0 items-center text-[0.9375rem]">{t.mieGare.info}<ChevronRight className="size-4" /></span>
+      </span>
+      <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm font-light text-muted-foreground">
+        <span>{when(e)}</span>
+        {note && <span className="text-[0.8125rem]">{note}</span>}
+      </span>
+    </Link>
   );
 }
 
