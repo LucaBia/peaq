@@ -102,8 +102,11 @@ export type Rsvp = {
   error: false | "full" | "closed" | "started" | "photos" | "notMine" | "generic" | "name" | "nameSave" | "pause";
   /** `name`: first and last name typed in the sheet when «Dati personali» had none (docs/sql/30); the page saves them first. */
   onConfirm: (league: League, photos: boolean, name?: { first: string; last: string }) => void; onCancel: () => void;
-  /** True when «Dati personali» have no first and last name: the first confirmation asks for them (docs/sql/30). */
-  needName?: boolean | undefined;
+  /**
+   * True when «Dati personali» have no first and last name (or can't be read): the first confirmation asks for them
+   * (docs/sql/30). Null while they are being read: the confirm button waits.
+   */
+  needName?: boolean | null | undefined;
   /** Signups paused after two races missed without cancelling (docs/sql/30): until when. */
   pausedUntil?: string | null | undefined;
 };
@@ -273,12 +276,19 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
   // Untouched, the box shows my current choice (off when unknown); once touched, it is what I ticked.
   const [photosPick, setPhotos] = useState<boolean | null>(null);
   const photos = photosPick ?? rsvp?.photos ?? false;
-  // The rules are accepted every time: never ticked beforehand.
+  // The rules are accepted every time: never ticked beforehand. The box goes back to empty when my place changes
+  // (confirmed, cancelled, another league) and when the sheet to choose the league opens.
   const [rulesOk, setRulesOk] = useState(false);
+  const placeKey = `${rsvp?.status ?? ""}|${rsvp?.league ?? ""}`;
+  const [shownFor, setShownFor] = useState(placeKey);
+  if (shownFor !== placeKey) { setShownFor(placeKey); setRulesOk(false); }
   // First and last name at the first confirmation (docs/sql/30): the league waits here while the name sheet is open.
   const [naming, setNaming] = useState<League | null>(null);
   const errorText = useSignupErrorText();
-  const go = (league: League) => { if (rsvp?.needName) setNaming(league); else rsvp?.onConfirm(league, photos); };
+  // Null: «Dati personali» are still being read, so nobody confirms without the name it may need.
+  const nameWait = rsvp?.needName === null;
+  const go = (league: League) => { if (nameWait) return; if (rsvp?.needName) setNaming(league); else rsvp?.onConfirm(league, photos); };
+  const openSheet = (league: League | null) => { setPick(league); setRulesOk(false); setOpen(true); };
   // Only my own league can be chosen; a race with a single start takes everyone (the pilot).
   const single = onlyLeague(e);
   const leagues = startLeagues(e, rsvp?.own ?? []);
@@ -307,7 +317,7 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
             : rsvp.error === "name" || rsvp.error === "nameSave" || rsvp.error === "pause" ? errorText(rsvp.error, rsvp.pausedUntil) : t.ev.saveError}</Notice>}
           {status === "confirmed" ? (
             <div className={cn("grid gap-2", rsvp.open && !only && "grid-cols-2")}>
-              {rsvp.open && !only && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => { setPick(rsvp.league); setOpen(true); }}>{t.ev.change}</PrimaryButton>}
+              {rsvp.open && !only && <PrimaryButton variant="outline" loading={rsvp.saving} onClick={() => openSheet(rsvp.league)}>{t.ev.change}</PrimaryButton>}
               <PrimaryButton variant="outline" disabled={rsvp.saving} onClick={() => setLeaving(true)}>{t.ev.cancel}</PrimaryButton>
             </div>
           ) : !canConfirm || !rsvp.open ? off(t.ev.closed)
@@ -319,14 +329,14 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
             : <>
                 {only && <PhotoConsent id="photos-bar" checked={photos} onChange={setPhotos} />}
                 {only && <RulesConsent id="rules-bar" eventId={e.id} checked={rulesOk} onChange={setRulesOk} />}
-                <PrimaryButton loading={rsvp.saving} disabled={!!only && !rulesOk} onClick={() => { if (only) go(only); else { setPick(null); setOpen(true); } }}>{only && !rulesOk ? t.reg.needRules : t.ev.confirm}</PrimaryButton>
+                <PrimaryButton loading={rsvp.saving || (!!only && rulesOk && nameWait)} disabled={!!only && !rulesOk} onClick={() => { if (only) go(only); else openSheet(null); }}>{only && !rulesOk ? t.reg.needRules : t.ev.confirm}</PrimaryButton>
               </>}
           <Sheet open={open} onOpenChange={setOpen} title={t.ev.chooseTitle}>
             <OptionList options={leagues.map((l) => ({ value: l, label: t.leagues[l], sub: hints[l] }))} value={pick} onSelect={setPick} />
             <div className="space-y-3 px-6 pt-4">
               <PhotoConsent id="photos-sheet" checked={photos} onChange={setPhotos} />
               <RulesConsent id="rules-sheet" eventId={e.id} checked={rulesOk} onChange={setRulesOk} />
-              <PrimaryButton disabled={!pick || !rulesOk || rsvp.saving} onClick={() => { if (pick && rulesOk) { setOpen(false); go(pick); } }}>{!pick ? t.ev.chooseFirst : !rulesOk ? t.reg.needRules : t.ev.confirmCta}</PrimaryButton>
+              <PrimaryButton loading={!!pick && rulesOk && nameWait} disabled={!pick || !rulesOk || rsvp.saving} onClick={() => { if (pick && rulesOk) { setOpen(false); go(pick); } }}>{!pick ? t.ev.chooseFirst : !rulesOk ? t.reg.needRules : t.ev.confirmCta}</PrimaryButton>
             </div>
           </Sheet>
           <NameSheet open={naming !== null} onOpenChange={(o) => { if (!o) setNaming(null); }} saving={rsvp.saving}

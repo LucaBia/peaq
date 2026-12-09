@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
 import { AthletesScreen } from "@/components/app/Athletes";
-import { SOCIAL_OPEN, socialService, type AthleteRow } from "@/lib/app/social";
+import { followErrorOf, SOCIAL_OPEN, socialService, type AthleteRow } from "@/lib/app/social";
 import { appDict } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/athletes")({
@@ -29,11 +29,10 @@ function Page() {
   });
   // The list on screen: when it can't be read it says so and can be tried again (never "nobody yet").
   const shown = q ? results : tab === "followers" ? followers : following;
-  // Who switched off new followers gets a clear answer: "try again" would never work.
-  const refused = String((toggle.error as { message?: unknown } | null)?.message ?? "").includes("not_accepting");
+  // Who switched off new followers, or the daily limit of «segui», get a clear answer: "try again" would not work.
   return (
     <AthletesScreen meId={user.id} followers={followers.data} following={following.data} tab={tab} onTab={(t) => nav({ to: "/app/athletes", search: { tab: t }, replace: true })}
       query={query} onQuery={setQuery} results={results.data} retry={shown.isError && !shown.data ? { run: () => shown.refetch(), busy: shown.isFetching } : undefined}
-      busyId={toggle.isPending ? toggle.variables.userId : null} followError={toggle.isError ? (refused ? "refused" : "failed") : null} onToggle={(a) => toggle.mutate(a)} />
+      busyId={toggle.isPending ? toggle.variables.userId : null} followError={toggle.isError ? followErrorOf(toggle.error) : null} onToggle={(a) => toggle.mutate(a)} />
   );
 }

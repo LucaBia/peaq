@@ -158,8 +158,14 @@ describe("giorno di gara dopo il check-in (Figma D3)", () => {
     await mostra(<CheckinScreen eventId={ID} state={stato(tra(-7))} me={io} />);
     expect(screen.getByText(/^La gara è finita\./)).toBeTruthy();
     cleanup();
+    // Con i risultati pubblicati (arrivato, ritirato, non partito) lo dice, con il link al risultato (P37).
     await mostra(<CheckinScreen eventId={ID} state={stato(tra(-0.2), "finished")} me={io} />);
-    expect(screen.getByText(/^La gara è finita\./)).toBeTruthy();
+    expect(screen.getByText("La gara è finita e i risultati sono pubblicati.")).toBeTruthy();
+    expect(screen.queryByText(/appena viene pubblicato/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Vedi il risultato" }).getAttribute("href")).toBe(`/app/events/${ID}/result`);
+    cleanup();
+    await mostra(<CheckinScreen eventId={ID} state={stato(tra(-2), "dnf")} me={io} />);
+    expect(screen.getByText("La gara è finita e i risultati sono pubblicati.")).toBeTruthy();
   });
 });
 

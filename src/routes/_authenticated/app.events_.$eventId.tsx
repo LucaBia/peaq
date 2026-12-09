@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { EventDetail, type Rsvp } from "@/components/app/Events";
 import { lobbyInBar, OfferCard, RegisterBar, registerPill, SignupScreen, type Left, type SignupInput } from "@/components/app/EventSignup";
@@ -34,6 +34,12 @@ function useRaceExtras(eventId: string, userId: string) {
   const friends = useQuery({ queryKey: ["event-friends", eventId, userId], queryFn: () => eventsService.friends(eventId), retry: false });
   return { pausedUntil: activePause(absences.data), friends: friends.data };
 }
+
+/**
+ * «Dati personali» read again (same key as the page and the «Dati personali» screen), for saving the name when the page
+ * could not read them: never write the first and last name over an emergency contact that is not known here.
+ */
+const readDetails = (qc: QueryClient, userId: string) => qc.fetchQuery({ queryKey: ["details", userId], queryFn: () => accountService.details() });
 
 /** My leagues for the sport of the race (Collina while I have no rating): I start only with my own (docs/sql/18). */
 const ownLeagues = (ratings: { discipline: string; league: string }[], event: AppEvent): League[] =>
@@ -83,8 +89,11 @@ function ConfirmPage({ event }: { event: AppEvent }) {
     mutationFn: async (v: { league: League; photos: boolean; name?: { first: string; last: string } | undefined } | null) => {
       if (!v) return eventsService.cancel(eventId);
       if (v.name) {
-        const d = details.data ?? { first_name: null, last_name: null, emergency_contact_name: null, emergency_contact_phone: null };
-        try { await accountService.saveDetails({ ...d, first_name: v.name.first, last_name: v.name.last }); } catch { throw new Error("name_save"); }
+        // The rest of «Dati personali» (the emergency contact) is written back as it is: read again when the page has not got it.
+        try {
+          const d = details.data ?? await readDetails(qc, user.id);
+          await accountService.saveDetails({ ...d, first_name: v.name.first, last_name: v.name.last });
+        } catch { throw new Error("name_save"); }
       }
       await eventsService.confirm(eventId, v.league);
       // The photo choice is saved only when it changed (unknown: only a tick), after the race: a failure here never undoes the confirmation.
@@ -108,7 +117,8 @@ function ConfirmPage({ event }: { event: AppEvent }) {
         // "closed" is also the database's answer once the race has started: then say that, not "confirmations closed".
         error: save.isError && (signupIsFull(save.error) ? "full" : /\bclosed\b/.test(message) ? (hasStarted(event) ? "started" : "closed") : message === "photos" ? "photos" : /not_your_league/.test(message) ? "notMine"
           : message === "name_required" ? "name" : message === "name_save" ? "nameSave" : message === "absences_pause" ? "pause" : "generic"),
-        needName: hasName(details.data) === false,
+        // While «Dati personali» are read the confirm waits (null); if they can't be read, the name is asked.
+        needName: details.isLoading ? null : hasName(details.data) !== true,
         pausedUntil: extras.pausedUntil ?? (message === "absences_pause" ? pauseUntilOf(save.error) : null),
         onConfirm: (league, photos, name) => save.mutate({ league, photos, name }), onCancel: () => save.mutate(null) }
     : undefined;
@@ -156,9 +166,14 @@ function RegisterPage({ event }: { event: AppEvent }) {
   const [left, setLeft] = useState<Left | null>(null);
   const signup = useMutation({
     mutationFn: async (v: SignupInput) => {
-      // The names first, in «Dati personali»: the database asks for them before a first spot (docs/sql/30).
-      if (v.name && details.data) {
-        try { await accountService.saveDetails({ ...details.data, first_name: v.name.first, last_name: v.name.last }); } catch { throw new Error("name_save"); }
+      // The names first, in «Dati personali»: the database asks for them before a first spot (docs/sql/30). The rest of
+      // them (the emergency contact) is written back as it is: read again when the page has not got it.
+      let known = details.data;
+      if (v.name) {
+        try {
+          known = known ?? await readDetails(qc, user.id);
+          await accountService.saveDetails({ ...known, first_name: v.name.first, last_name: v.name.last });
+        } catch { throw new Error("name_save"); }
       }
       const outcome = await registrationService.register(eventId, v);
       // From here on the spot is taken: nothing below may undo it or hide it.
@@ -169,7 +184,7 @@ function RegisterPage({ event }: { event: AppEvent }) {
       }
       // The contact also goes to «Dati personali», where the race staff reads it; only when those have been read
       // (never over a first and last name that are not known here).
-      const d = details.data && v.name ? { ...details.data, first_name: v.name.first, last_name: v.name.last } : details.data;
+      const d = known && v.name ? { ...known, first_name: v.name.first, last_name: v.name.last } : known;
       if (d && (d.emergency_contact_name !== v.emergencyName.trim() || d.emergency_contact_phone !== v.emergencyPhone.trim())) {
         try { await accountService.saveDetails({ ...d, emergency_contact_name: v.emergencyName.trim(), emergency_contact_phone: v.emergencyPhone.trim() }); } catch { /* the registration has it anyway */ }
       }
@@ -197,8 +212,9 @@ function RegisterPage({ event }: { event: AppEvent }) {
   if (step === "signup" && r && state && (done || canSignUp(state))) return (
     <SignupScreen event={event} reg={r} mode={canSignUp(state) ? state : "open"} bib={bib} name={username} ratings={athlete.data?.ratings ?? []} own={own}
       contact={details.data ? { name: details.data.emergency_contact_name, phone: details.data.emergency_contact_phone } : undefined}
-      needName={hasName(details.data) === false} pausedUntil={pausedUntil}
-      photos={privacy.data?.photo_consent} saving={signup.isPending} error={signup.isError ? (signupMessage === "name_save" ? "name_save" : registerError(signup.error)) : null} done={done}
+      // While «Dati personali» are read the button waits; if they can't be read, the form asks for the name.
+      needName={!details.isLoading && hasName(details.data) !== true} pausedUntil={pausedUntil}
+      photos={privacy.data?.photo_consent} saving={signup.isPending || details.isLoading} error={signup.isError ? (signupMessage === "name_save" ? "name_save" : registerError(signup.error)) : null} done={done}
       onSubmit={(v) => signup.mutate(v)} onBack={toDetail} />
   );
   // The ticket and the "you are in" card read the same shape as the free confirmation; the bar is the one of the full signup.

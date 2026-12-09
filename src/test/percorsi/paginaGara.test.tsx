@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Route } from "@/routes/_authenticated/app.events_.$eventId";
 import { eur, mostraPagina, nome, tra } from "@/test/aiuti";
@@ -96,6 +96,50 @@ describe("pagina gara · iscrizione a pagamento", () => {
     expect(chiamate("cancel_registration")).toEqual([{ _event_id: ID }]);
     // Il posto è tornato libero: ci si può iscrivere di nuovo.
     expect(await screen.findByRole("button", { name: nome(`Iscriviti · ${eur(1000)}`) })).not.toBeDisabled();
+  });
+
+  it("«Leggi ›» del regolamento non cancella il modulo: tornando c'è quanto scritto, tranne la spunta del regolamento (P35)", async () => {
+    rotta.search = { step: "signup" };
+    quandoRpc("my_details", [{ first_name: null, last_name: null, emergency_contact_name: null, emergency_contact_phone: null }]);
+    mostraPagina(<Pagina />);
+    await screen.findByLabelText("Il tuo nome");
+    scrivi("Il tuo nome", "Elena"); scrivi("Il tuo cognome", "Bianchi");
+    scrivi("Nome", "Marta Rossi"); scrivi("Telefono", "+39 333 1234567");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Accetto di comparire nelle foto e nei video della gara/ }));
+    await accetto();
+    // Il regolamento si apre al posto del modulo; tornando indietro il modulo rinasce.
+    fireEvent.click(screen.getByRole("link", { name: "Leggi" }));
+    cleanup();
+    mostraPagina(<Pagina />);
+    expect(((await screen.findByLabelText("Il tuo nome")) as HTMLInputElement).value).toBe("Elena");
+    expect((screen.getByLabelText("Il tuo cognome") as HTMLInputElement).value).toBe("Bianchi");
+    expect((screen.getByLabelText("Nome") as HTMLInputElement).value).toBe("Marta Rossi");
+    expect((screen.getByLabelText("Telefono") as HTMLInputElement).value).toBe("+39 333 1234567");
+    expect((screen.getByRole("checkbox", { name: /Accetto di comparire nelle foto/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("checkbox", { name: "Accetto il regolamento di gara" }) as HTMLInputElement).checked).toBe(false);
+    // Una volta sola: la volta dopo il modulo parte vuoto.
+    cleanup();
+    mostraPagina(<Pagina />);
+    expect(((await screen.findByLabelText("Il tuo nome")) as HTMLInputElement).value).toBe("");
+  });
+
+  it("nome e cognome: se i Dati personali non si leggono il modulo li chiede, e li salva con il contatto riletto (P33)", async () => {
+    rotta.search = { step: "signup" };
+    let letture = 0;
+    quandoRpc("my_details", () => {
+      letture++;
+      if (letture === 1) throw new Error("Failed to fetch");
+      return [{ first_name: null, last_name: null, emergency_contact_name: "Zia Carla", emergency_contact_phone: "049 123456" }];
+    });
+    quandoRpc("register_for_event", () => { mia = situazione({ status: "pending_payment", league: "collina", taken: 35, my_price_cents: 1000, payment_status: "pending" }); return "pending_payment"; });
+    mostraPagina(<Pagina />);
+    await screen.findByLabelText("Il tuo nome");
+    scrivi("Il tuo nome", "Elena"); scrivi("Il tuo cognome", "Bianchi");
+    scrivi("Nome", "Zia Carla"); scrivi("Telefono", "049 123456");
+    await accetto();
+    fireEvent.click(pulsante("Vai al pagamento"));
+    await waitFor(() => expect(chiamate("register_for_event")).toHaveLength(1));
+    expect(chiamate("save_details")[0]).toEqual({ _first_name: "Elena", _last_name: "Bianchi", _emergency_name: "Zia Carla", _emergency_phone: "049 123456" });
   });
 
   it("con una gara gratis da usare: interruttore acceso, niente pagamento, iscritto subito", async () => {
@@ -209,7 +253,56 @@ describe("pagina gara · conferma gratuita", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Annulla la presenza" }));
     fireEvent.click(await screen.findByRole("button", { name: "Sì, annulla la presenza" }));
     await waitFor(() => expect(chiamate("cancel_presence")).toEqual([{ _event_id: ID }]));
-    expect(await screen.findByRole("button", { name: "Conferma la presenza" })).not.toBeDisabled();
+    // Si può confermare di nuovo, ma il regolamento va accettato ancora: la casella torna vuota (scelta 7, P34).
+    const casella = await screen.findByRole("checkbox", { name: "Accetto il regolamento di gara" }) as HTMLInputElement;
+    expect(casella.checked).toBe(false);
+    expect(pulsante("Accetta il regolamento di gara")).toBeDisabled();
+    await accetto();
+    expect(pulsante("Conferma la presenza")).not.toBeDisabled();
+  });
+
+  it("nome e cognome: finché i Dati personali non sono letti la conferma aspetta; se non si leggono, li chiede (P33)", async () => {
+    tabella("events", [rigaGara({ signup_mode: "choose_league", price_cents: 0, capacity: 40, event_waves: [{ number: 1, leagues: ["collina"], starts_at: null }] })]);
+    quandoRpc("event_signup", [{ my_status: null, my_league: null, taken: 12 }]);
+    quandoRpc("confirm_presence", null);
+    quandoRpc("save_details", null);
+    let rispondi: (v: unknown) => void = () => {};
+    quandoRpc("my_details", () => new Promise((ok) => { rispondi = ok; }));
+    mostraPagina(<Pagina />);
+    await accetto();
+    // Dati personali ancora in arrivo: il pulsante gira e non conferma.
+    const conferma = await screen.findByRole("button", { name: "Conferma la presenza" });
+    expect(conferma).toBeDisabled();
+    fireEvent.click(conferma);
+    expect(chiamate("confirm_presence")).toEqual([]);
+    // Arrivano, senza nome: la conferma chiede nome e cognome prima di confermare.
+    rispondi([{ first_name: null, last_name: null, emergency_contact_name: "Marta", emergency_contact_phone: "+39 333 1234567" }]);
+    await waitFor(() => expect(pulsante("Conferma la presenza")).not.toBeDisabled());
+    fireEvent.click(pulsante("Conferma la presenza"));
+    expect(await screen.findByLabelText("Il tuo nome")).toBeTruthy();
+    expect(chiamate("confirm_presence")).toEqual([]);
+  });
+
+  it("nome e cognome: se i Dati personali non si leggono, li chiede e li salva senza cancellare il contatto di emergenza (P33)", async () => {
+    tabella("events", [rigaGara({ signup_mode: "choose_league", price_cents: 0, capacity: 40, event_waves: [{ number: 1, leagues: ["collina"], starts_at: null }] })]);
+    quandoRpc("event_signup", [{ my_status: null, my_league: null, taken: 12 }]);
+    quandoRpc("confirm_presence", null);
+    quandoRpc("save_details", null);
+    let letture = 0;
+    quandoRpc("my_details", () => {
+      letture++;
+      if (letture === 1) throw new Error("Failed to fetch");
+      return [{ first_name: null, last_name: null, emergency_contact_name: "Marta", emergency_contact_phone: "+39 333 1234567" }];
+    });
+    mostraPagina(<Pagina />);
+    await accetto();
+    await waitFor(() => expect(pulsante("Conferma la presenza")).not.toBeDisabled());
+    fireEvent.click(pulsante("Conferma la presenza"));
+    await screen.findByLabelText("Il tuo nome");
+    scrivi("Il tuo nome", "Elena"); scrivi("Il tuo cognome", "Bianchi");
+    fireEvent.click(screen.getByRole("button", { name: "Salva e continua" }));
+    await waitFor(() => expect(chiamate("confirm_presence")).toHaveLength(1));
+    expect(chiamate("save_details")).toEqual([{ _first_name: "Elena", _last_name: "Bianchi", _emergency_name: "Marta", _emergency_phone: "+39 333 1234567" }]);
   });
 
   it("posti finiti mentre confermo: l'errore del database diventa «I posti sono finiti.»", async () => {

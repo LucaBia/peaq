@@ -10,6 +10,7 @@ import { athleteService } from "@/lib/app/athlete";
 import { currentUserIsAdmin } from "@/lib/admin/api";
 import { CLUBS_OPEN, clubsService } from "@/lib/app/clubs";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
+import { lastRaceMoves } from "@/lib/app/results";
 import { statsService, useMyUpcoming } from "@/lib/app/stats";
 import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
 
@@ -44,9 +45,13 @@ function Profile() {
   const [closing, setClosing] = useState(false);
   // The line «Club» under the counters. If it can't be read the Profile simply has no such line.
   const club = useQuery({ queryKey: ["clubs", "mine", user.id], queryFn: clubsService.mine, enabled: CLUBS_OPEN, retry: false });
-  // «▲ +24 nell'ultima gara» on the rating card (Figma B1): the same request as «I miei numeri»; without it the line isn't there.
-  const history = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id) });
-  const lastDelta = history.data ? { run: history.data.points.run.at(-1)?.delta, bike: history.data.points.bike.at(-1)?.delta } : undefined;
+  // «▲ +24 nell'ultima gara» on the rating card (Figma B1): my last race, also when it did not move the rating
+  // («invariato»), from `my_races` (same request and key as «Le mie gare»). Without it, the rating history of «I miei
+  // numeri» (the last race that moved the rating); without both the line isn't there.
+  const myRaces = useQuery({ queryKey: ["my-races", user.id], queryFn: statsService.myRaces, retry: false });
+  const history = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id), enabled: myRaces.isSuccess && !myRaces.data });
+  const lastDelta = myRaces.data ? lastRaceMoves(Object.values(myRaces.data))
+    : history.data ? { run: history.data.points.run.at(-1)?.delta, bike: history.data.points.bike.at(-1)?.delta } : undefined;
 
   // Who arrived from an invite link gets linked to who invited them, once.
   useEffect(() => { accountService.redeemInvite(); }, []);

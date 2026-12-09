@@ -5,7 +5,7 @@ import { RatingGuide, StageGuide } from "@/components/app/Guides";
 import { ProfileScreen, type ProfileRating } from "@/components/app/Profile";
 import { InboxScreen, RacesScreen, StatsScreen } from "@/components/app/Stats";
 import type { MyRace, RaceResult, RatingPoint } from "@/lib/app/stats";
-import type { AthleteRow } from "@/lib/app/social";
+import { followErrorOf, type AthleteRow } from "@/lib/app/social";
 import { gara, mostra, tra } from "@/test/aiuti";
 
 /**
@@ -28,6 +28,11 @@ describe("Profilo (Figma B1)", () => {
     expect(screen.getByText("▼ −9 nell'ultima gara")).toBeTruthy();
     // Passo è una lega chiara: il numero usa la tonalità scura, che si legge su bianco.
     expect(screen.getByText("438").style.color).toBe("rgb(179, 85, 0)");
+  });
+
+  it("l'ultima gara che non ha mosso il rating dice «invariato», non la gara prima (P42)", async () => {
+    await mostra(<ProfileScreen bib={236} username="giometto" ratings={[rating()]} level={7} xp={2310} racesDone={20} upcoming={[]} lastDelta={{ run: null }} />);
+    expect(screen.getByText("invariato nell'ultima gara")).toBeTruthy();
   });
 
   it("chi è nelle gare provvisorie legge quante ne mancano, al singolare e al plurale", async () => {
@@ -250,5 +255,12 @@ describe("Atleti (Figma B6)", () => {
     await mostra(<AthletesScreen meId="io" followers={[atleta("u1", "elenab", true), atleta("u2", "saram", false)]} following={[]} tab="followers" onTab={() => {}} query="" onQuery={() => {}} results={undefined} onToggle={() => {}} />);
     expect(screen.getByRole("button", { name: "Segui già elenab" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Segui saram" })).toBeTruthy();
+  });
+
+  it("il limite giornaliero dei «segui» lo dice chiaro, anche dalla lista (P44)", async () => {
+    expect([followErrorOf(new Error("not_accepting")), followErrorOf({ message: "too_many_follows" }), followErrorOf(new Error("Failed to fetch")), followErrorOf(null)])
+      .toEqual(["refused", "tooMany", "failed", "failed"]);
+    await mostra(<AthletesScreen meId="io" followers={[atleta("u2", "saram", false)]} following={[]} tab="followers" onTab={() => {}} query="" onQuery={() => {}} results={undefined} followError="tooMany" onToggle={() => {}} />);
+    expect(screen.getByText("Oggi hai già iniziato a seguire 50 atleti, il massimo. Riprova domani.")).toBeTruthy();
   });
 });

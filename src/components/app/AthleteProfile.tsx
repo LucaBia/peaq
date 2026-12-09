@@ -86,8 +86,11 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
   const diff = them && me != null ? me - them.rating : null;
   const points = (n: number) => (n === 1 ? t.soc.pt1 : fmt(t.soc.ptN, { n }));
 
-  const history = stats?.points[sport] ?? [], shown = history.slice(-10), last = history.at(-1);
+  const history = stats?.points[sport] ?? [], shown = history.slice(-10);
   const races = (stats?.results ?? []).filter((r) => r.sport === sport);
+  // «▲ +12 nell'ultima gara»: the last race run (newest first), also when it did not move the rating («invariato»);
+  // the rating history alone would give the last race that moved it.
+  const last = races.find((r) => r.status === "finished" || r.status === "dnf");
   const st = summarize(races, history, them?.rating ?? null);
   const cells = useStatCells(sport, st, them?.rating ?? null, history);
   const rank = stats?.cityRank[sport];
@@ -122,7 +125,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
           </p>
           {club && (
             <Link to="/app/clubs/$clubId" params={{ clubId: club.id }} className="mt-2.5 flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3.5 text-[0.9375rem] transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              <Crest name={club.name} color={club.color} className="size-6 text-[0.625rem]" />
+              <Crest name={club.name} color={club.color} clubId={club.id} className="size-6 text-[0.625rem]" />
               <span className="min-w-0 truncate"><span className="font-semibold">{club.name}</span> · {t.club.roles[club.role]}</span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Link>
@@ -160,7 +163,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
             <div className="mt-5 h-2.5 rounded-full bg-black/10" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: leagueColorVar(them.league) }} /></div>
             <p className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
               <span className="font-semibold">{next ? fmt(LEAGUE_FLOOR[next] - them.rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - them.rating), league: t.leagues[next] }) : t.soc.topLeague}</span>
-              {last && <span className="text-black/65">{arrow(last.delta)} {fmt(t.stats.chartDelta1, { n: signed(last.delta) })}</span>}
+              {last && last.delta != null && <span className="text-black/65">{fmt(t.soc.lastRace, { n: last.delta === 0 ? t.mieGare.unchanged : `${arrow(last.delta)} ${signed(last.delta)}` })}</span>}
             </p>
             {/* The two ratings side by side, in one sentence: who has more, and by how much. */}
             {diff != null && (
@@ -238,7 +241,10 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
                             <span className="block truncate font-medium">{r.eventTitle ?? "—"}</span>
                             <span className="block truncate text-sm text-muted-foreground">{day(r.at)}{r.distanceM ? ` · ${km(r.distanceM)}` : ""}{r.status !== "finished" ? ` · ${t.races.status[r.status as "dnf"] ?? r.status}` : ""}</span>
                           </span>
-                          {r.delta != null && <span className="shrink-0 text-sm font-semibold tabular-nums">{arrow(r.delta)} {signed(r.delta)}</span>}
+                          {/* A race that left the rating as it was (mostly a start with fewer than 5 classified) says «invariato», as in «Le mie gare». */}
+                          {r.delta != null && (r.delta === 0
+                            ? <span className="shrink-0 text-sm text-muted-foreground">{t.mieGare.unchanged}</span>
+                            : <span className="shrink-0 text-sm font-semibold tabular-nums">{arrow(r.delta)} {signed(r.delta)}</span>)}
                         </li>
                       );
                     })}

@@ -221,6 +221,14 @@ export type SignupInput = { league: League | null; emergencyName: string; emerge
 type SignupDone = { outcome: RegisterOutcome; photosFailed: boolean };
 
 /**
+ * What was typed in the signup form when «Leggi ›» opened the rules: that page replaces the form, and coming back
+ * would start it empty. Kept only in the memory of this page (never saved in the browser), by race, and given back
+ * once when the form of the same race opens again. Not the rules box: accepting them is done again each time.
+ */
+type Draft = { pick: League | null; typedName: string | null; typedPhone: string | null; photosPick: boolean | null; wantFree: boolean; check: CodeCheck | null; first: string; last: string };
+const drafts = new Map<string, Draft>();
+
+/**
  * The signup form (Figma C3): the race and its price, the league I start with, my bib, the emergency contact (always
  * required), the photo consent, the rules to accept when the race has them, a free race to use if I have one, the
  * total. The button says what is missing. Once sent it becomes the page that says how it went (`done`).
@@ -245,15 +253,19 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
   const { t, lang } = useAppLang();
   const tr = t.reg;
   const when = useWhen();
-  const [pick, setPick] = useState<League | null>(null);
-  const [typedName, setName] = useState<string | null>(null);
-  const [typedPhone, setPhone] = useState<string | null>(null);
-  const [photosPick, setPhotos] = useState<boolean | null>(null);
+  // What was typed before «Leggi ›» opened the rules comes back once (the rules box excepted: it is ticked again).
+  const [draft] = useState(() => drafts.get(e.id));
+  useEffect(() => { drafts.delete(e.id); }, [e.id]);
+  const [pick, setPick] = useState<League | null>(draft?.pick ?? null);
+  const [typedName, setName] = useState<string | null>(draft?.typedName ?? null);
+  const [typedPhone, setPhone] = useState<string | null>(draft?.typedPhone ?? null);
+  const [photosPick, setPhotos] = useState<boolean | null>(draft?.photosPick ?? null);
   const [accepted, setAccepted] = useState(false);
-  const [wantFree, setWantFree] = useState(false);
-  const [check, setCheck] = useState<CodeCheck | null>(null);
-  const [first, setFirst] = useState("");
-  const [last, setLast] = useState("");
+  const [wantFree, setWantFree] = useState(draft?.wantFree ?? false);
+  const [check, setCheck] = useState<CodeCheck | null>(draft?.check ?? null);
+  const [first, setFirst] = useState(draft?.first ?? "");
+  const [last, setLast] = useState(draft?.last ?? "");
+  const keepDraft = () => drafts.set(e.id, { pick, typedName, typedPhone, photosPick, wantFree, check, first, last });
   const errorText = useSignupErrorText();
 
   // A race without starts takes any league: mine. With starts, only my own among them (one start takes everyone).
@@ -342,7 +354,7 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
             {rules && (
               <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-2">
                 <Checkbox id="reg-rules" checked={accepted} onChange={setAccepted}><span className="text-foreground">{tr.rules}</span></Checkbox>
-                <Link to="/app/rules" search={{ gara: e.id }} className="inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline">{tr.rulesRead}<ChevronRight className="size-4" aria-hidden /></Link>
+                <Link to="/app/rules" search={{ gara: e.id }} onClick={keepDraft} className="inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline">{tr.rulesRead}<ChevronRight className="size-4" aria-hidden /></Link>
               </div>
             )}
           </section>

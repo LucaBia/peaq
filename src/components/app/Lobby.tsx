@@ -686,6 +686,12 @@ export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: L
             </div>
           )}
         </>
+      ) : ["finished", "dnf", "dns"].includes(my.status) ? (
+        // Results published (admin_publish_results writes the outcome on my registration): say it, with the way to my result.
+        <>
+          <Notice>{t.lobby.resultsOut}</Notice>
+          <ButtonLink to="/app/events/$eventId/result" params={{ eventId }}>{t.res.open}</ButtonLink>
+        </>
       ) : <Notice>{t.lobby.raceOver}</Notice>}
     </div>
   );

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Loader2, Search } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { initials } from "@/lib/app/rankings";
-import type { AthleteRow } from "@/lib/app/social";
+import type { AthleteRow, FollowError } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
 import { BackHeader, Notice, PrimaryButton, Segmented } from "./ui";
 
@@ -91,12 +91,12 @@ function Rows({ list, meId, busyId, onToggle }: { list: AthleteRow[]; meId: stri
 /**
  * Followers and following (Figma B6), with the athlete search on top. A list that is undefined has not been read yet:
  * a spinner, or the error with `retry` when reading it failed. Never "nobody yet" for a list that was not read.
- * `followError`: the last follow or unfollow did not go through ("refused" = the athlete doesn't accept new followers).
+ * `followError`: the last follow or unfollow did not go through ("refused" = the athlete doesn't accept new followers, "tooMany" = the daily limit of «segui»).
  */
 export function AthletesScreen({ meId, followers, following, tab, onTab, query, onQuery, results, retry, busyId, followError, onToggle }: {
   meId: string; followers: AthleteRow[] | undefined; following: AthleteRow[] | undefined; tab: Tab; onTab: (t: Tab) => void;
   query: string; onQuery: (q: string) => void; results: AthleteRow[] | undefined; retry?: { run: () => void; busy: boolean } | undefined;
-  busyId?: string | null | undefined; followError?: "refused" | "failed" | null | undefined; onToggle: (a: AthleteRow) => void;
+  busyId?: string | null | undefined; followError?: FollowError | null | undefined; onToggle: (a: AthleteRow) => void;
 }) {
   const { t } = useAppLang();
   const searching = query.trim().length > 0;
@@ -108,7 +108,7 @@ export function AthletesScreen({ meId, followers, following, tab, onTab, query, 
       <div className="space-y-4 px-4 pb-8 pt-2">
         {!searching && <Segmented label={t.soc.title} value={tab} onChange={onTab} options={[{ value: "followers", label: count(followers, t.soc.followers) }, { value: "following", label: count(following, t.soc.following) }]} />}
         <AthleteSearch value={query} onChange={onQuery} placeholder={t.soc.search} />
-        {followError && <Notice tone="error">{followError === "refused" ? t.soc.notAccepting : t.soc.actionError}</Notice>}
+        {followError && <Notice tone="error">{followError === "refused" ? t.soc.notAccepting : followError === "tooMany" ? t.persone31.tooManyFollows : t.soc.actionError}</Notice>}
         {!list ? (retry ? (
           <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" loading={retry.busy} onClick={retry.run}>{t.common.retry}</PrimaryButton></div>
         ) : <div role="status" className="flex justify-center py-10"><Loader2 className="size-7 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>)
