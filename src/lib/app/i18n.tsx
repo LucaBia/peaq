@@ -364,6 +364,22 @@ const it = {
   /** Risultati dell'atleta (Figma E1–E5): il mio risultato, promozione e retrocessione, classifica della gara, nuova posizione in città, immagine da condividere. */
   res: {
     clubMates: "Compagni in gara: {list}", clubRanking: "Classifica club",
+    /** «Foto della gara» (Figma E1): la scheda nel risultato, il foglio con la galleria e la scheda «Foto» del pannello (docs/sql/42). */
+    photos: {
+      title: "Foto della gara", count: "{n} foto", count1: "1 foto", withYou: "{n} con te", withYou1: "1 con te", seeAll: "Vedi tutte",
+      sheetTitle: "Foto della gara", mineHeading: "Con te", allHeading: "Tutte le foto", loadError: "Non riesco a caricare le foto.",
+      alt: "Foto {n} di {total} della gara {race}", altMine: "Foto {n} di {total} della gara {race}, ci sei anche tu", noLink: "Foto non disponibile",
+      admin: {
+        tab: "Foto", title: "Foto della gara", intro: "Le vedono solo gli iscritti alla gara, nel risultato. Carica JPG o WebP: vengono ridotte a 2000 px.",
+        consentNote: "Scrivi i pettorali che si vedono in ogni foto. Chi non ha dato il consenso alle foto non si può taggare: il suo numero viene tolto.",
+        pick: "Scegli le foto", uploading: "Caricamento di {done} su {n}…", uploaded: "Caricate {n} foto.", uploaded1: "Caricata 1 foto.",
+        badType: "{name}: sono ammessi solo JPG e WebP.", tooBig: "{name}: pesa più di 5 MB anche dopo la riduzione.", failed: "{name}: non si è caricata.",
+        empty: "Nessuna foto per questa gara.", count: "{n} foto", count1: "1 foto", notReady: "Le foto non sono ancora attive nel database.",
+        bibsLabel: "Pettorali in questa foto", bibsHint: "Numeri separati da virgola o spazio, per esempio 12, 47, 103.", save: "Salva pettorali", saving: "Salvataggio…",
+        saved: "Pettorali salvati.", noConsent: "Tolti perché senza consenso alle foto: {list}.", unknown: "Tolti perché non sono di nessun atleta: {list}.",
+        del: "Cancella", delConfirm: "Cancellare questa foto? Non si può annullare.", photoAlt: "Foto {n}", error: "Qualcosa non ha funzionato. Riprova.",
+      },
+    },
     title: "Risultato della gara", backToRace: "Torna alla gara", notOut: "Il tuo risultato non è ancora stato pubblicato.",
     first: "Primo posto", second: "Secondo posto", third: "Terzo posto", position: "Posizione", ofGroup: "su {n} nella tua partenza",
     league: "Lega", time: "Tempo", finishTime: "Tempo finale", pace: "Ritmo", speed: "Velocità media", podiumPlace: "{n} posto", perKm: "{t}/km", athletes1: "1 atleta", athletesN: "{n} atleti",
@@ -893,7 +909,7 @@ const it = {
         "account.delete": "Account eliminato", "lobby.message": "Messaggio nella lobby", "lobby.report": "Messaggio segnalato", "lobby.announce": "Annuncio nella lobby", "lobby.pin": "Annuncio fissato", "lobby.unpin": "Annuncio non più fissato", "lobby.hide": "Messaggio nascosto", "lobby.unhide": "Messaggio di nuovo visibile", "lobby.reports_dismissed": "Segnalazioni archiviate", "legal.accept": "Termini e Privacy accettati", "athlete.photo_consent": "Consenso foto cambiato", "athlete.weekly_volume": "Km a settimana dichiarati", "document.delete": "Documento cancellato", "admin.grant": "Admin assegnato", "admin.revoke": "Admin tolto", "document.approved": "Documento approvato", "document.rejected": "Documento rifiutato", "document.expired": "Documento scaduto", "document.pending": "Documento da ricontrollare", "document.forget": "Documenti tolti (elimina account)", "membership.request": "Tessera PEAQ richiesta", "membership.withdraw": "Richiesta della tessera ritirata", "membership.done": "Tessera PEAQ fatta", "membership.rejected": "Richiesta della tessera rifiutata", "admin.set_bib": "Pettorale cambiato", "results.save": "Risultati salvati", "results.publish": "Risultati pubblicati", "results.unpublish": "Pubblicazione dei risultati annullata", "athlete.block": "Atleta bloccato", "athlete.unblock": "Atleta sbloccato",
         "athlete.follow": "Ha iniziato a seguire", "athlete.unfollow": "Ha smesso di seguire", "athlete.report": "Profilo segnalato", "account.suspend": "Account sospeso", "account.unsuspend": "Sospensione tolta", "athlete.city_change": "Città cambiata", "athlete.next_race_visibility": "Prossima gara nel profilo: scelta cambiata", "club.week_snapshot": "Classifica dei club della settimana salvata", "system.waitlist_expired": "Offerte scadute della lista d'attesa: posto passato al successivo (automatico)", "system.retention": "Segnalazioni e sospensioni di più di 2 anni cancellate (automatico)",
         "results.correct": "Risultati corretti (solo questa gara)", "results.correction_save": "Correzione dei risultati calcolata", "results.correction_discard": "Correzione dei risultati buttata", "event.waves_merge": "Partenze unite", "invite.reward": "Premio dell'invito dato",
-        "athlete.save_details": "Dati personali salvati", "athlete.save_privacy": "Privacy cambiata", "invite.accept": "Invito accettato",
+        "athlete.save_details": "Dati personali salvati", "athlete.save_privacy": "Privacy cambiata", "photo.upload": "Foto della gara caricata", "photo.tag": "Pettorali taggati in una foto", "photo.delete": "Foto della gara cancellata","invite.accept": "Invito accettato",
         "registration.withdrawn": "Ritirato sul posto", "registration.unwithdrawn": "Ritiro sul posto annullato", "presence.confirm": "Presenza confermata", "presence.change_start": "Partenza cambiata", "presence.cancel": "Presenza annullata",
         "event.message": "Messaggio agli iscritti", "number.note": "Nota su un numero riservato",
         "event.create": "Gara creata","event.update": "Gara modificata", "event.publish": "Gara pubblicata", "event.unpublish": "Gara ritirata", "event.cancel": "Gara annullata", "event.delete": "Gara eliminata",
@@ -1516,6 +1532,21 @@ const en: AppDict = {
   },
   res: {
     clubMates: "Clubmates in the race: {list}", clubRanking: "Club ranking",
+    photos: {
+      title: "Race photos", count: "{n} photos", count1: "1 photo", withYou: "{n} with you", withYou1: "1 with you", seeAll: "See all",
+      sheetTitle: "Race photos", mineHeading: "With you", allHeading: "All photos", loadError: "I can't load the photos.",
+      alt: "Photo {n} of {total} from {race}", altMine: "Photo {n} of {total} from {race}, you are in it", noLink: "Photo not available",
+      admin: {
+        tab: "Photos", title: "Race photos", intro: "Only the athletes of the race see them, in their result. Upload JPG or WebP: they are shrunk to 2000 px.",
+        consentNote: "Write the bibs you can see in each photo. Athletes who haven't agreed to photos can't be tagged: their number is dropped.",
+        pick: "Choose photos", uploading: "Uploading {done} of {n}…", uploaded: "Uploaded {n} photos.", uploaded1: "Uploaded 1 photo.",
+        badType: "{name}: only JPG and WebP are allowed.", tooBig: "{name}: still over 5 MB after shrinking.", failed: "{name}: could not be uploaded.",
+        empty: "No photos for this race.", count: "{n} photos", count1: "1 photo", notReady: "Photos are not active in the database yet.",
+        bibsLabel: "Bibs in this photo", bibsHint: "Numbers separated by comma or space, for example 12, 47, 103.", save: "Save bibs", saving: "Saving…",
+        saved: "Bibs saved.", noConsent: "Dropped because they haven't agreed to photos: {list}.", unknown: "Dropped because no athlete has them: {list}.",
+        del: "Delete", delConfirm: "Delete this photo? This can't be undone.", photoAlt: "Photo {n}", error: "Something went wrong. Try again.",
+      },
+    },
     title: "Race result", backToRace: "Back to the race", notOut: "Your result hasn't been published yet.",
     first: "First place", second: "Second place", third: "Third place", position: "Position", ofGroup: "of {n} in your start",
     league: "League", time: "Time", finishTime: "Finish time", pace: "Pace", speed: "Avg speed", podiumPlace: "{n} place", perKm: "{t}/km", athletes1: "1 athlete", athletesN: "{n} athletes",
@@ -2039,7 +2070,7 @@ const en: AppDict = {
         "athlete.follow": "Started following", "athlete.unfollow": "Stopped following", "athlete.report": "Profile reported", "account.suspend": "Account suspended", "account.unsuspend": "Suspension lifted", "athlete.city_change": "City changed", "athlete.next_race_visibility": "Next race on the profile: choice changed", "club.week_snapshot": "Weekly club ranking saved", "system.waitlist_expired": "Expired waiting-list offers: spot passed to the next one (automatic)", "system.retention": "Reports and suspensions older than 2 years deleted (automatic)",
         "registration.withdrawn": "Withdrawn on the day", "registration.unwithdrawn": "Withdrawal on the day undone",
         "results.correct": "Results corrected (this race only)", "results.correction_save": "Results correction calculated", "results.correction_discard": "Results correction thrown away", "event.waves_merge": "Starts merged", "invite.reward": "Invite reward given",
-        "athlete.save_details": "Personal details saved", "athlete.save_privacy": "Privacy changed", "invite.accept": "Invite accepted",
+        "athlete.save_details": "Personal details saved", "athlete.save_privacy": "Privacy changed", "photo.upload": "Race photo uploaded", "photo.tag": "Bibs tagged in a photo", "photo.delete": "Race photo deleted","invite.accept": "Invite accepted",
         "presence.confirm": "Presence confirmed", "presence.change_start": "Start changed", "presence.cancel": "Presence cancelled",
         "event.message": "Message to the athletes", "number.note": "Note on a reserved number",
         "event.create": "Race created","event.update": "Race edited", "event.publish": "Race published", "event.unpublish": "Race unpublished", "event.cancel": "Race cancelled", "event.delete": "Race deleted",

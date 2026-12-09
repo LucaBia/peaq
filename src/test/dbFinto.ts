@@ -97,6 +97,7 @@ const storage = {
       return { data: [], error: null };
     },
     upload: async () => ({ data: {}, error: null }),
+    createSignedUrls: async (paths: string[]) => ({ data: paths.map((path) => ({ path, signedUrl: `https://db-finto.test/firmato/${path}`, error: null })), error: null }),
   }),
 };
 
