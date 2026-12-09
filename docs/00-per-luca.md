@@ -20,12 +20,25 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
    - nome e cognome obbligatori alla prima gara (l'app nuova li chiede già):
      `create or replace function public.peaq_name_required() returns boolean language sql immutable set search_path = public as $$ select true $$;`
    - togliere ad `anon` l'inserimento in `waitlist` (la lista d'attesa della landing non c'è più).
-4. **Controllo online**: Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (versione 2026-12-09: tutti riaccettano); pannello › gara pilota › Iscritti. Poi Giovanni apre le conferme.
+4. **Controllo online**: Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (versione 2026-12-09: tutti riaccettano); pannello › gara pilota › Iscritti. Poi la **prova dal vivo in 15 minuti** qui sotto, e Giovanni apre le conferme.
 5. **Lovable**: allinearlo agli script 01–47. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
 6. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
 7. **Supabase**: piano Pro per i backup (oggi non ce n'è nessuno) e protezione dalle password rubate; repository privato; cancellare l'account di prova `…@peaqrace.test`.
 
 Finché non c'è il merge, il sito vecchio lavora sul database nuovo con qualche differenza: dal suo pannello una gara si crea solo in bozza, cambiare data o ora non sposta gli orari delle partenze, la gara pilota si elimina con un solo `confirm()`; la registrazione chiede ancora la nazionalità e accetta pettorali a 4 cifre; messaggi agli iscritti e avvisi nuovi non si vedono (non mandarne prima del merge).
+
+## Prova dal vivo in 15 minuti (dopo il merge, due persone)
+
+Il 9 dicembre Giovanni l'ha fatta da solo in locale sul database vero (gara di prova, conferma con nome e cognome, lobby, chat, check-in dal pannello, annullamento): tutto funziona; è servita a trovare il pettorale della lobby con la lega sbagliata, già corretto. Resta da rifare online in due, su peaqrace.com, con due telefoni:
+
+1. **Accesso**: uno entra con Apple, l'altro con Google; poi uscire e rientrare con email e password.
+2. **Gara di prova**: pannello › Eventi › nuova gara, corsa, 3 posti, una partenza, «Su invito», via tra 3 ore; «Pubblica»; Iscritti › «Apri le conferme».
+3. **Conferma**: tutti e due confermano dalla pagina della gara (regolamento da spuntare; nome e cognome alla prima volta). Controllare «Partenza unica», il posto in «Le mie gare» e nel Profilo.
+4. **Lobby**: l'avviso «lobby aperta» arriva entro 15 minuti; scriversi in chat; uno segnala un messaggio dell'altro; un annuncio fissato dal pannello › Lobby.
+5. **Check-in**: dal pannello › Giorno di gara, su un telefono, cercare per pettorale e fare il check-in; l'atleta deve leggere «Check-in fatto».
+6. **Pulizia**: annullare le due presenze, «Ritira dall'app». Una gara che ha avuto iscritti non si elimina dal pannello: resta in bozza.
+
+Non entra in questa prova, perché cambia rating e XP veri: la pubblicazione dei risultati (provata a secco con `docs/sql/prove/gara-pilota.sql`; dal vivo alla prova generale del 24 gennaio).
 
 ## Poi: l'app per l'App Store
 

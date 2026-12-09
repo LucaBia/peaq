@@ -105,7 +105,7 @@ export function RaceDay({ event }: { event: AdminEvent }) {
                 <tr key={r.user_id} className="border-b last:border-0">
                   <td className={`${cellCls} font-medium tabular-nums`}>{r.bib_number != null ? `#${r.bib_number}` : "—"}</td>
                   <td className={cellCls}><span className="font-medium">{r.username ?? "—"}</span><span className="block text-xs text-muted-foreground">{[r.first_name, r.last_name].filter(Boolean).join(" ")}</span></td>
-                  <td className={cellCls}>{r.league ? <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip> : "—"}</td>
+                  <td className={cellCls}>{r.league ? (event.event_waves.length === 1 ? t.ev.singleStart : <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip>) : "—"}</td>
                   <td className={`${cellCls} tabular-nums`}>{r.start_at ? time(r.start_at) : "—"}</td>
                   <td className={cellCls}><div className="flex flex-wrap gap-1"><CheckBadge r={r} />{withdraw?.ids.has(r.user_id) && <Badge tone="danger">{t.gare30.raceday.withdrawn}</Badge>}</div></td>
                   <td className={cellCls}><div className="flex flex-wrap justify-end gap-1"><WithdrawAction r={r} withdraw={withdraw} /><RowAction r={r} busy={busy} onAct={act} /></div></td>
@@ -198,7 +198,7 @@ export function RaceDayPhone({ event }: { event: AdminEvent }) {
                 <span className="w-14 shrink-0 font-semibold tabular-nums">{r.bib_number != null ? `#${r.bib_number}` : "—"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{r.username ?? "—"}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{[[r.first_name, r.last_name].filter(Boolean).join(" ") || null, r.league ? t.leagues[r.league] : null, r.start_at ? time(r.start_at) : null].filter(Boolean).join(" · ")}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{[[r.first_name, r.last_name].filter(Boolean).join(" ") || null, r.league ? (event.event_waves.length === 1 ? t.ev.singleStart : t.leagues[r.league]) : null, r.start_at ? time(r.start_at) : null].filter(Boolean).join(" · ")}</span>
                 </span>
                 {r.status !== "confirmed" && <CheckBadge r={r} />}
                 {withdraw?.ids.has(r.user_id) && <Badge tone="danger">{t.gare30.raceday.withdrawn}</Badge>}

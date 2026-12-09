@@ -15,7 +15,7 @@ import {
   raceDayStep, relativeDay, sendError, type Grid, type GridAthlete, type LobbyMessage, type LobbyState,
 } from "@/lib/app/lobby";
 import { qrPath } from "@/lib/app/qr";
-import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
+import { leagueColorVar, leagueFor, leagueInk, type League } from "@/lib/app/rating";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
 import { Bib } from "./Bib";
@@ -27,7 +27,8 @@ import { ButtonLink, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 export type LobbyTab = "chat" | "briefing" | "grids" | "race";
 const LOBBY_TABS: readonly LobbyTab[] = ["chat", "briefing", "grids", "race"];
 /** What the lobby needs to know about me to draw my bib. */
-export type LobbyMe = { userId: string; username: string; bib: number | null; discipline: EventDiscipline };
+/** `ownLeague`: my league in the sport of the race, from my rating; a race with one start shows it on the bib instead of the league the start is filed under. */
+export type LobbyMe = { userId: string; username: string; bib: number | null; discipline: EventDiscipline; ownLeague?: League | null };
 
 const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 const card = "rounded-3xl border p-4";
@@ -523,13 +524,13 @@ function GridCard({ grid: g, mine, open, only = false, onToggle }: { grid: Grid;
                   style={a.position != null ? { gridColumn: a.position % 2 === 0 ? 2 : 1, gridRow: gridRow(a.position) } : undefined}>
                   {a.position != null && <span className="mb-1 w-full border-t-2 border-x-2 border-border pt-0.5 pl-1.5 text-[0.6875rem] font-semibold text-muted-foreground" aria-hidden>{fmt(t.gare30.grid.pos, { n: a.position })}</span>}
                   <span className="sr-only">{a.position != null ? fmt(t.gare30.grid.posOf, { n: a.position, name: a.me ? t.lobby.you : a.username }) : null}</span>
-                  <GridTile a={a} league={a.league ?? single} />
+                  <GridTile a={a} league={only && a.rating != null ? leagueFor(a.rating) : a.league ?? single} />
                 </li>
               ))}
             </ol>
           ) : (
             <ul className="grid grid-cols-3 gap-x-2 gap-y-4 rounded-b-2xl bg-[#f4f5f8] px-2 py-4">
-              {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={a.league ?? single} /></li>)}
+              {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={only && a.rating != null ? leagueFor(a.rating) : a.league ?? single} /></li>)}
             </ul>
           ))}
           {/* Figma D1 «Griglie»: my row and place, in a dark pill under the grid. */}
@@ -622,7 +623,7 @@ export function RaceDayPanel({ eventId, state, me, single = false }: { eventId: 
   const [show, setShow] = useState(false);
   if (!my) return null;
 
-  const league = my.league ?? "collina";
+  const league = (single ? me?.ownLeague : null) ?? my.league ?? "collina";
   const startAt = my.startAt ?? state.startsAt;
   const name = me?.username ?? "";
   const step = raceDayStep(my.status, startAt, now);
