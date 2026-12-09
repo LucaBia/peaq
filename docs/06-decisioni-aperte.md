@@ -20,6 +20,13 @@ Decise da Giovanni il 9 dicembre (da costruire):
 
 Scelte già applicate dal confronto (da confermare): barra delle schede senza icone, come Figma; grigio #8A8F9C per interruttori spenti e caselle vuote (quello di Figma non arriva a 3:1); avvisi brevi in basso come Figma; titolo delle pagine a 28 pt; schede chiare dei club al 4% invece dell'8% perché il grigio si legga.
 
+Scelte prese costruendo le decisioni del 9 dicembre (da confermare):
+- **Regolamento**: la casella accende solo il pulsante; l'accettazione non si salva nel database (come già nella pilota). Se l'avvocato vuole una prova dell'accettazione, serve uno script.
+- **Lingua del telefono**: conta la prima lingua del telefono; la scelta con l'interruttore si salva solo quando la fa l'atleta.
+- **Elimina account** (script 35): blocca anche un **rimborso ancora da fare**, altrimenti il pagamento resterebbe senza nome; la gara già partita senza risultati non blocca (non si può più annullare); la gara con data da definire e quella tornata in bozza bloccano; il check-in fatto blocca fino al via; l'offerta della lista d'attesa scaduta non blocca.
+- **Profilo**: la card blu è solo per un posto confermato; lista d'attesa, posto offerto e da pagare vanno nell'elenco sotto; con due sport le gare seguono l'interruttore Corsa/Bici.
+- **Le mie gare**: restano le due schede Prossime / Fatte; una gara che non ha mosso il rating (meno di 5 classificati) dice «invariato».
+
 ## Prova generale della gara pilota (8 dicembre sera)
 
 Prova a secco nel database (`docs/sql/prove/gara-pilota.sql`, 66 controlli: tutto come atteso) e prova dell'app e del pannello (`src/test/percorsi/garaPilota.test.tsx`). Il programma della giornata è stato copiato dal briefing nella gara vera (deciso da Giovanni).

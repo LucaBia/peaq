@@ -7,7 +7,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 - `Giometto` è avanti a `main`, che non è cambiato: il merge è diretto, senza conflitti.
 - Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–33. Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento, lobby e check-in, club, regole di gioco versione 4.
-- Build, `tsc` e 675 test passano.
+- Build, `tsc` e 711 test passano.
 - 9 dicembre: tutte le pagine dell'app e del pannello confrontate con Figma (italiano e inglese) e controllate per l'accessibilità; le differenze chiare sono corrette, le scelte rimaste sono in `docs/08`. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
@@ -52,6 +52,8 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `31` | Sospensione, motivo e limiti delle segnalazioni, prossima gara nel profilo, città di casa e «ospite», frecce dei club, avviso della tessera |
 | `32` | **Sicurezza** (8 dicembre): `has_role` solo con l'accesso; le 12 tabelle iniziali con i soli permessi che usano i due siti (senza accesso: leggere `cities` e iscriversi a `waitlist`; con l'accesso: leggere, più le scritture dirette che fanno i siti su `events`, `athlete_documents`, `onboarding_progress`, `notification_preferences`, `waitlist`); chiave esterna verso `auth.users` su queste ultime tre; `search_path` fisso su 5 funzioni |
 | `33` | **Lavori automatici con `pg_cron`** (8 dicembre, estensione accesa): `peaq-lista-attesa` ogni 15 minuti (offerte scadute → posto al successivo), `peaq-club-settimana` la domenica alle 23:05 UTC (classifica dei club della settimana), `peaq-conservazione` ogni notte alle 02:30 UTC (segnalazioni e sospensioni tolte di più di 2 anni). Si vedono in Supabase › Integrations › Cron |
+| `34` | **«Le mie gare»** (9 dicembre, scelta 6): funzione nuova di sola lettura `my_races()` (solo con l'accesso, solo i propri risultati pubblicati, mai i tempi): rating prima e dopo, se la gara l'ha mosso, leghe, promozione, XP e km di ogni gara. Prova a secco riuscita il 9 dicembre (12 controlli); **ancora da eseguire** |
+| `35` | **Elimina account con gare in programma** (9 dicembre, scelta 8): `delete_my_account` e `forget_my_documents` uguali a prima, più il controllo interno `peaq_delete_blocker`: niente eliminazione con iscrizioni a gare non annullate e non ancora partite (`future_registrations`) o con un rimborso in sospeso (`refund_pending`). Prova a secco riuscita il 9 dicembre (23 controlli); **ancora da eseguire** |
 
 **Supabase › Authentication › Email** (8 dicembre): «Secure password change» acceso, password di almeno 8 caratteri con minuscole, maiuscole e numeri (come già l'app).
 
