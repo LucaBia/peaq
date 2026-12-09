@@ -2,6 +2,13 @@
 
 Aggiornato al 9 dicembre 2026 (sera). Prima di implementare una di queste parti, chiedere a Giovanni.
 
+## Punti non garantiti, uno per uno (9 dicembre, notte)
+
+1. **Mai provato dal vivo**: fatta la prova dal vivo con l'account di Giovanni sul database vero (gara di prova, conferma con nome e cognome, lobby, chat, check-in dal pannello, annullamento; la gara di prova è stata poi tolta dal database). Ha fatto trovare e correggere il pettorale della lobby con la lega sbagliata nelle gare con una sola partenza. Resta la prova in due sul sito online dopo il merge: i passi sono in `docs/00-per-luca.md`, «Prova dal vivo in 15 minuti». Accesso con Apple e Google e pagamenti si possono provare solo lì.
+2. **Limiti rari**: corretti nell'app lo squalificato nella lobby e il link di cambio email scaduto; gli altri tre (bonus della prima gara dopo una correzione, risultato di un account eliminato visibile nel pannello, logo di un club sospeso) sono nello script **48**.
+3. **App Store**: la tabella di `docs/00-per-luca.md` è stata confrontata con le linee guida di Apple. **Da decidere**: Apple chiede (regola 1.2) un filtro che fermi i contenuti offensivi prima della pubblicazione (chat, post e nomi dei club); oggi c'è solo la moderazione dopo. Serve anche un account dimostrativo per chi fa la revisione.
+4. **Figma e Notion**: nella schermata Notifiche la riga dice «Nuove gare» (italiano e inglese, versioni di prima in Archivio); le decisioni del 9 dicembre sono nel Registro decisioni; la Scaletta è aggiornata.
+
 ## Controllo finale prima del merge (9 dicembre, notte)
 
 Rilettura indipendente di tutte le modifiche del 9 dicembre (script 43–46, app, pannello, sito), controllo del database vero (tutte le funzioni e le tabelle usate dall'app esistono, ogni tabella ha le sue protezioni) e giro di circa 50 pagine nel browser a misura di telefono, in italiano e in inglese: nessun problema grave. Corretti una ventina di casi medi o piccoli; quelli nel database sono nello script **47** (eseguito il 9 dicembre, prova a secco 27/27). I limiti rari rimasti sono elencati in `docs/00-per-luca.md`, «Da sapere».
