@@ -68,6 +68,31 @@ describe("lobby · le fasi", () => {
   });
 });
 
+describe("lobby · menu, iscrizioni chiuse, cerchi della chat", () => {
+  it("a lobby aperta: il menu «…» della pagina della gara e «Iscrizioni chiuse»", async () => {
+    quandoRpc("lobby_read", []);
+    await mostra(lobby(stato()));
+    expect(screen.getByText("Iscrizioni chiuse")).toBeTruthy();
+    fireEvent.click(pulsante("Altre azioni"));
+    expect(await screen.findByText("Condividi l'evento")).toBeTruthy();
+  });
+  it("prima dell'apertura non c'è né il menu né «Iscrizioni chiuse»", async () => {
+    await mostra(lobby(stato({ phase: "before", startsAt: tra(40), opensAt: tra(16), my: null })));
+    expect(screen.queryByRole("button", { name: "Altre azioni" })).toBeNull();
+    expect(screen.queryByText("Iscrizioni chiuse")).toBeNull();
+  });
+  it("il cerchio di chi scrive ha il colore della sua lega, con il testo giusto", async () => {
+    quandoRpc("lobby_read", [messaggio("m1", { league: "cresta", username: "paolov" }), messaggio("m2", { league: "vetta", username: "giuliar" })]);
+    await mostra(lobby(stato()));
+    const cerchio = (iniziali: string) => screen.getByText(iniziali, { selector: "span[aria-hidden]" }) as HTMLElement;
+    await screen.findByText("PA");
+    // Il colore è quello della lega (il testo nero o bianco lo sceglie leagueInk); senza lega resterebbe il grigio.
+    // (jsdom non conserva i colori oklch: qui si controlla solo che il grigio fisso non ci sia più.)
+    expect(cerchio("GI").className).not.toContain("bg-muted");
+    expect(cerchio("PA").className).not.toContain("bg-muted");
+  });
+});
+
 describe("lobby · chat", () => {
   it("l'annuncio fissato sta in cima; i miei messaggi e quelli degli altri sotto; scrivere manda il testo al database", async () => {
     const lista = [

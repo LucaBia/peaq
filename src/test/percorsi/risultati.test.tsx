@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { RaceRankingScreen } from "@/components/app/RaceRanking";
 import { CityMoveScreen, RaceResultScreen } from "@/components/app/RaceResult";
-import { toCityMove, toRaceGroups, type MyRaceResult, type RankingRowDb } from "@/lib/app/results";
+import { toCityMove, toRaceClub, toRaceGroups, type MyRaceResult, type RankingRowDb } from "@/lib/app/results";
 import { gara, mostra } from "@/test/aiuti";
 
 /**
@@ -80,6 +80,22 @@ describe("risultato della gara", () => {
     expect(screen.getByText("Partenza Valle e Collina · 6 atleti")).toBeTruthy();
     // Sei classificati, cinque visibili: l'altra ha il profilo non pubblico.
     expect(screen.getByText("1 atleta non compare: ha il profilo non pubblico.")).toBeTruthy();
+  });
+
+  it("scheda del club: nome, punti, compagni con il posto e «Classifica club»; senza tempi né posizione in città", async () => {
+    const club = toRaceClub({ club_id: "c1", name: "Whyrun Milano", color: "blue", sport: "run", members: 8, in_race: 3, counted: 3, finish_points: 10, user_ids: ["io", "u1", "u4", "u5"] });
+    await mostra(risultato(mio(), { club }));
+    const scheda = screen.getByRole("heading", { name: "Whyrun Milano" }).closest("section")!;
+    expect(scheda.textContent).toContain("+30 punti club");
+    // Solo chi è arrivato (annam si è ritirata) e non io; mai i tempi.
+    expect(scheda.textContent).toContain("Compagni in gara: marcot 1°, paolov 4°");
+    expect(scheda.textContent).not.toMatch(/#\d|\d:\d\d/);
+    expect(scheda.querySelector("a")!.textContent).toBe("Classifica club");
+  });
+
+  it("senza club (o con il database non aggiornato) la scheda non c'è", async () => {
+    await mostra(risultato(mio(), { club: null }));
+    expect(screen.queryByText("Classifica club")).toBeNull();
   });
 
   it("primo posto: lo dice in grande", async () => {
