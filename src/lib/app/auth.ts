@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { safeNext } from "@/lib/app/validation";
 import { detectLang } from "@/lib/app/i18n";
 import { LEGAL_VERSION } from "@/lib/app/legalVersion";
+import { clearSignupDrafts } from "@/lib/app/signupDraft";
 
 const origin = () => window.location.origin;
 
@@ -125,6 +126,7 @@ export const authService = {
    * device before asking anything. Never throws: who taps "Esci" is always out.
    */
   async signOut() {
+    clearSignupDrafts();
     try { localStorage.removeItem(NEXT_KEY); } catch { /* no storage: nothing kept */ }
     try { const { error } = await supabase.auth.signOut(); if (!error) return; } catch { /* same as an error: go local */ }
     try { await supabase.auth.signOut({ scope: "local" }); } catch { /* the session is removed before the request that can fail */ }

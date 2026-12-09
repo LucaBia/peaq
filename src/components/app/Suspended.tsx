@@ -4,8 +4,12 @@ import { ChevronRight, Mail } from "lucide-react";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Body, BottomBar, PrimaryButton, Title } from "./ui";
 
-/** The pages a suspended account can still open: Settings (delete the account) and Privacy (download the data). */
-export const openWhileSuspended = (path: string) => /^\/app\/(settings|privacy)\/?$/.test(path);
+/**
+ * The pages a suspended account can still open: Settings (delete the account), Privacy (download the data) and the
+ * page of one race, where a registration is cancelled: without it, who holds a spot could never delete the account
+ * (docs/sql/35 asks to cancel first). The list of races and the pages under a race stay closed.
+ */
+export const openWhileSuspended = (path: string) => /^\/app\/(settings|privacy|events\/[^/]+)\/?$/.test(path);
 
 const row = "flex min-h-14 items-center justify-between gap-3 px-5 text-[1.0625rem] font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 

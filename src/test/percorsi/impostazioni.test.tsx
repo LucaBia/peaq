@@ -249,7 +249,7 @@ describe("privacy · scarica i miei dati", () => {
     mostraPagina(<Privacy />);
     fireEvent.click(await screen.findByRole("button", { name: "Scarica i miei dati" }));
     // Dice cosa manca (file dei documenti, chat delle gare, segnalazioni, post dei club lasciati) e a chi chiederlo.
-    expect((await screen.findByText(/^File salvato su questo dispositivo/)).textContent).toContain("Non ci sono i file dei documenti, i messaggi nelle chat delle gare, le segnalazioni che hai fatto e i post dei club di cui non fai più parte: per averli scrivi a peaqrace@gmail.com.");
+    expect((await screen.findByText(/^File salvato su questo dispositivo/)).textContent).toContain("Non ci sono i file dei documenti, i messaggi nelle chat delle gare e le segnalazioni che hai fatto: per averli scrivi a peaqrace@gmail.com.");
     expect(salvato!.nome).toBe(`peaq-elenab-${new Date().toISOString().slice(0, 10)}.json`);
     const file = await leggi(salvato!.file);
     expect(file).toMatchObject({ app: "PEAQ Race", user_id: "io", email: "elena@example.com", not_read: [] });

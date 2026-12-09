@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronRight, ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { dateParts, hasRules, startLeagues, type AppEvent, type EventSummary } from "@/lib/app/events";
+import { dateParts, hasRules, singleStart, startLeagues, type AppEvent, type EventSummary } from "@/lib/app/events";
+import { signupDrafts } from "@/lib/app/signupDraft";
 import { offerLeft } from "@/lib/app/eventViews";
 import { fmt, ordinal, useAppLang, type AppDict, type AppLang } from "@/lib/app/i18n";
 import { lobbyPhaseAt } from "@/lib/app/lobby";
@@ -226,7 +227,7 @@ type SignupDone = { outcome: RegisterOutcome; photosFailed: boolean };
  * once when the form of the same race opens again. Not the rules box: accepting them is done again each time.
  */
 type Draft = { pick: League | null; typedName: string | null; typedPhone: string | null; photosPick: boolean | null; wantFree: boolean; check: CodeCheck | null; first: string; last: string };
-const drafts = new Map<string, Draft>();
+const drafts = signupDrafts as Map<string, Draft>;
 
 /**
  * The signup form (Figma C3): the race and its price, the league I start with, my bib, the emergency contact (always
@@ -323,7 +324,7 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
               <p className="mt-1 flex items-center gap-2 font-semibold">
                 {league && <span className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--league-${league})` }} aria-hidden />}
                 {/* Figma C3: «Passo · Rating bici 438» for a bike race. */}
-                {league ? (rating != null ? fmt(e.discipline === "bike" ? tr.leagueRatingBike : tr.leagueRating, { league: t.leagues[league], n: rating }) : t.leagues[league]) : t.ev.noOwnStart}
+                {league ? (singleStart(e) ? t.ev.singleStart : rating != null ? fmt(e.discipline === "bike" ? tr.leagueRatingBike : tr.leagueRating, { league: t.leagues[league], n: rating }) : t.leagues[league]) : t.ev.noOwnStart}
               </p>
             )}
             <p className="mt-3 border-t pt-3 text-sm"><span className="text-muted-foreground">{tr.bib}: </span><span className="font-semibold tabular-nums">{bib ? `#${bib}` : tr.noBib}</span></p>
@@ -413,7 +414,7 @@ function SignupResult({ event: e, reg: r, name, bib, league, done, onBack }: { e
           <h2 className="text-xl font-medium leading-tight">{e.title}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{[d ? d.short : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
           <dl className="mt-4 grid grid-cols-2 gap-4 border-t pt-4">
-            <div><dt className={cn(label, "text-muted-foreground")}>{tr.startWith}</dt><dd className="mt-0.5 flex items-center gap-2 font-semibold">{league && <span className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--league-${league})` }} aria-hidden />}{league ? t.leagues[league] : "—"}</dd></div>
+            <div><dt className={cn(label, "text-muted-foreground")}>{tr.startWith}</dt><dd className="mt-0.5 flex items-center gap-2 font-semibold">{league && !singleStart(e) && <span className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--league-${league})` }} aria-hidden />}{league ? (singleStart(e) ? t.ev.singleStart : t.leagues[league]) : "—"}</dd></div>
             <div><dt className={cn(label, "text-muted-foreground")}>{tr.bibShort}</dt><dd className="mt-0.5 font-semibold tabular-nums">{bib ? `#${bib}` : "—"}</dd></div>
           </dl>
         </section>

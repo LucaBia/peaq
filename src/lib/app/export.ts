@@ -24,9 +24,9 @@ const OWN = ["athlete_profiles", "athlete_private", "athlete_performance", "athl
   "notification_preferences", "registrations", "results", "rating_history", "payments", "race_credits", "invite_codes", "notifications", "membership_requests",
   "discount_redemptions", "club_members", "club_join_requests", "club_outing_participants"] as const;
 /**
- * Own rows found by another column: the invites sent and the one received, and the posts written in a club. A post can
- * be read only while one is a member of its club and it is not hidden: the others are not in the file, and the page
- * says so (`acc.downloadDone`), as it does for the lobby chats and the reports, which an athlete can't read back.
+ * Own rows found by another column: the invites sent and the one received, and the posts written in a club (all of
+ * them, also hidden ones or of a club left: docs/sql/43 lets the author read them). The lobby chats and the reports
+ * made can't be read back by an athlete: they are not in the file, and the page says so (`acc.downloadDone`).
  */
 const BY = [["invites_sent", "invites", "inviter_id"], ["invited_by", "invites", "invited_user_id"], ["club_posts", "club_posts", "author_id"]] as const;
 const PARTS = [...OWN.map((t) => [t, t, "user_id"] as const), ...BY];

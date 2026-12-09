@@ -28,7 +28,7 @@ function Page() {
     qc.setQueryData(key, next); setSaving(true); setError(false);
     try {
       await athleteService.saveNotifications(user.id, next);
-      // The inbox follows «results» and «new followers» (docs/sql/17): read it again with the new choices.
+      // The notices in the app are always shown (docs/sql/44); the inbox is read again all the same.
       void qc.invalidateQueries({ queryKey: ["inbox", user.id] }); void qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] });
     } catch { qc.setQueryData(key, before); setError(true); } finally { setSaving(false); }
   }

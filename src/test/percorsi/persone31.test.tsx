@@ -212,8 +212,8 @@ describe("account sospeso e tessera", () => {
     expect(screen.getByText("Anche da sospeso puoi scaricare i tuoi dati o eliminare l'account.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Scarica i miei dati" }).getAttribute("href")).toBe("/app/privacy");
     expect(screen.getByRole("link", { name: "Elimina account" }).getAttribute("href")).toBe("/app/settings");
-    for (const aperta of ["/app/settings", "/app/privacy", "/app/settings/"]) expect(openWhileSuspended(aperta)).toBe(true);
-    for (const chiusa of ["/app", "/app/events", "/app/personal", "/app/settings-x", "/app/privacy/altro"]) expect(openWhileSuspended(chiusa)).toBe(false);
+    for (const aperta of ["/app/settings", "/app/privacy", "/app/settings/", "/app/events/431dd231"]) expect(openWhileSuspended(aperta)).toBe(true);
+    for (const chiusa of ["/app", "/app/events", "/app/events/", "/app/events/431dd231/lobby", "/app/personal", "/app/settings-x", "/app/privacy/altro"]) expect(openWhileSuspended(chiusa)).toBe(false);
   });
   it("campanella: tessera pronta o non accettata, tutte e due aprono la pagina della Tessera PEAQ", async () => {
     const n = (id: string, kind: string) => ({ id, kind, actor_id: null, actor_username: null, event_id: null, event_title: null, unread: true, created_at: "2026-12-08T09:00:00Z" });

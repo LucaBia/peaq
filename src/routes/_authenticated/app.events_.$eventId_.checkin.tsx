@@ -4,7 +4,7 @@ import { CheckinScreen, type LobbyMe } from "@/components/app/Lobby";
 import { Spinner } from "@/components/app/RaceRanking";
 import { ButtonLink, Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
-import type { EventDiscipline } from "@/lib/app/events";
+import { eventsService, singleStart, type EventDiscipline } from "@/lib/app/events";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { lobbyService } from "@/lib/app/lobby";
 
@@ -21,6 +21,8 @@ function Page() {
   // Same query (and key) as the lobby: the two pages always agree. The panel asks more often while waiting for the staff.
   const state = useQuery({ queryKey: ["lobby", "state", eventId], queryFn: () => lobbyService.state(eventId), refetchInterval: 30_000 });
   const athlete = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
+  // The race itself, only to know whether it has one start («Partenza unica»); the page works without it.
+  const event = useQuery({ queryKey: ["events", "published", eventId], queryFn: () => eventsService.getPublished(eventId), enabled: state.data?.phase === "open" });
   const p = athlete.data?.profile;
   const me: LobbyMe | null = p ? { userId: user.id, username: p.username ?? "", bib: p.bib_number, discipline: (p.discipline ?? "run") as EventDiscipline } : null;
 
@@ -31,5 +33,5 @@ function Page() {
       {state.isError ? <PrimaryButton variant="outline" onClick={() => state.refetch()}>{t.common.retry}</PrimaryButton> : <ButtonLink to="/app/events">{t.ev.backToEvents}</ButtonLink>}
     </div>
   );
-  return <CheckinScreen eventId={eventId} state={state.data} me={me} />;
+  return <CheckinScreen eventId={eventId} state={state.data} me={me} single={!!event.data && singleStart(event.data)} />;
 }

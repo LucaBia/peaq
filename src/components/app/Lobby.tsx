@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Flag, Info, MapPin, MoreHorizontal, Pin, QrCode, Users } from "lucide-react";
 import { toast } from "sonner";
-import { dateParts, isPilotRelay, type AppEvent, type EventDiscipline } from "@/lib/app/events";
+import { dateParts, isPilotRelay, singleStart, type AppEvent, type EventDiscipline } from "@/lib/app/events";
 import { useUnits } from "@/lib/app/units";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { socialLinks } from "@/lib/app/contacts";
@@ -178,7 +178,7 @@ export function LobbyScreen({ eventId, state, event, me, tab, onTab }: {
             {tab === "chat" ? <ChatTab eventId={eventId} />
               : tab === "briefing" ? <BriefingTab eventId={eventId} state={state} event={event} />
               : tab === "grids" ? <GridsTab eventId={eventId} />
-              : <RaceDayPanel eventId={eventId} state={state} me={me} />}
+              : <RaceDayPanel eventId={eventId} state={state} me={me} single={!!event && singleStart(event)} />}
           </>
         )}
       </div>
@@ -187,7 +187,7 @@ export function LobbyScreen({ eventId, state, event, me, tab, onTab }: {
 }
 
 /** The check-in page on its own (Figma D3): my bib, my start and the code for the staff, from the day before the race. */
-export function CheckinScreen({ eventId, state, me }: { eventId: string; state: LobbyState; me: LobbyMe | null }) {
+export function CheckinScreen({ eventId, state, me, single = false }: { eventId: string; state: LobbyState; me: LobbyMe | null; /** One start only: «Partenza unica» in place of the league. */ single?: boolean }) {
   const { t } = useAppLang();
   const when = useWhen();
   return (
@@ -199,7 +199,7 @@ export function CheckinScreen({ eventId, state, me }: { eventId: string; state: 
         : state.phase === "not_registered" ? <Closed title={t.lobby.notRegisteredTitle} body={t.lobby.notRegistered} eventId={eventId} />
         : state.phase === "closed" ? <Closed title={t.lobby.closedTitle} body={t.lobby.closedSub} eventId={eventId} />
         : state.phase === "before" ? <div className={card}><PrimaryButton disabled>{state.opensAt ? fmt(t.lobby.checkinOpensOn, when(state.opensAt)) : t.lobby.checkinTbd}</PrimaryButton></div>
-        : <RaceDayPanel eventId={eventId} state={state} me={me} />}
+        : <RaceDayPanel eventId={eventId} state={state} me={me} single={single} />}
       </div>
     </main>
   );
@@ -394,7 +394,7 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
             {starts.length > 0 ? starts.map((w) => (
               <li key={w.leagues.join("-")} className="flex items-baseline gap-3">
                 <span className="w-14 shrink-0 text-xl font-bold tabular-nums">{when(w.startsAt!).time}</span>
-                <span className="text-sm text-muted-foreground">{w.leagues.map((l) => t.leagues[l]).join(` ${t.lobby.and} `)}</span>
+                <span className="text-sm text-muted-foreground">{starts.length === 1 ? t.ev.singleStart : w.leagues.map((l) => t.leagues[l]).join(` ${t.lobby.and} `)}</span>
               </li>
             )) : <li className="flex items-baseline gap-3"><span className="w-14 shrink-0 text-xl font-bold tabular-nums text-primary">{when(state.startsAt!).time}</span><span className="text-sm text-muted-foreground">{t.ev.start}</span></li>}
           </ol>
@@ -468,19 +468,19 @@ function GridsTab({ eventId }: { eventId: string }) {
     <div className="space-y-3">
       <p className="px-3.5 pt-1 text-[0.8125rem] text-muted-foreground">{pilot ? t.lobby.gridsIntroPilot : t.lobby.gridsIntro}</p>
       {list.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t.lobby.gridsEmpty}</p>
-        : list.map((g) => <GridCard key={g.number} grid={g} mine={g.number === mine} open={open === g.number} onToggle={() => setPicked(open === g.number ? null : g.number)} />)}
+        : list.map((g) => <GridCard key={g.number} grid={g} mine={g.number === mine} open={open === g.number} only={list.filter((x) => x.number !== 0).length === 1} onToggle={() => setPicked(open === g.number ? null : g.number)} />)}
     </div>
   );
 }
 
-function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Grid; mine: boolean; open: boolean; ratings?: boolean; onToggle: () => void }) {
+function GridCard({ grid: g, mine, open, only = false, onToggle }: { grid: Grid; mine: boolean; open: boolean; /** The race has this start only: it is called «Partenza unica», not by its league. */ only?: boolean; onToggle: () => void }) {
   const { t, lang } = useAppLang();
   const when = useWhen();
   // One league: its colour (black text on the light ones, white on Cresta and PEAQ). Several: black with a dot each.
   const single = g.leagues.length === 1 ? g.leagues[0]! : null;
   const tint = single ? { background: leagueColorVar(single), color: leagueInk(single) } : undefined;
   const dark = !single && "bg-foreground text-background";
-  const name = g.number === 0 ? t.lobby.noStart : g.leagues.map((l) => t.leagues[l]).join(` ${t.lobby.and} `);
+  const name = g.number === 0 ? t.lobby.noStart : only ? t.ev.singleStart : g.leagues.map((l) => t.leagues[l]).join(` ${t.lobby.and} `);
   const time = g.startsAt ? when(g.startsAt).time : null;
   const friends = g.athletes.filter((a) => a.following && !a.me).length;
   const hidden = Math.max(0, g.total - g.athletes.length);
@@ -523,13 +523,13 @@ function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Gri
                   style={a.position != null ? { gridColumn: a.position % 2 === 0 ? 2 : 1, gridRow: gridRow(a.position) } : undefined}>
                   {a.position != null && <span className="mb-1 w-full border-t-2 border-x-2 border-border pt-0.5 pl-1.5 text-[0.6875rem] font-semibold text-muted-foreground" aria-hidden>{fmt(t.gare30.grid.pos, { n: a.position })}</span>}
                   <span className="sr-only">{a.position != null ? fmt(t.gare30.grid.posOf, { n: a.position, name: a.me ? t.lobby.you : a.username }) : null}</span>
-                  <GridTile a={a} league={a.league ?? single} rating={ratings} />
+                  <GridTile a={a} league={a.league ?? single} />
                 </li>
               ))}
             </ol>
           ) : (
             <ul className="grid grid-cols-3 gap-x-2 gap-y-4 rounded-b-2xl bg-[#f4f5f8] px-2 py-4">
-              {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={a.league ?? single} rating={ratings} /></li>)}
+              {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={a.league ?? single} /></li>)}
             </ul>
           ))}
           {/* Figma D1 «Griglie»: my row and place, in a dark pill under the grid. */}
@@ -542,7 +542,7 @@ function GridCard({ grid: g, mine, open, ratings = true, onToggle }: { grid: Gri
 }
 
 /** One athlete of a start: the bib number under the league colour, the name (a green dot if I follow them), the rating. */
-function GridTile({ a, league, rating = true }: { a: GridAthlete; league: League | null; rating?: boolean }) {
+function GridTile({ a, league }: { a: GridAthlete; league: League | null }) {
   const { t } = useAppLang();
   const band = league ? leagueColorVar(league) : "var(--border)";
   const body = (
@@ -555,7 +555,7 @@ function GridTile({ a, league, rating = true }: { a: GridAthlete; league: League
         {a.following && !a.me && <span className="size-1.5 shrink-0 rounded-full bg-success" role="img" aria-label={t.lobby.followed} />}
         <span className="truncate">{a.me ? t.lobby.you : a.username}</span>
       </span>
-      {rating && a.rating != null && <span className="block text-[0.6875rem] text-muted-foreground tabular-nums">{a.rating}</span>}
+      {a.rating != null && <span className="block text-[0.6875rem] text-muted-foreground tabular-nums">{a.rating}</span>}
     </>
   );
   const cls = "flex w-full min-w-0 flex-col items-center text-center";
@@ -605,7 +605,7 @@ function Step({ n, title, sub }: { n: number; title: string; sub?: string }) {
  * the clock and my registration (`raceDayStep`); the tap on «In griglia» only changes this screen.
  * The check-in is done by the staff only: while I wait, the page asks every few seconds whether it has happened.
  */
-export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: LobbyState; me: LobbyMe | null }) {
+export function RaceDayPanel({ eventId, state, me, single = false }: { eventId: string; state: LobbyState; me: LobbyMe | null; /** One start only: «Partenza unica» in place of the league. */ single?: boolean }) {
   const { t } = useAppLang();
   const when = useWhen();
   const now = useNow(5000);
@@ -646,7 +646,7 @@ export function RaceDayPanel({ eventId, state, me }: { eventId: string; state: L
         <div className="min-w-0">
           <h2 className={cn(label, "text-muted-foreground")}>{t.lobby.yourStart}</h2>
           <p className="text-[2.5rem] font-bold leading-tight tabular-nums">{startAt ? when(startAt).time : "—"}</p>
-          {my.league && <p className="font-medium">{fmt(t.lobby.leagueOf, { league: t.leagues[my.league] })}</p>}
+          {my.league && <p className="font-medium">{single ? t.ev.singleStart : fmt(t.lobby.leagueOf, { league: t.leagues[my.league] })}</p>}
           {(state.meetingPoint ?? state.location) && <p className="text-xs text-muted-foreground">{state.meetingPoint ?? state.location}</p>}
         </div>
       </section>
