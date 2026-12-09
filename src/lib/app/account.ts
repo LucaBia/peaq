@@ -162,15 +162,19 @@ export const accountService = {
    * The newest «Nuova Tappa» notice not read yet (docs/sql/23), or null. Read from the athlete's own notifications,
    * because the Stage reached is a column `my_notifications` doesn't give. Never an error: without it the Profile opens as usual.
    */
-  async stageNotice(userId: string): Promise<{ id: string; stage: number; xp?: number; race?: string } | null> {
+  async stageNotice(userId: string): Promise<{ id: string; stage: number; xp?: number; race?: string; alsoRead?: string[] } | null> {
     type Row = { id: string; stage: number | null; xp_gained?: number | null; event_id?: string | null };
-    const read = (cols: string) => supabase.from("notifications").select(cols as "id").eq("user_id", userId).eq("kind", "new_stage").is("read_at", null).order("created_at", { ascending: false }).limit(1) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>;
+    const read = (cols: string) => supabase.from("notifications").select(cols as "id").eq("user_id", userId).eq("kind", "new_stage").is("read_at", null).order("created_at", { ascending: false }).order("stage", { ascending: false }).limit(20) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>;
     // With the XP and the race that gave them (docs/sql/37); before that script the columns aren't there: read as before.
     let res = await read("id, stage, xp_gained, event_id");
     if (res.error) res = await read("id, stage");
+    // Two Stages reached in the same publication have the same time: the highest one is shown, and «Grande!» marks
+    // read also the lower ones still unread (controllo del 9 dicembre, P30).
     const n = res.error ? null : res.data?.[0];
     if (!n || !n.stage) return null;
-    const out: { id: string; stage: number; xp?: number; race?: string } = { id: n.id, stage: n.stage };
+    const out: { id: string; stage: number; xp?: number; race?: string; alsoRead?: string[] } = { id: n.id, stage: n.stage };
+    const lower = (res.data ?? []).slice(1).filter((r) => r.stage != null && r.stage <= n.stage!).map((r) => r.id);
+    if (lower.length) out.alsoRead = lower;
     if (n.xp_gained && n.xp_gained > 0) {
       out.xp = n.xp_gained;
       if (n.event_id) {

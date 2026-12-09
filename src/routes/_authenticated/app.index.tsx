@@ -71,7 +71,7 @@ function Profile() {
     // If marking it read fails the notice closes all the same, and comes back at the next visit.
     const done = async () => {
       setClosing(true);
-      await accountService.markNotificationRead(notice.id).catch(() => {});
+      await Promise.all([notice.id, ...(notice.alsoRead ?? [])].map((id) => accountService.markNotificationRead(id).catch(() => {})));
       qc.setQueryData(["stage-notice", user.id], null);
       void qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] }); void qc.invalidateQueries({ queryKey: ["inbox", user.id] });
       setClosing(false);
