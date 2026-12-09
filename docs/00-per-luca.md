@@ -14,12 +14,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 
 1. **Merge**: `git checkout main && git merge origin/Giometto && git push`. Niente rebase né force push (Lovable). **Prima degli inviti della gara pilota (16 dicembre)**: il sito di oggi non ha la conferma delle gare.
 2. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare.
-3. **Subito dopo la pubblicazione**, due regole che il sito vecchio non rispettava:
-   - consenso obbligatorio per caricare i certificati:
-     `alter policy "Athletes add pending documents" on public.athlete_documents with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null and consent_at is not null and (storage_path is null or storage_path like auth.uid()::text || '/%') and organization is distinct from 'PEAQ');`
-   - nome e cognome obbligatori alla prima gara (l'app nuova li chiede già):
-     `create or replace function public.peaq_name_required() returns boolean language sql immutable set search_path = public as $$ select true $$;`
-   - togliere ad `anon` l'inserimento in `waitlist` (la lista d'attesa della landing non c'è più).
+3. **Subito dopo la pubblicazione**: eseguire `docs/sql/50-dopo-la-pubblicazione.sql` dall'editor SQL di Supabase (pronto e provato a secco il 9 dicembre, 7 controlli; **non prima**, perché fermerebbe il sito vecchio). Accende tre regole che il sito vecchio non rispettava: consenso obbligatorio per caricare i certificati, nome e cognome obbligatori alla prima gara (l'app nuova li chiede già), nessuno scrive più nella `waitlist` della landing. Poi registrarlo come `peaq_50_dopo_la_pubblicazione`. Se preferisci, lo esegue Giovanni con Claude appena gli dici che il sito è online.
 4. **Controllo online**: Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (versione 2026-12-09: tutti riaccettano); pannello › gara pilota › Iscritti. Poi la **prova dal vivo in 15 minuti** qui sotto, e Giovanni apre le conferme.
 5. **Lovable**: allinearlo agli script 01–49. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
 6. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
@@ -83,6 +78,7 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `47` | Casi limite (eseguito il 9 dicembre, prova a secco 27/27): gare con «data da definire» (rimborso e lista d'attesa), «Rimetti in gara» con uno sconto non più valido (`discount_gone`), sospensioni rimaste senza utente, segnalazioni su un post cancellato |
 | `48` | Limiti rari (eseguito il 9 dicembre, prova a secco 31/31): una correzione che toglie il +100 della prima gara lo sposta sulla gara finita successiva; `admin_results` mostra anche i risultati senza nome e i salvataggi rifiutano un posto già loro (`place_taken_by_deleted`); `admin_club_detail` restituisce `logo_path` |
 | `49` | Parole vietate (eseguito il 9 dicembre, prova a secco 37/37): tabella `blocked_words` (47 parole, nessun accesso dai client); `lobby_send`, `post_to_club`, `create_club`, `update_club`, `create_club_outing`, `update_club_outing` e `save_personal_info` rifiutano con `blocked_word` un testo nuovo o cambiato che contiene una parola dell'elenco; pannello: `admin_blocked_words`, `admin_add_blocked_word`, `admin_remove_blocked_word`. Il sito di `main` chiama solo `save_personal_info`: con una parola vietata mostra il suo errore generico |
+| `50` | **Non ancora eseguito: va eseguito subito dopo la pubblicazione** (prova a secco 7/7 il 9 dicembre). Regola «Athletes add pending documents» con `consent_at is not null`; `peaq_name_required()` restituisce `true`; tolti il permesso di inserire e la regola di `waitlist` |
 
 - **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta` e `peaq-nuove-gare` ogni 15 minuti; `peaq-club-settimana` la domenica alle 23:05 UTC; `peaq-conservazione` ogni notte alle 02:30 UTC.
 - **Firme cambiate** (ricreate con parametri facoltativi: le chiamate del sito vecchio funzionano): `register_for_event` (27), `report_athlete`, `lobby_report`, `admin_list_reports` (31).
