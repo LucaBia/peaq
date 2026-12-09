@@ -48,7 +48,7 @@ const it = {
       { t: "Partenza per lega", d: "Si parte divisi per lega, una dopo l'altra." },
       { t: "Risultati", d: "Posizione, rating e XP arrivano nell'app dopo la gara." },
     ],
-    rules: ["Iscrizioni aperte 4 settimane prima", "Annulli gratis fino a 48 ore prima", "Lista d'attesa: se si libera un posto hai 12 ore per prenderlo", "Rimborso automatico se la gara viene annullata"],
+    rules: ["Iscrizioni aperte 4 settimane prima", "Annulli gratis fino a 48 ore prima", "Lista d'attesa: se si libera un posto hai fino a 12 ore per prenderlo", "Rimborso automatico se la gara viene annullata"],
   },
   rank: {
     eyebrow: "Classifiche", title: "La classifica\ndella tua città", sub: "Una classifica per sport in ogni città. Segui gli amici e guarda chi hai davanti.",
@@ -115,7 +115,7 @@ const en: typeof it = {
       { t: "Start by league", d: "Leagues start separately, one after the other." },
       { t: "Results", d: "Position, rating and XP arrive in the app after the race." },
     ],
-    rules: ["Registration opens 4 weeks before", "Free cancellation up to 48 hours before", "Waiting list: if a spot opens you have 12 hours to take it", "Automatic refund if the race is cancelled"],
+    rules: ["Registration opens 4 weeks before", "Free cancellation up to 48 hours before", "Waiting list: if a spot opens you have up to 12 hours to take it", "Automatic refund if the race is cancelled"],
   },
   rank: {
     eyebrow: "Rankings", title: "Your city's\nrankings", sub: "One ranking per sport in every city. Follow your friends and see who is ahead of you.",
