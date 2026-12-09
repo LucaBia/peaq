@@ -16,7 +16,7 @@ function maxDob() { const d = new Date(); d.setFullYear(d.getFullYear() - 18); r
 
 export function PersonalStep() {
   const { t, lang } = useAppLang();
-  const { draft, setDraft, goTo, data } = useOb();
+  const { draft, setDraft, goTo, data, legalAtSignup } = useOb();
   const locked = !!data.profile?.onboarding_completed_at;
   const username = draft.username ?? "";
   const [sheet, setSheet] = useState<null | "gender" | "city">(null);
@@ -52,8 +52,10 @@ export function PersonalStep() {
     try {
       await accountService.savePersonal({ username, dob: draft.dob!, gender: draft.gender!, cityId: draft.cityId! });
       // The profile exists now: the Terms and Privacy accepted before (the sign-up box, or the one above Apple and
-      // Google) are saved with their version, once. A failure doesn't stop the sign-up: the app asks again later.
-      if (draft.legal !== LEGAL_VERSION) await accountService.acceptLegal(LEGAL_VERSION).then(() => setDraft({ legal: LEGAL_VERSION }), () => {});
+      // Google) are saved with their version, once. Only when that box was the current version: an account made with an
+      // older text (the old site, or before a new version) saves nothing here, and the app's Terms and Privacy screen
+      // asks after the sign-up. A failure doesn't stop the sign-up either: the app asks again later.
+      if (draft.legal !== LEGAL_VERSION && legalAtSignup === LEGAL_VERSION) await accountService.acceptLegal(LEGAL_VERSION).then(() => setDraft({ legal: LEGAL_VERSION }), () => {});
       await goTo(2);
     } catch (e) {
       const c = errorCode(e);

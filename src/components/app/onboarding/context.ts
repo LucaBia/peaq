@@ -15,6 +15,8 @@ export type Draft = {
 export type Ctx = {
   userId: string;
   data: OnboardingData;
+  /** The version of Terms and Privacy ticked at sign-up (`legalAtSignup`), null when unknown: step 1 saves only the current one. */
+  legalAtSignup?: string | null | undefined;
   draft: Draft;
   setDraft: (patch: Partial<Draft>) => void;
   /** Persists progress, then moves to the given step. */

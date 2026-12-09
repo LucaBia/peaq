@@ -6,6 +6,7 @@ import { AppFrame, LangSwitch, Notice, PrimaryButton, Progress, TopBar } from "@
 import { athleteService } from "@/lib/app/athlete";
 import { takeNext } from "@/lib/app/auth";
 import { useAppLang, appDict } from "@/lib/app/i18n";
+import { legalAtSignup } from "@/lib/app/legalVersion";
 import { OnboardingCtx, type Draft } from "@/components/app/onboarding/context";
 import { PersonalStep } from "@/components/app/onboarding/PersonalStep";
 import { DisciplineStep } from "@/components/app/onboarding/DisciplineStep";
@@ -90,7 +91,8 @@ function Onboarding() {
     h.focus({ preventScroll: true });
   }, [step]);
 
-  const ctx = useMemo(() => q.data && { userId: user.id, data: q.data, draft, setDraft, goTo, back, refresh: q.refetch }, [q.data, draft, setDraft, goTo, back, q.refetch, user.id]);
+  const ticked = legalAtSignup(user);
+  const ctx = useMemo(() => q.data && { userId: user.id, data: q.data, legalAtSignup: ticked, draft, setDraft, goTo, back, refresh: q.refetch }, [q.data, ticked, draft, setDraft, goTo, back, q.refetch, user.id]);
 
   if (q.isError) return (
     <AppFrame><div className="flex flex-1 flex-col justify-center gap-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div></AppFrame>

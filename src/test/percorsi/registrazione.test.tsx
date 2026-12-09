@@ -26,9 +26,10 @@ const vaiA = vi.fn(async (_n: number) => {}), rileggi = vi.fn(async () => {});
 const dati = (profile: Record<string, unknown> | null, altro: Partial<Record<keyof OnboardingData, unknown>> = {}) =>
   ({ profile, priv: null, perf: null, ratings: [], progression: null, progress: null, documents: [], ...altro }) as unknown as OnboardingData;
 
-function Passo({ data, bozza, children }: { data: OnboardingData; bozza?: Draft; children: ReactNode }) {
+/** `termini`: la versione di Termini e Privacy spuntata alla registrazione (di solito quella di adesso). */
+function Passo({ data, bozza, termini = LEGAL_VERSION, children }: { data: OnboardingData; bozza?: Draft; termini?: string | null; children: ReactNode }) {
   const [draft, setDraft] = useState<Draft>(bozza ?? {});
-  const ctx: Ctx = { userId: "io", data, draft, setDraft: (p) => setDraft((d) => ({ ...d, ...p })), goTo: vaiA, back: () => {}, refresh: rileggi };
+  const ctx: Ctx = { userId: "io", data, legalAtSignup: termini, draft, setDraft: (p) => setDraft((d) => ({ ...d, ...p })), goTo: vaiA, back: () => {}, refresh: rileggi };
   return <OnboardingCtx.Provider value={ctx}>{children}</OnboardingCtx.Provider>;
 }
 const pulsante = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
@@ -84,6 +85,20 @@ describe("registrazione · passo 1: nome utente e dati personali", () => {
     expect(pulsante("Scegli un nome utente")).toBeDisabled();
     fireEvent.change(campo("username"), { target: { value: "è!" } });
     expect(screen.getByText("Caratteri non validi")).toBeTruthy();
+  });
+
+  it("chi si era registrato con un testo più vecchio dei Termini (il sito vecchio) non viene segnato sulla versione nuova: glielo chiede l'app dopo", async () => {
+    // null: un account del sito vecchio, senza versione; "2026-12-02": una casella spuntata prima del cambio di versione.
+    for (const termini of [null, "2026-12-02"]) {
+      azzeraDb(); vaiA.mockClear();
+      quandoRpc("username_available", true); quandoRpc("save_personal_info", null); quandoRpc("accept_legal", null);
+      const { unmount } = await mostra(<Passo data={dati(null)} termini={termini} bozza={{ username: "elenab", dob: "1995-05-20", gender: "female", cityId: "it-padova", cityLabel: "Padova" }}><PersonalStep /></Passo>, { pagina: false });
+      fireEvent.click(await screen.findByRole("button", { name: "Avanti" }));
+      await waitFor(() => expect(vaiA).toHaveBeenCalledWith(2));
+      expect(chiamate("save_personal_info")).toHaveLength(1);
+      expect(chiamate("accept_legal")).toEqual([]);
+      unmount();
+    }
   });
 
   it("se la verifica del nome utente non riesce lo dice, con «Riprova», invece di chiedere un nome già scritto", async () => {
