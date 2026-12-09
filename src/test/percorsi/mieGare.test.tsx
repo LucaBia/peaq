@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Route as RottaProfilo } from "@/routes/_authenticated/app.index";
 import { Route as RottaGare } from "@/routes/_authenticated/app.races";
 import { mostraPagina, tra } from "@/test/aiuti";
-import { azzeraDb, chiamate, quandoRpc, tabella } from "@/test/dbFinto";
+import { azzeraDb, chiamate, erroreDb, quandoRpc, tabella } from "@/test/dbFinto";
 import { azzeraRotta } from "@/test/routerFinto";
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
@@ -82,6 +82,8 @@ describe("Le mie gare (Figma B3)", () => {
 
   it("prima dello script 34 (my_races non c'è) mostra le gare come prima, senza errori", async () => {
     tabella("results", [risultato("r1", "Colli Euganei 10K", "2025-10-12T08:00:00Z")]);
+    // L'errore che il database dà oggi per una funzione che non esiste.
+    quandoRpc("my_races", erroreDb("Could not find the function public.my_races without parameters in the schema cache"));
     mostraPagina(<LeMieGare />);
     // Prossime: la mia gara confermata e quella in lista d'attesa, con il posto in lista.
     expect(await screen.findByRole("link", { name: /Night 10K/ })).toBeTruthy();
@@ -89,6 +91,8 @@ describe("Le mie gare (Figma B3)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fatte" }));
     expect(screen.getByText("12 ott · 10 km · 41:18")).toBeTruthy();
     expect(screen.queryByText("Rating")).toBeNull();
+    // Il riepilogo senza XP: senza lo script non si possono contare.
+    expect(screen.getAllByRole("term").map((x) => x.textContent)).toEqual(["Gare", "Podi"]);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(chiamate("my_races")).toHaveLength(1);
   });
