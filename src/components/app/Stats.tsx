@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dateParts, RACE_TZ } from "@/lib/app/events";
+import { dateParts, matchesSport, RACE_TZ } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
 import { CalendarX, ChevronRight, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
@@ -9,7 +9,11 @@ import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeag
 import type { AppNotification } from "@/lib/app/account";
 import type { AppEvent } from "@/lib/app/events";
 import { mineLabel } from "@/lib/app/registration";
-import { summarize, type RaceResult, type RatingPoint, type SportStats, type StatSport } from "@/lib/app/stats";
+import { signed } from "@/lib/app/results";
+import {
+  byMonth, capital, lobbyPhrase, raceDelta, spotHeld, summarize,
+  type MyRace, type MyUpcoming, type RaceResult, type RatingPoint, type SportStats, type StatSport,
+} from "@/lib/app/stats";
 import { useUnits } from "@/lib/app/units";
 import { cn } from "@/lib/utils";
 
@@ -27,41 +31,73 @@ function bestTimes(results: RaceResult[]) {
 const shortDay = (s: string, lang: string) => new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: RACE_TZ });
 
 /**
- * "Le mie gare" (Figma B3): what is coming up and what has been raced. `mine` is the status of my registration to each
- * upcoming race, as a tag under its name with the colours of the Events list: green when the spot is mine (Iscritto,
- * or Confermato for a race that is only confirmed), blue while something is still open (to pay, waiting list, offered).
- * Upcoming races have the day on a tile; races done have the place in a round badge (black for the podium) and, being
- * my own results, distance and time.
+ * "Le mie gare" (Figma B3): what is coming up and what has been raced, with Corsa/Bici when the races of the tab are of
+ * both sports. Upcoming races have the day on a tile and the status of my registration as a tag, with the colours of the
+ * Events list: green when the spot is mine (Iscritto, or Confermato for a race that is only confirmed), blue while
+ * something is still open (to pay, waiting list, offered); beside it the league I start with and the lobby, or my place
+ * on the waiting list. Races done (Figma B3 · Gare passate): races, podiums and XP earned, then the races by month, each
+ * with the place in a round badge (black for the podium), distance, my time and the XP, and how the rating moved
+ * («+24», «Cresta · 588 › 612»). Rating and XP come from `extra` (docs/sql/34): without it the rows say what they said
+ * before, and the XP earned are not counted.
  */
-export function RacesScreen({ upcoming, results, mine = {} }: { upcoming: AppEvent[]; results: RaceResult[]; mine?: Record<string, string> | undefined }) {
+export function RacesScreen({ upcoming, results, mine = {}, extra }: {
+  upcoming: AppEvent[]; results: RaceResult[];
+  /** My registration to each upcoming race, by race id. */
+  mine?: Record<string, MyUpcoming> | undefined;
+  /** How each race moved my rating and the XP it gave (`my_races`, docs/sql/34), by race id; null before the script. */
+  extra?: Record<string, MyRace> | null | undefined;
+}) {
   const { t, lang } = useAppLang();
   const { meters } = useUnits(lang);
   const [tab, setTab] = useState<"next" | "done">("next");
-  const day = (s: string | null) => (s ? new Date(s).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: RACE_TZ }) : t.ev.dateTbd);
+  const [sport, setSport] = useState<StatSport>("run");
+  const now = Date.now();
+  const loc = lang === "it" ? "it-IT" : "en-GB";
+  const day = (s: string) => new Date(s).toLocaleDateString(loc, { day: "numeric", month: "short", timeZone: RACE_TZ });
+  // «Ottobre», with the year when it is not this year's.
+  const year = (s: string | number) => new Date(s).toLocaleDateString("en-CA", { timeZone: RACE_TZ, year: "numeric" });
+  const month = (s: string | null) => (s ? capital(new Date(s).toLocaleDateString(loc, { month: "long", timeZone: RACE_TZ, ...(year(s) !== year(now) && { year: "numeric" }) })) : t.ev.dateTbd);
+  // Corsa/Bici only when this tab has races of both sports (a race for both sports shows in each).
+  const twoSports = tab === "next" ? ["run", "bike"].every((s) => upcoming.some((e) => e.discipline === s)) : ["run", "bike"].every((s) => results.some((r) => r.sport === s));
+  const nextShown = twoSports ? upcoming.filter((e) => matchesSport(e, sport)) : upcoming;
+  const doneShown = twoSports ? results.filter((r) => r.sport === sport) : results;
+  const { races, podiums } = summarize(doneShown, [], null);
+  const xpEarned = extra ? doneShown.reduce((sum, r) => sum + ((r.eventId && extra[r.eventId]?.xp) || 0), 0) : null;
   const row = "flex min-h-16 items-center gap-3.5 px-4 py-3";
+  const link = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
   const title = "block truncate text-[1.0625rem] font-medium", meta = "block text-[0.8125rem] text-muted-foreground";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.races.title} to="/app" />
       <div className="space-y-4 px-4 pb-8 pt-2">
         <Segmented label={t.races.title} value={tab} onChange={setTab} options={[{ value: "next", label: t.races.next }, { value: "done", label: t.races.done }]} />
-        {tab === "next" ? (upcoming.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></p> : (
+        {twoSports && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} />}
+        {tab === "next" ? (nextShown.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></p> : (
           <ul className="divide-y overflow-hidden rounded-3xl border">
-            {upcoming.map((e) => {
+            {nextShown.map((e) => {
               const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
-              const status = mine[e.id], open = mineLabel(status);
-              const tag = open ? t.races.mine[open] : status === "confirmed" || status === "checked_in" ? (e.signup === "register" ? t.reg.registeredTag : t.ev.tagConfirmed) : null;
+              const my = mine[e.id], status = my?.status, open = mineLabel(status);
+              const tag = open ? t.races.mine[open] : spotHeld(status) ? (e.signup === "register" ? t.reg.registeredTag : t.ev.tagConfirmed) : null;
               const line = d ? [d.weekday.slice(0, 3), d.time, e.location, e.distanceM ? meters(e.distanceM) : null] : [t.ev.dateTbd, e.location];
+              // Figma B3 Prossime: «Parti con Cresta», «La lobby apre il 5 dic», «Sei 5° in lista».
+              const note = status === "waiting" ? (my?.waitingPosition ? fmt(t.mieGare.inLine, { n: ordinal(my.waitingPosition, lang) }) : null)
+                : status === "offered" ? null
+                : [my?.league ? fmt(t.mieGare.startWith, { league: t.leagues[my.league] }) : null, spotHeld(status) ? lobbyPhrase(t, lang, e.startsAt, now) : null].filter(Boolean).join(" · ") || null;
               return (
                 <li key={e.id}>
-                  <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "min-h-24 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}>
+                  <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "min-h-24", link)}>
                     <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-muted leading-none">
                       {d ? <><span className="text-2xl font-bold tabular-nums">{d.day}</span><span className="mt-1 text-[0.6875rem] font-bold uppercase text-muted-foreground">{d.month}</span></> : <span className="text-2xl font-bold" aria-hidden>?</span>}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={title}>{e.title}</span>
                       <span className={meta}>{line.filter(Boolean).join(" · ")}</span>
-                      {tag && <span className={cn("mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em]", open ? "bg-primary text-primary-foreground" : "bg-success text-white")}>{tag}</span>}
+                      {(tag || note) && (
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          {tag && <span className={cn("rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em]", open ? "bg-primary text-primary-foreground" : "bg-success text-white")}>{tag}</span>}
+                          {note && <span className="text-xs font-light">{capital(note)}</span>}
+                        </span>
+                      )}
                     </span>
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                   </Link>
@@ -69,23 +105,66 @@ export function RacesScreen({ upcoming, results, mine = {} }: { upcoming: AppEve
               );
             })}
           </ul>
-        )) : results.length === 0 ? <p className="px-1 text-muted-foreground">{t.races.noneDone}</p> : (
-          <ul className="divide-y overflow-hidden rounded-3xl border">
-            {results.map((r, i) => {
-              const place = r.status === "finished" ? r.position : null;
-              const line = [day(r.at), t.ev[r.sport], r.distanceM ? meters(r.distanceM) : null, r.status === "finished" && r.timeMs ? clock(r.timeMs) : null, r.status !== "finished" ? t.races.status[r.status as "dnf"] ?? r.status : null];
-              return (
-                <li key={i} className={row}>
-                  {/* Who retired or didn't start has a dash here and the word in the line below. */}
-                  <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? ordinal(place, lang) : "–"}</span>
-                  <span className="min-w-0 flex-1"><span className={title}>{r.eventTitle ?? "—"}</span><span className={meta}>{line.filter(Boolean).join(" · ")}</span></span>
-                </li>
-              );
-            })}
-          </ul>
+        )) : doneShown.length === 0 ? <p className="px-1 text-muted-foreground">{t.races.noneDone}</p> : (
+          <>
+            {/* Number on top, word below (Figma «Card Riepilogo»), read as «Gare 10». */}
+            <dl className={cn("grid rounded-3xl border p-2 text-center", xpEarned != null ? "grid-cols-3" : "grid-cols-2")}>
+              {([[t.stats.races, races], [t.stats.podiums, podiums], ...(xpEarned != null ? [[t.res.xpTitle, xpEarned] as const] : [])] as const).map(([label, n]) => (
+                <div key={label} className="flex min-h-14 flex-col-reverse items-center justify-center"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="text-2xl leading-tight tabular-nums">{n.toLocaleString(loc)}</dd></div>
+              ))}
+            </dl>
+            {byMonth(doneShown).map((g) => (
+              <section key={g.key || "tbd"}>
+                <h2 className="px-4 pb-2">{month(g.at)}</h2>
+                <ul className="divide-y overflow-hidden rounded-3xl border">
+                  {g.items.map((r, i) => {
+                    const place = r.status === "finished" ? r.position : null;
+                    const x = r.eventId ? extra?.[r.eventId] : undefined;
+                    const line = [r.at ? day(r.at) : null, r.distanceM ? meters(r.distanceM) : null, r.status === "finished" && r.timeMs ? clock(r.timeMs) : null,
+                      r.status !== "finished" ? t.races.status[r.status as "dnf"] ?? r.status : null, x && x.xp > 0 ? fmt(t.res.xpTotal, { n: x.xp }) : null];
+                    const inner = <>
+                      {/* Who retired or didn't start has a dash here and the word in the line below. */}
+                      <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? ordinal(place, lang) : "–"}</span>
+                      <span className="min-w-0 flex-1"><span className={title}>{r.eventTitle ?? "—"}</span><span className={meta}>{line.filter(Boolean).join(" · ")}</span></span>
+                      {x && (r.status === "finished" || r.status === "dnf") && <RatingMove race={x} />}
+                    </>;
+                    return (
+                      <li key={r.eventId ?? i}>
+                        {r.eventId ? <Link to="/app/events/$eventId/result" params={{ eventId: r.eventId }} className={cn(row, link)}>{inner}</Link> : <div className={row}>{inner}</div>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </>
         )}
       </div>
     </main>
+  );
+}
+
+/**
+ * How a race moved my rating (Figma B3): «RATING», the change with its sign («+24» green, «−6» red, «0» grey; the sign
+ * says it without the colour) and «Cresta · 588 › 612» in the colour of the league I started with, readable on white.
+ * A race that didn't count for the rating (fewer than 5 classified) says «invariato» and the rating. Screen readers get
+ * one sentence instead of the arrow.
+ */
+function RatingMove({ race: x }: { race: MyRace }) {
+  const { t } = useAppLang();
+  if (x.ratingAfter == null) return null;
+  const delta = raceDelta(x);
+  const said = [delta != null && x.ratingBefore != null ? fmt(t.mieGare.ratingSr, { delta: signed(delta), a: x.ratingBefore, b: x.ratingAfter }) : fmt(t.mieGare.ratingSameSr, { n: x.ratingAfter }),
+    x.league ? fmt(t.mieGare.inLeague, { league: t.leagues[x.league] }) : null].filter(Boolean).join(", ");
+  return (
+    <span className="shrink-0 text-right">
+      <span aria-hidden className="block text-[0.6875rem] font-light uppercase tracking-[0.08em] text-muted-foreground">{t.mieGare.rating}</span>
+      {delta != null
+        ? <span aria-hidden className={cn("block text-xl font-medium leading-tight tabular-nums", delta > 0 ? "text-success" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>{signed(delta)}</span>
+        : <span aria-hidden className="block text-sm leading-tight text-muted-foreground">{t.mieGare.unchanged}</span>}
+      {x.league && <span aria-hidden className="block text-xs font-light tabular-nums" style={{ color: LEAGUE_TEXT[x.league] }}>{t.leagues[x.league]} · {delta != null ? `${x.ratingBefore} › ${x.ratingAfter}` : x.ratingAfter}</span>}
+      <span className="sr-only">{said}</span>
+    </span>
   );
 }
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { newestFirst, summarize, toAthleteStats, type RaceResult, type RatingPoint } from "./stats";
+import { appDict } from "./i18n";
+import type { AppEvent } from "./events";
+import { byMonth, daysTo, lobbyPhrase, newestFirst, raceDelta, summarize, toAthleteStats, toMyRaces, upcomingMine, type MyRaceDb, type RaceResult, type RatingPoint } from "./stats";
 
 const res = (position: number | null, status = "finished", distanceM = 5000, at: string | null = null): RaceResult => ({ sport: "run", status, position, distanceM, timeMs: null, eventTitle: "Gara", at });
 const pt = (rating: number, delta: number, eventTitle = "Gara"): RatingPoint => ({ at: "2027-01-30T18:30:00Z", rating, delta, eventTitle });
@@ -54,5 +56,53 @@ describe("toAthleteStats", () => {
   });
   it("is empty, not broken, for an athlete with no races", () => {
     expect(toAthleteStats({ member_since: null, follows_me: false, city_rank: null, points: null, results: null })).toEqual({ memberSince: null, followsMe: false, cityRank: {}, points: { run: [], bike: [] }, results: [] });
+  });
+});
+
+describe("my races (docs/sql/34)", () => {
+  const row = (over: Partial<MyRaceDb>): MyRaceDb => ({
+    event_id: "e1", discipline: "run", title: "Gara pilota PEAQ", starts_at: "2027-01-31T15:05:00Z", status: "finished", place: 4, rated: true,
+    rating_before: 250, rating_after: 296, league_before: "collina", league_after: "collina", promoted: false, xp: 271, km: "2.37", ...over,
+  });
+
+  it("toMyRaces: one race per id, leagues checked, km as a number; a row of another sport is left out", () => {
+    const m = toMyRaces([row({}), row({ event_id: "e2", discipline: "both" }), row({ event_id: "e3", status: "dns", place: null, rated: false, rating_before: null, rating_after: null, league_after: null, xp: 0, km: null, league_before: "boh" })]);
+    expect(Object.keys(m)).toEqual(["e1", "e3"]);
+    expect(m["e1"]).toEqual({ eventId: "e1", sport: "run", title: "Gara pilota PEAQ", at: "2027-01-31T15:05:00Z", status: "finished", place: 4, rated: true,
+      ratingBefore: 250, ratingAfter: 296, league: "collina", leagueAfter: "collina", promoted: false, xp: 271, km: 2.37 });
+    expect([m["e3"]!.league, m["e3"]!.ratingAfter, m["e3"]!.km]).toEqual([null, null, null]);
+  });
+
+  it("raceDelta: the change only for a race that moved the rating", () => {
+    const m = toMyRaces([row({}), row({ event_id: "e2", rated: false, rating_after: 250 }), row({ event_id: "e3", status: "dns", rated: false, rating_before: null, rating_after: null })]);
+    expect([raceDelta(m["e1"]!), raceDelta(m["e2"]!), raceDelta(m["e3"]!)]).toEqual([46, null, null]);
+  });
+
+  it("byMonth: one group per month in Italian time, in the order of the list; races without a date last", () => {
+    const g = byMonth([{ at: "2026-10-31T23:30:00Z" }, { at: "2026-10-12T08:00:00Z" }, { at: null }, { at: "2026-09-28T18:00:00Z" }]);
+    // 31 October 23:30 UTC is already 1 November in Italy.
+    expect(g.map((x) => [x.key, x.items.length])).toEqual([["2026-11", 1], ["2026-10", 1], ["2026-09", 1], ["", 1]]);
+  });
+
+  it("upcomingMine: only races to come where I have a spot, a payment, the waiting list or an offer", () => {
+    const e = (id: string, startsAt: string | null) => ({ id, startsAt }) as AppEvent;
+    const races = [e("past", "2020-01-01T10:00:00Z"), e("mine", "2031-01-01T10:00:00Z"), e("other", "2031-02-01T10:00:00Z"), e("done", "2031-03-01T10:00:00Z"), e("waiting", null)];
+    const mine = { past: { status: "confirmed" }, mine: { status: "confirmed" }, done: { status: "finished" }, waiting: { status: "waiting" } };
+    expect(upcomingMine(races, mine).map((x) => x.id)).toEqual(["mine", "waiting"]);
+  });
+
+  it("daysTo: calendar days in Italy (0 today, 1 tomorrow even two hours away), null without a date", () => {
+    const now = Date.parse("2026-12-09T22:30:00Z"); // 23:30 in Rome
+    expect([daysTo("2026-12-09T05:00:00Z", now), daysTo("2026-12-10T00:30:00Z", now), daysTo("2026-12-21T18:00:00Z", now), daysTo(null, now)]).toEqual([0, 1, 12, null]);
+  });
+
+  it("lobbyPhrase: open, opens today at a time, opens another day; nothing after it closed or without a date", () => {
+    const t = appDict.it, now = Date.parse("2026-12-09T10:00:00Z"); // 11:00 in Rome
+    expect(lobbyPhrase(t, "it", "2026-12-10T05:00:00Z", now)).toBe("lobby aperta");
+    expect(lobbyPhrase(t, "it", "2026-12-10T15:05:00Z", now)).toBe("la lobby apre alle 16:05");
+    expect(lobbyPhrase(t, "it", "2026-12-20T09:00:00Z", now)).toBe("la lobby apre il 19 dic");
+    expect(lobbyPhrase(appDict.en, "en", "2026-12-20T09:00:00Z", now)).toBe("lobby opens 19 Dec");
+    expect(lobbyPhrase(t, "it", "2026-12-07T10:00:00Z", now)).toBeNull();
+    expect(lobbyPhrase(t, "it", null, now)).toBeNull();
   });
 });
