@@ -5,7 +5,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 ## In breve
 
 - `Giometto` è avanti a `main`, che non è cambiato: il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–35. Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio. Gli script **36, 37, 39, 40, 42** (9 dicembre notte) sono scritti e provati a secco sul database vero, **ancora da eseguire**: li esegue Giovanni, in quest'ordine; prima l'app nuova mostra quello di prima (i numeri 38 e 41 non sono usati).
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–42 (38 e 41 non usati). Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento, lobby e check-in, club, regole di gioco versione 4.
 - Build, `tsc` e 763 test passano.
 - 9 dicembre: tutte le pagine dell'app e del pannello confrontate con Figma (italiano e inglese) e controllate per l'accessibilità; le differenze chiare sono corrette, le scelte rimaste sono in `docs/08`. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
@@ -14,7 +14,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 ## Da fare, in ordine
 
 1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable). **Va fatto prima degli inviti della gara pilota (entro il 16 dicembre)**: il sito pubblicato oggi non ha la conferma delle gare.
-2. **Lovable**: allinearlo agli script 01–35. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
+2. **Lovable**: allinearlo agli script 01–42. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
 3. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare il sito.
 4. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano. Si trovano con `grep -rn "as DbFunction\|as never" src/lib`.
 5. **Subito dopo la pubblicazione**, due regole che il sito vecchio non rispettava:
@@ -22,7 +22,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
      `alter policy "Athletes add pending documents" on public.athlete_documents with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null and consent_at is not null and (storage_path is null or storage_path like auth.uid()::text || '/%') and organization is distinct from 'PEAQ');`
    - nome e cognome obbligatori alla prima gara (l'app nuova li chiede già):
      `create or replace function public.peaq_name_required() returns boolean language sql immutable set search_path = public as $$ select true $$;`
-7. **Scelte del 9 dicembre**: tutte decise (`docs/06`, «Decise il 9 dicembre mattina»; dettagli in `docs/08`) e costruite la notte del 9 dicembre. La parte nel database è negli script 36, 37, 39, 40 e 42 (tabella sotto), provati a secco e da eseguire. Gli altri lavori nel database sono per dopo la pilota.
+7. **Scelte del 9 dicembre**: tutte decise (`docs/06`, «Decise il 9 dicembre mattina»; dettagli in `docs/08`) e costruite la notte del 9 dicembre. La parte nel database è negli script 36, 37, 39, 40 e 42 (tabella sotto), provati a secco ed eseguiti il 9 dicembre. Gli altri lavori nel database sono per dopo la pilota.
 6. **Controllo online**: pagine Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (dall'8 dicembre tutti riaccettano); pannello › gara pilota › Iscritti.
 
 ## Prima della gara pilota
@@ -55,11 +55,11 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `33` | **Lavori automatici con `pg_cron`** (8 dicembre, estensione accesa): `peaq-lista-attesa` ogni 15 minuti (offerte scadute → posto al successivo), `peaq-club-settimana` la domenica alle 23:05 UTC (classifica dei club della settimana), `peaq-conservazione` ogni notte alle 02:30 UTC (segnalazioni e sospensioni tolte di più di 2 anni). Si vedono in Supabase › Integrations › Cron |
 | `34` | **«Le mie gare»** (9 dicembre, scelta 6): funzione nuova di sola lettura `my_races()` (solo con l'accesso, solo i propri risultati pubblicati, mai i tempi): rating prima e dopo, se la gara l'ha mosso, leghe, promozione, XP e km di ogni gara. Prova a secco riuscita (12 controlli); eseguito il 9 dicembre |
 | `35` | **Elimina account con gare in programma** (9 dicembre, scelta 8): `delete_my_account` e `forget_my_documents` uguali a prima, più il controllo interno `peaq_delete_blocker`: niente eliminazione con iscrizioni a gare non annullate e non ancora partite (`future_registrations`) o con un rimborso in sospeso (`refund_pending`). Prova a secco riuscita (23 controlli); eseguito il 9 dicembre |
-| `36` | **Club di un atleta** (scelta 57): `athlete_club(_user_id)`, sola lettura, con le regole di privacy dell'elenco dei membri. Prova a secco 13/13; **da eseguire** |
-| `37` | **Avvisi nuovi** (scelte 15, 54, 67): `new_stage` con `xp_gained` e la gara (riconosciuta dal blocco della pubblicazione), tipi `lobby_open` (lavoro `peaq-lobby-aperta` ogni 15 minuti) e `new_race` (trigger sulle gare, preferenza `notification_preferences.new_races`, predefinita accesa); `my_notifications()` con le stesse colonne. Prova a secco 18/18; **da eseguire** |
-| `39` | **Logo del club** (scelta 22): `clubs.logo_path`, cartella pubblica `club-logos` (1 MB, jpg/png/webp, scrivono capitano e vice), `set_club_logo`, `club_logos()`, `admin_remove_club_logo`. Prova a secco 15/15; **da eseguire** |
-| `40` | **Pannello e registro** (scelte 28, 30, 34, 35, 45): `events.elevation_m` ed `events.terrain`, `admin_events_state()`, `admin_event_ratings()`, `admin_signups_14d()`, `peaq_cron_retention` che cancella anche il registro attività oltre 24 mesi. Prova a secco 21/21; **da eseguire** |
-| `42` | **Foto della gara** (scelta 23): tabella `race_photos`, cartella privata `race-photos`, `list_race_photos`, `add_race_photo`, `tag_race_photo` (solo con il consenso alle foto), `delete_race_photo`, `can_see_race_photos`. Prova a secco 19/19; **da eseguire** |
+| `36` | **Club di un atleta** (scelta 57): `athlete_club(_user_id)`, sola lettura, con le regole di privacy dell'elenco dei membri. Prova a secco 13/13; eseguito il 9 dicembre |
+| `37` | **Avvisi nuovi** (scelte 15, 54, 67): `new_stage` con `xp_gained` e la gara (riconosciuta dal blocco della pubblicazione), tipi `lobby_open` (lavoro `peaq-lobby-aperta` ogni 15 minuti) e `new_race` (trigger sulle gare, preferenza `notification_preferences.new_races`, predefinita accesa); `my_notifications()` con le stesse colonne. Prova a secco 18/18; eseguito il 9 dicembre |
+| `39` | **Logo del club** (scelta 22): `clubs.logo_path`, cartella pubblica `club-logos` (1 MB, jpg/png/webp, scrivono capitano e vice), `set_club_logo`, `club_logos()`, `admin_remove_club_logo`. Prova a secco 15/15; eseguito il 9 dicembre |
+| `40` | **Pannello e registro** (scelte 28, 30, 34, 35, 45): `events.elevation_m` ed `events.terrain`, `admin_events_state()`, `admin_event_ratings()`, `admin_signups_14d()`, `peaq_cron_retention` che cancella anche il registro attività oltre 24 mesi. Prova a secco 21/21; eseguito il 9 dicembre |
+| `42` | **Foto della gara** (scelta 23): tabella `race_photos`, cartella privata `race-photos`, `list_race_photos`, `add_race_photo`, `tag_race_photo` (solo con il consenso alle foto), `delete_race_photo`, `can_see_race_photos`. Prova a secco 19/19; eseguito il 9 dicembre |
 
 **Supabase › Authentication › Email** (8 dicembre): «Secure password change» acceso, password di almeno 8 caratteri con minuscole, maiuscole e numeri (come già l'app).
 

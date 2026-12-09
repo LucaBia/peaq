@@ -2,7 +2,7 @@
 
 Aggiornato al 9 dicembre 2026. Otto agenti hanno confrontato ogni schermata dell'app con Figma «App Finale» (italiano e inglese) e con il pannello «Admin», e ne hanno controllato l'accessibilità. Le correzioni chiare sono già nel branch `Giometto`; qui restano solo le scelte da fare, con una proposta per ognuna. Aree: A accesso e registrazione, B profilo, S impostazioni e documenti, C eventi e iscrizione, D lobby e risultati, G classifiche e club, E pannello admin, F componenti comuni, barra delle schede e sito (sezione 7).
 
-**Stato al 9 dicembre notte**: tutte le 103 scelte sono decise (la decisione è accanto a ogni voce) e quelle «prima della pilota» sono costruite in `Giometto`. La parte nel database aspetta l'esecuzione degli script 36, 37, 39, 40 e 42 (`docs/00-per-luca.md`); Figma è allineato tranne le voci 52, 59, 83, 87, 93 e 95. Le piccole scelte prese costruendo sono in `docs/06`.
+**Stato al 9 dicembre notte**: tutte le 103 scelte sono decise (la decisione è accanto a ogni voce) e quelle «prima della pilota» sono costruite in `Giometto`. La parte nel database è attiva (script 36, 37, 39, 40 e 42 eseguiti il 9 dicembre, `docs/00-per-luca.md`); Figma è allineato tranne le voci 52, 59, 83, 87, 93 e 95. Le piccole scelte prese costruendo sono in `docs/06`.
 
 Come leggere ogni voce: la domanda, cosa mostra Figma e cosa fa l'app, la proposta, chi serve (testo / Betty / Luca e database / avvocato), il link a Figma e tra parentesi la lettera dell'area. Le cose già decise (registro delle decisioni) non sono riproposte: se l'app le segue e Figma è rimasto indietro, stanno in fondo in «Figma da aggiornare».
 
