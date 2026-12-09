@@ -13,6 +13,8 @@ import { eur, gara, iscrizione, mostra, nome, tra } from "@/test/aiuti";
  * annullamento con e senza rimborso. La pagina intera con il database finto è in `paginaGara.test.tsx`.
  */
 const pulsante = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
+/** La casella del regolamento (in ogni iscrizione dal 9 dicembre, mai già spuntata). */
+const accetto = () => fireEvent.click(screen.getByRole("checkbox", { name: "Accetto il regolamento di gara" }));
 
 describe("conferma gratuita: si parte solo con la propria lega", () => {
   const conferma = vi.fn<(l: League, foto: boolean) => void>(), annulla = vi.fn();
@@ -25,6 +27,10 @@ describe("conferma gratuita: si parte solo con la propria lega", () => {
     await mostra(<EventDetail event={treLeghe} bib={236} rsvp={rsvp()} />);
     const foto = screen.getByRole("checkbox", { name: /Accetto di comparire nelle foto e nei video della gara/ }) as HTMLInputElement;
     expect(foto.checked).toBe(false);
+    // Il regolamento non è spuntato: il pulsante è spento e dice cosa manca.
+    expect((screen.getByRole("checkbox", { name: "Accetto il regolamento di gara" }) as HTMLInputElement).checked).toBe(false);
+    expect(pulsante("Accetta il regolamento di gara")).toBeDisabled();
+    accetto();
     fireEvent.click(pulsante("Conferma la presenza"));
     expect(conferma).toHaveBeenLastCalledWith("collina", false);
     fireEvent.click(foto);
@@ -40,6 +46,7 @@ describe("conferma gratuita: si parte solo con la propria lega", () => {
 
   it("una gara con una sola partenza (la pilota) accetta la conferma da tutti, con la lega della gara", async () => {
     await mostra(<EventDetail event={pilota} bib={236} rsvp={rsvp({ own: ["passo"] })} />);
+    accetto();
     fireEvent.click(pulsante("Conferma la presenza"));
     expect(conferma).toHaveBeenCalledWith("collina", false);
   });
@@ -52,6 +59,8 @@ describe("conferma gratuita: si parte solo con la propria lega", () => {
     // Solo le mie leghe: Valle non si può scegliere.
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Collina", "Passo"]);
     fireEvent.click(screen.getByRole("option", { name: "Passo" }));
+    expect(pulsante("Accetta il regolamento di gara")).toBeDisabled();
+    accetto();
     fireEvent.click(pulsante("Conferma"));
     expect(conferma).toHaveBeenCalledWith("passo", false);
   });
@@ -236,6 +245,8 @@ describe("gara a pagamento: il modulo di iscrizione", () => {
     expect(pulsante("Il telefono del contatto non è valido")).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Telefono"), { target: { value: "+39 333 1234567" } });
     expect(screen.getByText(/^Puoi annullare con rimborso fino a /)).toBeTruthy();
+    expect(pulsante("Accetta il regolamento di gara")).toBeDisabled();
+    accetto();
     fireEvent.click(pulsante("Vai al pagamento"));
     expect(invia).toHaveBeenCalledWith({ league: "collina", emergencyName: "Marta Rossi", emergencyPhone: "+39 333 1234567", useFree: false, photos: false });
   });
@@ -243,6 +254,7 @@ describe("gara a pagamento: il modulo di iscrizione", () => {
   it("il contatto già scritto nei Dati personali riempie i due campi", async () => {
     await mostra(modulo({ contact: { name: "Marta Rossi", phone: "333 1234567" } }));
     expect((screen.getByLabelText("Nome") as HTMLInputElement).value).toBe("Marta Rossi");
+    accetto();
     expect(pulsante("Vai al pagamento")).not.toBeDisabled();
   });
 
@@ -250,6 +262,7 @@ describe("gara a pagamento: il modulo di iscrizione", () => {
     await mostra(modulo({ reg: iscrizione({ halfCredits: 1 }), contact: { name: "Marta Rossi", phone: "333 1234567" } }));
     expect(screen.getByText("Totale · metà prezzo")).toBeTruthy();
     expect(screen.getByText(`Il credito a metà prezzo si applica da solo: ${eur(500)} invece di ${eur(1000)}.`)).toBeTruthy();
+    accetto();
     fireEvent.click(pulsante("Vai al pagamento"));
     expect(invia).toHaveBeenCalledWith(expect.objectContaining({ useFree: false }));
   });
@@ -262,6 +275,7 @@ describe("gara a pagamento: il modulo di iscrizione", () => {
     fireEvent.click(screen.getByRole("switch", { name: /Usa una gara gratis/ }));
     expect(screen.getByText("Totale · gara gratis")).toBeTruthy();
     expect(screen.getByText(eur(0))).toBeTruthy();
+    accetto();
     fireEvent.click(pulsante("Conferma l'iscrizione"));
     expect(invia).toHaveBeenCalledWith(expect.objectContaining({ league: "collina", useFree: true }));
   });
@@ -270,6 +284,7 @@ describe("gara a pagamento: il modulo di iscrizione", () => {
     await mostra(modulo({ mode: "full", reg: iscrizione({ taken: 60, freeCredits: 1 }), contact: { name: "Marta Rossi", phone: "333 1234567" } }));
     expect(screen.getByText("Paghi solo se entri")).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
+    accetto();
     fireEvent.click(pulsante("Entra in lista d'attesa"));
     expect(invia).toHaveBeenCalledWith(expect.objectContaining({ league: "collina", useFree: false }));
   });
@@ -279,9 +294,10 @@ describe("gara a pagamento: il modulo di iscrizione", () => {
     expect(pulsante("In questa gara non c'è una partenza per la tua lega")).toBeDisabled();
   });
 
-  it("la gara con il regolamento chiede di accettarlo", async () => {
-    await mostra(modulo({ contact: { name: "Marta Rossi", phone: "333 1234567" } }, gara({ id: PILOT_EVENT_ID })));
+  it("ogni gara (non solo la pilota) chiede di accettare il regolamento; il link porta al regolamento e alle regole di questa gara", async () => {
+    await mostra(modulo({ contact: { name: "Marta Rossi", phone: "333 1234567" } }, gara({ id: "una-gara-qualsiasi" })));
     expect(pulsante("Accetta il regolamento di gara")).toBeDisabled();
+    expect(screen.getByRole("link", { name: /Leggi/ }).getAttribute("href")).toBe("/app/rules?gara=una-gara-qualsiasi");
     fireEvent.click(screen.getByRole("checkbox", { name: "Accetto il regolamento di gara" }));
     expect(pulsante("Vai al pagamento")).not.toBeDisabled();
   });

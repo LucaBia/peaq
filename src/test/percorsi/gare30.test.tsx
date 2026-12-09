@@ -15,6 +15,8 @@ import { Route as RottaRegole } from "@/routes/_authenticated/app.rules";
 import { eur, gara, mostraPagina, nome, tra } from "@/test/aiuti";
 import { azzeraDb, chiamate, funzioniChiamate, quandoRpc, scritture, tabella } from "@/test/dbFinto";
 import { azzeraRotta, rotta } from "@/test/routerFinto";
+/** La casella del regolamento (in ogni iscrizione dal 9 dicembre, mai già spuntata). */
+const accetto = async () => fireEvent.click(await screen.findByRole("checkbox", { name: "Accetto il regolamento di gara" }));
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
 vi.mock("@tanstack/react-router", async (vero) => (await import("@/test/routerFinto")).routerFinto(await vero()));
@@ -76,6 +78,7 @@ describe("nome e cognome alla prima gara", () => {
     scrivi("Il tuo cognome", "Bianchi");
     // Il contatto di emergenza arriva dai Dati personali.
     await waitFor(() => expect((screen.getByLabelText("Nome") as HTMLInputElement).value).toBe("Marta Rossi"));
+    await accetto();
     fireEvent.click(pulsante("Vai al pagamento"));
     expect(await screen.findByText("Manca solo il pagamento")).toBeTruthy();
     expect(chiamate("save_details")).toEqual([{ _first_name: "Elena", _last_name: "Bianchi", _emergency_name: "Marta Rossi", _emergency_phone: "333 1234567" }]);
@@ -91,6 +94,7 @@ describe("nome e cognome alla prima gara", () => {
     quandoRpc("confirm_presence", () => { posto = { my_status: "confirmed", my_league: "collina", taken: 13 }; return null; });
     mostraPagina(<Gara />);
     await waitFor(() => expect(chiamate("my_details").length).toBeGreaterThan(0));
+    await accetto();
     fireEvent.click(await screen.findByRole("button", { name: "Conferma la presenza" }));
     expect(await screen.findByRole("heading", { name: "Nome e cognome" })).toBeTruthy();
     expect(chiamate("confirm_presence")).toEqual([]);
@@ -203,6 +207,15 @@ describe("programma, regole e calendario", () => {
     expect(url.searchParams.get("text")).toBe("Night 10K");
     expect(url.searchParams.get("dates")).toBe("20310114T181500Z/20310114T201500Z");
     expect(screen.getByRole("button", { name: /Calendario dell'iPhone/ })).toBeTruthy();
+  });
+
+  it("dal modulo d'iscrizione: il regolamento generale e, se la gara le ha, «Regole di questa gara»", async () => {
+    tabella("events", [rigaGara({ race_rules: "Cuffie in un orecchio solo." })]);
+    azzeraRotta({ params: { eventId: ID }, search: { gara: ID } });
+    mostraPagina(<Regole />);
+    expect(await screen.findByText("Cuffie in un orecchio solo.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Regole di questa gara" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Partenze" })).toBeTruthy();
   });
 
   it("il regolamento generale, con la gara pilota come sezione a parte", () => {

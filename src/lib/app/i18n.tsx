@@ -94,7 +94,10 @@ const it = {
         steps: [{ s: 1, t: "sei qui" }, { s: 2, t: "gara a metà prezzo" }, { s: 3, t: "iscrizione anticipata" }, { s: 5, t: "priorità in lista" }, { s: 10, t: "maglia PEAQ" }],
         items: ["Viene dagli XP: ogni gara te ne dà.", "Sale soltanto, non scende mai.", "Le Tappe sbloccano premi."],
       },
-      s5: { t: "Dalla conferma\nalla partenza", start: "Una sola partenza · tutti da 250", items: ["Trovi la gara pilota in Eventi.", "Quando apriamo le conferme, confermi la presenza: c'è una sola partenza e tutti partono con rating 250.", "Il giorno della gara ritiri il pettorale della prima gara e corri un giro per la tua squadra."] },
+      s5: {
+        t: "Dall’iscrizione\nalla partenza", event: "Night 10K", when: "mar 10 nov · 19:15 · Milano", register: "Iscriviti", lobby: "Lobby · apre 24 h prima", tabs: ["Chat", "Briefing", "Griglie", "Gara"], go: "Vai alla partenza", checkin: "Check-in il giorno della gara",
+        items: ["Scegli una gara in Eventi e iscriviti.", "24 ore prima apre la lobby: chat, briefing e griglie.", "Il giorno della gara lo staff ti fa il check-in."],
+      },
       s6: { t: "Dopo\nl'arrivo", first: "Primo posto", of: "su 25", items: ["Risultato, rating e XP arrivano nell'app.", "Sali in classifica nella tua città.", "Se cambi lega, cambia il colore del pettorale."] },
     },
     notif: {
@@ -1230,7 +1233,10 @@ const en: AppDict = {
         steps: [{ s: 1, t: "you're here" }, { s: 2, t: "half-price race" }, { s: 3, t: "early sign-up" }, { s: 5, t: "waitlist priority" }, { s: 10, t: "PEAQ jersey" }],
         items: ["It comes from XP: every race gives you some.", "It only goes up, never down.", "Stages unlock prizes."],
       },
-      s5: { t: "From confirming\nto the start", start: "One start · everyone from 250", items: ["You'll find the pilot race in Events.", "Once confirmations open, confirm you're coming: there's a single start and everyone starts with a rating of 250.", "On race day you collect your first-race bib and run one lap for your team."] },
+      s5: {
+        t: "From sign-up\nto start line", event: "Night 10K", when: "Tue 10 Nov · 19:15 · Milano", register: "Register", lobby: "Lobby · opens 24 h before", tabs: ["Chat", "Briefing", "Grids", "Race day"], go: "Go to the start", checkin: "Race day check-in",
+        items: ["Pick a race in Events and sign up.", "The lobby opens 24 h before: chat, briefing and grids.", "On race day the staff checks you in."],
+      },
       s6: { t: "After\nthe finish", first: "First place", of: "of 25", items: ["Result, rating and XP land in the app.", "You climb the ranking in your city.", "New league, new bib colour."] },
     },
     notif: {
@@ -2281,15 +2287,34 @@ export function ordinal(n: number, lang: AppLang): string {
 
 const Ctx = createContext<{ lang: AppLang; t: AppDict; setLang: (l: AppLang) => void }>({ lang: "it", t: it, setLang: () => {} });
 
-/** Shares the "peaq-lang" choice with the landing page so language persists everywhere. */
+export const LANG_KEY = "peaq-lang";
+
+/**
+ * The language to start in. A choice made with the IT/EN switch («peaq-lang») always wins; without one, English when
+ * the first language of the phone starts with «en», otherwise Italian (decided 9 December).
+ */
+export function pickLang(saved: string | null | undefined, languages: readonly string[] | null | undefined, language?: string | null): AppLang {
+  if (saved === "en" || saved === "it") return saved;
+  const first = languages && languages.length > 0 ? languages[0] : language;
+  return typeof first === "string" && first.toLowerCase().startsWith("en") ? "en" : "it";
+}
+
+/** `pickLang` on this browser. Never writes the key: it is written only when the athlete chooses. */
+export function detectLang(): AppLang {
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(LANG_KEY); } catch { /* private mode: no saved choice */ }
+  return pickLang(saved, typeof navigator !== "undefined" ? navigator.languages : null, typeof navigator !== "undefined" ? navigator.language : null);
+}
+
+/**
+ * Shares the "peaq-lang" choice with the landing page so language persists everywhere. The first paint (on the server)
+ * is Italian; on the client it switches to the saved or phone language at the same point as before.
+ */
 export function AppLangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<AppLang>("it");
-  useEffect(() => {
-    const saved = localStorage.getItem("peaq-lang");
-    if (saved === "en" || saved === "it") setLangState(saved);
-  }, []);
+  useEffect(() => { setLangState(detectLang()); }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  const setLang = (l: AppLang) => { setLangState(l); localStorage.setItem("peaq-lang", l); };
+  const setLang = (l: AppLang) => { setLangState(l); try { localStorage.setItem(LANG_KEY, l); } catch { /* not saved */ } };
   return <Ctx.Provider value={{ lang, t: appDict[lang], setLang }}>{children}</Ctx.Provider>;
 }
 

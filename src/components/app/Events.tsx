@@ -239,6 +239,26 @@ export function PhotoConsent({ id, checked, onChange }: { id: string; checked: b
   );
 }
 
+/**
+ * The race rules to accept (9 December: in every signup, never ticked for the athlete). Nothing is saved: the box only
+ * turns the confirm button on. «Leggi» opens the general PEAQ rules and, when the race has them, «Regole di questa gara».
+ */
+export function RulesConsent({ id, eventId, checked, onChange }: { id: string; eventId: string; checked: boolean; onChange: (v: boolean) => void }) {
+  const { t } = useAppLang();
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3">
+      <label htmlFor={id} className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 py-1 text-sm">
+        <input id={id} type="checkbox" checked={checked} onChange={(ev) => onChange(ev.target.checked)} className="peer sr-only" />
+        <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-ring", checked && "border-primary bg-primary text-primary-foreground")}>
+          {checked && <Check className="size-4" />}
+        </span>
+        <span className="font-medium">{t.reg.rules}</span>
+      </label>
+      <Link to="/app/rules" search={{ gara: eventId }} className="inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline">{t.reg.rulesRead}<ChevronRight className="size-4" aria-hidden /></Link>
+    </div>
+  );
+}
+
 /** Bottom bar of a race with confirmations: "confirm", or "change / cancel"; off (saying why) while closed, full, started or locked. */
 function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeaving: setLeaving }: { event: AppEvent; /** The cancel sheet, also opened from the "…" menu of the page. */ leaving: boolean; onLeaving: (o: boolean) => void } & RsvpProps) {
   const { t } = useAppLang();
@@ -247,6 +267,8 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
   // Untouched, the box shows my current choice (off when unknown); once touched, it is what I ticked.
   const [photosPick, setPhotos] = useState<boolean | null>(null);
   const photos = photosPick ?? rsvp?.photos ?? false;
+  // The rules are accepted every time: never ticked beforehand.
+  const [rulesOk, setRulesOk] = useState(false);
   // First and last name at the first confirmation (docs/sql/30): the league waits here while the name sheet is open.
   const [naming, setNaming] = useState<League | null>(null);
   const errorText = useSignupErrorText();
@@ -290,13 +312,15 @@ function SignupBar({ event: e, rsvp, rsvpLoading, onRsvpRetry, leaving, onLeavin
             // With a single league the bar confirms at once, so the box is here; otherwise it is in the sheet, next to the league.
             : <>
                 {only && <PhotoConsent id="photos-bar" checked={photos} onChange={setPhotos} />}
-                <PrimaryButton loading={rsvp.saving} onClick={() => { if (only) go(only); else { setPick(null); setOpen(true); } }}>{t.ev.confirm}</PrimaryButton>
+                {only && <RulesConsent id="rules-bar" eventId={e.id} checked={rulesOk} onChange={setRulesOk} />}
+                <PrimaryButton loading={rsvp.saving} disabled={!!only && !rulesOk} onClick={() => { if (only) go(only); else { setPick(null); setOpen(true); } }}>{only && !rulesOk ? t.reg.needRules : t.ev.confirm}</PrimaryButton>
               </>}
           <Sheet open={open} onOpenChange={setOpen} title={t.ev.chooseTitle}>
             <OptionList options={leagues.map((l) => ({ value: l, label: t.leagues[l], sub: hints[l] }))} value={pick} onSelect={setPick} />
             <div className="space-y-3 px-6 pt-4">
               <PhotoConsent id="photos-sheet" checked={photos} onChange={setPhotos} />
-              <PrimaryButton disabled={!pick || rsvp.saving} onClick={() => { if (pick) { setOpen(false); go(pick); } }}>{pick ? t.ev.confirmCta : t.ev.chooseFirst}</PrimaryButton>
+              <RulesConsent id="rules-sheet" eventId={e.id} checked={rulesOk} onChange={setRulesOk} />
+              <PrimaryButton disabled={!pick || !rulesOk || rsvp.saving} onClick={() => { if (pick && rulesOk) { setOpen(false); go(pick); } }}>{!pick ? t.ev.chooseFirst : !rulesOk ? t.reg.needRules : t.ev.confirmCta}</PrimaryButton>
             </div>
           </Sheet>
           <NameSheet open={naming !== null} onOpenChange={(o) => { if (!o) setNaming(null); }} saving={rsvp.saving}

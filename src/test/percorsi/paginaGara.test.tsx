@@ -5,6 +5,8 @@ import { Route } from "@/routes/_authenticated/app.events_.$eventId";
 import { eur, mostraPagina, nome, tra } from "@/test/aiuti";
 import { azzeraDb, chiamate, erroreDb, funzioniChiamate, quandoRpc, tabella } from "@/test/dbFinto";
 import { azzeraRotta, rotta } from "@/test/routerFinto";
+/** La casella del regolamento (in ogni iscrizione dal 9 dicembre, mai già spuntata). */
+const accetto = async () => fireEvent.click(await screen.findByRole("checkbox", { name: "Accetto il regolamento di gara" }));
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
 vi.mock("@tanstack/react-router", async (vero) => (await import("@/test/routerFinto")).routerFinto(await vero()));
@@ -71,6 +73,7 @@ describe("pagina gara · iscrizione a pagamento", () => {
     scrivi("Nome", " Marta Rossi ");
     scrivi("Telefono", "+39 333 1234567");
     fireEvent.click(screen.getByRole("checkbox", { name: /Accetto di comparire nelle foto e nei video della gara/ }));
+    await accetto();
     fireEvent.click(pulsante("Vai al pagamento"));
 
     // Com'è andata: posto tenuto, e il link esterno per pagare.
@@ -104,6 +107,7 @@ describe("pagina gara · iscrizione a pagamento", () => {
 
     fireEvent.click(await screen.findByRole("switch", { name: /Usa una gara gratis/ }));
     // Il contatto dei Dati personali riempie i campi appena è stato letto.
+    await accetto();
     fireEvent.click(await screen.findByRole("button", { name: "Conferma l'iscrizione" }));
     expect(await screen.findByText("Sei dentro, elenab!")).toBeTruthy();
     expect(chiamate("register_for_event")).toEqual([{ _event_id: ID, _league: "collina", _emergency_name: "Marta Rossi", _emergency_phone: "333 1234567", _use_free: true }]);
@@ -117,6 +121,7 @@ describe("pagina gara · iscrizione a pagamento", () => {
     quandoRpc("my_details", [{ first_name: "Elena", last_name: "Bianchi", emergency_contact_name: "Marta Rossi", emergency_contact_phone: "333 1234567" }]);
     quandoRpc("register_for_event", erroreDb("not_your_league"));
     mostraPagina(<Pagina />);
+    await accetto();
     fireEvent.click(await screen.findByRole("button", { name: "Vai al pagamento" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Puoi partire solo con la tua lega.");
     expect(screen.queryByText("Manca solo il pagamento")).toBeNull();
@@ -134,6 +139,7 @@ describe("pagina gara · lista d'attesa e posto offerto", () => {
     expect(await screen.findByText("Esaurito · 60 / 60 · 4 in lista d'attesa")).toBeTruthy();
     fireEvent.click(pulsante("Entra in lista d'attesa"));
     expect(await screen.findByText("Paghi solo se entri")).toBeTruthy();
+    await accetto();
     fireEvent.click(await screen.findByRole("button", { name: "Entra in lista d'attesa" }));
     expect(await screen.findByText("Sei in lista d'attesa")).toBeTruthy();
     expect(chiamate("register_for_event")).toEqual([{ _event_id: ID, _league: "collina", _emergency_name: "Marta Rossi", _emergency_phone: "333 1234567", _use_free: false }]);
@@ -156,6 +162,7 @@ describe("pagina gara · lista d'attesa e posto offerto", () => {
     expect(screen.getByText("Posto offerto")).toBeTruthy();
     fireEvent.click(pulsante("Prendi il posto"));
     expect(await screen.findByText("Totale · metà prezzo")).toBeTruthy();
+    await accetto();
     fireEvent.click(pulsante("Vai al pagamento"));
     expect(await screen.findByText("Sei dentro, elenab!")).toBeTruthy();
     fireEvent.click(pulsante("Vai all'evento"));
@@ -192,6 +199,7 @@ describe("pagina gara · conferma gratuita", () => {
     mostraPagina(<Pagina />);
 
     fireEvent.click(await screen.findByRole("checkbox", { name: /Accetto di comparire nelle foto e nei video della gara/ }));
+    await accetto();
     fireEvent.click(pulsante("Conferma la presenza"));
     expect(await screen.findByText("Ci sei, elenab!")).toBeTruthy();
     expect(screen.getByText("Parti con Collina")).toBeTruthy();
@@ -209,6 +217,7 @@ describe("pagina gara · conferma gratuita", () => {
     quandoRpc("event_signup", [{ my_status: null, my_league: null, taken: 39 }]);
     quandoRpc("confirm_presence", erroreDb("full"));
     mostraPagina(<Pagina />);
+    await accetto();
     fireEvent.click(await screen.findByRole("button", { name: "Conferma la presenza" }));
     expect((await screen.findByRole("alert")).textContent).toBe("I posti sono finiti.");
   });

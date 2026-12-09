@@ -40,7 +40,6 @@ function Signup() {
   }, [search.invite]);
   const [email, setEmail] = useState(String(search.email ?? ""));
   const [pw, setPw] = useState("");
-  const [pw2, setPw2] = useState("");
   const [terms, setTerms] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -51,7 +50,6 @@ function Signup() {
   const errs = {
     email: !isEmail(email) ? t.auth.errEmail : null,
     pw: !isStrongPassword(pw) ? t.auth.errPassword : null,
-    pw2: pw2 !== pw || !pw2 ? t.auth.errMatch : null,
     terms: !terms ? t.auth.errTerms : null,
   };
   const valid = !Object.values(errs).some(Boolean);
@@ -82,9 +80,6 @@ function Signup() {
             </Field>
             <Field id="pw" label={t.auth.password} error={show("pw") ? errs.pw : null} hint={t.auth.pwRules}>
               <PasswordInput id="pw" autoComplete="new-password" value={pw} invalid={!!(show("pw") && errs.pw)} onChange={(e) => setPw(e.target.value)} onBlur={() => setTouched((s) => ({ ...s, pw: true }))} />
-            </Field>
-            <Field id="pw2" label={t.auth.confirmPassword} error={show("pw2") ? errs.pw2 : null}>
-              <PasswordInput id="pw2" autoComplete="new-password" value={pw2} invalid={!!(show("pw2") && errs.pw2)} onChange={(e) => setPw2(e.target.value)} onBlur={() => setTouched((s) => ({ ...s, pw2: true }))} />
             </Field>
             <div>
               <Checkbox id="terms" checked={terms} onChange={setTerms}><TermsLabel /></Checkbox>

@@ -7,6 +7,8 @@ import type { LobbyState } from "@/lib/app/lobby";
 import type { ShareCard } from "@/lib/app/shareImage";
 import { eur, gara, iscrizione, mostra, tra } from "@/test/aiuti";
 import { azzeraDb, chiamate, quandoRpc } from "@/test/dbFinto";
+/** La casella del regolamento (in ogni iscrizione dal 9 dicembre, mai già spuntata). */
+const accetto = async () => fireEvent.click(await screen.findByRole("checkbox", { name: "Accetto il regolamento di gara" }));
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
@@ -43,6 +45,7 @@ describe("iscrizione · codice sconto (Figma C3)", () => {
     expect(await screen.findByText(`Codice PROVA10: paghi ${eur(900)} invece di ${eur(1000)}.`)).toBeTruthy();
     expect(chiamate("check_discount_code")).toEqual([{ _event_id: corsa.id, _code: "PROVA10", _use_free: false }]);
     expect(screen.getByText("Totale · con il codice")).toBeTruthy();
+    await accetto();
     fireEvent.click(pulsante("Vai al pagamento"));
     expect(invia).toHaveBeenCalledWith(expect.objectContaining({ code: "PROVA10", useFree: false }));
     // Tolto il codice, si paga di nuovo il prezzo pieno e il codice non parte.
@@ -66,6 +69,7 @@ describe("iscrizione · codice sconto (Figma C3)", () => {
     fireEvent.click(pulsante("Applica"));
     expect(await screen.findByText(`Il tuo credito a metà prezzo conviene di più (${eur(500)}): il codice resta da usare un'altra volta.`)).toBeTruthy();
     expect(screen.getByText("Totale · metà prezzo")).toBeTruthy();
+    await accetto();
     fireEvent.click(pulsante("Vai al pagamento"));
     expect(invia.mock.calls[0]?.[0]).not.toHaveProperty("code");
   });

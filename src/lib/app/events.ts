@@ -246,10 +246,11 @@ export const startLeagues = (e: AppEvent, own: League[]): League[] => {
  */
 export const PILOT_EVENT_ID = "431dd231-6d5a-4d22-99e7-b68c03f0eb5f";
 /**
- * True when the signup asks to accept the rules: today only the pilot relay. The general rules page (`/app/rules`,
- * docs/sql/30) is linked from every race; the pilot has its own section in it.
+ * True when the signup asks to accept the rules: every race (9 December decision; before, only the pilot relay). The
+ * acceptance is a box that turns the button on: nothing is saved (the pilot never saved it either). The general rules
+ * page (`/app/rules`, docs/sql/30) is linked from every race; the pilot has its own section in it.
  */
-export const hasRules = (e: Pick<AppEvent, "id">) => e.id === PILOT_EVENT_ID;
+export const hasRules = (_e?: Pick<AppEvent, "id">) => true;
 /**
  * The pilot relay (docs/05-gara-pilota.md): one start, and the individual ranking follows the time of each lap, not the
  * finishing order of the relay. Only the words of the ranking change: places and rating come from the database.

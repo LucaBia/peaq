@@ -24,6 +24,8 @@ import { Route as RottaRegistrazione } from "@/routes/_authenticated/onboarding"
 import { mostraPagina } from "@/test/aiuti";
 import { azzeraDb, chiamate, funzioniChiamate, quandoRpc, tabella } from "@/test/dbFinto";
 import { azzeraRotta, rotta } from "@/test/routerFinto";
+/** La casella del regolamento (in ogni iscrizione dal 9 dicembre, mai già spuntata). */
+const accetto = async () => fireEvent.click(await screen.findByRole("checkbox", { name: "Accetto il regolamento di gara" }));
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
 vi.mock("@tanstack/react-router", async (vero) => (await import("@/test/routerFinto")).routerFinto(await vero()));
@@ -187,6 +189,7 @@ describe("gara pilota · la pagina della gara e la conferma", () => {
     mostraPagina(<Gara />);
     const foto = await screen.findByRole("checkbox", { name: /Accetto di comparire nelle foto e nei video della gara/ }) as HTMLInputElement;
     expect(foto.checked).toBe(false);
+    await accetto();
     fireEvent.click(pulsante("Conferma la presenza"));
     // Niente foglio «Con quale lega parti?»: alla prima gara servono solo nome e cognome (li vede l'organizzazione).
     expect(await screen.findByRole("heading", { name: "Nome e cognome" })).toBeTruthy();
