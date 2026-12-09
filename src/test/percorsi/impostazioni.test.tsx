@@ -247,7 +247,8 @@ describe("privacy · scarica i miei dati", () => {
   it("salva subito un file con i miei dati: profilo, rating, risultati, dati personali, chi seguo", async () => {
     mostraPagina(<Privacy />);
     fireEvent.click(await screen.findByRole("button", { name: "Scarica i miei dati" }));
-    expect((await screen.findByText(/^File salvato su questo dispositivo/)).textContent).toContain("I file dei documenti non sono inclusi.");
+    // Dice cosa manca (file dei documenti, chat delle gare, segnalazioni, post dei club lasciati) e a chi chiederlo.
+    expect((await screen.findByText(/^File salvato su questo dispositivo/)).textContent).toContain("Non ci sono i file dei documenti, i messaggi nelle chat delle gare, le segnalazioni che hai fatto e i post dei club di cui non fai più parte: per averli scrivi a peaqrace@gmail.com.");
     expect(salvato!.nome).toBe(`peaq-elenab-${new Date().toISOString().slice(0, 10)}.json`);
     const file = await leggi(salvato!.file);
     expect(file).toMatchObject({ app: "PEAQ Race", user_id: "io", email: "elena@example.com", not_read: [] });
@@ -259,6 +260,26 @@ describe("privacy · scarica i miei dati", () => {
     expect(data["following"]).toEqual(["marcot"]);
     // Pagamenti, crediti, iscrizioni: ci sono anche quando sono vuoti, così si vede che sono stati letti.
     for (const parte of ["registrations", "payments", "race_credits", "notifications", "followers", "blocked"]) expect(data[parte]).toEqual([]);
+  });
+
+  it("ci sono anche inviti, codici sconto, club, richieste, uscite e post scritti nei club", async () => {
+    tabella("invites", [{ inviter_id: "io", invited_user_id: "u2" }, { inviter_id: "u3", invited_user_id: "io" }]);
+    tabella("discount_redemptions", [{ user_id: "io", code_id: "c1", discount_cents: 500 }]);
+    tabella("club_members", [{ user_id: "io", club_id: "k1", role: "member" }]);
+    tabella("club_join_requests", [{ user_id: "io", club_id: "k1", status: "accepted" }]);
+    tabella("club_outing_participants", [{ user_id: "io", outing_id: "o1" }]);
+    tabella("club_posts", [{ author_id: "io", club_id: "k1", body: "Ci vediamo domenica" }, { author_id: "u2", club_id: "k1", body: "Ok" }]);
+    mostraPagina(<Privacy />);
+    fireEvent.click(await screen.findByRole("button", { name: "Scarica i miei dati" }));
+    await screen.findByText(/^File salvato su questo dispositivo/);
+    const data = (await leggi(salvato!.file))["data"] as Record<string, unknown>;
+    expect(data["invites_sent"]).toEqual([{ inviter_id: "io", invited_user_id: "u2" }]);
+    expect(data["invited_by"]).toEqual([{ inviter_id: "u3", invited_user_id: "io" }]);
+    expect(data["discount_redemptions"]).toHaveLength(1);
+    expect(data["club_members"]).toHaveLength(1);
+    expect(data["club_join_requests"]).toHaveLength(1);
+    expect(data["club_outing_participants"]).toHaveLength(1);
+    expect(data["club_posts"]).toEqual([{ author_id: "io", club_id: "k1", body: "Ci vediamo domenica" }]);
   });
 
   it("se una parte non si legge il file si salva lo stesso, la elenca, e la pagina lo dice", async () => {
