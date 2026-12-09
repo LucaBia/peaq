@@ -79,7 +79,7 @@ end $$;
 --  10_club_chiavi                      ["bike:", "run:"]  (più quelle salvate prima dall'app, se ce ne sono)
 --  11_club_seconda_volta               0                  (la seconda volta non salva di nuovo)
 --  12_club_settimane_dopo_due_giri     2
---  13_conservazione_cancellate         {"athlete_reports": 1, "content_reports": 1, "suspensions": 1}
+--  13_conservazione_cancellate         {"athlete_reports": 1, "content_reports": 1, "suspensions": 1}   (con il blocco 40 eseguito c'è anche "activity_log": 0)
 --  14_conservazione_restano            {"segnalazioni_atleti": 1, "segnalazioni_contenuti": 1, "sospensioni": ["prova in corso", "prova recente"]}
 --  15_conservazione_registro           1
---  16_conservazione_seconda_volta      {"athlete_reports": 0, "content_reports": 0, "suspensions": 0}
+--  16_conservazione_seconda_volta      {"athlete_reports": 0, "content_reports": 0, "suspensions": 0}   (con il blocco 40: anche "activity_log": 0)
