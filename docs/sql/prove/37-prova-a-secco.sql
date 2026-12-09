@@ -46,7 +46,9 @@ begin
     '08_registro_scritto', (select count(*) >= 1 from public.activity_log where action = 'system.lobby_open'));
 
   -- ══ 3. «Nuove gare».
-  insert into public.events (title, discipline, starts_at, status, signup_mode, signup_open) values ('Prova 37 · bozza', 'run', now() + interval '30 days', 'draft', 'register', false) returning id into bozza;
+  -- Posti e una partenza: senza, la lista di controllo del blocco 29 non lascia pubblicare (publish_incomplete).
+  insert into public.events (title, discipline, starts_at, status, signup_mode, signup_open, capacity) values ('Prova 37 · bozza', 'run', now() + interval '30 days', 'draft', 'register', false, 30) returning id into bozza;
+  insert into public.event_waves (event_id, number, leagues, starts_at) values (bozza, 1, array['valle','collina','passo','cresta','vetta','peaq'], now() + interval '30 days');
   insert into public.events (title, discipline, starts_at, status, signup_mode, signup_open, invite_only) values ('Prova 37 · su invito', 'run', now() + interval '30 days', 'published', 'register', true, true) returning id into su_invito;
   insert into public.events (title, discipline, starts_at, status, signup_mode, signup_open) values ('Prova 37 · bici', 'bike', now() + interval '30 days', 'published', 'register', true) returning id into sport_bici;
   o := o || jsonb_build_object('09_bozza_e_su_invito_niente', (select count(*) from public.notifications where kind = 'new_race' and event_id in (bozza, su_invito)),
@@ -59,9 +61,11 @@ begin
   o := o || jsonb_build_object('11_corsa_a_A_e_C', (select jsonb_agg(p.username order by p.username) from public.notifications n join public.athlete_profiles p on p.user_id = n.user_id where n.kind = 'new_race' and n.event_id = bozza and n.user_id in (a, b, c)),
     '12_una_sola_volta', (select max(k) from (select count(*) k from public.notifications where kind = 'new_race' and event_id = bozza group by user_id) x));
   -- Chi ha già un posto non riceve l'avviso.
-  insert into public.events (title, discipline, starts_at, status, signup_mode, signup_open) values ('Prova 37 · futura', 'run', now() + interval '40 days', 'draft', 'register', true) returning id into futura;
+  insert into public.events (title, discipline, starts_at, status, signup_mode, signup_open, capacity) values ('Prova 37 · futura', 'run', now() + interval '40 days', 'draft', 'register', true, 30) returning id into futura;
+  insert into public.event_waves (event_id, number, leagues, starts_at) values (futura, 1, array['valle','collina','passo','cresta','vetta','peaq'], now() + interval '40 days');
   insert into public.registrations (event_id, user_id, status) values (futura, a, 'confirmed');
-  update public.events set status = 'published' where id = futura;
+  -- In bozza le iscrizioni sono sempre chiuse (events_guard, blocco 29): si aprono pubblicando, come fa il pannello.
+  update public.events set status = 'published', signup_open = true where id = futura;
   o := o || jsonb_build_object('13_chi_ha_gia_un_posto', (select jsonb_agg(p.username order by p.username) from public.notifications n join public.athlete_profiles p on p.user_id = n.user_id where n.kind = 'new_race' and n.event_id = futura and n.user_id in (a, b, c)));
 
   -- ══ 4. Gli interruttori valgono nell'elenco; i tipi sono nell'elenco chiuso.

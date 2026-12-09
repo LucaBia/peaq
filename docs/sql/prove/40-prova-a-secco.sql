@@ -14,7 +14,8 @@ begin
   insert into auth.users (id, email) values (a, 'prova40-a@peaq.invalid'), (b, 'prova40-b@peaq.invalid'), (c, 'prova40-c@peaq.invalid');
   insert into public.athlete_profiles (user_id, username, city_id, discipline, bib_number, onboarding_completed_at)
   values (a, 'prova40_a', 'it-padova', 'run', 9101, now()), (b, 'prova40_b', 'it-padova', 'run', 9102, now()), (c, 'prova40_c', 'it-padova', 'run', 9103, now());
-  insert into public.athlete_ratings (user_id, discipline, rating) values (a, 'run', 412), (a, 'bike', 388), (b, 'run', 250)
+  -- Con start_rating scritto: senza, il trigger peaq_ratings_start (blocco 11) mette il rating di partenza (250).
+  insert into public.athlete_ratings (user_id, discipline, rating, start_rating) values (a, 'run', 412, 412), (a, 'bike', 388, 388), (b, 'run', 250, 250)
     on conflict (user_id, discipline) do update set rating = excluded.rating;
   delete from public.athlete_ratings where user_id = c;
 
