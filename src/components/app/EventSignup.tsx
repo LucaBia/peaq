@@ -193,19 +193,19 @@ function CancelSheet({ event: e, reg: r, open, onOpenChange, saving, onYes }: { 
   const tr = t.reg;
   const when = useWhen();
   const info = cancelInfo(r);
-  const deadline = when(r.refundUntil), p = euros(r.myPriceCents ?? r.priceCents, lang);
+  const deadline = r.refundUntil ? when(r.refundUntil) : null, p = euros(r.myPriceCents ?? r.priceCents, lang);
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
   const body =
     info.kind === "leave" ? tr.leaveBody : info.kind === "decline" ? tr.declineBody : info.kind === "unpaid" ? tr.cancelUnpaid
-    : info.kind === "refund" ? fmt(tr.cancelRefund, { ...deadline, p }) : info.kind === "no_refund" ? fmt(tr.cancelNoRefund, deadline) : tr.cancelNothing;
+    : info.kind === "refund" ? (deadline ? fmt(tr.cancelRefund, { ...deadline, p }) : fmt(tr.cancelRefundTbd, { p })) : info.kind === "no_refund" && deadline ? fmt(tr.cancelNoRefund, deadline) : tr.cancelNothing;
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={info.kind === "leave" ? tr.leaveTitle : info.kind === "decline" ? tr.declineTitle : tr.cancelTitle}>
       <div className="space-y-3 px-6 pb-2">
         <div className="text-muted-foreground">
           <p>{[e.title, d?.short, d?.time].filter(Boolean).join(" · ")}</p>
           <p className="mt-1 text-foreground">{body}</p>
-          {info.credit && <p className="mt-1">{info.credit === "back" ? tr.creditBack : fmt(tr.creditLost, deadline)}</p>}
-          {info.code && <p className="mt-1">{info.code === "back" ? t.gara.code.back : fmt(t.gara.code.lost, deadline)}</p>}
+          {info.credit && <p className="mt-1">{info.credit === "back" || !deadline ? tr.creditBack : fmt(tr.creditLost, deadline)}</p>}
+          {info.code && <p className="mt-1">{info.code === "back" || !deadline ? t.gara.code.back : fmt(t.gara.code.lost, deadline)}</p>}
         </div>
         <PrimaryButton className="bg-destructive text-white" disabled={saving} onClick={() => onYes(info)}>{info.kind === "leave" ? tr.leaveYes : info.kind === "decline" ? tr.declineYes : tr.cancelYes}</PrimaryButton>
         <PrimaryButton variant="outline" onClick={() => onOpenChange(false)}>{info.kind === "leave" ? tr.leaveNo : tr.cancelNo}</PrimaryButton>
@@ -295,7 +295,7 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
     : namesMissing === "first" ? t.gare30.name.needFirst : namesMissing === "last" ? t.gare30.name.needLast
     : contactProblem === "name" ? tr.needName : contactProblem === "phone" ? tr.needPhone : contactProblem === "phoneFormat" ? tr.needPhoneFormat
     : rules && !accepted ? tr.needRules : null;
-  const refundPast = Date.parse(r.refundUntil) <= Date.now();
+  const refundPast = r.refundUntil != null && Date.parse(r.refundUntil) <= Date.now();
 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
@@ -361,7 +361,7 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
           </section>
 
           {/* Figma C3: the cancel deadline right after the boxes, before the total. */}
-          {!waitlist && price.cents > 0 && <p className="px-1 text-xs text-muted-foreground">{fmt(refundPast ? tr.refundPassed : tr.refundUntil, when(r.refundUntil))}</p>}
+          {!waitlist && price.cents > 0 && <p className="px-1 text-xs text-muted-foreground">{r.refundUntil ? fmt(refundPast ? tr.refundPassed : tr.refundUntil, when(r.refundUntil)) : tr.refundTbd}</p>}
 
           {canUseFree && (
             <label htmlFor="reg-free" className={cn(card, "flex min-h-16 cursor-pointer items-center justify-between gap-4 py-3")}>

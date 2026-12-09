@@ -182,3 +182,9 @@ describe("startLeagues: the leagues I can start with", () => {
     expect(startLeagues(e, ["peaq"])).toEqual([]);
   });
 });
+
+describe("cancelInfo · gara con la data da definire (docs/sql/47)", () => {
+  it("senza un termine il rimborso c'è sempre, anche per un posto confermato e pagato", () => {
+    expect(cancelInfo({ status: "confirmed", priceCents: 2000, myPriceCents: 2000, paymentStatus: "paid", refundUntil: null }).kind).toBe("refund");
+  });
+});

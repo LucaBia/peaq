@@ -176,7 +176,7 @@ const it = {
     rules: "Accetto il regolamento di gara", rulesRead: "Leggi",
     useFree: "Usa una gara gratis", useFreeSub1: "Ne hai 1 da usare.", useFreeSubN: "Ne hai {n} da usare.",
     total: "Totale", totalFree: "Totale · gara gratis", totalHalf: "Totale · metà prezzo", totalWait: "Paghi solo se entri", freeRace: "Gratuita",
-    halfAuto: "Il credito a metà prezzo si applica da solo: {p} invece di {full}.", refundUntil: "Puoi annullare con rimborso fino a {date} alle {time}.", refundPassed: "Il termine per annullare con rimborso è già passato ({date}, {time}).",
+    halfAuto: "Il credito a metà prezzo si applica da solo: {p} invece di {full}.", refundUntil: "Puoi annullare con rimborso fino a {date} alle {time}.", refundTbd: "Finché la data è da definire puoi annullare con rimborso.", cancelRefundTbd: "La data è ancora da definire: se annulli ti rimborsiamo {p}.", refundPassed: "Il termine per annullare con rimborso è già passato ({date}, {time}).",
     cta: "Conferma l'iscrizione", ctaPay: "Vai al pagamento", ctaWait: "Entra in lista d'attesa",
     needName: "Scrivi il nome del contatto di emergenza", needPhone: "Scrivi il telefono del contatto di emergenza", needPhoneFormat: "Il telefono del contatto non è valido", needRules: "Accetta il regolamento di gara", needLeague: "Scegli la lega",
     errors: {
@@ -1406,7 +1406,7 @@ const en: AppDict = {
     rules: "I accept the race rules", rulesRead: "Read",
     useFree: "Use a free race", useFreeSub1: "You have 1 to use.", useFreeSubN: "You have {n} to use.",
     total: "Total", totalFree: "Total · free race", totalHalf: "Total · half price", totalWait: "You pay only if you get in", freeRace: "Free",
-    halfAuto: "The half-price credit applies by itself: {p} instead of {full}.", refundUntil: "You can cancel with a refund until {date} at {time}.", refundPassed: "The deadline to cancel with a refund has already passed ({date}, {time}).",
+    halfAuto: "The half-price credit applies by itself: {p} instead of {full}.", refundUntil: "You can cancel with a refund until {date} at {time}.", refundTbd: "While the date is still to be set you can cancel with a refund.", cancelRefundTbd: "The date is still to be set: if you cancel we refund {p}.", refundPassed: "The deadline to cancel with a refund has already passed ({date}, {time}).",
     cta: "Confirm registration", ctaPay: "Go to payment", ctaWait: "Join waiting list",
     needName: "Enter the name of the emergency contact", needPhone: "Enter the phone of the emergency contact", needPhoneFormat: "The contact's phone isn't valid", needRules: "Accept the race rules", needLeague: "Pick the league",
     errors: {

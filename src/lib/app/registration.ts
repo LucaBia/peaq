@@ -14,7 +14,7 @@ const fn = (name: string) => name as DbFunction;
 /** What `event_registration` answers. */
 export type RegistrationDb = {
   status: string | null; league: string | null; taken: number; capacity: number | null; price_cents: number; my_price_cents: number | null;
-  half_credits: number; free_credits: number; opens_at: string; closes_at: string; refund_until: string; offered_until: string | null;
+  half_credits: number; free_credits: number; opens_at: string; closes_at: string; refund_until: string | null; offered_until: string | null;
   waiting_position: number | null; payment_status: string | null; payment_url: string | null; emergency_name: string | null; emergency_phone: string | null;
   /** Discount code used on my registration and how many cents it took off (docs/sql/27; missing before that script). */
   code?: string | null; code_cents?: number | null;
@@ -24,7 +24,7 @@ export type Registration = {
   status: string | null; league: League | null; taken: number; capacity: number | null;
   /** Price of the race, and what I was asked once my credit was applied (null until I sign up). */
   priceCents: number; myPriceCents: number | null; halfCredits: number; freeCredits: number;
-  opensAt: string; closesAt: string; refundUntil: string; offeredUntil: string | null; waitingPosition: number | null;
+  opensAt: string; closesAt: string; /** null: the date is still to be set, cancelling is always refunded (docs/sql/47). */ refundUntil: string | null; offeredUntil: string | null; waitingPosition: number | null;
   paymentStatus: string | null;
   /** The external payment page, only while my payment is awaited and only if it is an https address. */
   paymentUrl: string | null; emergencyName: string | null; emergencyPhone: string | null;
@@ -119,7 +119,7 @@ export function cancelInfo(r: Pick<Registration, "status" | "priceCents" | "myPr
   const reduced = r.priceCents > 0 && r.myPriceCents != null && r.myPriceCents < r.priceCents;
   const usedCode = !!r.code, usedCredit = reduced && !usedCode;
   // Only a confirmed registration has a deadline: before the payment the spot is given back as it was taken.
-  const inTime = r.status !== "confirmed" || now <= Date.parse(r.refundUntil);
+  const inTime = r.status !== "confirmed" || r.refundUntil == null || now <= Date.parse(r.refundUntil);
   const credit = usedCredit ? (inTime ? "back" : "lost") : null;
   // Only with a code: a registration without one reads as before.
   const code = usedCode ? { code: inTime ? "back" as const : "lost" as const } : {};
