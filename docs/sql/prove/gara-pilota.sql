@@ -1,4 +1,4 @@
--- PROVA A SECCO · GARA PILOTA (dopo i blocchi 01–31). La «prova generale» della staffetta del 31 gennaio 2027 alle Chiuse di
+-- PROVA A SECCO · GARA PILOTA (dopo i blocchi 01–45; rieseguita il 9 dicembre con la regola unica del rating di partenza). La «prova generale» della staffetta del 31 gennaio 2027 alle Chiuse di
 -- Padova (docs/05-gara-pilota.md) con le funzioni vere dell'app e del pannello, dall'invito ai risultati del giorno dopo e a
 -- una correzione. Atleti, città e gara finti; alla fine un errore apposta annulla tutto («ESITO {...}»).
 -- Non scrive niente nel database: nessun «commit». I valori attesi, con i calcoli, sono in fondo al file.
@@ -16,8 +16,8 @@
 --   la conferma). p10 manda il suo link a p17. L'admin apre le conferme; p01–p25 confermano la partenza unica (anche chi per
 --   il tempo dichiarato sarebbe in Cresta o in Valle); i dispari danno il consenso alle foto; p26 trova la gara piena.
 --   Check-in con il QR per 24: p20 non si presenta. Il giorno dopo: posti dai tempi del giro (p07 e p08 a pari tempo),
---   anteprima con l'interruttore «rating di partenza dalla lega scelta» acceso e spento, pubblicazione con l'interruttore
---   acceso. Controlli su rating, leghe, XP, Tappe, crediti, premio dell'invito, non partito, classifiche, notifiche.
+--   anteprima con «rating di partenza dalla lega scelta» (che il pannello non usa più) e con il rating del profilo,
+--   pubblicazione con il rating del profilo (regola unica del 9 dicembre). Controlli su rating, leghe, XP, Tappe, crediti, premio dell'invito, non partito, classifiche, notifiche.
 --   Poi la correzione di una sola gara: il terzo (p02) e il quarto (p04) erano invertiti al traguardo.
 --
 -- Nella prova nome e cognome sono obbligatori alla prima conferma, come sarà dopo il merge su main (docs/00, «Da fare» 5):
@@ -175,7 +175,9 @@ begin
   end;
   perform set_config('role', 'anon', true);
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  o := o || jsonb_build_object('14_gara_vista_senza_accesso', (select count(*) from public.events t where t.id = ev));
+  -- Dal blocco 32 (sicurezza) chi non ha fatto l'accesso non legge più la tabella delle gare: il rifiuto conta come 0.
+  begin o := o || jsonb_build_object('14_gara_vista_senza_accesso', (select count(*) from public.events t where t.id = ev));
+  exception when insufficient_privilege then o := o || jsonb_build_object('14_gara_vista_senza_accesso', 0); end;
   perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   update public.events set signup_open = true, updated_at = now() where id = ev;
@@ -309,7 +311,8 @@ begin
   o := o || jsonb_build_object('34_anteprima_non_si_vede_e_non_scrive', (select count(*) from public.results t where t.event_id = ev) || ' · '
     || (select t.rating || ' ' || t.league from public.athlete_ratings t where t.user_id = ids[3] and t.discipline = 'run'));
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
-  cnt := public.admin_publish_results(ev, true);
+  -- Regola unica (9 dicembre): si pubblica con il rating del profilo, come in ogni gara (interruttore tolto dal pannello).
+  cnt := public.admin_publish_results(ev, false);
   o := o || jsonb_build_object('35_pubblicati', cnt);
 
   -- ══ 7. DOPO LA PUBBLICAZIONE: rating, leghe, XP, Tappe, crediti, invito, non partito, tempo bloccato.
@@ -479,7 +482,7 @@ end $$;
 --
 -- Conferme
 --  13_gara_vista_da_un_atleta        1
---  14_gara_vista_senza_accesso       0   (gara su invito: senza accesso non si vede; 1 se la gara vera non è «su invito»)
+--  14_gara_vista_senza_accesso       0   (dal blocco 32 senza accesso la tabella delle gare non si legge)
 --  15_conferma_a_conferme_chiuse     "closed"
 --  16_p25_conferma_senza_nome        "name_required"
 --  17_il_26_a_gara_piena             "full"   La conferma gratuita non ha lista d'attesa: il 26° è rifiutato. (Con l'iscrizione completa,
@@ -531,69 +534,77 @@ end $$;
 --  33_se_ci_si_dimentica_l_interruttore
 --                                    {"partono_da_250": 1, "primo": "prova_p03 560→586", "ultimo": "prova_p22 150→139", "promossi": ["prova_p06 in cresta"],
 --                                     "leghe_dopo": {"cresta": 6, "passo": 8, "collina": 6, "valle": 4}}
---                                    Cioè: il primo +26 invece di +65, l'ultimo −11 invece di −55, p06 promosso in Cresta (+150 XP), i 24 sparsi su
---                                    4 leghe invece di tutti in Collina. È il rischio se il giorno dopo l'interruttore fosse spento.
+--                                    È la regola unica del 9 dicembre, quella con cui si pubblica: il primo +26, l'ultimo −11, p06 promosso in Cresta
+--                                    (+150 XP), i 24 sparsi su 4 leghe. Le chiavi 30 e 31 mostrano com'era con «tutti da 250», che non si usa più.
 --  34_anteprima_non_si_vede_e_non_scrive  "0 · 560 cresta"   (p03 non vede l'anteprima e il suo rating non cambia finché non si pubblica)
 --  35_pubblicati                     25
 --
--- Dopo la pubblicazione
---  36_rating_e_leghe                 "come attesi": gli arrivati con il rating di 30, Collina, 1 gara con rating, 0 protette, partenza 250
---                                    (il pavimento futuro è 150); p20 com'era: 150 Valle, 0 gare, partenza 150.
---  37_leghe_dopo                     {"collina": 24}   (nessuno retrocede: 195 è sotto i 200 ma sopra 200 − 50)
---  38_primo_e_ultimo                 "prova_p03 1° 250→315 (+65) collina · prova_p22 24° 250→195 (-55) collina"
---  39_righe_XP                       {"prova_p03": "1° · finished 100, km 12, podium 60, rating 50, first_race 100 = 322",
---                                     "prova_p01": "2° · finished 100, km 12, podium 40, rating 50, first_race 100 = 302",
---                                     "prova_p02": "3° · finished 100, km 12, podium 25, rating 50, first_race 100 = 287",
---                                     "prova_p07": "7° · finished 100, km 12, rating 31, first_race 100 = 243",
---                                     "prova_p08": "7° · finished 100, km 12, rating 31, first_race 100 = 243",
---                                     "prova_p11": "12° · finished 100, km 12, rating 8, first_race 100 = 220",
+-- Dopo la pubblicazione (regola unica del 9 dicembre: si pubblica con il rating del profilo, cioè i numeri di 32)
+--  36_rating_e_leghe                 {"prova_p01": [608, "cresta", 1, 0, 593], "prova_p02": [583, "cresta", 1, 0, 570], "prova_p03": [586, "cresta", 1, 0, 560],
+--                                     "prova_p04": [558, "cresta", 1, 0, 546], "prova_p05": [529, "cresta", 1, 0, 523], "prova_p06": [511, "cresta", 1, 3, 494],
+--                                     "prova_p07": [487, "passo", 1, 0, 480], "prova_p08": [478, "passo", 1, 0, 468], "prova_p09": [453, "passo", 1, 0, 447],
+--                                     "prova_p10": [427, "passo", 1, 0, 427], "prova_p11": [406, "passo", 1, 0, 406], "prova_p12": [382, "passo", 1, 0, 382],
+--                                     "prova_p13": [359, "passo", 1, 0, 359], "prova_p14": [330, "collina", 1, 0, 335], "prova_p15": [302, "collina", 1, 0, 312],
+--                                     "prova_p16": [283, "collina", 1, 0, 281], "prova_p17": [247, "collina", 1, 0, 249], "prova_p18": [217, "collina", 1, 0, 218],
+--                                     "prova_p19": [186, "valle", 1, 0, 187], "prova_p20": [150, "valle", 0, 0, 150], "prova_p21": [144, "valle", 1, 0, 150],
+--                                     "prova_p22": [139, "valle", 1, 0, 150], "prova_p23": [373, "passo", 1, 0, 350], "prova_p24": [149, "valle", 1, 0, 150],
+--                                     "prova_p25": [269, "collina", 1, 0, 250]}
+--                                    (rating, lega, gare con rating, gare protette, rating di partenza: quello del profilo. p06 promosso in Cresta ha
+--                                    3 gare protette. Chi arriva dove dice il suo tempo dichiarato si muove poco o niente: p10–p13 restano fermi.)
+--  37_leghe_dopo                     {"cresta": 6, "passo": 8, "collina": 6, "valle": 4}
+--  38_primo_e_ultimo                 "prova_p03 1° 560→586 (+26) cresta · prova_p22 24° 150→139 (-11) valle"
+--  39_righe_XP                       {"prova_p03": "1° · finished 100, km 12, podium 60, rating 26, first_race 100 = 298",
+--                                     "prova_p01": "2° · finished 100, km 12, podium 40, rating 15, first_race 100 = 267",
+--                                     "prova_p02": "3° · finished 100, km 12, podium 25, rating 13, first_race 100 = 250",
+--                                     "prova_p07": "7° · finished 100, km 12, rating 7, first_race 100 = 219",
+--                                     "prova_p08": "7° · finished 100, km 12, rating 10, first_race 100 = 222",
+--                                     "prova_p11": "12° · finished 100, km 12, first_race 100 = 212",
 --                                     "prova_p22": "24° · finished 100, km 12, first_race 100 = 212"}
---                                    (primo, secondo e terzo: +65, +60, +55 punti, ma gli XP del rating si fermano a 50; senza km niente riga «km»)
 --  40_tappe_e_gare_finite            {"Tappa 2 · finite 1": 24, "Tappa 1 · finite 0": 1}
 --  41_xp_uguali_ai_risultati         true   (XP di ognuno = XP della gara; p10 + 100 dell'invito)
 --  42_crediti_della_Tappa_2          24     (metà prezzo, validi 12 mesi)
---  43_premio_dell_invito_a_p10       "325 XP (gara 225 + invito 100) · Tappa 2 · crediti: invite free, stage_reward half_price · invito credited · registro true / 100"
---                                    (p10 11°: 100 + 12 + 13 + 100 = 225; p17 ha finito la sua prima gara: a p10 una gara gratis e 100 XP)
+--  43_premio_dell_invito_a_p10       "312 XP (gara 212 + invito 100) · Tappa 2 · crediti: invite free, stage_reward half_price · invito credited · registro true / 100"
+--                                    (p10 11°, rating fermo: 100 + 12 + 100 = 212; p17 ha finito la sua prima gara: a p10 una gara gratis e 100 XP)
 --  44_non_partito_p20                "150 valle · gare con rating 0 · XP 0 · Tappa 1 · finite 0 · iscrizione dns · risultato dns (XP 0) · storico 0"
 --  45_storico_e_regole               "24 righe · regole versione 4"
 --  46_tempi_salvati                  0
---  47_p05_cambia_il_tempo_dopo_la_gara  "289 → 289 collina (partenza 250)"   (tempo bloccato dopo la prima gara corsa)
+--  47_p05_cambia_il_tempo_dopo_la_gara  "529 → 529 cresta (partenza 523)"   (tempo bloccato dopo la prima gara corsa)
 --  48_p20_non_partito_cambia_il_tempo   "150 → 343 collina"   (25' × 2,085 = 52,125' → 600 − 15 × 17,125 = 343: non ha ancora corso, il tempo conta)
 --  49_classifica_della_gara_vista_da_p22
---                                    ["1 prova_p03 +65", "2 prova_p01 +60", "3 prova_p02 +55", "4 prova_p04 +49", "5 prova_p06 +44", "6 prova_p05 +39",
---                                     "7 prova_p07 +31", "7 prova_p08 +31", "9 prova_p09 +23", "10 prova_p23 +18", "11 prova_p10 +13", "12 prova_p11 +8",
---                                     "13 prova_p12 +2", "14 prova_p13 -3", "15 prova_p25 -8", "16 prova_p14 -13", "17 prova_p16 -18", "18 prova_p15 -24",
---                                     "19 prova_p17 -29", "20 prova_p18 -34", "21 prova_p19 -39", "22 prova_p24 -45", "23 prova_p21 -50", "24 prova_p22 -55 (io)"]
+--                                    ["1 prova_p03 +26", "2 prova_p01 +15", "3 prova_p02 +13", "4 prova_p04 +12", "5 prova_p06 +17", "6 prova_p05 +6",
+--                                     "7 prova_p07 +7", "7 prova_p08 +10", "9 prova_p09 +6", "10 prova_p23 +23", "11 prova_p10 0", "12 prova_p11 0",
+--                                     "13 prova_p12 0", "14 prova_p13 0", "15 prova_p25 +19", "16 prova_p14 -5", "17 prova_p16 +2", "18 prova_p15 -10",
+--                                     "19 prova_p17 -2", "20 prova_p18 -1", "21 prova_p19 -1", "22 prova_p24 -1", "23 prova_p21 -6", "24 prova_p22 -11 (io)"]
 --  50_nella_classifica_della_gara    "24 righe · non partiti 0 · classificati 24"   (posti e variazioni, niente tempi, niente p20)
---  51_p03_legge_solo_il_suo_risultato  "1 · finished · posto 1 · 250→315 · XP 322"
---  52_classifica_della_citta         ["1 prova_p03 315", "2 prova_p01 310", "3 prova_p02 305", "4 prova_p04 299", "5 prova_p06 294", "6 prova_p05 289",
---                                     "7 prova_p07 281", "7 prova_p08 281", "9 prova_p09 273", "10 prova_p23 268", "11 prova_p10 263", "12 prova_p11 258",
---                                     "13 prova_p12 252", "14 prova_p13 247", "15 prova_p25 242", "16 prova_p14 237", "17 prova_p16 232", "18 prova_p15 226",
---                                     "19 prova_p17 221", "20 prova_p18 216", "21 prova_p19 211", "22 prova_p24 205", "23 prova_p21 200", "24 prova_p22 195"]
+--  51_p03_legge_solo_il_suo_risultato  "1 · finished · posto 1 · 560→586 · XP 298"
+--  52_classifica_della_citta         ["1 prova_p01 608", "2 prova_p03 586", "3 prova_p02 583", "4 prova_p04 558", "5 prova_p05 529", "6 prova_p06 511",
+--                                     "7 prova_p07 487", "8 prova_p08 478", "9 prova_p09 453", "10 prova_p10 427", "11 prova_p11 406", "12 prova_p12 382",
+--                                     "13 prova_p23 373", "14 prova_p13 359", "15 prova_p14 330", "16 prova_p15 302", "17 prova_p16 283", "18 prova_p25 269",
+--                                     "19 prova_p17 247", "20 prova_p18 217", "21 prova_p19 186", "22 prova_p24 149", "23 prova_p21 144", "24 prova_p22 139"]
 --                                    (p20 e p26 non ci sono: nessuna gara con rating)
---  53_profilo_di_p03_visto_da_p22    "in città 1 · variazione 65 · posto 1 · km 2.37 · gare 1"   (km come 29)
---  54_posizione_in_citta_di_p03      [null, 1, 24]
+--  53_profilo_di_p03_visto_da_p22    "in città 2 · variazione 26 · posto 1 · km 2.37 · gare 1"   (km come 29; in città il primo è p01, 608)
+--  54_posizione_in_citta_di_p03      [null, 2, 24]
 --  55_notifiche_di_p03               {"new_stage": 1, "race_result": 1}
---  56_notifiche_di_p22_risultati_spenti  {"new_stage": 1}   (p22 alla registrazione ha detto «per ora no»: l'avviso «risultati» non lo vede)
---  57_p20_assenze_e_notifiche        "assenze 1 · pausa nessuna · absence_warning"
+--  56_notifiche_di_p22_risultati_spenti  {"new_stage": 1, "race_result": 1}   (dal blocco 44 gli avvisi dentro l'app si vedono sempre, anche con «per ora no»)
+--  57_p20_assenze_e_notifiche        "assenze 1 · pausa nessuna · absence_warning"   (nella pilota vera chi non viene si toglie dalla gara prima dei risultati)
 --  58_crediti_di_p17                 ["half_price · invited_first_race", "half_price · stage_reward · Tappa 2"]
 --  59_notifiche_scritte              {"new_stage": 24, "race_result": 24, "absence_warning": 1}
 --
--- Correzione (p02 e p04 si scambiano il 3° e il 4° posto; si ricalcola dalla situazione di prima della gara, sempre da 250)
---  60_anteprima_della_correzione     ["prova_p04 4°→3° · 299→305 · 261→287 XP · adesso 299→305", "prova_p02 3°→4° · 305→299 · 287→261 XP · adesso 305→299"]
+-- Correzione (p02 e p04 si scambiano il 3° e il 4° posto; si ricalcola dalla situazione di prima della gara)
+--  60_anteprima_della_correzione     ["prova_p04 4°→3° · 558→564 · 224→255 XP · adesso 558→564", "prova_p02 3°→4° · 583→578 · 250→220 XP · adesso 583→578"]
 --  61_correzione_pubblicata          25
---  62_p02_e_p04_dopo                 {"prova_p02": "4° · 250→299 · 261 XP · versione 2 · prima 3° 287 XP · Tappa 2 · XP totali 261",
---                                     "prova_p04": "3° · 250→305 · 287 XP · versione 2 · prima 4° 261 XP · Tappa 2 · XP totali 287"}
+--  62_p02_e_p04_dopo                 {"prova_p02": "4° · 570→578 · 220 XP · versione 2 · prima 3° 250 XP · Tappa 2 · XP totali 220",
+--                                     "prova_p04": "3° · 546→564 · 255 XP · versione 2 · prima 4° 224 XP · Tappa 2 · XP totali 255"}
 --  63_gli_altri_invariati            true
 --  64_registro_della_correzione      "25 atleti · cambiati 2 · con gare dopo 0 · nota Prova: terzo e quarto invertiti al traguardo"
 --
 -- Registro e gara vera
---  65_registro                       {"legal.accept": 26, "athlete.weekly_volume": 2, "athlete.save_details": 27, "invite.accept": 1, "event.create": 1,
+--  65_registro                       {"legal.accept": 26, "athlete.weekly_volume": 2, "athlete.save_details": 158, "invite.accept": 1, "event.create": 1,
 --                                     "event.waves": 1, "event.publish": 1, "event.signup_open": 1, "presence.confirm": 25, "athlete.photo_consent": 13,
 --                                     "registration.check_in": 24, "results.save": 1, "results.publish": 1, "invite.reward": 1,
 --                                     "results.correction_save": 1, "results.correct": 1}
---                                    (save_details 27: 26 alla registrazione più p25 alla conferma; con «register»: "registration.signup": 25 e
---                                    "registration.wait": 1 al posto di "presence.confirm")
+--                                    (save_details 158: dal blocco 43 ogni passo della registrazione scrive nel registro; con «register»:
+--                                    "registration.signup": 25 e "registration.wait": 1 al posto di "presence.confirm")
 --  66_gara_vera_intatta              true
 --
 -- Meno sicuri (se non tornano, guardare prima qui):
