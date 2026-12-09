@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, Map as MapIcon, MapPin } from "lucide-react";
 import { useUnits } from "@/lib/app/units";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
-import { dateParts, hasStarted, holdsSpot, isUpcoming, isPilotRelay, matchesSport, onlyLeague, startLeagues, type AppEvent, type EventFriend, type MyResult } from "@/lib/app/events";
+import { dateParts, hasStarted, holdsSpot, isUpcoming, isPilotRelay, matchesSport, onlyLeague, singleStart, startLeagues, type AppEvent, type EventFriend, type MyResult } from "@/lib/app/events";
 import { lastEventsSearch, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
 import { komootEmbedUrl, komootTour, komootTourUrl } from "@/lib/app/komoot";
 import type { League } from "@/lib/app/rating";
@@ -211,7 +211,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
           <dl className="grid grid-cols-[auto_1fr_auto] gap-x-5 p-5">
             {/* Figma C2: the number in the ink blue of the app (Brand/Inchiostro). */}
             <Field name={t.ev.yourBib}><span className="font-display text-[2.25rem] leading-none text-[#0a1f7a]">{bib ? `#${bib}` : "—"}</span></Field>
-            {choose || register || mine ? <Field name={t.ev.startWith}>{startLeague ? [t.leagues[startLeague], startTime].filter(Boolean).join(" · ") : register ? t.reg.yourLeague : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
+            {choose || register || mine ? <Field name={t.ev.startWith}>{startLeague ? [singleStart(e) ? t.ev.singleStart : t.leagues[startLeague], startTime].filter(Boolean).join(" · ") : register ? t.reg.yourLeague : t.ev.startWithValue}</Field> : <Field name={t.ev.sport}>{sport}</Field>}
             {/* «Iscritti» once the spots taken are known (Figma C2), else only the spots of the race. */}
             <Field name={rsvp ? t.ev.entrants : t.ev.spots}>
               {e.capacity == null ? (rsvp ? rsvp.taken : "—") : rsvp ? `${rsvp.taken} / ${e.capacity}` : e.capacity}
@@ -399,7 +399,7 @@ function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar, friend
         <div className="rounded-3xl bg-success/10 p-5">
           <p className={cn(label, "flex items-center gap-1.5")}><Check className="size-4 text-success" aria-hidden />{e.signup === "register" ? t.reg.registeredTag : t.ev.confirmed}</p>
           <p className="mt-1 text-2xl font-bold leading-tight">{mine.name ? fmt(t.ev.confirmedHi, { name: mine.name }) : t.ev.confirmedHiNoName}</p>
-          {mine.league && <p className="mt-1 font-semibold">{fmt(t.ev.confirmedWith, { league: t.leagues[mine.league] })}</p>}
+          {mine.league && <p className="mt-1 font-semibold">{singleStart(e) ? t.ev.singleStart : fmt(t.ev.confirmedWith, { league: t.leagues[mine.league] })}</p>}
           <p className="mt-2 text-sm text-foreground/80">{hasStarted(e) ? t.ev.resultSoon : mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
         </div>
       )}

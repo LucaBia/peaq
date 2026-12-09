@@ -115,6 +115,12 @@ export type MyReg = { status: string; league: League | null };
 export type EventSummary = { taken: number; waiting: number; opensAt: string | null; opensAtAll: string | null; closesAt: string | null };
 
 const SELECT = "*, event_waves(number, leagues, starts_at)";
+
+/**
+ * A race with one start only (the pilot): everyone starts together whatever their league, so the app says «Partenza
+ * unica» instead of the league the start is filed under (decided on 9 December).
+ */
+export const singleStart = (e: { waves: unknown[] }) => e.waves.length === 1;
 /** Someone I know with a spot in a race: followed by me, in my club, or both (`club` is my club's name). */
 export type EventFriend = { userId: string; username: string; bib: number | null; league: League | null; rating: number | null; following: boolean; sameClub: boolean; club: string | null };
 

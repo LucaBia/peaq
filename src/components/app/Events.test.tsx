@@ -110,7 +110,7 @@ describe("race page (Figma C2, C6, menu)", () => {
     expect(screen.getByText("Posti finiti · 25 / 25")).toBeTruthy();
     // Figma C2: «Iscritti» with the spots taken, and my league already written (a single start takes everyone).
     expect(screen.getByText("Iscritti", { selector: "dt" }).nextElementSibling!.textContent).toBe("25 / 25");
-    expect(screen.getByText("Parti con", { selector: "dt" }).nextElementSibling!.textContent).toBe("Collina");
+    expect(screen.getByText("Parti con", { selector: "dt" }).nextElementSibling!.textContent).toBe("Partenza unica");
     fireEvent.click(screen.getByRole("button", { name: "Altre azioni" }));
     expect(await screen.findByRole("button", { name: /Condividi l'evento/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Annulla la presenza.*Prima ti diciamo/ })).toBeNull();

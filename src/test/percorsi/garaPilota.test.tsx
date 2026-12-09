@@ -168,7 +168,7 @@ describe("gara pilota · la pagina della gara e la conferma", () => {
     expect(biglietto("Anello")).toBe("2370 m");
     expect(biglietto("Leghe")).toBe("1 partenza");
     // Una sola partenza: la lega è già scritta, niente da scegliere.
-    expect(biglietto("Parti con")).toBe("Collina");
+    expect(biglietto("Parti con")).toBe("Partenza unica");
     expect(biglietto("Il tuo pettorale")).toBe("#999");
     expect(screen.getByText("Su invito · 25 posti")).toBeTruthy();
     expect(screen.getByText("Gratuita.")).toBeTruthy();
@@ -206,7 +206,9 @@ describe("gara pilota · la pagina della gara e la conferma", () => {
     expect(await screen.findByText("Ci sei, elenab!")).toBeTruthy();
     // Sotto il titolo e sulla scheda verde.
     expect(screen.getAllByText("Presenza confermata")).toHaveLength(2);
-    expect(screen.getByText("Parti con Collina")).toBeTruthy();
+    // «Partenza unica» nel biglietto e nella conferma, mai il nome della lega della partenza (regola unica del 9 dicembre).
+    expect(screen.getAllByText("Partenza unica").length).toBeGreaterThan(1);
+    expect(screen.queryByText("Parti con Collina")).toBeNull();
     expect(screen.getByText("Ci vediamo dom 31 gennaio 2027 alle 16:05.")).toBeTruthy();
     // La lobby apre 24 ore prima del via: per ora un pulsante spento che dice quando.
     expect(pulsante("La lobby apre il 30 gen alle 16:05")).toBeDisabled();

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dateParts, matchesSport, RACE_TZ } from "@/lib/app/events";
+import { dateParts, matchesSport, RACE_TZ, singleStart } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus, CalendarX, ChevronRight, DoorOpen, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
@@ -82,7 +82,7 @@ export function RacesScreen({ upcoming, results, mine = {}, extra }: {
               // Figma B3 Prossime: «Parti con Cresta», «La lobby apre il 5 dic», «Sei 5° in lista».
               const note = status === "waiting" ? (my?.waitingPosition ? fmt(t.mieGare.inLine, { n: ordinal(my.waitingPosition, lang) }) : null)
                 : status === "offered" ? null
-                : [my?.league ? fmt(t.mieGare.startWith, { league: t.leagues[my.league] }) : null, spotHeld(status) ? lobbyPhrase(t, lang, e.startsAt, now) : null].filter(Boolean).join(" · ") || null;
+                : [my?.league ? (singleStart(e) ? t.ev.singleStart : fmt(t.mieGare.startWith, { league: t.leagues[my.league] })) : null, spotHeld(status) ? lobbyPhrase(t, lang, e.startsAt, now) : null].filter(Boolean).join(" · ") || null;
               return (
                 <li key={e.id}>
                   <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "min-h-24", link)}>

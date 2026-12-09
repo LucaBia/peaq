@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import { dateParts, matchesSport, type AppEvent } from "@/lib/app/events";
+import { dateParts, matchesSport, singleStart, type AppEvent } from "@/lib/app/events";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { lobbyPhaseAt } from "@/lib/app/lobby";
 import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
@@ -190,7 +190,7 @@ function NextCard({ e, my, now }: { e: AppEvent; my: MyUpcoming; now: number }) 
   const days = daysTo(e.startsAt, now);
   const chip = days === 0 ? t.mieGare.today : days === 1 ? t.mieGare.tomorrow : days != null && days > 1 ? fmt(t.mieGare.inDays, { n: days }) : null;
   const open = lobbyPhaseAt(e.startsAt, now) === "open";
-  const note = [my.league ? fmt(t.mieGare.startWith, { league: t.leagues[my.league] }) : null, lobbyPhrase(t, lang, e.startsAt, now)].filter(Boolean).join(" · ");
+  const note = [my.league ? (singleStart(e) ? t.ev.singleStart : fmt(t.mieGare.startWith, { league: t.leagues[my.league] })) : null, lobbyPhrase(t, lang, e.startsAt, now)].filter(Boolean).join(" · ");
   const pill = "flex shrink-0 items-center gap-0.5 rounded-full bg-white px-4 text-[0.9375rem] font-medium text-primary";
   return (
     <div className="relative rounded-[1.75rem] bg-primary p-5 text-white">

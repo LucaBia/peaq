@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, List, Rows2, Search, X } from "lucide-react";
 import { formatMeters, useUnits, type DistanceUnit } from "@/lib/app/units";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import { dateParts, isUpcoming, type AppEvent, type EventSummary, type MyReg } from "@/lib/app/events";
+import { dateParts, isUpcoming, singleStart, type AppEvent, type EventSummary, type MyReg } from "@/lib/app/events";
 import {
   calendarRange, dayLabel, eventBadge, monthLabel, monthOf, monthWeeks, raceDay, racesByDay, searchEvents, shiftMonth, startMonth, weekdayInitials,
   type EventsLayout, type EventsSearch, type EventTag,
@@ -44,7 +44,7 @@ export function useEventTag({ mine, summaries }: Around) {
     const tag = b.tag === "in" ? (e.signup === "register" ? t.reg.registeredTag : t.ev.tagConfirmed) : b.tag === "toPay" ? t.races.mine.toPay
       : b.tag === "waiting" ? t.races.mine.waiting : b.tag === "offered" ? t.ev.tagOffered : b.tag === "full" ? t.ev.tagFull : null;
     const opens = n?.kind === "opens" ? dateParts(n.at, lang) : null;
-    const note = !n ? null : n.kind === "league" ? fmt(t.ev.confirmedWith, { league: t.leagues[n.league] }) : n.kind === "waiting" ? fmt(t.ev.waitingN, { n: n.n })
+    const note = !n ? null : n.kind === "league" ? (singleStart(e) ? t.ev.singleStart : fmt(t.ev.confirmedWith, { league: t.leagues[n.league] })) : n.kind === "waiting" ? fmt(t.ev.waitingN, { n: n.n })
       : opens ? fmt(t.ev.opensOn, { date: `${opens.day} ${opens.month}` }) : t.reg.offClosed;
     return { kind: b.tag, tag, note };
   };
