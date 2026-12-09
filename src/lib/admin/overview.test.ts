@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminEvent, Registration } from "./extra";
-import { attentionCount, duplicateEvent, eventChecklist, eventDates, eventSteps, publishMissing, waitingList, type Attention } from "./overview";
+import { quickTargets, attentionCount, duplicateEvent, eventChecklist, eventDates, eventSteps, publishMissing, waitingList, type Attention } from "./overview";
 
 const START = "2027-01-31T15:05:00.000Z";
 const HOUR = 3_600_000;
@@ -129,5 +129,22 @@ describe("attentionCount", () => {
       reports_athletes: 0, reports_lobby: 3, reports_clubs: 0, events: [{ event_id: "e1", title: "A", starts_at: START, kind: "no_start", n: 1, of: null }],
     };
     expect(attentionCount(a)).toBe(4);
+  });
+});
+
+describe("quickTargets", () => {
+  const now = Date.parse("2027-01-31T16:00:00Z");
+  const e = (id: string, startsAt: string, patch: Record<string, unknown> = {}) => ({ id, status: "published", starts_at: startsAt, date_tbd: false, ...patch }) as Pick<AdminEvent, "id" | "status" | "starts_at" | "date_tbd">;
+  it("points only at what exists", () => {
+    expect(quickTargets(undefined, [], now)).toEqual({ results: null, raceDay: null, toRefund: 0 });
+  });
+  it("race day: the race running now, else the next published one with a date", () => {
+    const list = [e("old", "2027-01-20T10:00:00Z"), e("now", "2027-01-31T15:05:00Z"), e("next", "2027-02-10T10:00:00Z"), e("draft", "2027-02-01T10:00:00Z", { status: "draft" }), e("tbd", "2027-02-02T10:00:00Z", { date_tbd: true })];
+    expect(quickTargets(undefined, list, now).raceDay).toBe("now");
+    expect(quickTargets(undefined, list, now + 10 * HOUR).raceDay).toBe("next");
+  });
+  it("results: the first race of «Cose da sistemare» waiting for them; refunds from the count", () => {
+    const a = { events: [{ event_id: "x", kind: "no_start" }, { event_id: "y", kind: "results_preview" }], payments_to_refund: { n: 2, cents: 500 } } as unknown as Attention;
+    expect(quickTargets(a, [], now)).toEqual({ results: "y", raceDay: null, toRefund: 2 });
   });
 });

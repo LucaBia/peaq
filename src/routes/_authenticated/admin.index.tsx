@@ -6,7 +6,7 @@ import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
 import { adminExtra, day, when } from "@/lib/admin/extra";
 import { RACE_TZ } from "@/lib/admin/time";
 import { cn } from "@/lib/utils";
-import { adminAttention, attentionCount } from "@/lib/admin/overview";
+import { adminAttention, adminSignups, attentionCount, quickTargets, type SignupDay } from "@/lib/admin/overview";
 import { PAYMENTS_PATH } from "@/lib/admin/payments";
 import { euros } from "@/lib/app/registration";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -27,6 +27,8 @@ function OverviewPage() {
   // on the database the card falls back to the two counters of the old overview.
   const attention = useQuery({ queryKey: ["admin", "attention"], queryFn: adminAttention.get, retry: false });
   const ta = t.admin.attention;
+  // The chart of the last 14 days (docs/sql/40): left out until that script is on the database.
+  const signups = useQuery({ queryKey: ["admin", "signups14"], queryFn: adminSignups.last14, retry: false });
   const taken = useMemo(() => new Map((counts.data ?? []).map((c) => [c.event_id, c.confirmed])), [counts.data]);
 
   const upcoming = useMemo(() => {
@@ -138,8 +140,23 @@ function OverviewPage() {
             </Card>
           </div>
 
+          {signups.isSuccess && (
+            <Card title={to.chart} sub={to.chartSub}>
+              <SignupChart days={signups.data} lang={lang} />
+            </Card>
+          )}
+
           <Card title={to.quick}>
             <div className="flex flex-wrap gap-3 p-5">
+              {(() => {
+                const q = quickTargets(a, events.data ?? []);
+                const off = "inline-flex min-h-11 items-center rounded-full border border-input bg-muted px-5 text-base text-muted-foreground";
+                return <>
+                  {q.results ? <Link to="/admin/events/$eventId" params={{ eventId: q.results }} className={btnOutline}>{to.qResults}</Link> : <span aria-disabled="true" className={off}>{to.qResultsNone}</span>}
+                  {q.raceDay ? <Link to="/admin/raceday/$eventId" params={{ eventId: q.raceDay }} className={btnOutline}>{to.qRaceDay}</Link> : <span aria-disabled="true" className={off}>{to.qRaceDayNone}</span>}
+                  {a && (q.toRefund > 0 ? <Link to={PAYMENTS_PATH} className={btnOutline}>{fmt(to.qRefundN, { n: q.toRefund })}</Link> : <span aria-disabled="true" className={off}>{to.qRefundNone}</span>)}
+                </>;
+              })()}
               <Link to="/admin/events" className={btnOutline}>{to.qEvents}</Link>
               <Link to="/admin/users" className={btnOutline}>{to.qUsers}</Link>
               <Link to="/admin/documents" className={btnOutline}>{to.qDocs}</Link>
@@ -151,5 +168,32 @@ function OverviewPage() {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Signups of the last 14 days as columns (Figma F0): the number sits above each column, so no value is told by height
+ * alone; the same numbers are in a table for screen readers.
+ */
+function SignupChart({ days, lang }: { days: SignupDay[]; lang: string }) {
+  const { t } = useAppLang();
+  const to = t.admin.overview;
+  const total = days.reduce((s, d) => s + d.n, 0);
+  const max = Math.max(1, ...days.map((d) => d.n));
+  const label = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return (
+    <div className="p-5">
+      <p className="mb-4 text-sm font-medium tabular-nums">{total === 0 ? to.chartEmpty : fmt(to.chartTotal, { n: total })}</p>
+      <div aria-hidden className="flex h-32 items-end gap-1.5">
+        {days.map((d) => (
+          <div key={d.day} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+            <span className="mb-1 text-center text-[11px] tabular-nums text-muted-foreground">{d.n}</span>
+            <span className="block w-full rounded-t bg-primary" style={{ height: `${d.n === 0 ? 2 : Math.max(4, Math.round((d.n / max) * 100))}%` }} />
+          </div>
+        ))}
+      </div>
+      <div aria-hidden className="mt-2 flex justify-between text-[11px] text-muted-foreground"><span>{days[0] ? label(days[0].day) : ""}</span><span>{days.length > 0 ? label(days[days.length - 1]!.day) : ""}</span></div>
+      <table className="sr-only"><tbody>{days.map((d) => <tr key={d.day}><td>{fmt(to.chartDay, { d: label(d.day), n: d.n })}</td></tr>)}</tbody></table>
+    </div>
   );
 }

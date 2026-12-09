@@ -876,6 +876,8 @@ const it = {
       events: "Prossime gare", eventsSub: "pubblicate, ancora da correre", registrations: "Iscritti", registrationsSub: "alle prossime gare",
       todo: "Da sistemare", todoEmpty: "Niente in attesa: è tutto in ordine.", todoDocs: "Documenti da controllare", todoReports: "Segnalazioni aperte",
       next: "Prossime gare", nextEmpty: "Nessuna gara pubblicata in arrivo.", athletesN: "{n} iscritti", quick: "Azioni rapide", qEvents: "Gestisci gli eventi", qNew: "Nuovo evento", qUsers: "Cerca un atleta", qDocs: "Controlla i documenti", qLog: "Apri il registro",
+      chart: "Iscrizioni negli ultimi 14 giorni", chartSub: "Iscrizioni a tutte le gare, un giorno per colonna (ora italiana); non contano quelle tolte o scadute.", chartTotal: "{n} in 14 giorni", chartDay: "{d}: {n}", chartEmpty: "Nessuna iscrizione negli ultimi 14 giorni.", chartError: "Non riusciamo a mostrare il grafico.",
+      qResults: "Importa risultati", qResultsNone: "Importa risultati: nessuna gara aspetta i risultati", qRaceDay: "Apri il giorno di gara", qRaceDayNone: "Apri il giorno di gara: nessuna gara in programma", qRefund: "Pagamenti da rimborsare", qRefundNone: "Pagamenti da rimborsare: nessuno", qRefundN: "Pagamenti da rimborsare ({n})",
     },
     moderation: {
       title: "Segnalazioni", sub: "Profili segnalati dagli atleti.", empty: "Nessuna segnalazione.", emptyOpen: "Nessuna segnalazione aperta.",
@@ -2021,6 +2023,8 @@ const en: AppDict = {
       events: "Upcoming events", eventsSub: "published, still to be raced", registrations: "Athletes signed up", registrationsSub: "for upcoming races",
       todo: "Needs attention", todoEmpty: "Nothing waiting: all in order.", todoDocs: "Documents to check", todoReports: "Open reports",
       next: "Next events", nextEmpty: "No published race coming up.", athletesN: "{n} signed up", quick: "Quick actions", qEvents: "Manage events", qNew: "New event", qUsers: "Find an athlete", qDocs: "Check documents", qLog: "Open the log",
+      chart: "Registrations in the last 14 days", chartSub: "Registrations to all races, one column per day (Italian time); removed or expired ones are not counted.", chartTotal: "{n} in 14 days", chartDay: "{d}: {n}", chartEmpty: "No registrations in the last 14 days.", chartError: "We can't show the chart.",
+      qResults: "Import results", qResultsNone: "Import results: no race is waiting for results", qRaceDay: "Open race day", qRaceDayNone: "Open race day: no race coming up", qRefund: "Payments to refund", qRefundNone: "Payments to refund: none", qRefundN: "Payments to refund ({n})",
     },
     moderation: {
       title: "Moderation", sub: "Profiles reported by athletes.", empty: "No reports.", emptyOpen: "No open reports.",
