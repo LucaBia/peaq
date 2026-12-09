@@ -29,8 +29,18 @@
 --        chi deve pagare, chi è in lista d'attesa e chi ha un'offerta; il posto liberato passa al primo della lista d'attesa.
 --  P69 · Il posto offerto a chi è in pausa per le assenze o sospeso (che non può accettarlo). peaq_waitlist_offer lo salta:
 --        resta in fila al suo posto e il posto va al successivo.
+--  P76 · Il +100 della prima gara si perdeva o si raddoppiava annullando o correggendo una gara con gare dopo in un altro
+--        sport. L'annullamento ora si blocca con gare pubblicate dopo in qualsiasi sport (come dice il pannello: «solo se
+--        nessuno ha gare pubblicate dopo»; anche admin_results_history); la correzione non dà il +100 se un'altra gara
+--        pubblicata l'ha già dato.
+--  P77 · L'avviso «non sei partito» restava dopo una correzione (non partito → arrivato) o un annullamento: ora si toglie.
+--  P78 · Una gara creata già «Pubblicata» dal pannello di main saltava la lista di controllo: events_guard ora controlla
+--        anche le gare nuove create dai siti (non quelle inserite dall'editor SQL, come le prove a secco).
 --
--- Tutto o niente.
+-- Non toccati, serve una decisione di Giovanni (vedi il rapporto): P14 (correzione con un atleta che ha eliminato
+-- l'account), P17 (annullare la pubblicazione con «rating dalla lega scelta»), P75 (lega scelta con meno di 5 classificati).
+--
+-- Tutto o niente. Si esegue una volta sola: le colonne nuove non si possono aggiungere due volte.
 begin;
 
 -- ══ 1. Colonne (P13).
@@ -495,5 +505,374 @@ begin
     jsonb_build_object('invited', _user_id, 'event_id', _event_id, 'free_race', free_, 'xp', bonus, 'free_this_year', given + case when free_ then 1 else 0 end));
 end $$;
 revoke execute on function public.peaq_invite_reward(uuid, uuid) from public, anon, authenticated;
+
+-- ══ 10. Correzione e «prima gara» (P76). Ultima versione: blocco 29. Cambia solo il calcolo di first_race nella correzione.
+create or replace function public.peaq_compute_core(_event_id uuid, _start_from_league boolean, _rules jsonb, _correction boolean)
+returns table (user_id uuid, wave_id uuid, status text, place integer, km numeric, classified integer, rated boolean,
+  rating_before integer, rating_after integer, league_before text, league_after text, promoted boolean,
+  rated_races_before integer, rated_races_after integer, protection_before smallint, protection_after smallint,
+  start_before integer, start_after integer, had_row boolean, first_race boolean,
+  xp integer, xp_lines jsonb, xp_before integer, stage_after integer)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  e public.events%rowtype; rules jsonb := _rules; rr jsonb; rx jsonb; c record;
+  order_ text[] := array['valle','collina','passo','cresta','vetta','peaq'];
+  from_league boolean := coalesce(_start_from_league, false) and not coalesce(_correction, false);
+  k numeric; raw integer; welcome integer; newr integer; floor_ integer; nat text; cur text; prot smallint; prom boolean;
+  lines jsonb; total integer; km_xp integer; gain integer; pod integer;
+begin
+  select * into e from public.events ev where ev.id = _event_id;
+  if e.id is null or rules is null then return; end if;
+  rr := rules->'rating'; rx := rules->'xp';
+
+  for c in
+    with res as (
+      select x.user_id as uid, x.wave_id as wid, x.status as st, x.position_wave as entered, x.eliminated_lap as lap, x.km as km_in,
+        coalesce(x.wave_id::text, 'all') as grp, pb.details->'before' as bef, pb.published_at as pub_at
+      from public.results x
+      left join public.results pb on coalesce(_correction, false) and pb.event_id = x.event_id and pb.user_id = x.user_id and pb.state = 'published'
+      where x.event_id = _event_id and x.state = 'preview'
+    ),
+    grp as (
+      select r.grp, count(*) filter (where r.st = 'finished') as finished,
+        count(*) filter (where r.st = 'finished' and r.entered is not null) as placed,
+        count(*) filter (where r.st in ('finished','dnf')) as n,
+        coalesce(max(r.lap) filter (where r.st = 'finished'), 0) as last_lap
+      from res r group by r.grp
+    ),
+    pl as (
+      select r.*, g.n, g.last_lap,
+        case when r.st = 'finished' and r.entered is not null then r.entered
+             when r.st = 'finished' then 1 + g.placed + (select count(*) from res o where o.grp = r.grp and o.st = 'finished' and o.entered is null and o.lap > r.lap)
+             when r.st = 'dnf' then 1 + g.finished end::int as place
+      from res r join grp g on g.grp = r.grp
+    ),
+    stt as (
+      select p.*,
+        case when _correction then coalesce((p.bef->>'had_row')::boolean, false) else a.user_id is not null end as had_row,
+        case when _correction then coalesce((p.bef->>'rated_races')::int, 0) else coalesce(a.rated_races, 0) end as races,
+        case when _correction then coalesce((p.bef->>'protection_left')::smallint, 0::smallint) else coalesce(a.protection_left, 0::smallint) end as prot,
+        reg.league_snapshot as chosen,
+        case when _correction then coalesce((p.bef->>'xp')::int, greatest(coalesce(pr.xp, 0) - coalesce((select sum(l.xp_earned) from public.results l
+               where l.user_id = p.uid and l.state = 'published' and l.published_at >= p.pub_at), 0), 0)::int)
+             else coalesce(pr.xp, 0) end as xp0,
+        -- Gare finite prima di questa: quelle salvate alla pubblicazione (come nel calcolo normale); per le gare pubblicate
+        -- prima del blocco 29, che non le hanno salvate, si contano i risultati.
+        case when _correction then coalesce((p.bef->>'events_completed')::int, (select count(*) from public.results l where l.user_id = p.uid and l.state = 'published' and l.status = 'finished'
+               and l.event_id <> _event_id and l.published_at < p.pub_at)::int)
+             else coalesce(pr.events_completed, 0) end as done0,
+        case when _correction then (p.bef->>'rating')::int else a.rating end as a_rating,
+        case when _correction then p.bef->>'league' else a.league end as a_league,
+        case when _correction then (p.bef->>'start_rating')::int else a.start_rating end as a_start
+      from pl p
+      left join public.athlete_ratings a on a.user_id = p.uid and a.discipline = e.discipline
+      left join public.athlete_progression pr on pr.user_id = p.uid
+      left join public.registrations reg on reg.event_id = _event_id and reg.user_id = p.uid
+    ),
+    st2 as (
+      select s.*,
+        case when from_league and s.races = 0 and (rules->'start'->'chosen_league') ? coalesce(s.chosen, '')
+               then (rules->'start'->'chosen_league'->>s.chosen)::int
+             else coalesce(s.a_rating, public.peaq_start_rating(e.discipline, s.uid, rules)) end as rb
+      from stt s
+    ),
+    st3 as (
+      select s.*,
+        case when from_league and s.races = 0 and (rules->'start'->'chosen_league') ? coalesce(s.chosen, '') then s.rb
+             else coalesce(s.a_start, case when s.races = 0 then s.rb end, (rules->'start'->>'default')::int) end as start0,
+        case when from_league and s.races = 0 and (rules->'start'->'chosen_league') ? coalesce(s.chosen, '') then public.peaq_league_for(s.rb, rules)
+             else coalesce(s.a_league, public.peaq_league_for(s.rb, rules)) end as lb
+      from st2 s
+    )
+    select s.*,
+      (select coalesce(sum(case when s.place < o.place then 1 when s.place = o.place then 0.5 else 0 end), 0)
+         from st3 o where o.grp = s.grp and o.uid <> s.uid and o.st in ('finished','dnf')) as real_pts,
+      (select coalesce(sum(1 / (1 + power(10::numeric, (o.rb - s.rb) / (rr->>'scale')::numeric))), 0)
+         from st3 o where o.grp = s.grp and o.uid <> s.uid and o.st in ('finished','dnf')) as exp_pts
+    from st3 s
+  loop
+    user_id := c.uid; wave_id := c.wid; status := c.st; place := c.place; classified := c.n;
+    rating_before := c.rb; league_before := c.lb; rated_races_before := c.races; protection_before := c.prot;
+    start_before := c.start0; start_after := c.start0; had_row := c.had_row; xp_before := c.xp0;
+    rated := c.st in ('finished','dnf') and c.n >= (rr->>'min_classified')::int;
+    -- Blocco 44 (P76): in una correzione, niente +100 della prima gara se l'ha già preso un'altra gara pubblicata
+    -- (anche dopo questa, anche in un altro sport): il bonus si dà una volta sola.
+    first_race := c.st = 'finished' and c.done0 = 0
+      and not (coalesce(_correction, false) and exists (select 1 from public.results l where l.user_id = c.uid and l.event_id <> _event_id
+        and l.state = 'published' and l.details->'xp_lines' @> '[{"k": "first_race"}]'::jsonb));
+    km := coalesce(c.km_in,
+      case when c.st not in ('finished','dnf') then 0
+           when e.lap_m is not null and c.lap is not null then round(c.lap * e.lap_m / 1000.0, 2)
+           when e.lap_m is not null and e.format = 'elimination' and c.st = 'finished' then round((c.last_lap + 1) * e.lap_m / 1000.0, 2)
+           when c.st = 'finished' and e.distance_m is not null then round(e.distance_m / 1000.0, 2)
+           when c.st = 'finished' and e.lap_m is not null and e.laps is not null then round(e.laps * e.lap_m / 1000.0, 2)
+           else 0 end);
+
+    newr := c.rb; cur := c.lb; prot := c.prot; prom := false;
+    if rated then
+      k := case when c.races < (rr->>'first_races')::int then (rr->>'k_first_races')::numeric else (rr->>'k')::numeric end;
+      raw := floor(k / (c.n - 1) * (c.real_pts - c.exp_pts) + 0.5)::int;
+      welcome := case when c.st = 'finished' and c.races < (rr->>'welcome_races')::int then (rr->>'welcome_points')::int else 0 end;
+      newr := c.rb + raw + welcome;
+      floor_ := c.start0 - (rr->>'floor_below_start')::int;
+      if newr < floor_ then newr := greatest(newr, least(c.rb, floor_)); end if;
+      newr := least(greatest(newr, (rr->>'min')::int), (rr->>'max')::int);
+      nat := public.peaq_league_for(newr, rules);
+      if array_position(order_, nat) > array_position(order_, cur) then
+        cur := nat; prom := true; prot := (rules->'league'->>'protected_races')::smallint;
+      else
+        if array_position(order_, nat) < array_position(order_, cur) and prot = 0
+           and newr < (rules->'leagues'->>cur)::int - (rules->'league'->>'relegation_margin')::int then
+          cur := nat;
+        end if;
+        prot := greatest(prot - 1, 0)::smallint;
+      end if;
+    end if;
+    rating_after := newr; league_after := cur; promoted := prom; protection_after := prot;
+    rated_races_after := c.races + case when rated then 1 else 0 end;
+
+    lines := '[]'::jsonb; total := 0;
+    km_xp := floor(km * (rx->'per_km'->>e.discipline)::numeric + 0.5)::int;
+    if c.st = 'finished' then
+      lines := lines || jsonb_build_object('k', 'finished', 'xp', (rx->>'finished')::int); total := total + (rx->>'finished')::int;
+      if km_xp > 0 then lines := lines || jsonb_build_object('k', 'km', 'xp', km_xp); total := total + km_xp; end if;
+      if c.place between 1 and jsonb_array_length(rx->'podium') then
+        pod := (rx->'podium'->>(c.place - 1))::int;
+        lines := lines || jsonb_build_object('k', 'podium', 'xp', pod); total := total + pod;
+      end if;
+      gain := least(greatest(newr - c.rb, 0) * (rx->>'per_rating_point')::int, (rx->>'rating_cap')::int);
+      if gain > 0 then lines := lines || jsonb_build_object('k', 'rating', 'xp', gain); total := total + gain; end if;
+      if first_race then lines := lines || jsonb_build_object('k', 'first_race', 'xp', (rx->>'first_race')::int); total := total + (rx->>'first_race')::int; end if;
+    elsif c.st = 'dnf' then
+      lines := lines || jsonb_build_object('k', 'dnf', 'xp', (rx->>'dnf')::int); total := total + (rx->>'dnf')::int;
+      if km_xp > 0 then lines := lines || jsonb_build_object('k', 'km', 'xp', km_xp); total := total + km_xp; end if;
+    end if;
+    if prom then lines := lines || jsonb_build_object('k', 'promotion', 'xp', (rx->>'promotion')::int); total := total + (rx->>'promotion')::int; end if;
+    xp := total; xp_lines := lines; stage_after := public.peaq_stage_for_xp(c.xp0 + total, rules);
+    return next;
+  end loop;
+end $$;
+revoke execute on function public.peaq_compute_core(uuid, boolean, jsonb, boolean) from public, anon, authenticated;
+
+-- ══ 11. Annullare la pubblicazione (P76, P77). Ultima versione: blocco 29. Due cambi: si blocca anche con gare pubblicate
+-- dopo in un altro sport (prima solo lo stesso sport: ripubblicando, il +100 della prima gara si perdeva), e si tolgono gli
+-- avvisi di assenza della gara. Il premio di un invito già dato resta (si dà una volta sola).
+create or replace function public.admin_unpublish_results(_event_id uuid)
+returns integer language plpgsql security definer set search_path = public as $$
+declare rules jsonb; x public.results%rowtype; b jsonb; n integer := 0;
+begin
+  if not public.has_role(auth.uid(), 'admin') then raise exception 'forbidden'; end if;
+  perform pg_advisory_xact_lock(hashtext('peaq_event_' || _event_id::text));
+  rules := public.peaq_rules();
+  if not exists (select 1 from public.results r where r.event_id = _event_id and r.state = 'published') then raise exception 'not_published'; end if;
+  -- Blocco 44 (P76): gare pubblicate dopo in qualsiasi sport (XP, gare finite e «prima gara» sono di tutti gli sport).
+  if exists (select 1 from public.results r join public.results l on l.user_id = r.user_id
+             and l.state = 'published' and l.event_id <> r.event_id and l.published_at > r.published_at
+             where r.event_id = _event_id and r.state = 'published') then raise exception 'later_results'; end if;
+  delete from public.results where event_id = _event_id and state = 'preview';
+
+  for x in select * from public.results r where r.event_id = _event_id and r.state = 'published' loop
+    b := x.details->'before';
+    if x.status in ('finished','dnf') then
+      if (b->>'had_row')::boolean then
+        update public.athlete_ratings set rating = (b->>'rating')::int, league = b->>'league', start_rating = (b->>'start_rating')::int,
+          rated_races = (b->>'rated_races')::int, protection_left = (b->>'protection_left')::smallint,
+          provisional = (b->>'rated_races')::int < placement_races_required,
+          placement_races_completed = least((b->>'rated_races')::int, placement_races_required)::smallint, updated_at = now()
+        where user_id = x.user_id and discipline = x.discipline;
+      else
+        delete from public.athlete_ratings where user_id = x.user_id and discipline = x.discipline;
+      end if;
+      update public.athlete_progression set xp = greatest(xp - coalesce(x.xp_earned, 0), 0),
+        level = public.peaq_stage_for_xp(greatest(xp - coalesce(x.xp_earned, 0), 0), rules),
+        events_completed = greatest(events_completed - case when x.status = 'finished' then 1 else 0 end, 0), updated_at = now()
+      where user_id = x.user_id;
+    end if;
+    update public.registrations set status = coalesce(x.details->>'registration_status', status), updated_at = now()
+    where event_id = _event_id and user_id = x.user_id;
+    update public.results set state = 'preview', published_at = null, position_wave = (x.details->>'entered_place')::int,
+      rating_before = null, rating_after = null, xp_earned = null, league_before = null, league_after = null, details = '{}'::jsonb
+    where id = x.id;
+    n := n + 1;
+  end loop;
+  delete from public.rating_history where event_id = _event_id and reason in ('race', 'correction');
+  delete from public.notifications where event_id = _event_id and kind = 'race_result';
+  -- Blocco 44 (P77): nessuno risulta più «non partito» in questa gara: via gli avvisi di assenza (tornano se si ripubblica).
+  delete from public.notifications where event_id = _event_id and kind in ('absence_warning', 'absence_pause');
+  perform public.log_activity('results.unpublish', 'event', _event_id::text, jsonb_build_object('athletes', n));
+  return n;
+end $$;
+revoke execute on function public.admin_unpublish_results(uuid) from public, anon;
+grant execute on function public.admin_unpublish_results(uuid) to authenticated;
+
+-- Il pannello dice se si può annullare con lo stesso controllo (P76). Ultima versione: blocco 25.
+create or replace function public.admin_results_history(_event_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.has_role(auth.uid(), 'admin') then raise exception 'forbidden'; end if;
+  return jsonb_build_object(
+    'published', exists (select 1 from public.results x where x.event_id = _event_id and x.state = 'published'),
+    'published_at', (select max(x.published_at) from public.results x where x.event_id = _event_id and x.state = 'published'),
+    'athletes', (select count(*)::int from public.results x where x.event_id = _event_id and x.state = 'published'),
+    -- Lo stesso controllo di admin_unpublish_results (errore later_results): dal blocco 44 in qualsiasi sport.
+    'blocked_athletes', (select count(distinct r.user_id)::int from public.results r
+      join public.results l on l.user_id = r.user_id and l.state = 'published'
+        and l.event_id <> r.event_id and l.published_at > r.published_at
+      where r.event_id = _event_id and r.state = 'published'),
+    'blocking', coalesce((select jsonb_agg(jsonb_build_object('event_id', s.id, 'title', s.title, 'athletes', s.n) order by s.title)
+      from (select ev.id, ev.title, count(distinct l.user_id)::int as n from public.results r
+        join public.results l on l.user_id = r.user_id and l.state = 'published'
+          and l.event_id <> r.event_id and l.published_at > r.published_at
+        join public.events ev on ev.id = l.event_id
+        where r.event_id = _event_id and r.state = 'published' group by ev.id, ev.title) s), '[]'::jsonb),
+    'history', coalesce((select jsonb_agg(jsonb_build_object('at', h.created_at, 'actor', h.username, 'action', h.action, 'details', h.details) order by h.id desc)
+      from (select l.id, l.created_at, a.username, l.action, l.details from public.activity_log l
+        left join public.athlete_profiles a on a.user_id = l.actor_id
+        where l.target_type = 'event' and l.target_id = _event_id::text and l.action like 'results.%'
+        order by l.id desc limit 50) h), '[]'::jsonb));
+end $$;
+revoke execute on function public.admin_results_history(uuid) from public, anon;
+grant execute on function public.admin_results_history(uuid) to authenticated;
+
+-- ══ 12. Pubblicare una correzione (P77). Ultima versione: blocco 29. Cambia solo il punto 5b.
+create or replace function public.admin_publish_correction(_event_id uuid, _note text default null)
+returns integer language plpgsql security definer set search_path = public as $$
+declare e public.events%rowtype; rules jsonb; c record; n integer := 0; changed integer := 0; nlater integer := 0; placement integer;
+  note_ text := nullif(btrim(coalesce(_note, '')), ''); pub_at timestamptz;
+begin
+  if not public.has_role(auth.uid(), 'admin') then raise exception 'forbidden'; end if;
+  perform pg_advisory_xact_lock(hashtext('peaq_event_' || _event_id::text));
+  select * into e from public.events where id = _event_id;
+  if e.id is null then raise exception 'not_found'; end if;
+  if char_length(note_) > 500 then raise exception 'too_long'; end if;
+  if not exists (select 1 from public.results x where x.event_id = _event_id and x.state = 'published') then raise exception 'not_published'; end if;
+  if not exists (select 1 from public.results x where x.event_id = _event_id and x.state = 'preview') then raise exception 'no_correction'; end if;
+  if exists (select 1 from public.results x where x.event_id = _event_id and x.state = 'published'
+             and not exists (select 1 from public.results y where y.event_id = _event_id and y.user_id = x.user_id and y.state = 'preview')) then
+    raise exception 'missing_athletes';
+  end if;
+  if exists (select 1 from public.results x where x.event_id = _event_id and x.state = 'preview' and x.status = 'finished'
+             and x.position_wave is null and x.eliminated_lap is null) then raise exception 'incomplete'; end if;
+  rules := public.peaq_rules();
+  placement := coalesce((rules->'rating'->>'first_races')::int, 3);
+
+  -- Il piano è calcolato tutto prima del primo giro (funzione che restituisce un insieme): le scritture qui sotto non lo cambiano.
+  for c in select * from public.peaq_correction_plan(_event_id) loop
+    select x.published_at into pub_at from public.results x where x.id = c.old_id;
+    -- 1. Stato dell'atleta nello sport della gara.
+    if c.todo in ('set', 'restore', 'adjust') then
+      update public.athlete_ratings set rating = c.new_rating, league = c.new_league, start_rating = c.new_start,
+        rated_races = c.new_rated_races, protection_left = c.new_protection,
+        provisional = c.new_rated_races < placement_races_required,
+        placement_races_completed = least(c.new_rated_races, placement_races_required)::smallint, updated_at = now()
+      where user_id = c.user_id and discipline = e.discipline;
+      if not found then
+        insert into public.athlete_ratings (user_id, discipline, rating, league, start_rating, rated_races, protection_left, provisional, placement_races_completed)
+        values (c.user_id, e.discipline, c.new_rating, c.new_league, c.new_start, c.new_rated_races, c.new_protection,
+          c.new_rated_races < placement, least(c.new_rated_races, placement)::smallint);
+      end if;
+    elsif c.todo = 'delete' then
+      delete from public.athlete_ratings where user_id = c.user_id and discipline = e.discipline;
+    end if;
+    -- 2. Storico del rating: la riga della gara con i nuovi valori (resta al suo posto nel tempo); con gare dopo, il salto di adesso.
+    if c.rated then
+      update public.rating_history set rating_before = c.rating_before, rating_after = c.rating_after
+      where user_id = c.user_id and discipline = e.discipline and event_id = _event_id and reason = 'race';
+      if not found then
+        insert into public.rating_history (user_id, discipline, event_id, rating_before, rating_after, reason, created_at)
+        values (c.user_id, e.discipline, _event_id, c.rating_before, c.rating_after, 'race', coalesce(pub_at, now()));
+      end if;
+    else
+      delete from public.rating_history where user_id = c.user_id and discipline = e.discipline and event_id = _event_id and reason = 'race';
+    end if;
+    if c.todo = 'adjust' and c.new_rating is distinct from c.now_rating then
+      insert into public.rating_history (user_id, discipline, event_id, rating_before, rating_after, reason, note)
+      values (c.user_id, e.discipline, _event_id, c.now_rating, c.new_rating, 'correction', left('Correzione di «' || e.title || '»', 500));
+    end if;
+    -- 3. XP, gare finite e Tappa.
+    if c.xp <> c.old_xp or (c.status = 'finished') <> (c.old_status = 'finished') then
+      insert into public.athlete_progression (user_id) values (c.user_id) on conflict do nothing;
+      update public.athlete_progression set xp = greatest(xp + c.xp - c.old_xp, 0),
+        level = public.peaq_stage_for_xp(greatest(xp + c.xp - c.old_xp, 0), rules),
+        events_completed = greatest(events_completed + (c.status = 'finished')::int - (c.old_status = 'finished')::int, 0), updated_at = now()
+      where user_id = c.user_id;
+    end if;
+    -- 3b. Le gare dopo restano come sono, ma lo stato «di prima» salvato in ognuna (che serve ad annullarle o correggerle)
+    --     prende la stessa differenza: così annullare una gara successiva non cancella questa correzione.
+    if c.later and (c.diff <> 0 or c.rated_change <> 0) then
+      update public.results l set details = jsonb_set(jsonb_set(l.details,
+          '{before,rating}', to_jsonb(least(greatest((l.details->'before'->>'rating')::int + c.diff, 0), 1000))),
+          '{before,rated_races}', to_jsonb(greatest(coalesce((l.details->'before'->>'rated_races')::int, 0) + c.rated_change, 0)))
+      where l.user_id = c.user_id and l.discipline = e.discipline and l.state = 'published' and l.event_id <> _event_id
+        and l.published_at > pub_at and (l.details->'before') ? 'rating';
+    end if;
+    if (c.status = 'finished') is distinct from (c.old_status = 'finished') then
+      update public.results l set details = jsonb_set(l.details, '{before,events_completed}',
+          to_jsonb(greatest((l.details->'before'->>'events_completed')::int + (c.status = 'finished')::int - (c.old_status = 'finished')::int, 0)))
+      where l.user_id = c.user_id and l.state = 'published' and l.event_id <> _event_id and l.published_at > pub_at and (l.details->'before') ? 'events_completed';
+    end if;
+    if c.xp <> c.old_xp then
+      update public.results l set details = jsonb_set(l.details, '{before,xp}', to_jsonb(greatest((l.details->'before'->>'xp')::int + c.xp - c.old_xp, 0)))
+      where l.user_id = c.user_id and l.state = 'published' and l.event_id <> _event_id and l.published_at > pub_at and (l.details->'before') ? 'xp';
+    end if;
+    -- 4. La riga del risultato: nuovi valori, versione + 1, i vecchi in details → previous. Stessa data di pubblicazione.
+    delete from public.results where event_id = _event_id and user_id = c.user_id and state = 'preview';
+    update public.results x set status = c.status, position_wave = c.place, eliminated_lap = c.entered_lap, km = c.km,
+      rating_before = c.rating_before, rating_after = c.rating_after, xp_earned = c.xp, league_before = c.league_before, league_after = c.league_after,
+      version = x.version + 1,
+      details = x.details || jsonb_build_object('entered_place', c.entered_place, 'classified', c.classified, 'rated', c.rated, 'promoted', c.promoted,
+        'xp_lines', c.xp_lines, 'stage_after', c.stage_after, 'first_race', c.first_race, 'corrected_at', now(), 'later_unchanged', c.later,
+        'previous', jsonb_build_object('status', c.old_status, 'place', c.old_place, 'rating_after', c.old_rating_after, 'league_after', c.old_league_after, 'xp', c.old_xp))
+    where x.id = c.old_id;
+    -- 5. Iscrizione: stato del risultato (gli squalificati tornano allo stato di prima della pubblicazione).
+    update public.registrations set status = case when c.status in ('finished','dnf','dns') then c.status else coalesce(c.old_registration_status, status) end, updated_at = now()
+    where event_id = _event_id and user_id = c.user_id;
+    -- 5b. Blocco 44 (P77): chi non è più «non partito» perde l'avviso di assenza di questa gara (il conteggio vero si aggiorna da solo).
+    if c.old_status = 'dns' and c.status <> 'dns' then
+      delete from public.notifications where user_id = c.user_id and event_id = _event_id and kind in ('absence_warning', 'absence_pause');
+    end if;
+    -- 6. Chi ora ha un risultato e non aveva l'avviso lo riceve; il premio dell'invito se è la sua prima gara finita.
+    if c.status in ('finished','dnf') and not exists (select 1 from public.notifications t where t.user_id = c.user_id and t.event_id = _event_id and t.kind = 'race_result') then
+      insert into public.notifications (user_id, kind, event_id) values (c.user_id, 'race_result', _event_id);
+    end if;
+    if c.status = 'finished' and c.first_race then perform public.peaq_invite_reward(c.user_id, _event_id); end if;
+    if (c.status, c.place, c.rating_after, c.xp) is distinct from (c.old_status, c.old_place, c.old_rating_after, c.old_xp) then
+      changed := changed + 1;
+      if c.later then nlater := nlater + 1; end if;
+    end if;
+    n := n + 1;
+  end loop;
+  delete from public.results where event_id = _event_id and state = 'preview';
+  perform public.log_activity('results.correct', 'event', _event_id::text,
+    jsonb_build_object('athletes', n, 'changed', changed, 'later_unchanged', nlater, 'rules', e.rules_version, 'note', note_));
+  return n;
+end $$;
+revoke execute on function public.admin_publish_correction(uuid, text) from public, anon;
+grant execute on function public.admin_publish_correction(uuid, text) to authenticated;
+
+-- ══ 13. Lista di controllo anche per una gara creata già «Pubblicata» (P78). Ultima versione: blocco 29.
+-- Il pannello di main crea la gara con lo stato scelto nel modulo: ora una gara nuova creata dai siti (ruoli anon,
+-- authenticated, service_role) nasce pubblicata solo se ha data, posti e partenze, cioè mai, perché le partenze si
+-- aggiungono dopo: si crea in bozza, come fa già il pannello nuovo. Una riga inserita dall'editor SQL (le prove a secco)
+-- resta libera, come prima.
+create or replace function public.events_guard() returns trigger language plpgsql set search_path = public as $$
+declare missing text[];
+begin
+  if tg_op = 'UPDATE' and old.status = 'published' and new.status <> 'published'
+    and exists (select 1 from public.results r where r.event_id = new.id and r.state = 'published') then
+    raise exception 'has_published_results';
+  end if;
+  if (tg_op = 'UPDATE' and old.status <> 'published' and new.status = 'published')
+     or (tg_op = 'INSERT' and new.status = 'published' and current_user in ('anon', 'authenticated', 'service_role')) then
+    missing := array_remove(array[
+      case when new.starts_at is null and not coalesce(new.date_tbd, false) then 'date' end,
+      case when new.capacity is null then 'places' end,
+      case when not exists (select 1 from public.event_waves w where w.event_id = new.id) then 'starts' end], null);
+    if cardinality(missing) > 0 then raise exception 'publish_incomplete: %', array_to_string(missing, ','); end if;
+  end if;
+  if new.status <> 'published' or new.signup_mode = 'none' then new.signup_open := false; end if;
+  return new;
+end $$;
+revoke execute on function public.events_guard() from public, anon, authenticated;
 
 commit;
