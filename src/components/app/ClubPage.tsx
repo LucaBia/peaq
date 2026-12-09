@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, ChevronRight, Loader2, MoreHorizontal, Pin, Plus, Settings } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import {
-  clubError, clubHex, clubLink, memberActions, membersMissing, POST_MAX, REPORT_REASONS, shareOrCopy, shortDay, thousands,
+  clubError, clubHex, clubLink, memberActions, membersMissing, POST_MAX, REPORT_REASONS, postWhen, shareOrCopy, thousands,
   type ClubDetail, type ClubErrorKey, type ClubInvite, type ClubMember, type ClubPost, type ClubRequest, type MemberAction, type RankSport, type ReportReason,
 } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -168,7 +168,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
                         <Person name={p.author ?? "?"} className="size-10 border-0 text-sm" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium">{p.author ?? tc.roles[p.authorRole ?? "member"]}</p>
-                          <p className="truncate text-xs text-muted-foreground">{[p.authorRole ? tc.roles[p.authorRole] : tc.exMember, shortDay(p.createdAt, lang)].join(" · ")}</p>
+                          <p className="truncate text-xs text-muted-foreground">{[p.authorRole ? tc.roles[p.authorRole] : tc.exMember, postWhen(p.createdAt, lang, tc.ago)].join(" · ")}</p>
                         </div>
                         {p.pinned && <span className={cn(clubLabel, "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-white")} style={{ background: hex }}><Pin className="size-3" aria-hidden />{tc.pinned}</span>}
                         <button type="button" onClick={() => { setError(null); setSheet({ k: "post", p }); }} aria-label={tc.postMenu} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>

@@ -212,6 +212,17 @@ export function shortDay(iso: string, lang: "it" | "en", now = new Date()): stri
   const sameYear = d.getUTCFullYear() === now.getUTCFullYear();
   return d.toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: "Europe/Rome" });
 }
+/**
+ * A club post «oggi», «ieri», «2 giorni fa» during its first week (counting days in the time zone of the races), then the
+ * date as in `shortDay`.
+ */
+export function postWhen(iso: string, lang: "it" | "en", ago: { today: string; yesterday: string; days: string }, now = new Date()): string {
+  const day = (d: Date) => Date.parse(d.toLocaleDateString("en-CA", { timeZone: "Europe/Rome" }) + "T00:00:00Z");
+  const n = Math.round((day(now) - day(new Date(iso))) / 86400000);
+  if (n <= 0) return ago.today;
+  if (n === 1) return ago.yesterday;
+  return n < 7 ? ago.days.replace("{n}", String(n)) : shortDay(iso, lang, now);
+}
 /** 3206 → «3.206» in Italian, «3,206» in English. */
 export const thousands = (n: number, lang: "it" | "en") => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, lang === "it" ? "." : ",");
 /** How a club moved since Monday (Figma G1): up or down by n places, the same, or nothing to say (not ranked then or now). */
