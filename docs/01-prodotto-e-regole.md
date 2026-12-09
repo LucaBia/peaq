@@ -26,7 +26,7 @@ Protezioni scritte nell'app («Come funziona il rating», 21 novembre; numeri de
 
 ## Rating di partenza (18 novembre)
 
-- Dal tempo sui 5 o 10 km (corsa) o dai W/kg (bici) dichiarati alla registrazione.
+- Dal tempo sui 5 o 10 km (corsa) o dai W/kg (bici) dichiarati alla registrazione. Regola unica per tutte le gare, pilota compresa (9 dicembre).
 - Con «Non lo so» si chiede quanto corri/pedali a settimana: 150 / 250 / 350 / 450 in base ai km. Chi salta parte da 250. Mai sopra Passo senza un tempo.
 - Numeri della conversione (regole versione 2, 11 novembre): corsa, 10 km in 35 minuti = 600 e 15 punti in meno per ogni minuto in più, tra 150 e 600 (un tempo sui 5 km si moltiplica per 2,085); bici, 2,0 W/kg = 150 e 180 punti per ogni W/kg in più, tra 150 e 600. Sono una prima stima, da ritoccare dopo le prime gare vere.
 - Le prime 3 gare spostano il rating più in fretta.
@@ -46,7 +46,7 @@ Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion (�
 - Dettagli nel calcolo (regole versione 2): gli XP dei punti di rating valgono al massimo 50 a gara (versione 4; prima 100); il podio è quello del proprio gruppo di partenza; chi si ritira prende 30 XP più i km fatti.
 - Bonus (18 novembre): prima gara +100 (dopo la prima gara si arriva subito alla Tappa 2), promozione +150. Il +50 XP per ogni mese di fila è tolto dalla v1 (8 dicembre).
 - Tappe: dalla Tappa n alla n+1 servono 200 + 50 × (n − 1) XP (200 per la 2, 250 per la 3, …).
-- Premi delle Tappe: 2 prossima gara a metà prezzo · 3 iscrizione anticipata di 24 h · 5 priorità in lista d'attesa · 6 annullamento gratis fino a 24 h prima · 8 una gara a metà prezzo · 10 maglia PEAQ in regalo · 12 una gara gratis · 15 iscrizione anticipata di 48 h · 18 un'altra gara gratis · 20 numero di pettorale da 51 a 100 (da 1 a 50 ad amici, 8 dicembre).
+- Premi delle Tappe: 2 prossima gara a metà prezzo · 3 iscrizione anticipata di 24 h · 5 priorità in lista d'attesa · 6 annullamento gratis fino a 24 h prima · 8 una gara a metà prezzo · 10 maglia PEAQ in regalo · 12 una gara gratis · 15 iscrizione anticipata di 48 h · 18 un'altra gara gratis · 20 numero di pettorale da 51 a 100, assegnato da PEAQ su richiesta (da 1 a 50 ad amici, 8 dicembre). La maglia della Tappa 10 si consegna a mano: PEAQ scrive all'atleta per la taglia.
 - Sconti e gare gratis non sono codici: sono crediti sull'utente, validi 12 mesi da quando si ricevono (2 dicembre), applicati al pagamento (il migliore si applica da solo; la gara gratis con un interruttore; il codice sconto si inserisce a mano).
 
 ## Inviti

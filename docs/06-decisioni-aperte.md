@@ -1,6 +1,19 @@
 # Decisioni aperte
 
-Aggiornato al 9 dicembre 2026 (pomeriggio). Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 9 dicembre 2026 (sera). Prima di implementare una di queste parti, chiedere a Giovanni.
+
+## Decise il 9 dicembre sera: gara pilota e ultime scelte
+
+Decise da Giovanni e costruite (844 prove verdi; script **46** eseguito; prova generale della pilota rifatta a secco, 66 controlli coerenti):
+1. **Regola unica per il rating di partenza**: in ogni gara, pilota compresa, ognuno parte dal rating del suo profilo (tempo dichiarato; km a settimana con «Non lo so»; 250 se salta). Finisce l'eccezione «nella pilota tutti da 250» del 2 dicembre. Nel pannello › Risultati non c'è più l'interruttore «Rating di partenza dalla lega scelta» (nel database il parametro resta, spento). Nella prova generale il più veloce fa +26, l'ultimo −11, chi arriva dove dice il suo tempo resta fermo; i 25 restano sparsi su 4 leghe.
+2. **«Partenza unica»**: nelle gare con una sola partenza l'app scrive «Partenza unica» al posto del nome della lega (pagina della gara, conferma, Eventi, Profilo, «Le mie gare»).
+3. **Chi non si presenta alla pilota** non conta come assenza: si toglie con «Togli dalla gara» prima di salvare i risultati. Nessun cambio nell'app.
+4. **Il 26° a gara piena** resta rifiutato: la conferma gratuita non ha lista d'attesa; se qualcuno rinuncia il posto torna libero.
+5. **Fasce**: chi ha risposto «Non lo so» ha i km a settimana nel pannello › Iscritti e nel file dei pettorali (colonna `km_a_settimana`), in fondo all'elenco, chi corre di più prima (script 46, sola lettura).
+6. **Notifiche**: un solo interruttore «Nuove gare»; tolto «Nuove gare del tuo livello» (Figma da aggiornare).
+7. **Testi dei premi delle Tappe** approvati, con cinque più precisi: Tappa 5 «passi davanti a chi non ha ancora la Tappa 5»; 6 «fino a 24 ore prima del via, invece di 48»; 8 «Si applica da solo alla tua prossima iscrizione. Vale 12 mesi.»; 10 «Ti scriviamo noi per la taglia» (promessa da mantenere a mano); 20 «scrivici e te lo assegniamo».
+
+Resta un consiglio, non una decisione: per la pilota mandare il link della gara e non il link personale di invito (altrimenti chi lo manda riceve +100 XP per ogni amico).
 
 ## Controllo del 9 dicembre (pomeriggio)
 
@@ -79,8 +92,8 @@ Tutte le 103 scelte di `docs/08` sono decise (la decisione è accanto a ogni voc
 **Costruite il 9 dicembre notte** (in `Giometto`, 763 prove verdi): tutte le voci «da costruire prima della pilota», più la 47 («Register / Registration» in tutto l'inglese delle gare). Quelle con il database funzionano dopo gli script **36** (club di un atleta), **37** (avvisi «Nuova Tappa», «lobby aperta», «nuove gare»), **39** (logo del club), **40** (stato delle gare, colonne e grafico del pannello, percorso, registro di 24 mesi) e **42** (foto della gara): scritti, provati a secco ed **eseguiti sul database vero il 9 dicembre**. Figma aggiornato per le voci 81–95 e quelle «come l'app» (saltate: 59, 87, 93 nazionalità, 83 logo, 52 numerazione per lega, 95 contrasto delle fasce).
 
 Da confermare (scelte prese costruendo):
-- **Due interruttori simili** nelle Notifiche: «Nuove gare del tuo livello» (di Figma) e il nuovo «Nuove gare» (avviso quando si aprono le iscrizioni). Proposta: tenerne uno solo.
-- **Testi dei premi delle Tappe** (nell'avviso «Nuova Tappa»), da approvare: Tappa 2 «Si applica da solo alla tua prossima iscrizione. Vale 12 mesi.» · 3 «Ti iscrivi alle gare un giorno prima degli altri.» · 5 «Se una gara è piena, nella lista d'attesa passi davanti agli altri.» · 6 «Annulli l'iscrizione gratis fino a 24 ore prima del via.» · 8 e 12/18 «Vale per una gara a tua scelta…» · 10 «Ti regaliamo una maglia PEAQ.» · 15 «…due giorni prima degli altri.» · 20 «Puoi scegliere un numero di pettorale da 51 a 100. Resta tuo per sempre.»
+- ~~**Due interruttori simili**~~: deciso il 9 dicembre sera, resta solo «Nuove gare».
+- **Testi dei premi delle Tappe** (approvati il 9 dicembre sera, cinque cambiati: vedi in cima). Com'erano: Tappa 2 «Si applica da solo alla tua prossima iscrizione. Vale 12 mesi.» · 3 «Ti iscrivi alle gare un giorno prima degli altri.» · 5 «Se una gara è piena, nella lista d'attesa passi davanti agli altri.» · 6 «Annulli l'iscrizione gratis fino a 24 ore prima del via.» · 8 e 12/18 «Vale per una gara a tua scelta…» · 10 «Ti regaliamo una maglia PEAQ.» · 15 «…due giorni prima degli altri.» · 20 «Puoi scegliere un numero di pettorale da 51 a 100. Resta tuo per sempre.»
 - **Scheda del club nel risultato**: «+N punti club» è il totale portato al club da quella gara (membri arrivati × 10).
 - **Foto della gara**: le vedono solo gli iscritti a quella gara; il pettorale si tagga solo con il consenso alle foto (chi lo toglie dopo non conta più «con te»); gli atleti non vedono i pettorali taggati. Serve una riga nella Privacy (avvocato).
 - **Logo del club**: lo carica il capitano (anche il vice per il database, ma la pagina Modifica è solo del capitano); un admin lo toglie dal pannello.
@@ -101,10 +114,10 @@ Scelte applicate (da confermare):
 - **Lista di controllo**: nuovo consiglio «Distanza, oppure anello e giri» (senza, i km non danno XP); non blocca.
 
 Da decidere:
-- **Chi non si presenta alla pilota** riceve l'avviso di assenza e conta come prima assenza (due in 6 mesi = una settimana senza iscrizioni). Va bene per una gara tra amici? Intanto: se qualcuno avvisa, «Togli dalla gara» prima di salvare i risultati.
-- **Il 26° a gara piena** è rifiutato: la conferma gratuita non ha lista d'attesa.
-- **Fasce**: chi non ha dichiarato un tempo finisce nell'ultima fascia, e l'elenco non mostra i km a settimana. Mostrarli?
-- **Dopo la pilota** chi aveva dichiarato un tempo veloce passa da Passo o Cresta a Collina (circa 250 ± 60), come vuole la regola «tutti da 250». Spiegarlo prima, nella descrizione della gara, o nel risultato?
+- ~~**Chi non si presenta alla pilota**~~: deciso il 9 dicembre sera (si toglie dalla gara prima dei risultati).
+- ~~**Il 26° a gara piena**~~: deciso il 9 dicembre sera (va bene così).
+- ~~**Fasce**~~: deciso il 9 dicembre sera (km a settimana nell'elenco e nel file).
+- ~~**Dopo la pilota tutti in Collina**~~: superato il 9 dicembre sera dalla regola unica (ognuno parte dal suo rating).
 - **Inviti**: se tutti si iscrivono con il link personale di una sola persona, alla pubblicazione quella persona riceve +100 XP per ognuno (le gare gratis si fermano a 3). Per la pilota conviene mandare il link della gara.
 - ~~**Avviso dei risultati**~~: deciso il 9 dicembre, gli avvisi dentro l'app si vedono sempre.
 
@@ -114,7 +127,7 @@ Queste cose oggi funzionano in un certo modo perché serviva una scelta per anda
 
 - **Regole del punteggio.** Sono in funzione le regole versione 2 di Notion e della guida «Motore rating» (K 60 e 120 nelle prime 3 gare, almeno 5 classificati, pavimento, +5 di benvenuto; XP: prima gara +100, promozione +150, ritirato 30). Vedi `docs/00-per-luca.md`, sezione «Punteggio». Il tutorial diceva «+250 XP dopo la prima gara»: è stato corretto in «Dopo la prima gara sei già alla Tappa 2».
 - **Chi salta la domanda sul passo parte da 250** (decisione del 18 novembre; prima il database dava 300).
-- **Gara pilota: tutti partono da 250 e conta il tempo del giro** (staffetta del 31 gennaio, `docs/05`). È un'eccezione alla regola «ordine d'arrivo tra chi parte insieme», valida solo per questa gara.
+- **Gara pilota: conta il tempo del giro** (staffetta del 31 gennaio, `docs/05`): i posti si ricavano dai tempi, come in ogni gara con i soli tempi. «Tutti da 250» è stato tolto il 9 dicembre sera (regola unica).
 - **La gara pilota muove il rating** (piano del 27 novembre: «i risultati danno il primo rating»), anche se è una gara tra amici senza certificato.
 - **Numeri di pettorale.** L'atleta sceglie un numero libero da 101 a 999 (30 novembre: tre cifre, stampate sui pettorali della gara pilota, tutti uguali). Un admin può dare qualsiasi numero libero da 1 a 9999 da Admin › Utenti. L'atleta non può cambiarlo da solo.
 - **Chi può confermare una gara su invito**: chiunque abbia finito la registrazione, finché le conferme sono aperte e ci sono posti. «Su invito» oggi nasconde solo la gara a chi non ha fatto l'accesso.
