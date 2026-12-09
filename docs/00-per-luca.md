@@ -18,7 +18,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 4. **Controllo online**: Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (versione 2026-12-09: tutti riaccettano); pannello › gara pilota › Iscritti. Poi la **prova dal vivo in 15 minuti** qui sotto, e Giovanni apre le conferme.
 5. **Lovable**: allinearlo agli script 01–49. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
 6. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
-7. **Supabase**: piano Pro per i backup (oggi non ce n'è nessuno) e protezione dalle password rubate; repository privato; cancellare l'account di prova `…@peaqrace.test`.
+7. **Supabase**: piano Pro per i backup (oggi non ce n'è nessuno) e protezione dalle password rubate; repository privato. L'account di prova `…@peaqrace.test` è già stato cancellato il 9 dicembre (`docs/sql/prove/pulizia-account-di-prova-9-dicembre.sql`).
 
 Finché non c'è il merge, il sito vecchio lavora sul database nuovo con qualche differenza: dal suo pannello una gara si crea solo in bozza, cambiare data o ora non sposta gli orari delle partenze, la gara pilota si elimina con un solo `confirm()`; la registrazione chiede ancora la nazionalità e accetta pettorali a 4 cifre; messaggi agli iscritti e avvisi nuovi non si vedono (non mandarne prima del merge).
 
