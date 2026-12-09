@@ -1,6 +1,23 @@
 # Decisioni aperte
 
-Aggiornato al 9 dicembre 2026 (sera). Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 10 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+
+## Identità ed eventi dei club (10 dicembre)
+
+Decise da Giovanni e costruite (script **52** eseguito, 905 prove verdi):
+1. **Identità del club**: oltre a nome, logo e colore, una **descrizione** breve (fino a 300 caratteri, con il filtro delle parole vietate), un'**immagine di copertina** e un **sito web** come quarto link. Restano i 7 colori fissi.
+2. **Scheda «Eventi»** sulla pagina del club, tra Bacheca e Classifica: uscite in programma e ultime 10 passate, visibile anche a chi non è membro. Le uscite restano riservate ai membri e non contano per il rating.
+3. **Pagina web pubblica** con copertina, logo, descrizione, sito, Instagram e Strava.
+
+Scelte prese costruendo (da confermare):
+- Chi non è membro non vede il **ritrovo**, né chi partecipa, né quanti sono; vede anche le uscite annullate.
+- Gli eventi li vede chiunque abbia fatto l'accesso, anche nei club «su richiesta» e «solo su invito» (la loro pagina si apre già così).
+- Sulla pagina web **non c'è il link WhatsApp**.
+- Solo il **capitano** cambia copertina, descrizione e sito; un admin toglie la copertina con un motivo (non descrizione e sito: c'è «Sospendi club»).
+- Se alla creazione del club la descrizione contiene una parola vietata, il club nasce lo stesso e l'app avvisa.
+- In Bacheca resta solo la prossima uscita, con «Tutti gli eventi».
+
+Da fare: una riga nella Privacy (descrizione, sito e copertina sono pubblici sulla pagina web: avvocato); Figma (crea club, pagina del club, pagina web); guardare la pagina di un club dal vivo, perché nel database non ce n'è ancora nessuno. Più avanti, se serve: uscite aperte anche a chi non è del club e gare organizzate dai club (regole e responsabilità da decidere).
 
 ## Punti non garantiti, uno per uno (9 dicembre, notte)
 

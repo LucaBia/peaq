@@ -76,6 +76,8 @@ Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion (�
 - Ruoli: capitano, vice, membro storico, membro. Bacheca scritta solo da capitano e vice.
 - Il club entra in classifica da 3 membri. Punteggio = migliori 5 rating dei membri che hanno già una gara con rating (9 dicembre) + 10 punti per ogni gara finita da un membro (ultimi 6 mesi).
 - Uscite riservate ai membri, che non contano per il rating.
+- Identità del club (10 dicembre): nome, logo, uno di 7 colori, descrizione breve, immagine di copertina, link (WhatsApp solo per i membri, Instagram, Strava, sito web).
+- Scheda «Eventi» sulla pagina del club (10 dicembre): le uscite, visibili anche a chi non è membro senza ritrovo né partecipanti.
 - Segnala e nascondi club e post (richiesto da Apple).
 
 ## Notifiche che riportano nell'app (18 novembre)
