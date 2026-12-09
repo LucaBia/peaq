@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
-import { adminExtra, errorCode, type AdminEvent, type EventInput, type WaveInput } from "@/lib/admin/extra";
+import { adminExtra, errorCode, type AdminEvent, type EventInput, type Terrain, type WaveInput } from "@/lib/admin/extra";
 import { isPaymentLink } from "@/lib/admin/payments";
 import { romeToUtc, toRomeInput, toRomeTime } from "@/lib/admin/time";
 import { eventImageUrl, PILOT_STARTS } from "@/lib/app/events";
@@ -25,6 +25,8 @@ type Draft = {
   payLink: string; regOpens: string; regCloses: string;
   /** «Programma della giornata» and «Regole di questa gara» (docs/sql/30), free text. */
   schedule: string; raceRules: string;
+  /** Elevation gain in metres and kind of course (docs/sql/40), both optional; terrain "" = not said. */
+  elevation: string; terrain: Terrain | "";
 };
 
 // Day and times are written and shown as in Italy, whatever the time zone of the admin's computer (lib/admin/time).
@@ -34,7 +36,7 @@ const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 // is not 1000). Whole numbers; kilometres down to the metre; euros down to the cent.
 const WHOLE = /^\d+$/, KM = /^\d+([.,]\d{1,3})?$/, EUR = /^\d+([.,]\d{1,2})?$/;
 // Far above any real race and far below what the integer columns hold, also once km become metres and euros cents.
-const MAX_WHOLE = 1_000_000, MAX_KM = 1_000, MAX_EUR = 10_000;
+const MAX_ELEVATION = 9000, MAX_WHOLE = 1_000_000, MAX_KM = 1_000, MAX_EUR = 10_000;
 /** What a number field holds: nothing, a usable number, or text the form refuses. */
 type Num = { n: number | null; err: null | "format" | "big" };
 const parse = (s: string, shape: RegExp, max: number, zeroOk = false): Num => {
@@ -47,13 +49,13 @@ const parse = (s: string, shape: RegExp, max: number, zeroOk = false): Num => {
 };
 const numbers = (d: Draft) => ({
   km: parse(d.distanceKm, KM, MAX_KM), lap: parse(d.lapM, WHOLE, MAX_WHOLE), laps: parse(d.laps, WHOLE, MAX_WHOLE),
-  capacity: parse(d.capacity, WHOLE, MAX_WHOLE), min: parse(d.minParticipants, WHOLE, MAX_WHOLE), price: parse(d.price, EUR, MAX_EUR, true),
+  elevation: parse(d.elevation, WHOLE, MAX_ELEVATION, true), capacity: parse(d.capacity, WHOLE, MAX_WHOLE), min: parse(d.minParticipants, WHOLE, MAX_WHOLE), price: parse(d.price, EUR, MAX_EUR, true),
 });
 
 const emptyDraft = (): Draft => ({
   title: "", description: "", discipline: "run", imagePath: null, date: "", dateTbd: false, cityId: null, location: "", meetingPoint: "",
   format: "classic", distanceKm: "", lapM: "", laps: "", capacity: "", minParticipants: "", inviteOnly: false, price: "0", signupMode: "none", waves: [], briefing: "", route: "", payLink: "", regOpens: "", regCloses: "",
-  schedule: "", raceRules: "",
+  schedule: "", raceRules: "", elevation: "", terrain: "",
 });
 const fromEvent = (e: AdminEvent): Draft => ({
   title: e.title, description: e.description ?? "", discipline: e.discipline as Disc, imagePath: e.image_path, date: toRomeInput(e.starts_at), dateTbd: e.date_tbd,
@@ -63,6 +65,7 @@ const fromEvent = (e: AdminEvent): Draft => ({
   waves: e.event_waves.map((w) => ({ leagues: w.leagues, time: w.starts_at ? toRomeTime(w.starts_at) : "" })), briefing: e.briefing ?? "", route: e.route_url ?? "",
   payLink: e.payment_url ?? "", regOpens: e.registration_opens_at ? toRomeInput(e.registration_opens_at) : "", regCloses: e.registration_closes_at ? toRomeInput(e.registration_closes_at) : "",
   schedule: (e as AdminEvent & { day_schedule?: string | null }).day_schedule ?? "", raceRules: (e as AdminEvent & { race_rules?: string | null }).race_rules ?? "",
+  elevation: str(e.elevation_m), terrain: e.terrain ?? "",
 });
 /** The two text columns of docs/sql/30, sent only when the admin changed them: before the script they don't exist yet. */
 type FormInput = EventInput & Partial<{ day_schedule: string | null; race_rules: string | null }>;
@@ -72,6 +75,9 @@ const toInput = (d: Draft, base: Draft): FormInput => {
   return {
     ...(d.schedule !== base.schedule && { day_schedule: d.schedule.trim() || null }),
     ...(d.raceRules !== base.raceRules && { race_rules: d.raceRules.trim() || null }),
+    // Like the two above: sent only when changed, because before docs/sql/40 the columns don't exist.
+    ...(d.elevation !== base.elevation && { elevation_m: n.elevation.n }),
+    ...(d.terrain !== base.terrain && { terrain: d.terrain || null }),
     title: d.title.trim(), description: d.description.trim() || null, discipline: d.discipline, image_path: d.imagePath,
     starts_at: romeToUtc(d.date)!, date_tbd: d.dateTbd, city_id: d.cityId, location: d.location.trim() || null, meeting_point: d.meetingPoint.trim() || null,
     format: d.format, distance_m: n.km.n === null ? null : Math.round(n.km.n * 1000), lap_m: n.lap.n, laps: n.laps.n, capacity: n.capacity.n, min_participants: n.min.n,
@@ -124,7 +130,7 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
   const minOverCap = n.capacity.n !== null && n.min.n !== null && n.min.n > n.capacity.n;
   const numberError = () => {
     if (n.km.err) return n.km.err === "big" ? fmt(te.errTooBig, { f: te.fDistance }) : te.errDistance;
-    for (const [x, f] of [[n.lap, te.fLap], [n.laps, te.fLaps], [n.capacity, te.fCapacity], [n.min, te.fMin]] as const) if (x.err) return fmt(x.err === "big" ? te.errTooBig : te.errNumber, { f });
+    for (const [x, f] of [[n.elevation, te.fElevation], [n.lap, te.fLap], [n.laps, te.fLaps], [n.capacity, te.fCapacity], [n.min, te.fMin]] as const) if (x.err) return fmt(x.err === "big" ? te.errTooBig : te.errNumber, { f });
     if (n.price.err === "big") return fmt(te.errTooBig, { f: te.fPrice });
     if (n.price.err || n.price.n === null) return te.errPriceValue;
     return minOverCap ? te.errMinCap : null;
@@ -242,6 +248,15 @@ export function EventForm({ event, onSaved, saved = false, onDirtyChange }: {
               <FormField id="ev-lap" label={te.fLap}><Input id="ev-lap" inputMode="numeric" aria-invalid={!!n.lap.err} value={d.lapM} onChange={(e) => set({ lapM: e.target.value })} /></FormField>
               <FormField id="ev-laps" label={te.fLaps}><Input id="ev-laps" inputMode="numeric" aria-invalid={!!n.laps.err} value={d.laps} onChange={(e) => set({ laps: e.target.value })} /></FormField>
             </div>
+            {/* Before docs/sql/40 an existing race has no such columns: the fields stay out rather than fail at saving. */}
+            {(!event || "elevation_m" in event) && <>
+              <FormField id="ev-elev" label={te.fElevation} note={te.optional} hint={te.fElevationHint}>
+                <Input id="ev-elev" inputMode="numeric" aria-invalid={!!n.elevation.err} value={d.elevation} onChange={(e) => set({ elevation: e.target.value })} />
+              </FormField>
+              <FormField id="ev-terrain" label={te.fTerrain} note={te.optional} group>
+                <Choice labelledBy="ev-terrain" value={d.terrain} onChange={(terrain) => set({ terrain })} options={[{ value: "", label: te.terrain.none }, { value: "piatto", label: te.terrain.piatto }, { value: "ondulato", label: te.terrain.ondulato }, { value: "salita", label: te.terrain.salita }]} />
+              </FormField>
+            </>}
           </Section>
 
           <Section title={te.secSignup}>

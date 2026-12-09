@@ -125,6 +125,7 @@ export function duplicateEvent(e: AdminEvent, suffix: string): { input: EventInp
       meeting_point: e.meeting_point, capacity: e.capacity, min_participants: e.min_participants, invite_only: e.invite_only, price_cents: e.price_cents,
       format: e.format, distance_m: e.distance_m, lap_m: e.lap_m, laps: e.laps, briefing: e.briefing, image_path: e.image_path, signup_mode: e.signup_mode,
       route_url: e.route_url ?? null,
+      ...(e.elevation_m != null && { elevation_m: e.elevation_m }), ...(e.terrain != null && { terrain: e.terrain }),
       ...(e.signup_mode === "register" && { payment_url: e.payment_url ?? null, registration_opens_at: null, registration_closes_at: null }),
     },
     waves: e.event_waves.map((w) => ({ leagues: w.leagues, starts_at: w.starts_at })),
