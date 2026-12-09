@@ -49,6 +49,8 @@ export const adminClubs = {
   async detail(clubId: string): Promise<AdminClubDetail | null> { return ((await run("admin_club_detail", { _club_id: clubId })) as AdminClubDetail | null) ?? null; },
   /** active = visible, hidden = suspended, closed = closed for good. Members keep ratings and XP. */
   async setStatus(clubId: string, status: ClubStatus, reason: string): Promise<void> { await run("admin_set_club_status", { _club_id: clubId, _status: status, _reason: reason }); },
+  /** Takes the logo off a club (docs/sql/39), with a reason. */
+  async removeLogo(clubId: string, reason: string): Promise<void> { await run("admin_remove_club_logo", { _club_id: clubId, _reason: reason }); },
   async rename(clubId: string, name: string, reason: string): Promise<void> { await run("admin_rename_club", { _club_id: clubId, _name: name, _reason: reason }); },
   async setCaptain(clubId: string, userId: string, reason: string): Promise<void> { await run("admin_set_club_captain", { _club_id: clubId, _user_id: userId, _reason: reason }); },
   async hidePost(postId: string, hidden: boolean, reason: string): Promise<void> { await run("admin_set_club_post_hidden", { _post_id: postId, _hidden: hidden, _reason: reason }); },

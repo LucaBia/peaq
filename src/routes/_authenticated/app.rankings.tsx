@@ -11,7 +11,7 @@ import { CLUBS_OPEN } from "@/lib/app/clubs";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { rankingsService, type RankMe, type RankSport } from "@/lib/app/rankings";
 import type { League } from "@/lib/app/rating";
-import { SOCIAL_OPEN } from "@/lib/app/social";
+import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 
 export const Route = createFileRoute("/_authenticated/app/rankings")({
   head: () => ({ meta: [
@@ -39,6 +39,8 @@ function Page() {
   // «Seguiti»: you and who you follow, from every city (docs/sql/23). If it can't be read only that filter says so.
   const followed = (sport: RankSport) => ({ queryKey: ["ranking", "following", sport, user.id], queryFn: () => rankingsService.following(sport), enabled: SOCIAL_OPEN && !!athlete.data });
   const runF = useQuery(followed("run")), bikeF = useQuery(followed("bike"));
+  // How many people you follow (same key as the Profile): with zero, «Seguiti» says so instead of «nobody is ranked».
+  const social = useQuery({ queryKey: ["social", "counts", user.id], queryFn: () => socialService.counts(user.id), enabled: SOCIAL_OPEN });
   // Same key as the Privacy page. Only to say why you are not in the list: if it can't be read the page still opens.
   const privacy = useQuery({ queryKey: ["privacy", user.id], queryFn: () => accountService.privacy() });
 
@@ -69,7 +71,7 @@ function Page() {
       <div className={switching ? "flex flex-1 flex-col opacity-50 transition-opacity" : "flex flex-1 flex-col"} aria-busy={switching || undefined}>
       <Rankings me={me} entries={{ run: run.data, bike: bike.data }} athleteLinks={SOCIAL_OPEN} clubsTab={CLUBS_OPEN} onCity={() => setPicking(true)}
         away={away ? { city: away.name, onHome: () => setAway(null) } : undefined}
-        following={SOCIAL_OPEN ? { entries: runF.data && bikeF.data ? { run: runF.data, bike: bikeF.data } : undefined, error: runF.isError || bikeF.isError, onRetry: () => { if (!runF.data) runF.refetch(); if (!bikeF.data) bikeF.refetch(); } } : undefined} />
+        following={SOCIAL_OPEN ? { count: social.data?.following, entries: runF.data && bikeF.data ? { run: runF.data, bike: bikeF.data } : undefined, error: runF.isError || bikeF.isError, onRetry: () => { if (!runF.data) runF.refetch(); if (!bikeF.data) bikeF.refetch(); } } : undefined} />
       </div>
       <RankingCitySheet open={picking} onOpenChange={setPicking} home={home} value={cityId} onSelect={(c) => setAway(c.id === homeId ? null : c)} />
     </>

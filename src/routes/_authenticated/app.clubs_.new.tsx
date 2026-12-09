@@ -6,6 +6,7 @@ import { ClubCreated, ClubForm } from "@/components/app/Clubs";
 import { Notice, PrimaryButton } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { CLUBS_OPEN, clubError, clubLink, clubsService, shareOrCopy, type ClubInput } from "@/lib/app/clubs";
+import { changeClubLogo, type LogoChange } from "@/lib/app/clubLogos";
 import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
 
 /** Create a club (Figma G7, G7c) and, right after, «the club is online» (G7b). */
@@ -25,7 +26,12 @@ function Page() {
   const cityId = profile?.city_id ?? null;
   const city = useQuery({ queryKey: ["city", cityId], queryFn: () => athleteService.city(cityId), enabled: !!cityId });
   const create = useMutation({
-    mutationFn: async (input: ClubInput) => { const id = await clubsService.create(input); return clubsService.detail(id); },
+    mutationFn: async ({ input, logo }: { input: ClubInput; logo: LogoChange }) => {
+      const id = await clubsService.create(input);
+      // The club exists even if the logo can't be saved (it can be added again from «Modifica club»).
+      if (logo) await changeClubLogo(id, logo).catch(() => undefined);
+      return clubsService.detail(id);
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["clubs"] }),
   });
 
@@ -42,7 +48,7 @@ function Page() {
   }
   const c = city.data;
   return (
-    <ClubForm mode="create" backTo="/app/clubs" busy={create.isPending} error={create.isError ? clubError(create.error) : null} onSubmit={(input) => create.mutate(input)}
+    <ClubForm mode="create" backTo="/app/clubs" busy={create.isPending} error={create.isError ? clubError(create.error) : null} onSubmit={(input, logo) => create.mutate({ input, logo })}
       initial={{ name: "", cityId: c?.id ?? null, cityLabel: c ? `${c.name}${c.region ? `, ${c.region}` : ""}` : null, sport: profile.discipline === "bike" ? "bike" : profile.discipline === "both" ? "both" : "run", entry: "open", color: "blue", whatsapp: "", instagram: "", strava: "" }} />
   );
 }

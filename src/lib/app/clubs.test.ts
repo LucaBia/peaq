@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  byRole, cleanClubName, clubError, clubInitials, clubLinkLabel, clubPublicPath, isClubCode, isClubName, memberActions, membersMissing, normalizeClubLink, roleAfter, shortDay, thousands,
+  byRole, cleanClubName, clubError, clubInitials, clubLinkLabel, clubPublicPath, isClubCode, isClubName, memberActions, membersMissing, normalizeClubLink, postWhen, roleAfter, shortDay, thousands,
   toClubDetail, toClubRow, toPublicClub,
 } from "./clubs";
 
@@ -133,5 +133,13 @@ describe("rows of the database", () => {
     expect(p.scores).toEqual([{ discipline: "run", rank: 2, score: 900, finishes: 3 }, { discipline: "bike", rank: null, score: null, finishes: 0 }]);
     expect(p.invited).toBe(true);
     expect(toPublicClub({ id: "k", name: "X", slug: "x", color: "blue", sport: "run", city: null, members: 1, min_members: 3, invited: false, scores: null }).scores).toEqual([]);
+  });
+  it("post: oggi, ieri, N giorni fa nella prima settimana, poi la data", () => {
+    const now = new Date("2026-12-09T10:00:00Z"), ago = { today: "oggi", yesterday: "ieri", days: "{n} giorni fa" };
+    expect(postWhen("2026-12-09T08:00:00Z", "it", ago, now)).toBe("oggi");
+    expect(postWhen("2026-12-08T20:00:00Z", "it", ago, now)).toBe("ieri");
+    expect(postWhen("2026-12-07T12:00:00Z", "it", ago, now)).toBe("2 giorni fa");
+    expect(postWhen("2026-12-03T12:00:00Z", "it", ago, now)).toBe("6 giorni fa");
+    expect(postWhen("2026-12-02T12:00:00Z", "it", ago, now)).toBe("2 dic");
   });
 });

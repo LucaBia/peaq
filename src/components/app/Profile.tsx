@@ -108,7 +108,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
 
         {club !== undefined && (
           <Link to={club ? "/app/clubs/$clubId" : "/app/clubs"} params={club ? { clubId: club.id } : {}} className="flex min-h-14 items-center gap-3 rounded-3xl border px-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-            {club && <Crest name={club.name} color={club.color} className="size-8 text-[0.6875rem]" />}
+            {club && <Crest name={club.name} color={club.color} clubId={club.id} className="size-8 text-[0.6875rem]" />}
             <span className="min-w-0 flex-1 truncate">{club ? <><span className="text-sm text-muted-foreground">{t.club.profileLine} · </span><span className="font-semibold">{club.name}</span></> : <span className="font-medium">{t.club.profileNone}</span>}</span>
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
           </Link>

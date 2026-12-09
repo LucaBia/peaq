@@ -38,7 +38,7 @@ export function ClubWebPage({ slug, code }: { slug: string; code?: string | null
       <main className="flex-1 space-y-4 px-4 pb-6 animate-in fade-in duration-300">
         <section className="relative overflow-hidden rounded-3xl px-6 pb-7 pt-8 text-center" style={clubGradient(c.color)}>
           <Peaks />
-          <Crest name={c.name} color={c.color} invert className="relative mx-auto size-24 text-4xl" />
+          <Crest name={c.name} color={c.color} clubId={c.id} invert className="relative mx-auto size-24 text-4xl" />
           {/* Full white on the club colour: at 90% it stays under 4.5:1 on green and teal. */}
           {invited && <p className="relative mt-4 text-[0.9375rem]">{tw.invitedIn}</p>}
           <h1 className={cn("relative text-[1.75rem] font-medium leading-tight", !invited && "mt-4")}>{c.name}</h1>

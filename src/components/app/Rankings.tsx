@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, List, Loader2, Mountain } from "lucide-react";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
-import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
+import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, leagueRange, nextLeague, type League } from "@/lib/app/rating";
 import { initials, ratingGap, type FollowEntry, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
@@ -13,7 +13,7 @@ import { ButtonLink, Notice, PrimaryButton, Segmented } from "./ui";
 /** What the list shows: everyone in the city, one league, or «Seguiti» (you and who you follow, from every city). */
 type Filter = League | "all" | "following";
 /** The «Seguiti» ranking of each sport; `entries` is missing while it is read or when reading failed (`error`). */
-export type RankFollowing = { entries?: Record<RankSport, FollowEntry[]> | undefined; error?: boolean | undefined; onRetry?: (() => void) | undefined };
+export type RankFollowing = { /** How many people you follow (from the Profile counts); unknown while it is read or if it failed. */ count?: number | undefined; entries?: Record<RankSport, FollowEntry[]> | undefined; error?: boolean | undefined; onRetry?: (() => void) | undefined };
 /** Set while the athlete looks at the ranking of another city (Figma E4 · Scelta città): they are not in it. */
 export type RankAway = { city: string; onHome: () => void };
 const chip = "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -46,6 +46,8 @@ export function Rankings({ me, entries, athleteLinks = false, still, following, 
   const followOn = filter === "following" && !!following;
   const followed = followOn ? following?.entries?.[sport] : undefined;
   const all = entries[sport];
+  // Who you follow (Figma E4 · Montagna: green border): known once «Seguiti» is read; empty until then.
+  const followedIds = new Set((following?.entries?.[sport] ?? []).filter((e) => e.userId !== me.userId).map((e) => e.userId));
   // In another city the athlete is a visitor: no position of their own.
   const mine = away ? undefined : all.find((e) => e.userId === me.userId);
   const city = away?.city ?? me.city;
@@ -82,7 +84,7 @@ export function Rankings({ me, entries, athleteLinks = false, still, following, 
       </div>
       {view === "list" ? <RankingsList key={sport} me={me} sport={sport} all={all} mine={mine} athleteLinks={athleteLinks} filter={followOn || filter !== "following" ? filter : "all"} onFilter={setFilter} following={following} followed={followed} away={away} />
         : followOn && !followed ? <div className="px-4 pt-20"><FollowingWait following={following} /></div>
-        : <RankingsMountain key={sport + (followOn ? "-following" : "")} me={me} sport={sport} all={followed ?? all} mine={followed ? followed.find((e) => e.userId === me.userId) : mine} athleteLinks={athleteLinks} still={still} amongFollowed={!!followed} away={followed ? undefined : away} />}
+        : <RankingsMountain key={sport + (followOn ? "-following" : "")} me={me} sport={sport} all={followed ?? all} mine={followed ? followed.find((e) => e.userId === me.userId) : mine} athleteLinks={athleteLinks} still={still} amongFollowed={!!followed} followedIds={followedIds} noFollowing={following?.count === 0} away={followed ? undefined : away} />}
     </main>
   );
 }
@@ -139,8 +141,8 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
       {filter === "following" ? (
         <div className="mt-3 space-y-3">
           <p className="px-2 text-[0.8125rem] text-muted-foreground">{t.rank.followingHint}</p>
-          {followed ? <FollowingRows me={me} sport={sport} rows={followed} athleteLinks={athleteLinks} /> : <FollowingWait following={following} />}
-          <Link to="/app/athletes" search={{ tab: "following" }} className="flex min-h-[3.25rem] items-center justify-center gap-1 rounded-full border font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.rank.findAthletes}<ChevronRight className="size-4" aria-hidden /></Link>
+          {followed ? <FollowingRows me={me} sport={sport} rows={followed} athleteLinks={athleteLinks} none={following?.count === 0} /> : <FollowingWait following={following} />}
+          <Link to="/app/athletes" search={{ tab: "following" }} className="flex min-h-[3.25rem] items-center justify-center gap-1 rounded-full border font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{following?.count === 0 ? t.rank.searchAthletes : t.rank.findAthletes}<ChevronRight className="size-4" aria-hidden /></Link>
         </div>
       ) : <>
       {all.length > 0 && shown.length === 0 ? (
@@ -192,6 +194,12 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
           })}
         </ol>
       )}
+      {filter !== "all" && shown.length > 0 && shown.length < 10 && (away?.city ?? me.city) && (
+        <p className="mt-3 px-2 text-[0.8125rem] text-muted-foreground">
+          {fmt(shown.length === 1 ? (sport === "run" ? t.rank.fewRun1 : t.rank.fewBike1) : sport === "run" ? t.rank.fewRun : t.rank.fewBike, { n: shown.length, city: (away?.city ?? me.city)!, league: t.leagues[filter] })}{" "}
+          {nextLeague(filter) ? fmt(t.rank.fewNeed, { range: leagueRange(filter) }) : fmt(t.rank.fewNeedTop, { n: LEAGUE_FLOOR[filter] })}
+        </p>
+      )}
       {guests && <p className="mt-3 px-2 text-[0.8125rem] text-muted-foreground">{t.persone31.guestNote}</p>}
       </>}
     </div>
@@ -199,9 +207,10 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
 }
 
 /** «Seguiti» (Figma E4 · Seguiti): you and the athletes you follow, with league, city, rating and how far they are from you. */
-function FollowingRows({ me, sport, rows, athleteLinks }: { me: RankMe; sport: RankSport; rows: FollowEntry[]; athleteLinks: boolean }) {
+function FollowingRows({ me, sport, rows, athleteLinks, none }: { me: RankMe; sport: RankSport; rows: FollowEntry[]; athleteLinks: boolean; /** You follow nobody (Figma E4 · nuovo iscritto · Seguiti). */ none?: boolean }) {
   const { t } = useAppLang();
   const myRating = rows.find((e) => e.userId === me.userId)?.rating ?? me.ratings[sport]?.rating;
+  if (none) return <div className="rounded-3xl bg-muted p-5 text-center"><h2 className="text-lg font-medium">{t.rank.followNone}</h2><p className="mt-1 text-[0.9375rem] text-muted-foreground">{t.rank.followNoneSub}</p></div>;
   if (!rows.some((e) => e.userId !== me.userId)) return <p className="rounded-3xl bg-muted p-5 text-[0.9375rem] text-muted-foreground">{t.rank.followingEmpty}</p>;
   return (
     <ol className="rounded-3xl border p-2">

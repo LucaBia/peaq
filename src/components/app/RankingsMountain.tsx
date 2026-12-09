@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Home, LocateFixed } from "lucide-react";
+import { Check, ChevronRight, Home, LocateFixed } from "lucide-react";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { initials, pointsToPass, type RankEntry, type RankMe, type RankSport } from "@/lib/app/rankings";
 import { LEAGUE_FLOOR, LEAGUES, leagueRange, nextLeague, type League } from "@/lib/app/rating";
@@ -9,7 +9,7 @@ import { AthleteLink } from "./Athletes";
 
 const TOP_DOWN = [...LEAGUES].reverse(); // PEAQ on the summit, Valle at the foot
 const ROW = 58; // height of one athlete on the trail
-const INK = "#0a1f7a", BLUE = "#0c3ef2";
+const INK = "#0a1f7a", BLUE = "#0c3ef2", FOLLOW = "#1a8f3c"; // green of «lo segui»: 3:1 on white
 const MEDAL = ["#f2b600", "#aeb6c4", "#c98a4b"]; // gold, silver, bronze of Figma E4 · Montagna
 const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
 const pill = "flex h-[1.875rem] items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 text-xs shadow-[0_3px_8px_rgba(0,0,0,0.16)]";
@@ -51,10 +51,14 @@ function Climber({ index, size = 34, avatar, children, tag, innerRef }: { index:
 }
 
 /** Mountain view (Figma E4 · Montagna): scroll up to climb the leagues, down to descend. */
-export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, amongFollowed, away }: {
+export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, amongFollowed, followedIds, noFollowing, away }: {
   me: RankMe; sport: RankSport; all: RankEntry[]; mine: RankEntry | undefined; athleteLinks: boolean; /** Shown as a picture (landing): don't scroll to the athlete. */ still?: boolean | undefined;
   /** `all` is you and the athletes you follow, from every city («Seguiti»), not a city. */
   amongFollowed?: boolean | undefined;
+  /** The athletes you follow: green border and a small tick (Figma E4 · Montagna), also read by screen readers. */
+  followedIds?: Set<string> | undefined;
+  /** You follow nobody: the empty «Seguiti» mountain says so. */
+  noFollowing?: boolean | undefined;
   /** `all` is another city: the athlete is not on this mountain. */
   away?: { city: string; onHome: () => void } | undefined;
 }) {
@@ -97,7 +101,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
         </div>
       </div>
 
-      {empty && <p className={cn(pill, "absolute left-1/2 top-16 -translate-x-1/2 font-semibold")} style={{ color: INK }}>{away ? fmt(t.rank.awayEmpty, { city: away.city }) : amongFollowed ? t.rank.followingEmptyShort : t.rank.mountainEmpty}</p>}
+      {empty && <p className={cn(pill, "absolute left-1/2 top-16 -translate-x-1/2 font-semibold")} style={{ color: INK }}>{away ? fmt(t.rank.awayEmpty, { city: away.city }) : amongFollowed ? (noFollowing ? t.rank.followNone : t.rank.followingEmptyShort) : t.rank.mountainEmpty}</p>}
 
       <div className="relative pb-24 pt-[250px]">
         {TOP_DOWN.map((l) => {
@@ -134,7 +138,8 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
                 ) : (
                   <Climber key={e.userId} index={k}
                     avatar={<>
-                      <span className="flex size-full items-center justify-center rounded-full border-2 bg-white text-[0.6875rem] font-semibold" style={{ color: INK, borderColor: MEDAL[e.rank - 1] ?? INK }}>{initials(e.username)}</span>
+                      <span className="flex size-full items-center justify-center rounded-full border-2 bg-white text-[0.6875rem] font-semibold" style={{ color: INK, borderColor: followedIds?.has(e.userId) ? FOLLOW : MEDAL[e.rank - 1] ?? INK }}>{initials(e.username)}</span>
+                      {followedIds?.has(e.userId) && <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full text-white" style={{ background: FOLLOW }} aria-hidden><Check className="size-3" strokeWidth={3} /></span>}
                       {e.rank <= 3 && <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full text-[0.6875rem] font-bold leading-none text-black" style={{ background: MEDAL[e.rank - 1] }}>{e.rank}</span>}
                     </>}
                     tag={e === ahead ? <span className={cn(label, "absolute -top-3 left-2 z-10 rounded px-1 leading-4 text-white")} style={{ background: BLUE }}>{t.rank.toBeat}</span>
@@ -142,7 +147,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
                     {/* The pill stays 30px tall; the link reaches 46px with an invisible band above and below (44pt rule). */}
                     <AthleteLink id={e.userId} on={athleteLinks} className={cn(pill, "relative before:absolute before:inset-x-0 before:-inset-y-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")} style={e === ahead ? { boxShadow: `0 0 0 2px ${BLUE}` } : undefined}>
                       {e.rank > 3 && <span className="shrink-0 font-medium" style={{ color: INK }}>{ordinal(e.rank, lang)}</span>}
-                      <span className="max-w-24 truncate font-medium" style={{ color: INK }}>{e.username}</span><span className="shrink-0 tabular-nums text-muted-foreground">{e.rating}</span>
+                      <span className="max-w-24 truncate font-medium" style={{ color: INK }}>{e.username}</span>{followedIds?.has(e.userId) && <span className="sr-only">{t.rank.followedMark}</span>}<span className="shrink-0 tabular-nums text-muted-foreground">{e.rating}</span>
                     </AthleteLink>
                   </Climber>
                 ))}
