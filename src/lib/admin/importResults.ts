@@ -120,7 +120,8 @@ export type ImportIssue =
   | "badTime"        // the time can't be read
   | "noOutcome";     // no outcome, no place, no lap, no time
 /** An athlete of the race, as the results form knows it. */
-export type ImportAthlete = { user_id: string; username: string | null; bib_number: number | null; wave_number: number | null };
+/** An athlete of the race; `registration_status` ("checked_in", …) tells who was there on race day. */
+export type ImportAthlete = { user_id: string; username: string | null; bib_number: number | null; wave_number: number | null; registration_status?: string | null };
 export type ImportRow = {
   /** Line in the file, counting the first line (the names of the columns) as 1. */
   line: number; bib: string; username: string;
@@ -214,17 +215,27 @@ export function timeLabel(ms: number): string {
 /** What the results form holds for one athlete (strings, as in its inputs). */
 export type ImportDraft = { status: Outcome | ""; place: string; lap: string };
 /**
- * The matched lines as entries of the results form, by athlete. With `missingAsDns` the athletes the file doesn't name
- * are marked «Non partito»; otherwise they are left as they are in the form.
+ * The outcome given to an athlete the file doesn't name, from what race day says: «Ritirato» for who the staff marked
+ * withdrawn (docs/sql/30), nothing for who checked in (they were there: the admin chooses), «Non partito» for the others.
  */
-export function importDrafts(result: ImportResult, opts: { elimination?: boolean; missingAsDns?: boolean } = {}): Record<string, ImportDraft> {
+export const missingOutcome = (a: ImportAthlete, withdrawn?: ReadonlySet<string> | null): "dnf" | "dns" | null =>
+  withdrawn?.has(a.user_id) ? "dnf" : a.registration_status === "checked_in" ? null : "dns";
+
+/**
+ * The matched lines as entries of the results form, by athlete. With `missingAsDns` the athletes the file doesn't name
+ * get `missingOutcome` (who checked in without a «Ritirato» stays as in the form); otherwise they are all left as they are.
+ */
+export function importDrafts(result: ImportResult, opts: { elimination?: boolean; missingAsDns?: boolean; withdrawn?: ReadonlySet<string> | null | undefined } = {}): Record<string, ImportDraft> {
   const out: Record<string, ImportDraft> = {};
   for (const r of result.ok) {
     // In a race with elimination the form keeps either the podium place or the lap, never both: the place wins.
     const lap = r.lap !== null && !(opts.elimination && r.place !== null) ? String(r.lap) : "";
     out[r.athlete!.user_id] = { status: r.status!, place: r.place !== null ? String(r.place) : "", lap: opts.elimination ? lap : "" };
   }
-  if (opts.missingAsDns) for (const a of result.missing) out[a.user_id] = { status: "dns", place: "", lap: "" };
+  if (opts.missingAsDns) for (const a of result.missing) {
+    const status = missingOutcome(a, opts.withdrawn);
+    if (status) out[a.user_id] = { status, place: "", lap: "" };
+  }
   return out;
 }
 

@@ -199,6 +199,33 @@ describe("admin · importa i risultati da CSV", () => {
     expect(applica).toHaveBeenCalledWith({ u1: { status: "finished", place: "1", lap: "" }, u2: { status: "dns", place: "", lap: "" }, u3: { status: "dns", place: "", lap: "" }, u4: { status: "dns", place: "", lap: "" } }, 4);
   });
 
+  it("chi manca dal file: «Ritirato» se lo staff l'ha segnato, senza esito chi ha fatto il check-in, «Non partito» gli altri (P48)", async () => {
+    const giorno: ImportAthlete[] = atleti.map((a) => ({ ...a, registration_status: a.user_id === "u4" ? "confirmed" : "checked_in" }));
+    mostraPagina(<ResultsImport athletes={giorno} elimination={false} fileSlug="night-10k" withdrawn={new Set(["u2"])} onApply={applica} onClose={() => {}} />);
+    carica(csv("arrivi.csv", "pettorale;esito;posto\n204;arrivato;1\n"));
+    expect(await screen.findByText("Iscritti non nel file: 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: /Segna «Non partito» chi manca dal file e non ha fatto il check-in/ }));
+    expect(screen.getByText("Hanno fatto il check-in e restano senza esito: #151 giuliar.")).toBeTruthy();
+    fireEvent.click(pulsante("Riempi il modulo con 3 risultati"));
+    expect(applica).toHaveBeenCalledWith({ u1: { status: "finished", place: "1", lap: "" }, u2: { status: "dnf", place: "", lap: "" }, u4: { status: "dns", place: "", lap: "" } }, 3);
+  });
+
+  it("«Scarica il modello»: il link è nella pagina al momento del clic e il file non si libera subito (Safari, P50)", () => {
+    const revoca = vi.fn();
+    URL.createObjectURL = vi.fn(() => "blob:finto") as typeof URL.createObjectURL;
+    URL.revokeObjectURL = revoca;
+    let nellaPagina = false;
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { nellaPagina = this.isConnected; });
+    pannello();
+    fireEvent.click(pulsante("Scarica il modello"));
+    expect(clic).toHaveBeenCalledTimes(1);
+    expect(nellaPagina).toBe(true);
+    expect(revoca).not.toHaveBeenCalled();
+    // Il link non resta nella pagina.
+    expect(document.querySelector("a[download]")).toBeNull();
+    clic.mockRestore();
+  });
+
   it("un file senza le colonne giuste dice quale manca; senza righe buone il pulsante è spento e lo dice", async () => {
     pannello();
     carica(csv("tempi.csv", "nome;cognome;tempo\nMarco;Tosi;9:12\n"));

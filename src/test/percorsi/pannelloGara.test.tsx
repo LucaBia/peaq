@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfirmHost } from "@/components/admin/confirm";
 import { Route } from "@/routes/_authenticated/admin.events_.$eventId";
 import { mostraPagina, tra } from "@/test/aiuti";
-import { azzeraDb, quandoRpc, scritture, tabella } from "@/test/dbFinto";
+import { azzeraDb, chiamate, quandoRpc, scritture, tabella } from "@/test/dbFinto";
 import { azzeraRotta } from "@/test/routerFinto";
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
@@ -13,9 +13,11 @@ vi.mock("@tanstack/react-router", async (vero) => ({ ...(await import("@/test/ro
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 /**
- * «Annulla la gara» (controllo del 9 dicembre, P07 e P15): il database chiude tutte le iscrizioni, manda il messaggio
- * a chi ha un posto e mette i pagamenti arrivati «da rimborsare» (docs/sql/30), e niente di questo torna indietro.
- * La domanda lo dice con i numeri di adesso e, se qualcuno è coinvolto, chiede di scrivere il nome della gara.
+ * La pagina di una gara nel pannello, dopo il controllo del 9 dicembre.
+ * «Annulla la gara» (P07 e P15): il database chiude tutte le iscrizioni, manda il messaggio a chi ha un posto e mette
+ * i pagamenti arrivati «da rimborsare» (docs/sql/30), e niente di questo torna indietro. La domanda lo dice con i
+ * numeri di adesso e, se qualcuno è coinvolto, chiede di scrivere il nome della gara.
+ * La scheda Risultati (P47) rilegge presenze e ritiri ogni volta che si riapre.
  */
 const Pagina = Route.options.component as ComponentType;
 const ID = "0b9d3f1e-5a44-4c1e-9c57-1f2e3d4c5b6a";
@@ -112,6 +114,25 @@ describe("admin · annullare una gara", () => {
     expect(scritture("events")).toHaveLength(0);
     fireEvent.click(within(await finestra()).getByRole("button", { name: "Conferma" }));
     await waitFor(() => expect(scritture("events").map((s) => (s.valori as { status?: string }).status)).toEqual(["draft"]));
+  });
+});
+
+describe("admin · la scheda Risultati si rilegge quando si riapre (P47)", () => {
+  it("dopo il check-in o un ritiro nel «Giorno di gara», tornando sui Risultati presenze e ritiri sono letti di nuovo", async () => {
+    quandoRpc("admin_list_registrations", []);
+    quandoRpc("admin_results", []);
+    quandoRpc("admin_results_history", { published: false, published_at: null, athletes: 0, blocked_athletes: 0, blocking: [], history: [] });
+    quandoRpc("admin_withdrawals", []);
+    mostra();
+    const scheda = async (nome: string) => fireEvent.click(await screen.findByRole("button", { name: nome }));
+    await scheda("Risultati");
+    await waitFor(() => expect(chiamate("admin_results")).toHaveLength(1));
+    await waitFor(() => expect(chiamate("admin_withdrawals").length).toBeGreaterThan(0));
+    const ritiri = chiamate("admin_withdrawals").length;
+    await scheda("Giorno di gara");
+    await scheda("Risultati");
+    await waitFor(() => expect(chiamate("admin_results")).toHaveLength(2));
+    await waitFor(() => expect(chiamate("admin_withdrawals").length).toBeGreaterThan(ritiri));
   });
 });
 

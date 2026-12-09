@@ -131,7 +131,14 @@ function EventScreen({ eventId }: { eventId: string }) {
   const held = busy || dirty;
   const hasResults = e.status === "published" && locked.data === true;
   const choose = e.signup_mode === "choose_league", register = e.signup_mode === "register";
-  const openTab = (v: Tab) => { setTab(v); setSaved(false); if (v === "results") setResultsOpened(true); };
+  // The results stay mounted once opened: coming back to them, who checked in or withdrew meanwhile (here in «Giorno di
+  // gara» or from another phone) is read again. What the admin typed stays: it is kept apart from what is read.
+  const openTab = (v: Tab) => {
+    setTab(v); setSaved(false);
+    if (v !== "results") return;
+    if (resultsOpened) for (const queryKey of [["admin", "results", eventId], ["admin", "withdrawals", eventId]]) void qc.invalidateQueries({ queryKey });
+    setResultsOpened(true);
+  };
   return (
     <>
       {back}

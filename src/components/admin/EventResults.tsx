@@ -46,7 +46,8 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const log = useQuery({ queryKey: ["admin", "results", event.id, "history"], queryFn: () => adminResults.history(event.id), retry: false });
   const list = useQuery({ queryKey: ["admin", "results", event.id, fromLeague], queryFn: () => adminResults.list(event.id, fromLeague) });
   // Who the staff marked «Ritirato» on race day (docs/sql/30) comes already as withdrawn; a saved outcome always wins.
-  const withdrawn = useQuery({ queryKey: ["admin", "raceday", event.id, "withdrawals"], queryFn: () => withdrawals(event.id), retry: false });
+  // Same key as «Giorno di gara» (RaceDay), so a withdrawal marked there is seen here too.
+  const withdrawn = useQuery({ queryKey: ["admin", "withdrawals", event.id], queryFn: () => withdrawals(event.id), retry: false });
   const draftFrom = (r: ResultRow): Draft => ({ ...fromRow(r), status: proposedOutcome(r.status, r.user_id, withdrawn.data) ?? "" });
   const rows = useMemo(() => list.data ?? [], [list.data]);
   const published = rows.some((r) => r.published);
@@ -201,7 +202,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
         </div>
       )}
       {importOpen && !published && (
-        <ResultsImport athletes={rows} elimination={elimination} fileSlug={slug} onClose={() => setImportOpen(false)}
+        <ResultsImport athletes={rows} elimination={elimination} fileSlug={slug} withdrawn={withdrawn.data} onClose={() => setImportOpen(false)}
           onApply={(drafts, n) => { setErr(null); setEdits((e) => ({ ...e, ...drafts })); setImported(n); setImportOpen(false); }} />
       )}
       {imported != null && !published && <div className="mb-4"><Notice tone="success">{imported === 1 ? t.admin.import.applied1 : fmt(t.admin.import.applied, { n: imported })}</Notice></div>}
