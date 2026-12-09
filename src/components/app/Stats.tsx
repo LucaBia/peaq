@@ -215,7 +215,7 @@ export function useStatCells(sport: StatSport, st: SportStats, rating: number | 
   const raceOn = (title: string | null, at: string, dayFirst = false) => (dayFirst ? [shortDay(at, lang), title] : [title, shortDay(at, lang)]).filter(Boolean).join(" · ");
   return [
     [s.races, String(st.races), sport === "run" ? s.racesRun : s.racesBike],
-    [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, ""],
+    [s.podiums, st.races ? fmt(s.ofN, { a: st.podiums, n: st.races }) : s.none, st.podiumPlaces.map((n) => ordinal(n, lang)).join(" · ")],
     [u.units.distance === "mi" ? t.profilo.units.racedMi : s.km, st.races ? u.distanceNumber(st.km) : s.none, st.races ? fmt(t.profilo.units.avg, { n: u.distance(st.km / st.races) }) : ""],
     [s.avgPlace, st.avgPlace ? ordinal(st.avgPlace, lang) : s.none, st.races === 1 ? s.outOf1 : st.races ? fmt(s.outOf, { n: st.races }) : ""],
     [s.maxRating, st.maxRating != null ? String(st.maxRating) : s.none, st.maxRating != null && st.maxRating === rating ? s.today : peak ? raceOn(peak.eventTitle, peak.at, true) : ""],

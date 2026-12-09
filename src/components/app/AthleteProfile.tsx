@@ -3,6 +3,7 @@ import { RACE_TZ } from "@/lib/app/events";
 import { useMutationState } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Flag, ListOrdered, MapPin, Medal, MoreHorizontal, Route, Star, TrendingUp } from "lucide-react";
+import { Crest } from "./Clubs";
 import { RatingChart, useStatCells } from "./Stats";
 import { ReportReasonForm, reportErrorText } from "./ReportReason";
 import { Notice, PrimaryButton, Segmented, Sheet } from "./ui";
@@ -11,7 +12,7 @@ import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { pointsToPass } from "@/lib/app/rankings";
 import type { AthletePublic } from "@/lib/app/social";
-import { summarize, type AthleteStats, type NextRace, type StatSport } from "@/lib/app/stats";
+import { summarize, type AthleteClub, type AthleteStats, type NextRace, type StatSport } from "@/lib/app/stats";
 import type { ReportReason } from "@/lib/app/clubs";
 import { cn } from "@/lib/utils";
 
@@ -47,11 +48,13 @@ function BibTile({ bib, name, league }: { bib: number | null; name: string; leag
  * latest races, the Stage.
  * `mine` = the ratings of who is looking. `stats` has its own request: undefined while it loads, null when it failed.
  */
-export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onStatsRetry, nextRace, onToggle, onReport, onBlock }: {
+export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onStatsRetry, nextRace, club, onToggle, onReport, onBlock }: {
   athlete: AthletePublic; isMe: boolean; busy?: boolean; error?: boolean; mine?: Partial<Record<StatSport, number>> | undefined;
   stats: AthleteStats | null | undefined; onStatsRetry?: () => void;
   /** «Prossima gara» (Figma B9, docs/sql/31): null or missing = nothing to show (none, hidden by the athlete, or not readable). */
   nextRace?: NextRace | null | undefined;
+  /** The club with the role (Figma B9 «Whyrun Milano · Vice», docs/sql/36): null or missing = no line. */
+  club?: AthleteClub | null | undefined;
   onToggle: () => void; onReport: (reason: ReportReason, details: string) => Promise<void>; onBlock: () => Promise<void>;
 }) {
   const { t, lang } = useAppLang();
@@ -117,6 +120,13 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
             {a.city && a.discipline && <span aria-hidden>·</span>}
             {a.discipline && <span>{t.disc[a.discipline]}</span>}
           </p>
+          {club && (
+            <Link to="/app/clubs/$clubId" params={{ clubId: club.id }} className="mt-2.5 flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3.5 text-[0.9375rem] transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <Crest name={club.name} color={club.color} className="size-6 text-[0.625rem]" />
+              <span className="min-w-0 truncate"><span className="font-semibold">{club.name}</span> · {t.club.roles[club.role]}</span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+          )}
           {stats?.followsMe && <p className="mt-2.5 rounded-full bg-muted px-3 py-1 text-xs font-medium">{t.soc.followsYou}</p>}
           <dl className="mt-5 grid w-full grid-cols-3 divide-x-[1.5px]">
             {[{ n: a.racesDone, label: t.soc.races }, { n: a.followers, label: t.soc.followers }, { n: a.followingCount, label: t.soc.following }].map(({ n, label }) => (

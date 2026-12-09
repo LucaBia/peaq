@@ -12,7 +12,7 @@ export type StatSport = "run" | "bike";
 export type RatingPoint = { at: string; rating: number; delta: number; eventTitle: string | null };
 /** `eventId` only for one's own results (it links the race in «Le mie gare»); another athlete's come without it. */
 export type RaceResult = { sport: StatSport; status: string; position: number | null; distanceM: number | null; timeMs: number | null; eventTitle: string | null; at: string | null; eventId?: string | null | undefined };
-export type SportStats = { races: number; podiums: number; km: number; avgPlace: number | null; maxRating: number | null; best: RatingPoint | null };
+export type SportStats = { races: number; podiums: number; /** The places of the podiums, best first: [1, 1, 3]. */ podiumPlaces: number[]; km: number; avgPlace: number | null; maxRating: number | null; best: RatingPoint | null };
 /** A race of another athlete: how the rating moved instead of the finishing time, which stays private. */
 export type PublicResult = RaceResult & { delta: number | null };
 /** The public numbers of another athlete, as `athlete_stats` gives them (docs/sql/13-statistiche-atleta.sql). */
@@ -32,6 +32,11 @@ const isSport = (x: string): x is StatSport => x === "run" || x === "bike";
 /** «Prossima gara» of another athlete (Figma B9), as `athlete_next_race` gives it (docs/sql/31). */
 export type NextRace = { eventId: string; title: string; startsAt: string; city: string | null };
 export type NextRaceDb = { event_id: string; title: string; starts_at: string; city: string | null; discipline?: string | null };
+/** The club of another athlete with their role (Figma B9 «Whyrun Milano · Vice»), as `athlete_club` gives it (docs/sql/36). */
+export type AthleteClub = { id: string; name: string; color: string; role: "captain" | "vice" | "og" | "member" };
+export type AthleteClubDb = { club_id: string; name: string; color: string; role: string };
+export const toAthleteClub = (d: AthleteClubDb): AthleteClub => ({ id: d.club_id, name: d.name, color: d.color, role: d.role === "captain" || d.role === "vice" || d.role === "og" ? d.role : "member" });
+
 export const toNextRace = (d: NextRaceDb): NextRace => ({ eventId: d.event_id, title: d.title, startsAt: d.starts_at, city: d.city });
 
 export function toAthleteStats(d: AthleteStatsDb): AthleteStats {
@@ -58,6 +63,7 @@ export function summarize(results: RaceResult[], points: RatingPoint[], current:
   const max = Math.max(...points.flatMap((p) => [p.rating, p.rating - p.delta]), ...(current != null && points.length ? [current] : []));
   return {
     races: done.length, podiums: placed.filter((r) => r.position! <= 3).length,
+    podiumPlaces: placed.filter((r) => r.position! <= 3).map((r) => r.position!).sort((a, b) => a - b),
     km: Math.round(done.reduce((s, r) => s + (r.distanceM ?? 0), 0) / 100) / 10,
     avgPlace: placed.length ? Math.round(placed.reduce((s, r) => s + r.position!, 0) / placed.length) : null,
     maxRating: points.length ? max : null, best,
@@ -209,5 +215,13 @@ export const statsService = {
   async nextRace(userId: string): Promise<NextRace | null> {
     const { data, error } = await rpc("athlete_next_race" as DbFunction, { _user_id: userId });
     return error || !data ? null : toNextRace(data as NextRaceDb);
+  },
+  /**
+   * The club of another athlete with their role, under the same privacy rules as the club's list of members; null when
+   * they have none or are not shown. Never an error: before script 36 the line just isn't there.
+   */
+  async club(userId: string): Promise<AthleteClub | null> {
+    const { data, error } = await rpc("athlete_club" as DbFunction, { _user_id: userId });
+    return error || !data ? null : toAthleteClub(data as AthleteClubDb);
   },
 };
