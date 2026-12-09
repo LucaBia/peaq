@@ -108,7 +108,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   o := o || jsonb_build_object('09_P14_riga_senza_nome', (select jsonb_build_array(count(*), max(x.position_wave), max(x.rating_before), max(x.state))
     from public.results x where x.event_id = ec and x.user_id is null));
-  select to_jsonb(x) - 'published_at' into anon0 from public.results x where x.event_id = ec and x.user_id is null;
+  select to_jsonb(rr) - 'published_at' into anon0 from public.results rr where rr.event_id = ec and rr.user_id is null;
   -- Una correzione con gli stessi posti non cambia niente: l'avversario senza nome conta ancora, con il suo rating.
   perform public.admin_save_correction(ec, (select jsonb_agg(jsonb_build_object('user_id', t.u, 'status', 'finished', 'place', t.p))
     from unnest(array[c1, c2, c4, c5, c6], array[1, 2, 4, 5, 6]) as t(u, p)));
@@ -120,7 +120,7 @@ begin
     from unnest(array[c1, c2, c4, c5, c6], array[2, 1, 4, 5, 6]) as t(u, p)));
   n := public.admin_publish_correction(ec, 'Prova 45');
   o := o || jsonb_build_object('11_P14_correzione_pubblicata', (select jsonb_build_array(n,
-      (select to_jsonb(x) - 'published_at' = anon0 from public.results x where x.event_id = ec and x.user_id is null),
+      (select to_jsonb(rr) - 'published_at' = anon0 from public.results rr where rr.event_id = ec and rr.user_id is null),
       (select x.rating_after < (orig->>c1::text)::int from public.results x where x.event_id = ec and x.user_id = c1 and x.state = 'published'),
       (select x.rating_after > (orig->>c2::text)::int from public.results x where x.event_id = ec and x.user_id = c2 and x.state = 'published'))));
   -- Annullare, salvare di nuovo i risultati di prima dal pannello (senza c3, che non c'è più) e ripubblicare.
