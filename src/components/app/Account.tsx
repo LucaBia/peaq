@@ -110,44 +110,96 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: c
   );
 }
 
-/** My sports (Figma B4.3): the three cards of the sign-up. Leaving a sport keeps its rating. `discipline` is the saved one, read again after every try. */
-export function SportsScreen({ discipline, rated, perf, onSettled }: {
+type Sport = "run" | "bike";
+type Declared = Pick<Performance, "run_distance_km" | "run_time_seconds" | "bike_wkg" | "run_weekly_band" | "bike_weekly_band">;
+
+/**
+ * The sports whose declared time (or W/kg, or km a week) can still be fixed: as the guide says, until the first race in
+ * that sport. The same rule as the database (docs/sql/29, `peaq_performance_start`): a rating with no race that moved
+ * it, and no published result finished or retired in that sport (rules version 4 lock it after the first race run).
+ */
+export function correctableSports(ratings: { discipline: string; rated_races?: number | null }[], results: { discipline: string; status: string }[]): Sport[] {
+  const raced = new Set(results.filter((r) => r.status === "finished" || r.status === "dnf").map((r) => r.discipline));
+  return (["run", "bike"] as const).filter((s) => ratings.some((r) => r.discipline === s && (r.rated_races ?? 0) === 0) && !raced.has(s));
+}
+
+/** What was declared for the sports to fix, as the fields show it: the time on its distance, the W/kg, or «Non lo so» with the band. */
+function declaredInput(perf: Declared | null, run: boolean, bike: boolean, lang: string): PerfInput {
+  const v: PerfInput = {};
+  if (run && perf?.run_time_seconds != null) {
+    v.runKm = perf.run_distance_km === 10 ? 10 : 5;
+    v.runMin = String(Math.floor(perf.run_time_seconds / 60)); v.runSec = String(perf.run_time_seconds % 60).padStart(2, "0");
+  } else if (run && perf?.run_weekly_band != null) { v.runUnknown = true; v.runBand = perf.run_weekly_band as PerfInput["runBand"]; }
+  if (bike && perf?.bike_wkg != null) v.wkg = lang === "it" ? String(perf.bike_wkg).replace(".", ",") : String(perf.bike_wkg);
+  else if (bike && perf?.bike_weekly_band != null) { v.bikeUnknown = true; v.bikeBand = perf.bike_weekly_band as PerfInput["bikeBand"]; }
+  return v;
+}
+
+/** One sport's declaration as one value (a time counts more than a band), so a fix is seen only when something really changes. */
+const declKey = (km: number | null, sec: number | null, band: number | null) => (sec != null ? `t${km ?? 5}:${sec}` : band != null ? `b${band}` : "-");
+const wkgKey = (wkg: number | null, band: number | null) => (wkg != null ? `w${wkg}` : band != null ? `b${band}` : "-");
+
+/**
+ * My sports (Figma B4.3): the three cards of the sign-up. Leaving a sport keeps its rating. `discipline` is the saved
+ * one, read again after every try. A sport added now asks for the level, as in the sign-up; a sport not raced yet
+ * (`correctable`) shows what was declared, and it can be fixed (P18: the promise of the guide «Come funziona il rating»).
+ */
+export function SportsScreen({ discipline, rated, perf, correctable = [], onSettled }: {
   discipline: Discipline | null;
   /** The sports that already have a rating (also one left before: it is kept and found again). */
   rated: string[];
-  /** The time, W/kg and weekly bands declared so far: the sport not being added keeps them. */
-  perf: Pick<Performance, "run_distance_km" | "run_time_seconds" | "bike_wkg" | "run_weekly_band" | "bike_weekly_band"> | null;
+  /** The time, W/kg and weekly bands declared so far: the sport not being added or fixed keeps them. */
+  perf: Declared | null;
+  /** The rated sports whose declaration can still be fixed (`correctableSports`). */
+  correctable?: Sport[] | undefined;
   onSettled: () => Promise<unknown>;
 }) {
-  const { t } = useAppLang();
+  const { t, lang } = useAppLang();
   const [sel, setSel] = useState<Discipline | null>(discipline);
+  // Only what the athlete changed: the fields of a sport to fix start from what was declared (`declaredInput`).
   const [input, setInput] = useState<PerfInput>({});
   const [saving, setSaving] = useState<null | "save" | "skip">(null); const [msg, setMsg] = useState<Msg>(null);
   // A sport that never had a rating asks for the level, as in the sign-up (time, W/kg or «Non lo so» with the km a week); without it the rating starts from 250.
   const added = sel ? SPORTS[sel].filter((s) => !rated.includes(s)) : [];
+  const fixes = sel ? SPORTS[sel].filter((s) => rated.includes(s) && correctable.includes(s)) : [];
   const addRun = added.includes("run"), addBike = added.includes("bike");
-  const p = readPerf(input, addRun, addBike);
-  const same = sel === discipline;
-  const missing = !sel ? t.ob.d.need : same ? t.acc.noChanges : p.runErr ? t.ob.perf.needRun : p.bikeErr ? t.ob.perf.needBike : null;
+  const fixRun = fixes.includes("run"), fixBike = fixes.includes("bike");
+  const value = { ...declaredInput(perf, fixRun, fixBike, lang), ...input };
+  const p = readPerf(value, addRun || fixRun, addBike || fixBike);
 
-  /** `skip`: «Salta per ora», the new sport starts from the baseline whatever was typed or chosen. */
+  /** What would be saved. `skip`: «Salta per ora», the new sport starts from the baseline; a sport to fix keeps what it had. */
+  const toSave = (skip: boolean) => {
+    const run = (addRun || fixRun) && !skip, bike = (addBike || fixBike) && !skip;
+    return {
+      runKm: run ? (p.runEntered ? p.km : null) : addRun ? null : perf?.run_distance_km ?? null,
+      runSec: run ? (p.runEntered ? p.totalSec : null) : addRun ? null : perf?.run_time_seconds ?? null,
+      wkg: bike ? (p.bikeEntered ? p.wkgNum : null) : addBike ? null : perf?.bike_wkg ?? null,
+      runBand: run ? p.runBand : addRun ? null : perf?.run_weekly_band ?? null,
+      bikeBand: bike ? p.bikeBand : addBike ? null : perf?.bike_weekly_band ?? null,
+    };
+  };
+  const next = toSave(false);
+  const fixed = declKey(next.runKm, next.runSec, next.runBand) !== declKey(perf?.run_distance_km ?? null, perf?.run_time_seconds ?? null, perf?.run_weekly_band ?? null)
+    || wkgKey(next.wkg, next.bikeBand) !== wkgKey(perf?.bike_wkg ?? null, perf?.bike_weekly_band ?? null);
+  const changed = sel !== discipline || fixed;
+  const missing = !sel ? t.ob.d.need : p.runErr ? t.ob.perf.needRun : p.bikeErr ? t.ob.perf.needBike : !changed ? t.acc.noChanges : null;
+
   async function save(skip = false) {
-    if (!sel || same || saving || (!skip && missing)) return;
+    if (!sel || saving || (skip ? !added.length : missing)) return;
     setSaving(skip ? "skip" : "save"); setMsg(null);
+    let ok = false;
     try {
       // The level goes in before the sport: the rating of the new sport is born from it (docs/sql/11), and a rating
-      // with races already done never moves. The sport not being added keeps what was declared before.
-      const runKm = addRun ? (!skip && p.runEntered ? p.km : null) : perf?.run_distance_km ?? null;
-      const runSec = addRun ? (!skip && p.runEntered ? p.totalSec : null) : perf?.run_time_seconds ?? null;
-      const wkg = addBike ? (!skip && p.bikeEntered ? p.wkgNum : null) : perf?.bike_wkg ?? null;
-      if (runKm !== (perf?.run_distance_km ?? null) || runSec !== (perf?.run_time_seconds ?? null) || wkg !== (perf?.bike_wkg ?? null)) await athleteService.savePerformance(runKm, runSec, wkg);
-      // «Non lo so»: the km a week of the new sport (docs/sql/23), sent only when they change.
-      const runBand = addRun ? (skip ? null : p.runBand) : perf?.run_weekly_band ?? null, bikeBand = addBike ? (skip ? null : p.bikeBand) : perf?.bike_weekly_band ?? null;
-      if (runBand !== (perf?.run_weekly_band ?? null) || bikeBand !== (perf?.bike_weekly_band ?? null)) await athleteService.saveWeeklyVolume(runBand, bikeBand);
-      await athleteService.setDiscipline(sel);
-      setInput({}); setMsg({ tone: "success", text: t.acc.saved });
+      // with races already done never moves. A sport not raced yet gets its start rating again from the fix (docs/sql/29).
+      const v = toSave(skip);
+      if (v.runKm !== (perf?.run_distance_km ?? null) || v.runSec !== (perf?.run_time_seconds ?? null) || v.wkg !== (perf?.bike_wkg ?? null)) await athleteService.savePerformance(v.runKm, v.runSec, v.wkg);
+      // «Non lo so»: the km a week (docs/sql/23), sent only when they change.
+      if (v.runBand !== (perf?.run_weekly_band ?? null) || v.bikeBand !== (perf?.bike_weekly_band ?? null)) await athleteService.saveWeeklyVolume(v.runBand, v.bikeBand);
+      if (sel !== discipline) await athleteService.setDiscipline(sel);
+      ok = true; setMsg({ tone: "success", text: t.acc.saved });
     } catch { setMsg({ tone: "error", text: t.common.networkError }); }
-    finally { await onSettled().catch(() => {}); setSaving(null); }
+    // The fields go back to what is saved only once it has been read again, so they never show the old values for a moment.
+    finally { await onSettled().catch(() => {}); if (ok) setInput({}); setSaving(null); }
   }
   const action = (
     <div className="space-y-2">
@@ -167,12 +219,12 @@ export function SportsScreen({ discipline, rated, perf, onSettled }: {
         ))}
       </div>
       <p className="px-1 text-[0.8125rem] text-muted-foreground">{t.acc.sportsNote}</p>
-      {added.length > 0 && (
+      {(added.length > 0 || fixes.length > 0) && (
         <>
           <h2 className="px-1 pt-3 text-xl font-medium">{t.acc.levelTitle}</h2>
-          <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.acc.levelNote}</p>
-          <PerfFields value={input} onChange={(x) => { setInput((v) => ({ ...v, ...x })); setMsg(null); }} showRun={addRun} showBike={addBike} />
-          <StartEstimate value={input} showRun={addRun} showBike={addBike} />
+          <p className="px-1 text-[0.9375rem] text-muted-foreground">{added.length > 0 ? t.acc.levelNote : t.acc.fixNote}</p>
+          <PerfFields value={value} onChange={(x) => { setInput((v) => ({ ...v, ...x })); setMsg(null); }} showRun={addRun || fixRun} showBike={addBike || fixBike} />
+          <StartEstimate value={value} showRun={addRun || fixRun} showBike={addBike || fixBike} />
         </>
       )}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}

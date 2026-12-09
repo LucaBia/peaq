@@ -2,10 +2,11 @@ import type { ComponentType } from "react";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { InviteScreen } from "@/components/app/Account";
+import { correctableSports, InviteScreen } from "@/components/app/Account";
 import { FaqScreen } from "@/components/app/Settings";
 import { Route as RottaPrivacy } from "@/routes/_authenticated/app.privacy";
 import { Route as RottaImpostazioni } from "@/routes/_authenticated/app.settings";
+import { Route as RottaSport } from "@/routes/_authenticated/app.sports";
 import { mostraPagina, tra } from "@/test/aiuti";
 import { azzeraDb, cartella, chiamate, erroreDb, fileRimossi, funzioniChiamate, quandoRpc, senzaConnessione, tabella } from "@/test/dbFinto";
 import { azzeraRotta, rotta } from "@/test/routerFinto";
@@ -18,7 +19,7 @@ vi.mock("sonner", async (vero) => ({ ...(await vero<typeof import("sonner")>()),
  * Impostazioni: «Elimina account» (routes/_authenticated/app.settings.tsx) e «Scarica i miei dati» in Privacy
  * (routes/_authenticated/app.privacy.tsx), sul database finto.
  */
-const Impostazioni = RottaImpostazioni.options.component as ComponentType, Privacy = RottaPrivacy.options.component as ComponentType;
+const Impostazioni = RottaImpostazioni.options.component as ComponentType, Privacy = RottaPrivacy.options.component as ComponentType, Sport = RottaSport.options.component as ComponentType;
 const pulsante = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
 beforeEach(() => {
@@ -332,6 +333,70 @@ describe("privacy · scarica i miei dati", () => {
     fireEvent.click(await screen.findByRole("switch", { name: /Profilo pubblico/ }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("switch", { name: /Profilo pubblico/ }).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("i miei sport · correggere il tempo dichiarato (fino alla prima gara)", () => {
+  const dichiarato = { user_id: "io", run_distance_km: 5, run_time_seconds: 35 * 60, bike_wkg: null, run_weekly_band: null, bike_weekly_band: null };
+  const rating = (gare: number) => ({ user_id: "io", discipline: "run", rating: 250, league: "collina", rated_races: gare });
+
+  it("prima della prima gara il tempo si vede e si corregge: si salva solo il tempo, il rating di partenza si ricalcola nel database", async () => {
+    tabella("athlete_performance", [dichiarato]);
+    tabella("athlete_ratings", [rating(0)]);
+    tabella("results", []);
+    quandoRpc("save_performance", null);
+    mostraPagina(<Sport />);
+    expect(await screen.findByText(/si può correggere fino alla tua prima gara in quello sport/)).toBeTruthy();
+    expect((screen.getByLabelText("Min") as HTMLInputElement).value).toBe("35");
+    expect((screen.getByLabelText("Sec") as HTMLInputElement).value).toBe("00");
+    expect(pulsante("Nessuna modifica da salvare")).toBeDisabled();
+    // 35' invece di 25' sui 5 km: si corregge.
+    fireEvent.change(screen.getByLabelText("Min"), { target: { value: "25" } });
+    fireEvent.click(pulsante("Salva"));
+    await waitFor(() => expect(chiamate("save_performance")).toEqual([{ _run_distance_km: 5, _run_time_seconds: 25 * 60, _bike_wkg: null }]));
+    expect(await screen.findByText("Salvato.")).toBeTruthy();
+    // Lo sport non cambia: niente set_discipline, e niente fasce «Non lo so».
+    expect(funzioniChiamate()).toEqual(["save_performance"]);
+  });
+
+  it("dopo una gara che ha mosso il rating, o una gara corsa e pubblicata in quello sport, il tempo non si corregge più", async () => {
+    tabella("athlete_performance", [dichiarato]);
+    tabella("athlete_ratings", [rating(1)]);
+    tabella("results", []);
+    const { unmount } = mostraPagina(<Sport />);
+    expect(await screen.findByRole("button", { name: "Nessuna modifica da salvare" })).toBeDisabled();
+    expect(screen.queryByLabelText("Min")).toBeNull();
+    unmount();
+
+    tabella("athlete_ratings", [rating(0)]);
+    tabella("results", [{ user_id: "io", discipline: "run", status: "finished", state: "published" }]);
+    mostraPagina(<Sport />);
+    expect(await screen.findByRole("button", { name: "Nessuna modifica da salvare" })).toBeDisabled();
+    expect(screen.queryByLabelText("Min")).toBeNull();
+  });
+
+  it("aggiungere la bici chiede i W/kg come alla registrazione; la corsa, già corsa, tiene il suo tempo", async () => {
+    tabella("athlete_performance", [dichiarato]);
+    tabella("athlete_ratings", [rating(2)]);
+    tabella("results", []);
+    quandoRpc("save_performance", null);
+    quandoRpc("set_discipline", null);
+    mostraPagina(<Sport />);
+    fireEvent.click(await screen.findByRole("radio", { name: /Corsa e bici/ }));
+    expect(screen.queryByLabelText("Min")).toBeNull();
+    fireEvent.change(document.getElementById("wkg")!, { target: { value: "3,5" } });
+    fireEvent.click(pulsante("Salva"));
+    await waitFor(() => expect(chiamate("set_discipline")).toEqual([{ _discipline: "both" }]));
+    expect(chiamate("save_performance")).toEqual([{ _run_distance_km: 5, _run_time_seconds: 35 * 60, _bike_wkg: 3.5 }]);
+  });
+
+  it("la regola è quella del database: nessuna gara che ha mosso il rating, nessun risultato pubblicato da arrivato o ritirato", () => {
+    const r = [{ discipline: "run", rated_races: 0 }, { discipline: "bike", rated_races: 0 }];
+    expect(correctableSports(r, [])).toEqual(["run", "bike"]);
+    expect(correctableSports(r, [{ discipline: "bike", status: "dnf" }])).toEqual(["run"]);
+    // Non partito o squalificato: il tempo resta correggibile.
+    expect(correctableSports(r, [{ discipline: "run", status: "dns" }, { discipline: "run", status: "dsq" }])).toEqual(["run", "bike"]);
+    expect(correctableSports([{ discipline: "run", rated_races: 2 }], [])).toEqual([]);
   });
 });
 
