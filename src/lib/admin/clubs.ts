@@ -55,14 +55,16 @@ export const adminClubs = {
    * Takes the logo off a club (docs/sql/39), with a reason, then deletes its file from the public folder, as the captain's
    * change of logo does: whoever has the address of the picture stops seeing it. The path is read first (afterwards the
    * club has none); the file goes only once the database has said yes, and only a file of this club's own folder.
-   * Returns false when the file could not be deleted (the logo is off the club anyway).
+   * Returns false when the file could not be deleted: the logo is off the club anyway, nothing is undone.
    */
   async removeLogo(clubId: string, reason: string): Promise<boolean> {
     const path = (await rows<{ club_id: string; logo_path: string }>(fn("club_logos")).catch(() => [])).find((r) => r.club_id === clubId)?.logo_path ?? null;
     await run("admin_remove_club_logo", { _club_id: clubId, _reason: reason });
     if (!path || !path.startsWith(`${clubId}/`)) return path === null;
-    const { error } = await supabase.storage.from(CLUB_LOGOS).remove([path]).catch((e: unknown) => ({ error: e }));
-    return !error;
+    const { data, error } = await supabase.storage.from(CLUB_LOGOS).remove([path]).catch((e: unknown) => ({ data: null, error: e }));
+    // Storage answers with the files it deleted. Without the admin's right to read the folder (docs/sql/43) it deletes
+    // nothing and gives no error: an empty list.
+    return !error && (data?.length ?? 0) > 0;
   },
   async rename(clubId: string, name: string, reason: string): Promise<void> { await run("admin_rename_club", { _club_id: clubId, _name: name, _reason: reason }); },
   async setCaptain(clubId: string, userId: string, reason: string): Promise<void> { await run("admin_set_club_captain", { _club_id: clubId, _user_id: userId, _reason: reason }); },

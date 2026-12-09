@@ -62,7 +62,7 @@ export function AppScreens() {
       <div data-phones className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-10 [--s:0.66] [scrollbar-width:none] sm:[--s:0.7] lg:justify-center lg:gap-10 lg:overflow-visible lg:[--s:0.78] [&::-webkit-scrollbar]:hidden">
         {phones.map((screen, i) => (
           <figure key={i} data-phone={i === 1 ? "mid" : "side"} className="snap-center">
-            <Phone tab={i === 0 ? 0 : i === 1 ? 2 : 1} label={`${s.alt.split(":")[0]}: ${s.items[i]!.t}`}>{screen}</Phone>
+            <Phone tab={i === 0 ? 0 : i === 1 ? 2 : 1} label={`${s.one}: ${s.items[i]!.t}`}>{screen}</Phone>
             <figcaption className="mt-6 max-w-[calc(390px*var(--s))] text-center"><h3 className="text-xl font-semibold">{s.items[i]!.t}</h3><p className="mt-1 text-muted-foreground">{s.items[i]!.d}</p></figcaption>
           </figure>
         ))}

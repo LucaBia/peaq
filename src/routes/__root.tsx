@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
@@ -15,8 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLangProvider, useAppLang } from "@/lib/app/i18n";
 import { dict } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
-import { AppFrame, PrimaryButton } from "@/components/app/ui";
+import { AppFrame, ButtonLink, PrimaryButton } from "@/components/app/ui";
 import { LogoSymbol } from "@/components/peaq/logo";
 import { Toaster } from "@/components/ui/sonner";
 import { PageTitle } from "@/lib/app/pageTitle";
@@ -38,8 +36,6 @@ function Fallback({ children, actions }: { children: ReactNode; actions?: ReactN
   );
 }
 
-const homeCls = "flex h-14 w-full items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
 function NotFoundText() {
   const { t } = useAppLang();
   return (
@@ -47,7 +43,8 @@ function NotFoundText() {
       <p className="font-display text-7xl">404</p>
       <h1 className="mt-4 text-2xl font-bold tracking-tight">{t.common.notFound}</h1>
       <p className="mt-2 text-muted-foreground">{t.common.notFoundSub}</p>
-      <Link to="/" className={cn(homeCls, "mt-8")}>{t.common.home}</Link>
+      {/* The main button of the app, 64 px with the text at 20 (docs/08, voce 96), like «Riprova» of the crash page. */}
+      <ButtonLink to="/" className="mt-8">{t.common.home}</ButtonLink>
     </>
   );
 }

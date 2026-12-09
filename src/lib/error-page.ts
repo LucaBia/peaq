@@ -19,9 +19,9 @@ export function renderErrorPage(): string {
       h1 { font-size: 1.5rem; font-weight: 400; margin: 0 0 0.5rem; }
       p { color: #6b7080; font-size: 0.9375rem; margin: 0 0 2rem; }
       .actions { display: grid; gap: 0.5rem; }
-      button, a { display: flex; align-items: center; justify-content: center; border-radius: 999px; font: inherit; font-size: 1.125rem; font-weight: 400; cursor: pointer; text-decoration: none; }
-      button { min-height: 3.5rem; border: 0; background: #0c3ef2; color: #fff; }
-      a { min-height: 3rem; color: #0c3ef2; }
+      button, a { display: flex; align-items: center; justify-content: center; border-radius: 999px; font: inherit; font-weight: 400; cursor: pointer; text-decoration: none; }
+      button { min-height: 4rem; border: 0; background: #0c3ef2; color: #fff; font-size: 1.25rem; }
+      a { min-height: 3rem; color: #0c3ef2; font-size: 1rem; }
       a:hover { text-decoration: underline; }
       :focus-visible { outline: 2px solid #0c3ef2; outline-offset: 2px; }
     </style>
