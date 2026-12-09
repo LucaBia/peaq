@@ -553,6 +553,12 @@ const it = {
     requests: "Richieste di ingresso", bestLabel: "migliori {n} rating", finishesLabel1: "1 arrivo × {pts}", finishesLabel: "{n} arrivi × {pts}", scoreLabel: "punteggio club",
     scoreWait: "Il punteggio parte da {n} membri.",
     membersBy: "{n} · per rating", someHidden: "Alcuni membri hanno scelto di non comparire negli elenchi.", noRating: "senza rating",
+    // docs/sql/53: i numeri del club, i riepiloghi delle gare in bacheca e l'annuncio delle sfide.
+    numTitle: "I numeri del club", numSub: "Ultimi 6 mesi", numSubSport: "Ultimi 6 mesi · {sport}", numRaces: "gare finite", numRaces1: "gara finita", numKm: "{unit} in gara",
+    numPodiums: "podi", numPodium1: "podio", numEmpty: "Ancora nessuna gara insieme", rising: "In salita", risingGain: "+{n} in 30 giorni",
+    recapTag: "Riepilogo della gara", recapOf: "{n} di noi al traguardo", recapOf1: "1 di noi al traguardo", recapPodiums: "{n} podi", recapPodium1: "1 podio",
+    recapPoints: "+{p} punti club",
+    challengesTitle: "Sfide tra club", challengesSoon: "In arrivo", challengesBody: "Presto il tuo club potrà sfidarne un altro nella stessa gara.",
     youLine: "{league} · tu", countTop: "I primi {n} contano per il punteggio",
     memberMenu: "Azioni su {name}", since: "{role} · da {d}",
     act: { make_vice: "Nomina vice-capitano", remove_vice: "Togli il ruolo di vice", make_og: "Dai il titolo di membro storico", remove_og: "Togli il titolo di membro storico", make_captain: "Passa il ruolo di capitano", remove: "Rimuovi dal club" },
@@ -647,6 +653,8 @@ const it = {
     cancelBody: "Resta nella bacheca con il segno «Annullata», così chi aveva detto «Ci sono» lo sa.", cancelYes: "Sì, annulla", keep: "No, tienila",
     notFound: "Questa uscita non c'è più, oppure non sei nel club.", backToClub: "Torna al club",
     nextRace: "Prossima gara insieme", nextRace1: "1 membro iscritto", nextRaceN: "{n} membri iscritti", see: "Vedi",
+    // docs/sql/53: «Chi viene?», solo per i membri del club.
+    whoTitle: "Chi viene?", comeToo: "Vengo anch'io", youToo: "Ci sei anche tu", whoMore: "+{n}", whoHidden: "Non tutti gli iscritti compaiono nell'elenco.", whoBib: "pettorale {n}",
     err: {
       forbidden: "Solo capitano e vice possono farlo.", notFound: "Non c'è più: torna indietro e riapri la pagina.", closed: "L'uscita è già cominciata o è stata annullata.",
       tooMany: "Ci sono già 10 uscite in programma: aspetta che ne passi una.", clubNotActive: "Il club è sospeso o chiuso.", past: "Scegli un momento nel futuro, al massimo tra 90 giorni.",
@@ -1792,6 +1800,11 @@ const en: AppDict = {
     requests: "Join requests", bestLabel: "best {n} ratings", finishesLabel1: "1 finish × {pts}", finishesLabel: "{n} finishes × {pts}", scoreLabel: "club score",
     scoreWait: "The score starts from {n} members.",
     membersBy: "{n} · by rating", someHidden: "Some members chose not to appear in lists.", noRating: "no rating",
+    numTitle: "The club's numbers", numSub: "Last 6 months", numSubSport: "Last 6 months · {sport}", numRaces: "races finished", numRaces1: "race finished", numKm: "{unit} raced",
+    numPodiums: "podiums", numPodium1: "podium", numEmpty: "No races together yet", rising: "On the rise", risingGain: "+{n} in 30 days",
+    recapTag: "Race recap", recapOf: "{n} of us at the finish", recapOf1: "1 of us at the finish", recapPodiums: "{n} podiums", recapPodium1: "1 podium",
+    recapPoints: "+{p} club points",
+    challengesTitle: "Club challenges", challengesSoon: "Coming soon", challengesBody: "Soon your club will be able to challenge another one in the same race.",
     youLine: "{league} · you", countTop: "Top {n} count for the club score",
     memberMenu: "Actions on {name}", since: "{role} · joined {d}",
     act: { make_vice: "Make vice-captain", remove_vice: "Remove the vice role", make_og: "Give the OG member title", remove_og: "Remove OG member title", make_captain: "Pass the captain role", remove: "Remove from club" },
@@ -1886,6 +1899,7 @@ const en: AppDict = {
     cancelBody: "It stays on the board marked «Cancelled», so whoever said «I'm in» knows.", cancelYes: "Yes, cancel", keep: "No, keep it",
     notFound: "This outing is gone, or you are not in the club.", backToClub: "Back to the club",
     nextRace: "Next race together", nextRace1: "1 member in", nextRaceN: "{n} members in", see: "View",
+    whoTitle: "Who's coming?", comeToo: "I'm coming too", youToo: "You're in too", whoMore: "+{n}", whoHidden: "Not everyone who registered is in the list.", whoBib: "bib {n}",
     err: {
       forbidden: "Only the captain and the vice can do this.", notFound: "It's gone: go back and open the page again.", closed: "The outing has already started or was cancelled.",
       tooMany: "There are already 10 outings planned: wait for one to pass.", clubNotActive: "The club is suspended or closed.", past: "Pick a moment in the future, at most 90 days ahead.",

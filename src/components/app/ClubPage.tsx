@@ -1,16 +1,17 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronRight, Loader2, MoreHorizontal, Pin, Plus, Settings } from "lucide-react";
+import { Check, ChevronRight, Flag, Loader2, MoreHorizontal, Pin, Plus, Settings, TrendingUp } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import {
-  clubError, clubHex, clubLink, memberActions, membersMissing, POST_MAX, REPORT_REASONS, postWhen, shareOrCopy, thousands,
-  type ClubDetail, type ClubErrorKey, type ClubInvite, type ClubMember, type ClubPost, type ClubRequest, type MemberAction, type RankSport, type ReportReason,
+  boardFeed, clubError, clubHex, clubLink, memberActions, membersMissing, numbersEmpty, POST_MAX, REPORT_REASONS, postWhen, shareOrCopy, shortDay, thousands,
+  type ClubDetail, type ClubErrorKey, type ClubInvite, type ClubMember, type ClubNumbers, type ClubPost, type ClubRecap, type ClubRequest, type MemberAction, type RankSport, type ReportReason,
 } from "@/lib/app/clubs";
 import { clubCoverUrl } from "@/lib/app/clubLogos";
-import { fmt, useAppLang } from "@/lib/app/i18n";
-import type { ClubEvents, NextRace, Outing } from "@/lib/app/outings";
+import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
+import type { ClubEvents, NextRace, NextRaceWho, Outing } from "@/lib/app/outings";
 import { initials } from "@/lib/app/rankings";
 import { leagueColorVar, leagueInk, LEAGUE_TEXT } from "@/lib/app/rating";
+import { useUnits } from "@/lib/app/units";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { ClubEventsTab, clubTint, NextRaceCard, OutingCards } from "./ClubOutings";
@@ -38,6 +39,70 @@ function Person({ name, league, className }: { name: string; league?: string | n
 }
 
 /**
+ * «I numeri del club» (docs/sql/53): races finished, km raced and podiums of today's members in the last 6 months, for
+ * the sport of the page, and «In salita», the member whose rating grew most in the last 30 days. With nothing yet, one
+ * line instead of four zeros. Rank and points of the club stay in the header: here only what is not there.
+ */
+function NumbersCard({ numbers, club, meId, athleteLinks }: { numbers: ClubNumbers; club: ClubDetail; meId: string; athleteLinks: boolean }) {
+  const { t, lang } = useAppLang();
+  const tc = t.club;
+  const u = useUnits(lang);
+  const hex = clubHex(club.color);
+  const cell = (n: ReactNode, label: string) => <div className="flex min-w-0 flex-col-reverse"><dt className="truncate text-xs text-muted-foreground">{label}</dt><dd className="text-[1.375rem] font-semibold leading-tight tabular-nums">{n}</dd></div>;
+  const up = numbers.rising;
+  return (
+    <section className={cn(clubCard, "px-5 py-4")}>
+      <div className="flex flex-wrap items-baseline gap-x-2"><h3 className={clubLabel} style={{ color: hex }}>{tc.numTitle}</h3><p className="text-xs text-muted-foreground">{club.sport === "both" ? fmt(tc.numSubSport, { sport: t.ev[club.discipline] }) : tc.numSub}</p></div>
+      {numbersEmpty(numbers) ? <p className="mt-1 text-[0.9375rem] text-muted-foreground">{tc.numEmpty}</p> : (
+        <>
+          <dl className="mt-2 grid grid-cols-3 gap-2">
+            {cell(numbers.races, numbers.races === 1 ? tc.numRaces1 : tc.numRaces)}
+            {cell(u.distanceNumber(numbers.km), fmt(tc.numKm, { unit: u.units.distance }))}
+            {cell(numbers.podiums, numbers.podiums === 1 ? tc.numPodium1 : tc.numPodiums)}
+          </dl>
+          {up && (
+            <p className="mt-2 flex min-h-11 items-center gap-2 border-t text-[0.9375rem]">
+              <TrendingUp className="size-4 shrink-0" style={{ color: hex }} aria-hidden />
+              <span className="shrink-0 text-muted-foreground">{tc.rising}</span>
+              <AthleteLink id={up.userId} on={athleteLinks && up.userId !== meId} className="flex min-h-11 min-w-0 items-center font-medium focus-visible:outline-2 focus-visible:outline-ring"><span className="truncate">{up.username}</span></AthleteLink>
+              <span className="ml-auto shrink-0 font-semibold tabular-nums">{fmt(tc.risingGain, { n: up.gain })}</span>
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The recap of a race on the board (docs/sql/53): made by the app from the published results, not written by anyone.
+ * No author, no «…» (it can't be reported, hidden or deleted): the whole card opens the ranking of the race. Only who
+ * went on the podium is named, never a time.
+ */
+function RecapCard({ recap, hex }: { recap: ClubRecap; hex: string }) {
+  const { t, lang } = useAppLang();
+  const tc = t.club;
+  const line = [
+    recap.finishers === 1 ? tc.recapOf1 : fmt(tc.recapOf, { n: recap.finishers }),
+    recap.podiums > 0 ? (recap.podiums === 1 ? tc.recapPodium1 : fmt(tc.recapPodiums, { n: recap.podiums })) : null,
+    recap.points > 0 ? fmt(tc.recapPoints, { p: recap.points }) : null,
+  ].filter(Boolean).join(" · ");
+  return (
+    <li>
+      <Link to="/app/events/$eventId/ranking" params={{ eventId: recap.eventId }} className="flex items-center gap-3 rounded-3xl p-4 pl-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={clubTint(hex)}>
+        <span className="min-w-0 flex-1">
+          <span className={cn(clubLabel, "flex items-center gap-1.5")} style={{ color: hex }}><Flag className="size-3 shrink-0" aria-hidden /><span className="truncate">{tc.recapTag} · {shortDay(recap.startsAt, lang)}</span></span>
+          <span className="mt-0.5 block truncate text-lg font-medium">{recap.title}</span>
+          <span className="block text-[0.8125rem] text-muted-foreground">{line}</span>
+          {recap.podium.length > 0 && <span className="mt-1 block break-words text-[0.9375rem]">{recap.podium.map((p) => `${ordinal(p.place, lang)} ${p.username}`).join(" · ")}</span>}
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      </Link>
+    </li>
+  );
+}
+
+/**
  * The page of a club (Figma G3 captain, G3b under 3 members, G4 ranking, G5b member actions, G6 visitor, G6b request
  * sent, G10 leave, G12 options). `members` and `posts` undefined = not read yet, or not readable when their retry is given.
  * On the board also the next race with at least 2 members and, for members, the next club outing (docs/sql/26): undefined
@@ -45,13 +110,18 @@ function Person({ name, league, className }: { name: string; league?: string | n
  * is not a member can open: `events` undefined = not read yet, null = can't be read now.
  * On top the cover picture when the club has one (the name stays below it, on the club colour); under the name the
  * short description.
+ * From docs/sql/53, all three hidden while they can't be read (undefined or null): `numbers` («I numeri del club», on
+ * top of the board), `recaps` (the recaps of the races, mixed with the posts by date under the pinned ones) and
+ * `raceWho` («Chi viene?» in the next race together, members only). At the bottom of the ranking tab the notice of the
+ * challenges between clubs: only an announcement.
  */
-export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab, onSport, onMembersRetry, onPostsRetry, athleteLinks = true, actions, outings, nextRace, onGoing, events }: {
+export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab, onSport, onMembersRetry, onPostsRetry, athleteLinks = true, actions, outings, nextRace, onGoing, events, numbers, recaps, raceWho }: {
   club: ClubDetail; meId: string; /** The athlete is in another club: joining this one is not offered. */ inOtherClub: boolean;
   members: ClubMember[] | undefined; posts: ClubPost[] | undefined; tab: ClubTab; onTab: (t: ClubTab) => void; onSport: (s: RankSport) => void;
   onMembersRetry?: (() => void) | undefined; onPostsRetry?: (() => void) | undefined; athleteLinks?: boolean; actions: ClubActions;
   outings?: Outing[] | undefined; nextRace?: NextRace | null | undefined; onGoing?: ((o: Outing, going: boolean) => Promise<unknown>) | undefined;
   events?: ClubEvents | null | undefined;
+  numbers?: ClubNumbers | null | undefined; recaps?: ClubRecap[] | null | undefined; raceWho?: NextRaceWho | null | undefined;
 }) {
   const { t, lang } = useAppLang();
   const tc = t.club;
@@ -86,6 +156,24 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
   // On the board only the next outing still on (the others are in «Eventi»).
   const nextOuting = (outings ?? []).find((o) => o.status === "scheduled") ?? outings?.[0];
   const shown = members ?? [], faces = shown.slice(0, 4);
+  // Posts and recaps of the races in one list; the recaps only for who reads the board.
+  const feed = posts ? boardFeed(posts, club.boardOpen ? recaps ?? [] : []) : [];
+
+  // A post of the board (the recaps of the races are drawn by RecapCard).
+  const postItem = (p: ClubPost) => (
+    <li key={p.id} className="rounded-3xl border-[1.5px] p-4" style={p.pinned ? { borderColor: hex } : undefined}>
+      <div className="flex items-center gap-3">
+        <Person name={p.author ?? "?"} className="size-10 border-0 text-sm" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium">{p.author ?? tc.roles[p.authorRole ?? "member"]}</p>
+          <p className="truncate text-xs text-muted-foreground">{[p.authorRole ? tc.roles[p.authorRole] : tc.exMember, postWhen(p.createdAt, lang, tc.ago)].join(" · ")}</p>
+        </div>
+        {p.pinned && <span className={cn(clubLabel, "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-white")} style={{ background: hex }}><Pin className="size-3" aria-hidden />{tc.pinned}</span>}
+        <button type="button" onClick={() => { setError(null); setSheet({ k: "post", p }); }} aria-label={tc.postMenu} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>
+      </div>
+      <p className="mt-3 whitespace-pre-line break-words text-[0.9375rem] leading-relaxed">{p.body}</p>
+    </li>
+  );
 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
@@ -160,7 +248,8 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           <>
             {!isMember && <p className="px-2 text-[0.8125rem] text-muted-foreground">{club.requested ? tc.requestSentNote : club.entry === "open" ? tc.openNote : club.entry === "request" ? tc.requestNote : tc.inviteNote}</p>}
             {!isMember && club.requested && <button type="button" disabled={!!busy} onClick={() => run("cancel", actions.cancelRequest)} className="flex min-h-11 items-center px-2 text-sm font-medium text-primary disabled:opacity-60">{tc.cancelRequest}</button>}
-            {club.boardOpen && nextRace && <NextRaceCard race={nextRace} color={club.color} />}
+            {numbers && <NumbersCard numbers={numbers} club={club} meId={meId} athleteLinks={athleteLinks} />}
+            {club.boardOpen && nextRace && <NextRaceCard race={nextRace} color={club.color} who={isMember ? raceWho : null} athleteLinks={athleteLinks} />}
             {isMember && nextOuting && onGoing && (
               <>
                 <OutingCards clubId={club.id} color={club.color} outings={[nextOuting]} manages={manages} onGoing={onGoing} noNew />
@@ -174,23 +263,10 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
             )}
             {!club.boardOpen ? <section className={cn(clubCard, "p-5")}><h3 className="text-lg font-semibold">{tc.membersOnly}</h3><p className="mt-1 text-sm text-muted-foreground">{tc.membersOnlySub}</p></section>
               : !posts ? (onPostsRetry ? <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onPostsRetry}>{t.common.retry}</PrimaryButton></div> : <Spinner />)
-              : posts.length === 0 ? <section className={cn(clubCard, "p-5")}><h3 className="text-lg font-semibold">{tc.noPosts}</h3><p className="mt-1 text-sm text-muted-foreground">{manages ? tc.noPostsCaptain : tc.noPostsMember}</p></section>
+              : feed.length === 0 ? <section className={cn(clubCard, "p-5")}><h3 className="text-lg font-semibold">{tc.noPosts}</h3><p className="mt-1 text-sm text-muted-foreground">{manages ? tc.noPostsCaptain : tc.noPostsMember}</p></section>
               : (
                 <ul className="space-y-3">
-                  {posts.map((p) => (
-                    <li key={p.id} className="rounded-3xl border-[1.5px] p-4" style={p.pinned ? { borderColor: hex } : undefined}>
-                      <div className="flex items-center gap-3">
-                        <Person name={p.author ?? "?"} className="size-10 border-0 text-sm" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium">{p.author ?? tc.roles[p.authorRole ?? "member"]}</p>
-                          <p className="truncate text-xs text-muted-foreground">{[p.authorRole ? tc.roles[p.authorRole] : tc.exMember, postWhen(p.createdAt, lang, tc.ago)].join(" · ")}</p>
-                        </div>
-                        {p.pinned && <span className={cn(clubLabel, "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-white")} style={{ background: hex }}><Pin className="size-3" aria-hidden />{tc.pinned}</span>}
-                        <button type="button" onClick={() => { setError(null); setSheet({ k: "post", p }); }} aria-label={tc.postMenu} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>
-                      </div>
-                      <p className="mt-3 whitespace-pre-line break-words text-[0.9375rem] leading-relaxed">{p.body}</p>
-                    </li>
-                  ))}
+                  {feed.map((item) => (item.kind === "recap" ? <RecapCard key={`recap-${item.recap.eventId}`} recap={item.recap} hex={hex} /> : postItem(item.post)))}
                 </ul>
               )}
           </>
@@ -250,6 +326,11 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
               ) : <ol className={cn(clubCard, "divide-y px-4")}>{shown.map(row)}</ol>;
             })()}
             {members && members.length < club.members && <p className="px-2 text-[0.8125rem] text-muted-foreground">{tc.someHidden}</p>}
+            {/* Challenges between clubs: only the announcement, nothing to tap. */}
+            <section className={cn(clubCard, "px-5 py-4")}>
+              <div className="flex items-center gap-2"><h3 className="text-[1.0625rem] font-medium">{tc.challengesTitle}</h3><span className={cn(clubLabel, "rounded-full bg-muted px-2.5 py-1")}>{tc.challengesSoon}</span></div>
+              <p className="mt-1 text-sm text-muted-foreground">{tc.challengesBody}</p>
+            </section>
           </>
         )}
       </div>

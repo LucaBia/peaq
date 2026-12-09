@@ -96,6 +96,45 @@ export type ClubPost = { id: string; authorId: string | null; author: string | n
 export type ClubPostDb = { id: string; author_id: string | null; author_username: string | null; author_role: string | null; body: string; pinned: boolean; created_at: string; can_delete: boolean };
 export const toClubPost = (r: ClubPostDb): ClubPost => ({ id: r.id, authorId: r.author_id, author: r.author_username, authorRole: r.author_role as ClubRole | null, body: r.body, pinned: !!r.pinned, createdAt: r.created_at, canDelete: !!r.can_delete });
 
+/**
+ * «I numeri del club» (docs/sql/53): what today's members did in the races of the last 6 months, in one sport, and the
+ * member whose rating grew most in the last 30 days (null when nobody the reader may see went up).
+ */
+export type ClubNumbers = { races: number; km: number; podiums: number; rising: { userId: string; username: string; gain: number } | null };
+export type ClubNumbersDb = { races?: number | null; km?: number | string | null; podiums?: number | null; rising?: { user_id: string; username: string | null; gain: number } | null };
+export const toClubNumbers = (d: ClubNumbersDb): ClubNumbers => ({
+  races: d.races ?? 0, km: Number(d.km ?? 0) || 0, podiums: d.podiums ?? 0,
+  rising: d.rising && d.rising.username && d.rising.gain > 0 ? { userId: d.rising.user_id, username: d.rising.username, gain: d.rising.gain } : null,
+});
+/** Nothing to show yet: the card says so in one line instead of four zeros. */
+export const numbersEmpty = (n: ClubNumbers) => n.races === 0 && n.km === 0 && n.podiums === 0 && !n.rising;
+
+/**
+ * The recap of a race on the board (docs/sql/53): computed by the database from the published results, never a post.
+ * `finishers`: today's members who finished; `points`: what the race gave to the club score; `podium`: only who the
+ * reader may see. Never a time.
+ */
+export type ClubRecap = { eventId: string; title: string; startsAt: string; finishers: number; podiums: number; points: number; podium: { userId: string; username: string; place: number }[] };
+export type ClubRecapDb = {
+  event_id: string; title: string; starts_at: string; finishers?: number | null; podiums?: number | null; points?: number | null;
+  podium?: { user_id: string; username: string | null; place: number }[] | null;
+};
+export const toClubRecap = (r: ClubRecapDb): ClubRecap => ({
+  eventId: r.event_id, title: r.title, startsAt: r.starts_at, finishers: r.finishers ?? 0, podiums: r.podiums ?? 0, points: r.points ?? 0,
+  podium: (r.podium ?? []).filter((p) => p.username).map((p) => ({ userId: p.user_id, username: p.username!, place: p.place })),
+});
+/** One thing on the board: a post written by captain or vice, or the recap of a race. */
+export type BoardItem = { kind: "post"; post: ClubPost } | { kind: "recap"; recap: ClubRecap };
+/**
+ * The board in the order it is shown: the pinned posts on top (as the database gives them), then posts and recaps
+ * together, newest first (a post by when it was written, a recap by the day of the race).
+ */
+export function boardFeed(posts: ClubPost[], recaps: ClubRecap[]): BoardItem[] {
+  const at = (i: BoardItem) => Date.parse(i.kind === "post" ? i.post.createdAt : i.recap.startsAt) || 0;
+  const rest: BoardItem[] = [...posts.filter((p) => !p.pinned).map((post): BoardItem => ({ kind: "post", post })), ...recaps.map((recap): BoardItem => ({ kind: "recap", recap }))];
+  return [...posts.filter((p) => p.pinned).map((post): BoardItem => ({ kind: "post", post })), ...rest.sort((a, b) => at(b) - at(a))];
+}
+
 export type ClubRequest = { id: string; userId: string; username: string; league: League | null; rating: number | null; racesDone: number; createdAt: string };
 type ClubRequestDb = { id: string; user_id: string; username: string | null; league: string | null; rating: number | null; races_done: number; created_at: string };
 
@@ -292,6 +331,19 @@ export const clubsService = {
   },
   async members(clubId: string, sport?: RankSport): Promise<ClubMember[]> { return (await rows<ClubMemberDb>(fn("club_member_ranking"), { _club_id: clubId, _discipline: sport ?? null })).map(toClubMember); },
   async board(clubId: string): Promise<ClubPost[]> { return (await rows<ClubPostDb>(fn("club_board"), { _club_id: clubId })).map(toClubPost); },
+  /**
+   * «I numeri del club» (docs/sql/53), for the sport of the page. null when the club is not active. Before script 53
+   * the call fails: the page just doesn't show the card.
+   */
+  async numbers(clubId: string, sport?: RankSport): Promise<ClubNumbers | null> {
+    const d = await run("club_numbers", { _club_id: clubId, _discipline: sport ?? null });
+    return d ? toClubNumbers(d as ClubNumbersDb) : null;
+  },
+  /** The recaps of the races for the board (docs/sql/53): the last 10 of the last 6 months. null for who can't read the board. */
+  async recaps(clubId: string): Promise<ClubRecap[] | null> {
+    const d = await run("club_race_recaps", { _club_id: clubId, _discipline: null });
+    return Array.isArray(d) ? (d as ClubRecapDb[]).map(toClubRecap) : null;
+  },
   async requests(clubId: string): Promise<ClubRequest[]> {
     return (await rows<ClubRequestDb>(fn("club_requests"), { _club_id: clubId })).map((r) => ({ id: r.id, userId: r.user_id, username: r.username ?? "", league: r.league as League | null, rating: r.rating, racesDone: r.races_done, createdAt: r.created_at }));
   },

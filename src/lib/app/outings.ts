@@ -63,6 +63,22 @@ export const toOutingDetail = (d: OutingDetailDb): OutingDetail => ({
 export type NextRace = { eventId: string; title: string; startsAt: string; members: number; meIn: boolean };
 type NextRaceDb = { event_id: string; title: string; starts_at: string; members: number; me_in: boolean };
 
+/**
+ * «Chi viene?» (docs/sql/53), for the members of the club only: who has a place in the next race together, as the other
+ * members may see them (never who hid their next race, a profile that is not public, a block, a suspended account), and
+ * whether the reader could sign up now. `members` is the same number as `NextRace`: it can be more than the list.
+ */
+export type RacePerson = { userId: string; username: string; bib: number | null; league: League | null; isMe: boolean };
+export type NextRaceWho = { eventId: string; members: number; meIn: boolean; signupOpen: boolean; people: RacePerson[] };
+export type NextRaceWhoDb = {
+  event_id: string; members?: number | null; me_in?: boolean | null; signup_open?: boolean | null;
+  people?: { user_id: string; username: string | null; bib: number | null; league: string | null; is_me: boolean | null }[] | null;
+};
+export const toNextRaceWho = (d: NextRaceWhoDb): NextRaceWho => ({
+  eventId: d.event_id, members: d.members ?? 0, meIn: !!d.me_in, signupOpen: !!d.signup_open,
+  people: (d.people ?? []).filter((p) => p.username).map((p) => ({ userId: p.user_id, username: p.username!, bib: p.bib ?? null, league: (p.league as League | null) ?? null, isMe: !!p.is_me })),
+});
+
 /** What the form of an outing holds. `when` is the day and time as on a clock in Italy, «2026-11-12T19:00». */
 export type OutingInput = { title: string; when: string; meetingPoint: string; details: string; sport: RankSport; route: string };
 export type OutingNeed = "title" | "when" | "past" | "far" | "place" | "details" | "route";
@@ -145,5 +161,10 @@ export const outingsService = {
   async nextRace(clubId: string): Promise<NextRace | null> {
     const d = (await run("club_next_race", { _club_id: clubId })) as NextRaceDb | null;
     return d ? { eventId: d.event_id, title: d.title, startsAt: d.starts_at, members: d.members, meIn: !!d.me_in } : null;
+  },
+  /** «Chi viene?» (docs/sql/53): null for who is not a member, or with no race together. Before script 53 the call fails and the card stays as it was. */
+  async nextRaceWho(clubId: string): Promise<NextRaceWho | null> {
+    const d = await run("club_next_race_members", { _club_id: clubId });
+    return d ? toNextRaceWho(d as NextRaceWhoDb) : null;
   },
 };

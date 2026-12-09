@@ -37,6 +37,11 @@ function Page() {
   // run yet, no network) a member still gets the outings read above, the others a line that says so: never an error.
   const events = useQuery({ queryKey: ["clubs", "events", clubId], queryFn: () => outingsService.events(clubId), enabled: active && tab === "events", retry: false });
   const eventsShown = events.data ?? (events.isLoading ? undefined : outings.data ? { member: true, upcoming: outings.data, past: [] } : outings.isLoading ? undefined : null);
+  // The club's numbers, the recaps of the races and «Chi viene?» (docs/sql/53): if they can't be read (script not run yet,
+  // no network) the page stays as it was, without them and without an error.
+  const numbers = useQuery({ queryKey: ["clubs", "numbers", clubId, discipline ?? null], queryFn: () => clubsService.numbers(clubId, discipline), enabled: active && tab === "board", retry: false });
+  const recaps = useQuery({ queryKey: ["clubs", "recaps", clubId], queryFn: () => clubsService.recaps(clubId), enabled: active && tab === "board" && !!club.data?.boardOpen, retry: false });
+  const raceWho = useQuery({ queryKey: ["clubs", "next-race-who", clubId, user.id], queryFn: () => outingsService.nextRaceWho(clubId), enabled: active && tab === "board" && club.data?.myRole != null, retry: false });
   const refresh = () => qc.invalidateQueries({ queryKey: ["clubs"] });
   const go = (next: { tab?: "board" | "events" | "ranking"; sport?: "run" | "bike" }) => nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab, ...(sport ? { sport } : {}), ...next }, replace: true });
 
@@ -65,6 +70,7 @@ function Page() {
       members={members.data} onMembersRetry={members.isError && !members.data ? () => members.refetch() : undefined}
       posts={posts.data} onPostsRetry={posts.isError && !posts.data ? () => posts.refetch() : undefined}
       tab={tab} onTab={(v) => go({ tab: v })} onSport={(s) => go({ sport: s })} actions={actions}
-      outings={outings.data} nextRace={nextRace.data} onGoing={(o, going) => after(outingsService.setGoing(o.id, going))} events={eventsShown} />
+      outings={outings.data} nextRace={nextRace.data} onGoing={(o, going) => after(outingsService.setGoing(o.id, going))} events={eventsShown}
+      numbers={numbers.data} recaps={recaps.data} raceWho={raceWho.data} />
   );
 }

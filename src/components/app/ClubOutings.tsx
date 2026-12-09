@@ -6,10 +6,10 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
 import {
   eventAsOuting, OUTING_DETAILS_MAX, OUTING_PLACE_MAX, OUTING_TITLE_MAX, outingDay, outingError, outingNeed, outingWhen,
-  type ClubEvent, type ClubEvents, type NextRace, type Outing, type OutingDetail, type OutingErrorKey, type OutingInput,
+  type ClubEvent, type ClubEvents, type NextRace, type NextRaceWho, type Outing, type OutingDetail, type OutingErrorKey, type OutingInput, type RacePerson,
 } from "@/lib/app/outings";
 import { initials } from "@/lib/app/rankings";
-import { LEAGUE_TEXT } from "@/lib/app/rating";
+import { leagueColorVar, leagueInk, LEAGUE_TEXT } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { clubCard, clubLabel } from "./Clubs";
@@ -24,20 +24,62 @@ export const clubTint = (hex: string) => ({ background: `color-mix(in srgb, ${he
 const tint = clubTint;
 const pill = "flex h-11 min-w-24 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** «Prossima gara insieme» (Figma G3, G6): the first race ahead with at least 2 members. «Ci sei» when I have a place, otherwise «Vedi». */
-export function NextRaceCard({ race, color }: { race: NextRace; color: string }) {
+/** How many people «Chi viene?» lists before «+N». */
+const WHO_MAX = 8;
+/** The bib number on a small tile in the colour of the league (black text on the light leagues, white on Cresta and PEAQ); the initials without a bib. */
+function BibChip({ p, label }: { p: RacePerson; label: string }) {
+  return (
+    <span className={cn("flex h-7 min-w-9 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-semibold tabular-nums", !p.league && "bg-muted")}
+      style={p.league ? { background: leagueColorVar(p.league), color: leagueInk(p.league) } : undefined}>
+      {p.bib != null ? <><span className="sr-only">{fmt(label, { n: p.bib })}</span><span aria-hidden>{p.bib}</span></> : <span aria-hidden>{initials(p.username)}</span>}
+    </span>
+  );
+}
+
+/**
+ * «Prossima gara insieme» (Figma G3, G6): the first race ahead with at least 2 members. «Ci sei» when I have a place,
+ * otherwise «Vedi». For the members of the club also «Chi viene?» (docs/sql/53): `who` lists the members with a place,
+ * as the others may see them, and the button becomes «Vengo anch'io» while I could still sign up (it only opens the page
+ * of the race) or «Ci sei anche tu». Without `who` (not a member, script 53 not run, another race) the card stays as it was.
+ */
+export function NextRaceCard({ race, color, who, athleteLinks = true }: { race: NextRace; color: string; who?: NextRaceWho | null | undefined; athleteLinks?: boolean }) {
   const { t, lang } = useAppLang();
   const to = t.outing;
   const hex = clubHex(color);
+  const list = who && who.eventId === race.eventId ? who : null;
+  const meIn = list ? list.meIn : race.meIn;
+  const label = list ? (meIn ? to.youToo : list.signupOpen ? to.comeToo : to.see) : meIn ? to.youreIn : to.see;
+  // Full colour for what I can do or did before script 53; «Ci sei anche tu» is a state, drawn as the «Ci sei» of an outing.
+  const look = list && meIn ? "outline" : meIn || list?.signupOpen ? "full" : "plain";
+  const more = list ? list.people.length - WHO_MAX : 0;
   return (
-    <section className="flex items-center gap-3 rounded-3xl p-4 pl-5" style={tint(hex)}>
-      <div className="min-w-0 flex-1">
-        <p className={clubLabel} style={{ color: hex }}>{to.nextRace}</p>
-        <h3 className="mt-0.5 truncate text-lg font-medium">{race.title}</h3>
-        <p className="truncate text-[0.8125rem] text-muted-foreground">{[outingDay(race.startsAt, lang), race.members === 1 ? to.nextRace1 : fmt(to.nextRaceN, { n: race.members })].join(" · ")}</p>
+    <section className="rounded-3xl p-4 pl-5" style={tint(hex)}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className={clubLabel} style={{ color: hex }}>{to.nextRace}</p>
+          <h3 className="mt-0.5 truncate text-lg font-medium">{race.title}</h3>
+          <p className="truncate text-[0.8125rem] text-muted-foreground">{[outingDay(race.startsAt, lang), race.members === 1 ? to.nextRace1 : fmt(to.nextRaceN, { n: race.members })].join(" · ")}</p>
+        </div>
+        <Link to="/app/events/$eventId" params={{ eventId: race.eventId }} className={cn(pill, look === "full" ? "text-white" : "border-[1.5px] bg-background")}
+          style={look === "full" ? { background: hex } : look === "outline" ? { borderColor: hex, color: hex } : undefined}
+          aria-label={`${label}: ${race.title}`}>{label}</Link>
       </div>
-      <Link to="/app/events/$eventId" params={{ eventId: race.eventId }} className={cn(pill, race.meIn ? "text-white" : "border-[1.5px] bg-background")} style={race.meIn ? { background: hex } : undefined}
-        aria-label={`${race.meIn ? to.youreIn : to.see}: ${race.title}`}>{race.meIn ? to.youreIn : to.see}</Link>
+      {list && list.people.length > 0 && (
+        <div className="mt-3 border-t border-black/10 pt-2">
+          <h4 className={cn(clubLabel, "text-muted-foreground")}>{to.whoTitle}</h4>
+          <ul className="flex flex-wrap gap-x-4">
+            {list.people.slice(0, WHO_MAX).map((p) => (
+              <li key={p.userId} className="min-w-0">
+                <AthleteLink id={p.userId} on={athleteLinks && !p.isMe} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  <BibChip p={p} label={to.whoBib} /><span className="truncate text-[0.9375rem] font-medium">{p.isMe ? `${p.username} (${to.you})` : p.username}</span>
+                </AthleteLink>
+              </li>
+            ))}
+            {more > 0 && <li className="flex min-h-11 items-center text-[0.9375rem] text-muted-foreground tabular-nums">{fmt(to.whoMore, { n: more })}</li>}
+          </ul>
+          {list.people.length < list.members && <p className="text-xs text-muted-foreground">{to.whoHidden}</p>}
+        </div>
+      )}
     </section>
   );
 }
