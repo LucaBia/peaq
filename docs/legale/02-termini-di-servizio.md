@@ -2,7 +2,7 @@
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 
-Ultimo aggiornamento: 2 dicembre 2026
+Ultimo aggiornamento: 9 dicembre 2026
 
 Questi termini regolano l'uso del sito peaqrace.com e dell'app PEAQ Race (insieme, «PEAQ»). Creando un account li accetti. Insieme a questi termini valgono il **Regolamento delle gare** (allegato A) e l'**Informativa sulla privacy**.
 
@@ -29,7 +29,7 @@ PEAQ non registra i tuoi allenamenti e non è un servizio medico.
 - Scegli un **numero di pettorale** alla registrazione. È tuo finché hai l'account e nessun altro può usarlo. Non si può cedere né vendere.
 - I numeri da 1 a 100 sono assegnati da PEAQ (per esempio come premio della Tappa 20).
 - Il **nome utente** è quello che vedono gli altri. Deve avere da 3 a 20 caratteri tra lettere, numeri, punto e trattino basso, ed è unico. Non può essere offensivo, ingannevole o imitare un'altra persona. Una volta scelto non si cambia.
-- Se elimini l'account il numero resta bloccato per un anno, poi torna libero.
+- Se elimini l'account il numero torna libero subito e un altro atleta lo può scegliere.
 
 ## 5. Gare e iscrizioni
 
@@ -95,7 +95,7 @@ Se ti iscrivi e non vieni senza annullare, è un'assenza. Dopo la prima ti avvis
 
 - I contenuti che pubblichi (messaggi nella chat, post e nome del club, logo) restano tuoi. Ci dai il permesso, gratuito e valido finché restano pubblicati, di mostrarli nell'app agli utenti a cui sono destinati.
 - È vietato: insultare, minacciare, molestare o discriminare; pubblicare contenuti illegali, sessuali, violenti o che violano diritti altrui; spam e pubblicità; fingersi un'altra persona; imbrogliare (scorciatoie, aiuti esterni, risultati falsi, account multipli, tempi dichiarati falsi per partire in una lega più bassa).
-- **Non tolleriamo** contenuti offensivi né comportamenti abusivi. Puoi **segnalare** e **bloccare** utenti, messaggi, post e club. Esaminiamo le segnalazioni entro 24 ore e rimuoviamo i contenuti che violano questi termini.
+- **Non tolleriamo** contenuti offensivi né comportamenti abusivi. Puoi **segnalare** e **bloccare** utenti, messaggi, post e club. Esaminiamo le segnalazioni entro 48 ore e rimuoviamo i contenuti che violano questi termini.
 - Se violi questi termini possiamo rimuovere contenuti, squalificarti da una gara, sospendere o chiudere il tuo account. Nei casi meno gravi ti avvisiamo prima. Puoi chiederci di riesaminare la decisione scrivendo a peaqrace@gmail.com.
 
 ## 13. Foto e video delle gare

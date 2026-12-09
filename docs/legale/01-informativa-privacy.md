@@ -2,7 +2,7 @@
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 
-Ultimo aggiornamento: 8 dicembre 2026
+Ultimo aggiornamento: 9 dicembre 2026
 
 Questa informativa spiega quali dati personali raccogliamo quando usi il sito peaqrace.com e l'app PEAQ Race (insieme, «PEAQ»), perché li usiamo, con chi li condividiamo, per quanto tempo li teniamo e quali sono i tuoi diritti. È scritta ai sensi degli articoli 13 e 14 del Regolamento (UE) 2016/679 («GDPR») e del Codice privacy italiano (D.lgs. 196/2003).
 
@@ -76,7 +76,7 @@ PEAQ è un gioco tra atleti: alcune informazioni sono pubbliche per tutti gli ut
 
 | Sempre visibile agli altri utenti | Visibile, ma lo puoi nascondere | Mai visibile agli altri |
 |---|---|---|
-| Nome utente, numero e colore del pettorale, città, club, rating, lega, Tappa, risultati e posizione nelle classifiche | Nome e cognome (interruttore «Mostra nome e cognome nel profilo») | Email, data di nascita, genere, certificati, tessera, codice fiscale, contatto di emergenza, pagamenti |
+| Nome utente, numero e colore del pettorale, lega, sport e città | Profilo con rating, Tappa, gare e risultati (interruttore «Profilo pubblico»); posizione e rating nella classifica della città (interruttore «Mostrami nelle classifiche della città»); prossima gara (interruttore «Mostra la mia prossima gara») | Nome e cognome (li vede solo l'organizzazione), email, data di nascita, genere, certificati, tessera, codice fiscale, contatto di emergenza, pagamenti |
 
 I messaggi nella chat della lobby li vedono gli iscritti a quella gara. I post nella bacheca del club li vedono i membri del club. Le classifiche dei club mostrano i club e i loro punteggi.
 
@@ -138,7 +138,7 @@ Alcuni fornitori (Supabase, Cloudflare, Resend, Apple, Google) sono società sta
 | Numero di pettorale | Torna libero subito dopo l'eliminazione dell'account e può essere scelto da un altro atleta; non è collegato a nessun altro tuo dato |
 | Risultati delle gare | Per sempre nelle classifiche storiche, ma **senza il tuo nome**: dopo l'eliminazione compari come «atleta anonimo» |
 | Certificato medico e tessera (file e dati) | Fino a 30 giorni dopo la scadenza o dopo un rifiuto, poi li cancelliamo |
-| Tessera richiesta tramite PEAQ | Per l'anno di validità della tessera e per gli obblighi verso l'ente sportivo |
+| Tessera richiesta tramite PEAQ | Finché hai un account. Se lo elimini, li cancelliamo entro 30 giorni, salvo quanto serve per gli obblighi verso l'ente sportivo |
 | Contatto di emergenza | Finché hai un account; puoi cambiarlo o toglierlo quando vuoi |
 | Pagamenti e rimborsi | 10 anni, come richiesto dalla legge fiscale (art. 2220 c.c.) |
 | Messaggi della chat di gara | 30 giorni dopo la chiusura della chat |
