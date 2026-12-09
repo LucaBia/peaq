@@ -36,7 +36,7 @@ describe("Events tab (Figma C1)", () => {
     expect(screen.getByRole("link", { name: /Night 10K.*Corsa · 10 km · 34 \/ 60.*Iscritto.*Parti con Cresta/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Monte Grappa Hill Run.*60 \/ 60.*Esaurito.*4 in lista d'attesa/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Sempione Crit.*Bici · 40 km · 18 iscritti/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Gara pilota.*Data da definire/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Gara pilota.*Data in arrivo/ })).toBeTruthy();
     // The first button offers the other view.
     expect(screen.getByRole("button", { name: "Mostra come manifesti" })).toBeTruthy();
   });

@@ -168,7 +168,7 @@ function NextRaces({ races, any, mine, racesDone, onRetry }: {
   );
 }
 
-/** "mar 10 nov · 19:15 · Milano", or "Data da definire · Milano". */
+/** "mar 10 nov · 19:15 · Milano", or "Data in arrivo · Milano". */
 function useWhen() {
   const { t, lang } = useAppLang();
   return (e: AppEvent) => {

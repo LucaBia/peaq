@@ -14,7 +14,7 @@ describe("aggiungi al calendario", () => {
     expect(c.place).toBe("Arco della Pace");
     expect(c.details).toBe("Gara PEAQ. Tutti i dettagli: https://peaqrace.com/app/events/e1\n\nProgramma:\n15:30 ritrovo\n16:05 via");
   });
-  it("niente calendario per una gara con la data da definire", () => {
+  it("niente calendario per una gara con la data in arrivo", () => {
     expect(calendarEntry({ ...race, startsAt: null }, "https://peaqrace.com", texts)).toBeNull();
   });
   it("il link di Google Calendar ha titolo, orari e luogo", () => {

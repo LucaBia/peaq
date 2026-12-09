@@ -149,12 +149,14 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
   const startLeague = mine ?? only ?? (ownStart.length === 1 ? ownStart[0]! : null);
   const startWave = startLeague && !only ? e.waves.find((w) => w.leagues.includes(startLeague)) : undefined;
   const startTime = d && startWave?.startsAt ? dateParts(startWave.startsAt, lang).time : null;
+  const lapsText = (n: number) => n === 1 ? t.ev.lapsOne : fmt(t.ev.lapsMany, { n });
+  const allLeagues = [...new Set(e.waves.flatMap((w) => w.leagues))];
   const extras: [string, string][] = [
     ...(e.lapM ? [[t.ev.lap, fmt(t.ev.lapValue, { n: e.lapM })] as [string, string]] : []),
-    ...(e.distanceM ? [[t.ev.distance, meters(e.distanceM)] as [string, string]] : []),
-    ...(e.laps ? [[t.ev.laps, String(e.laps)] as [string, string]] : []),
+    // «10 km · 2 giri» in one field (Figma C2); laps alone keep their own.
+    ...(e.distanceM ? [[t.ev.distance, [meters(e.distanceM), e.laps ? lapsText(e.laps) : null].filter(Boolean).join(" · ")] as [string, string]] : e.laps ? [[t.ev.laps, String(e.laps)] as [string, string]] : []),
     ...(e.format === "elimination" ? [[t.ev.format, t.ev.formatElimination] as [string, string]] : []),
-    ...(e.waves.length > 0 ? [[t.ev.leagues, e.waves.length === 1 ? t.ev.oneStart : fmt(t.ev.startsN, { n: e.waves.length })] as [string, string]] : []),
+    ...(e.waves.length > 0 ? [[t.ev.leagues, allLeagues.length > 1 ? fmt(t.ev.allLeaguesN, { n: allLeagues.length }) : t.ev.oneStart] as [string, string]] : []),
   ];
   // The free confirmation has its bar here: the pill and the cancel of the "…" menu follow the same rules as that bar.
   const ownBar = bar === undefined && choose && !result;
@@ -189,7 +191,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
             <p className="font-display relative text-[2rem] uppercase leading-none">{e.title}</p>
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-5">
-            <Field name={t.ev.date}>{d ? d.full : t.ev.dateTbd}</Field>
+            <Field name={t.ev.date}>{d ? d.short : t.ev.dateTbd}</Field>
             <Field name={t.ev.start}>{d ? d.time : t.ev.timeTbd}</Field>
             <Field name={t.ev.place} className={extras.length % 2 === 0 ? "col-span-2" : undefined}>{e.location ?? "—"}</Field>
             {extras.map(([name, value]) => <Field key={name} name={name}>{value}</Field>)}
