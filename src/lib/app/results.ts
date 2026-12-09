@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { RankEntry } from "@/lib/app/rankings";
 import { LEAGUES, xpForNextStage, type League } from "@/lib/app/rating";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
+import { raceDelta, type MyRace } from "@/lib/app/stats";
 
 /**
  * The results screens of the athlete (Figma E1, E1b/c, E2, E3, E5): my full result in a race, the race ranking by start,
@@ -171,6 +172,18 @@ export function around(entries: RankEntry[], userId: string, span = 2): { near: 
   const mine = entries[i];
   if (!mine) return null;
   return { near: entries.slice(Math.max(0, i - span), i + span + 1), mine, ahead: entries.filter((e) => e.rank < mine.rank).at(-1) };
+}
+
+/**
+ * «▲ +24 nell'ultima gara» of the Profile (Figma B1), for each sport: how my last race run (arrived or retired, from
+ * `my_races`, docs/sql/34) moved my rating. Null when it did not move it (fewer than 5 classified: «invariato»); a sport
+ * without races is left out. The rating history alone would give the last race that moved the rating, not the last one.
+ */
+export function lastRaceMoves(races: Pick<MyRace, "sport" | "status" | "at" | "rated" | "ratingBefore" | "ratingAfter">[]): Partial<Record<"run" | "bike", number | null>> {
+  const out: Partial<Record<"run" | "bike", number | null>> = {};
+  const raced = races.filter((r) => r.status === "finished" || r.status === "dnf").sort((a, b) => time(b.at) - time(a.at));
+  for (const r of raced) if (!(r.sport in out)) out[r.sport] = raceDelta(r);
+  return out;
 }
 
 /** "+21", "−6", "0": a change of rating or of place, with a real minus sign. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RankEntry } from "./rankings";
-import { around, clock, hiddenIn, myGroup, pace, podiumOf, shareFileName, signed, stageAfterRace, stageForXp, toCityMove, toMyResult, toRaceGroups, type MyResultRow, type RankingRowDb } from "./results";
+import { around, clock, hiddenIn, lastRaceMoves, myGroup, pace, podiumOf, shareFileName, signed, stageAfterRace, stageForXp, toCityMove, toMyResult, toRaceGroups, type MyResultRow, type RankingRowDb } from "./results";
 
 const row = (over: Partial<MyResultRow>): MyResultRow => ({
   event_id: "ev", status: "finished", discipline: "run", position_wave: 1, finish_time_ms: null, km: 5, rating_before: 300, rating_after: 365,
@@ -149,6 +149,20 @@ describe("around", () => {
   it("has nobody to beat at the top, and is null when I am not in the ranking", () => {
     expect(around(list, "a")).toMatchObject({ ahead: undefined, near: [{ userId: "a" }, { userId: "b" }, { userId: "c" }] });
     expect(around(list, "nobody")).toBeNull();
+  });
+});
+
+describe("lastRaceMoves (P42)", () => {
+  const gara = (sport: "run" | "bike", at: string, rated: boolean, before: number | null, after: number | null, status = "finished") => ({ sport, status, at, rated, ratingBefore: before, ratingAfter: after });
+  it("takes my last race run in each sport, also when it did not move the rating (null: «invariato»)", () => {
+    // Pilot +30, then a start with 4 classified: the Profile says «invariato», not «+30».
+    expect(lastRaceMoves([gara("run", "2027-01-31T15:05:00Z", true, 250, 280), gara("run", "2027-03-14T09:00:00Z", false, 280, 280)])).toEqual({ run: null });
+    expect(lastRaceMoves([gara("run", "2027-03-14T09:00:00Z", false, 280, 280), gara("run", "2027-04-02T09:00:00Z", true, 280, 268, "dnf"), gara("bike", "2027-02-01T09:00:00Z", true, 300, 321)]))
+      .toEqual({ run: -12, bike: 21 });
+  });
+  it("skips who did not start or was disqualified, and leaves out a sport without races", () => {
+    expect(lastRaceMoves([gara("run", "2027-01-31T15:05:00Z", true, 250, 280), gara("run", "2027-03-14T09:00:00Z", false, null, null, "dns")])).toEqual({ run: 30 });
+    expect(lastRaceMoves([])).toEqual({});
   });
 });
 

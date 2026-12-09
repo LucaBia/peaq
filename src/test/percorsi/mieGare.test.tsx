@@ -67,6 +67,15 @@ describe("Profilo · Prossime gare (Figma B1)", () => {
     expect(screen.queryByText("Gara di ieri")).toBeNull();
   });
 
+  it("«nell'ultima gara» è l'ultima corsa (da my_races), anche quando non ha mosso il rating (P42)", async () => {
+    const gara = (event_id: string, starts_at: string, rated: boolean, before: number, after: number) =>
+      ({ event_id, discipline: "run", title: event_id, starts_at, status: "finished", place: 2, rated, rating_before: before, rating_after: after, league_before: "cresta", league_after: "cresta", promoted: false, xp: 150, km: 5 });
+    quandoRpc("my_races", [gara("a", "2026-10-12T08:00:00Z", true, 588, 612), gara("b", "2026-11-20T08:00:00Z", false, 612, 612)]);
+    mostraPagina(<Profilo />);
+    expect(await screen.findByText("invariato nell'ultima gara")).toBeTruthy();
+    expect(screen.queryByText("▲ +24 nell'ultima gara")).toBeNull();
+  });
+
   it("senza gare a venire e senza gare fatte: «Ancora nessuna gara» e la strada per Eventi", async () => {
     tabella("registrations", []);
     tabella("athlete_progression", [{ user_id: "io", level: 1, xp: 0, events_completed: 0 }]);

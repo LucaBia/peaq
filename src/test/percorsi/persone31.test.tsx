@@ -9,6 +9,7 @@ import { SuspendedScreen } from "@/components/app/Suspended";
 import { SuspensionBlock } from "@/components/admin/Suspension";
 import { numberBand, suspensionError } from "@/lib/admin/people";
 import { cityLockedUntil, lockedDay } from "@/lib/app/athlete";
+import { toAthleteStats, type AthleteStatsDb } from "@/lib/app/stats";
 import { clubsService, toClubRow, weekMove } from "@/lib/app/clubs";
 import { rankingsService, toRankEntry } from "@/lib/app/rankings";
 import { socialService, toAthletePublic } from "@/lib/app/social";
@@ -97,6 +98,20 @@ describe("profilo di un altro atleta (B9)", () => {
     expect(link.getAttribute("href")).toBe("/app/events/e1");
     expect(link.textContent).toContain("Prossima gara");
     expect(link.textContent).toContain("Milano");
+  });
+  it("l'ultima gara è l'ultima corsa, anche se non ha mosso il rating: «invariato», non «• 0» (P42)", async () => {
+    const stats = toAthleteStats({ member_since: "2026-10-01T00:00:00Z", follows_me: false, city_rank: {},
+      points: [{ discipline: "run", at: "2027-02-01T08:00:00Z", rating: 628, delta: 30, event_title: "Pilota" }],
+      results: [
+        { discipline: "run", status: "finished", position: 2, km: 2.37, delta: 30, event_title: "Pilota", at: "2027-01-31T15:05:00Z" },
+        { discipline: "run", status: "finished", position: 3, km: 5, delta: 0, event_title: "Gara piccola", at: "2027-03-14T09:00:00Z" },
+      ] } as AthleteStatsDb);
+    await mostra(<AthleteScreen athlete={atleta} isMe={false} stats={stats} onToggle={() => {}} onReport={mai} onBlock={mai} />);
+    expect(screen.getByText("invariato nell'ultima gara")).toBeTruthy();
+    // Il grafico del rating parla delle sole gare con rating, e lo dice.
+    expect(screen.getByText("+30 nell'ultima gara con rating")).toBeTruthy();
+    expect(screen.getByText("Gara piccola").closest("li")!.textContent).toContain("invariato");
+    expect(screen.getByText("Pilota").closest("li")!.textContent).toContain("▲ +30");
   });
   it("il club con il ruolo porta alla pagina del club; senza club (o senza lo script 36) la riga non c'è (Figma B9)", async () => {
     const { unmount } = await mostra(<AthleteScreen athlete={atleta} isMe={false} stats={null} club={{ id: "k1", name: "Whyrun Milano", color: "blue", role: "vice" }} onToggle={() => {}} onReport={mai} onBlock={mai} />);

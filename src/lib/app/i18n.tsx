@@ -270,7 +270,7 @@ const it = {
     },
   },
   stats: {
-    title: "I miei numeri", bibNote: "Il numero è tuo per sempre. Il colore è quello della tua lega.", chart: "Rating", chartDelta: "{n} nelle ultime {k} gare", chartDelta1: "{n} nell'ultima gara",
+    title: "I miei numeri", bibNote: "Il numero è tuo per sempre. Il colore è quello della tua lega.", chart: "Rating", chartDelta: "{n} nelle ultime {k} gare con rating", chartDelta1: "{n} nell'ultima gara con rating",
     last5: "Ultime 5", all: "Tutte", threshold: "soglia di lega", tap: "Tocca un punto per vedere la gara", point: "{race}, {date}: rating {rating} ({delta})", chartEmpty: "Il grafico parte dalla tua prima gara.",
     racesTitle: "Gare e risultati", races: "Gare", racesRun: "di corsa", racesBike: "in bici", podiums: "Podi", ofN: "{a} di {n}", km: "Km in gara", kmAvg: "media {n} km",
     avgPlace: "Piazzamento medio", outOf: "su {n} gare", outOf1: "su 1 gara", maxRating: "Rating massimo", today: "oggi", best: "Gara migliore", none: "—",
@@ -310,7 +310,7 @@ const it = {
   },
   inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi aperture delle lobby, risultati e promozioni.", find: "Trova una gara", lobbyOpen: "La lobby di {race} è aperta", lobbyOpenAny: "La lobby della tua gara è aperta", newRace: "Nuova gara: {race}. Iscrizioni aperte", newRaceAny: "Nuova gara: iscrizioni aperte", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", offer: "Si è liberato un posto in {race}: hai 12 ore", offerAny: "Si è liberato un posto in una gara: hai 12 ore", unread: "Non letta", stage: "Hai raggiunto una nuova Tappa", message: "Messaggio da PEAQ · {race}", messageAny: "Messaggio da PEAQ", today: "Oggi", earlier: "Precedenti" },
   soc: {
-    title: "Atleti", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
+    title: "Atleti", lastRace: "{n} nell'ultima gara", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
     count1: "1 atleta", countN: "{n} atleti", noFollowers: "Nessuno ti segue ancora.", noFollowing: "Non segui ancora nessuno. Cerca un atleta per iniziare.",
     notFound: "Questo atleta non esiste più.", menu: "Segnala o blocca",
     sheetBody: "Segnala un profilo falso o offensivo, oppure blocca chi non vuoi più vedere. Chi è bloccato non può seguirti né vedere il tuo profilo.",
@@ -1466,7 +1466,7 @@ const en: AppDict = {
     },
   },
   stats: {
-    title: "My numbers", bibNote: "Your number is yours forever. Its colour is your league's colour.", chart: "Rating", chartDelta: "{n} in the last {k} races", chartDelta1: "{n} in the last race",
+    title: "My numbers", bibNote: "Your number is yours forever. Its colour is your league's colour.", chart: "Rating", chartDelta: "{n} in the last {k} rated races", chartDelta1: "{n} in the last rated race",
     last5: "Last 5", all: "All", threshold: "league threshold", tap: "Tap a point to see the race", point: "{race}, {date}: rating {rating} ({delta})", chartEmpty: "The chart starts with your first race.",
     racesTitle: "Races and results", races: "Races", racesRun: "running", racesBike: "cycling", podiums: "Podiums", ofN: "{a} of {n}", km: "Km raced", kmAvg: "average {n} km",
     avgPlace: "Avg. placement", outOf: "over {n} races", outOf1: "over 1 race", maxRating: "Peak rating", today: "today", best: "Best race", none: "—",
@@ -1505,7 +1505,7 @@ const en: AppDict = {
   },
   inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "Lobby openings, results and promotions show up here.", find: "Find a race", lobbyOpen: "The lobby of {race} is open", lobbyOpenAny: "The lobby of your race is open", newRace: "New race: {race}. Registration is open", newRaceAny: "New race: registration is open", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", offer: "A spot has freed up in {race}: you have 12 hours", offerAny: "A spot has freed up in a race: you have 12 hours", unread: "Unread", stage: "You reached a new Stage", message: "Message from PEAQ · {race}", messageAny: "Message from PEAQ", today: "Today", earlier: "Earlier" },
   soc: {
-    title: "Athletes", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",
+    title: "Athletes", lastRace: "{n} in the last race", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",
     count1: "1 athlete", countN: "{n} athletes", noFollowers: "Nobody follows you yet.", noFollowing: "You don't follow anyone yet. Search for an athlete to start.",
     notFound: "This athlete no longer exists.", menu: "Report or block",
     sheetBody: "Report a fake or offensive profile, or block someone you no longer want to see. Blocked athletes can't follow you or see your profile.",

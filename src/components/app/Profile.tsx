@@ -37,8 +37,11 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
   followers?: number; following?: number;
   /** Followers and Following open their lists: only once following is switched on (see lib/app/social.ts). */
   socialLinks?: boolean;
-  /** How much the last race moved the rating of each sport (Figma B1 «▲ +24 nell'ultima gara»): left out until it is read. */
-  lastDelta?: Partial<Record<Sport, number | undefined>> | undefined;
+  /**
+   * How much the last race moved the rating of each sport (Figma B1 «▲ +24 nell'ultima gara»): left out until it is
+   * read; null when that race did not move it («invariato»).
+   */
+  lastDelta?: Partial<Record<Sport, number | null | undefined>> | undefined;
 }) {
   const { t } = useAppLang();
   const sports = (["run", "bike"] as const).filter((s) => ratings.some((r) => r.discipline === s));
@@ -85,7 +88,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 text-sm">
               {r.provisional && left > 0 ? <span className="text-muted-foreground">{left === 1 ? t.prof.provisionalLeft1 : fmt(t.prof.provisionalLeft, { n: left })}</span>
-                : delta != null ? <span className={cn("tabular-nums", delta > 0 ? "text-success" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>{fmt(t.prof.lastRace, { n: deltaText(delta) })}</span>
+                : delta !== undefined ? <span className={cn("tabular-nums", delta != null && delta > 0 ? "text-success" : delta != null && delta < 0 ? "text-destructive" : "text-muted-foreground")}>{fmt(t.prof.lastRace, { n: delta == null || delta === 0 ? t.mieGare.unchanged : deltaText(delta) })}</span>
                 : <span />}
               <span className="font-medium">{next ? fmt(LEAGUE_FLOOR[next] - r.rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</span>
             </div>

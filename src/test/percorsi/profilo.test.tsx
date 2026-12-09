@@ -30,6 +30,11 @@ describe("Profilo (Figma B1)", () => {
     expect(screen.getByText("438").style.color).toBe("rgb(179, 85, 0)");
   });
 
+  it("l'ultima gara che non ha mosso il rating dice «invariato», non la gara prima (P42)", async () => {
+    await mostra(<ProfileScreen bib={236} username="giometto" ratings={[rating()]} level={7} xp={2310} racesDone={20} upcoming={[]} lastDelta={{ run: null }} />);
+    expect(screen.getByText("invariato nell'ultima gara")).toBeTruthy();
+  });
+
   it("chi è nelle gare provvisorie legge quante ne mancano, al singolare e al plurale", async () => {
     const { unmount } = await mostra(<ProfileScreen bib={236} username="giometto" ratings={[rating({ rating: 300, league: "collina", provisional: true, placement_races_completed: 0 })]} level={1} xp={0} racesDone={0} upcoming={[]} />);
     expect(screen.getByText("Provvisorio · mancano 3 gare")).toBeTruthy();
