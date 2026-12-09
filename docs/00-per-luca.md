@@ -5,9 +5,9 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 ## In breve
 
 - `Giometto` contiene tutto `main` (che non è cambiato): il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–49 (38 e 41 non esistono). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–49 e 51 (38 e 41 non esistono; il 50 va eseguito dopo la pubblicazione). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento con link esterno, lobby e check-in, club, foto della gara, regole di gioco versione 4.
-- Build, `tsc` e 873 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
+- Build, `tsc` e 880 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Gli inviti partono entro il 16 dicembre.
 
 ## Da fare per andare online, in ordine
@@ -16,7 +16,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 2. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare.
 3. **Subito dopo la pubblicazione**: eseguire `docs/sql/50-dopo-la-pubblicazione.sql` dall'editor SQL di Supabase (pronto e provato a secco il 9 dicembre, 7 controlli; **non prima**, perché fermerebbe il sito vecchio). Accende tre regole che il sito vecchio non rispettava: consenso obbligatorio per caricare i certificati, nome e cognome obbligatori alla prima gara (l'app nuova li chiede già), nessuno scrive più nella `waitlist` della landing. Poi registrarlo come `peaq_50_dopo_la_pubblicazione`. Se preferisci, lo esegue Giovanni con Claude appena gli dici che il sito è online.
 4. **Controllo online**: Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (versione 2026-12-09: tutti riaccettano); pannello › gara pilota › Iscritti. Poi la **prova dal vivo in 15 minuti** qui sotto, e Giovanni apre le conferme.
-5. **Lovable**: allinearlo agli script 01–49. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
+5. **Lovable**: allinearlo agli script 01–51. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
 6. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
 7. **Supabase**: piano Pro per i backup (oggi non ce n'è nessuno) e protezione dalle password rubate; repository privato. L'account di prova `…@peaqrace.test` è già stato cancellato il 9 dicembre (`docs/sql/prove/pulizia-account-di-prova-9-dicembre.sql`).
 
@@ -63,7 +63,7 @@ Provato: l'app gira come file statici, senza server. Tutte le schermate parlano 
 - **Costruzione**: `bun run build:app` (config `vite.config.app.ts`, modalità SPA di TanStack Start, più `scripts/prepara-app.mjs`) lascia in `.output/app` la cartella per Capacitor, con `index.html` (circa 5 MB). Servita come file statici apre «Benvenuto», registrazione, Privacy, e manda chi non ha fatto l'accesso da `/app/…` a `/welcome`, senza errori in console. Il sito continua a usare `bun run build`.
 - **Sito o app** in un punto solo, `src/lib/app/platform.ts`: `isNativeApp()`; `siteOrigin()` (dentro l'app i link di email, inviti, condivisioni e calendario puntano a `https://peaqrace.com`, non a `capacitor://localhost`); dentro l'app `/` porta a `/app`, non alla landing.
 - **QR del check-in**: `setNativeQrScanner(fn)` in `platform.ts`. Il pannello › Giorno di gara lo usa al posto di `BarcodeDetector`, che nella vista web dell'iPhone non c'è. Basta registrare il plugin una volta all'avvio.
-- **Push**: `docs/sql/51-telefoni-per-le-notifiche.sql` (tabella `push_devices`, `register_push_device`, `unregister_push_device`; provato a secco, **non eseguito**) e `src/lib/app/push.ts` (`pushDevices.register(token)`; l'uscita dall'account toglie il telefono da sola). Manca l'invio.
+- **Push**: `docs/sql/51-telefoni-per-le-notifiche.sql` (tabella `push_devices`, `register_push_device`, `unregister_push_device`; eseguito il 9 dicembre) e `src/lib/app/push.ts` (`pushDevices.register(token)`; l'uscita dall'account toglie il telefono da sola). Manca l'invio.
 - **Margini dell'iPhone**: `viewport-fit=cover` e `env(safe-area-inset-*)` ci sono già.
 
 ### Con Capacitor: i passi per te (non provati, Capacitor non è installato)
@@ -99,7 +99,7 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `48` | Limiti rari (eseguito il 9 dicembre, prova a secco 31/31): una correzione che toglie il +100 della prima gara lo sposta sulla gara finita successiva; `admin_results` mostra anche i risultati senza nome e i salvataggi rifiutano un posto già loro (`place_taken_by_deleted`); `admin_club_detail` restituisce `logo_path` |
 | `49` | Parole vietate (eseguito il 9 dicembre, prova a secco 37/37): tabella `blocked_words` (47 parole, nessun accesso dai client); `lobby_send`, `post_to_club`, `create_club`, `update_club`, `create_club_outing`, `update_club_outing` e `save_personal_info` rifiutano con `blocked_word` un testo nuovo o cambiato che contiene una parola dell'elenco; pannello: `admin_blocked_words`, `admin_add_blocked_word`, `admin_remove_blocked_word`. Il sito di `main` chiama solo `save_personal_info`: con una parola vietata mostra il suo errore generico |
 | `50` | **Non ancora eseguito: va eseguito subito dopo la pubblicazione** (prova a secco 7/7 il 9 dicembre). Regola «Athletes add pending documents» con `consent_at is not null`; `peaq_name_required()` restituisce `true`; tolti il permesso di inserire e la regola di `waitlist` |
-| `51` | **Non ancora eseguito** (prova a secco 9/9 il 9 dicembre): telefoni per le notifiche push dell'app iPhone. Tabella `push_devices` (nessun accesso dai client), `register_push_device(token, piattaforma, lingua)`, `unregister_push_device(token)`. Il sito non le chiama: si può eseguire quando vuoi |
+| `51` | Eseguito il 9 dicembre (prova a secco 9/9): telefoni per le notifiche push dell'app iPhone. Tabella `push_devices` (nessun accesso dai client), `register_push_device(token, piattaforma, lingua)`, `unregister_push_device(token)`. Il sito non le chiama |
 
 - **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta` e `peaq-nuove-gare` ogni 15 minuti; `peaq-club-settimana` la domenica alle 23:05 UTC; `peaq-conservazione` ogni notte alle 02:30 UTC.
 - **Firme cambiate** (ricreate con parametri facoltativi: le chiamate del sito vecchio funzionano): `register_for_event` (27), `report_athlete`, `lobby_report`, `admin_list_reports` (31).
