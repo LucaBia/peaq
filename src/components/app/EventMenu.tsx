@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/app/platform";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { AppEvent } from "@/lib/app/events";
@@ -30,7 +31,7 @@ export function EventMenu({ event: e, open, onOpenChange, cancel }: {
   const tour = e.route ? komootTour(e.route) : null;
   const share = async () => {
     onOpenChange(false);
-    const url = `${window.location.origin}/app/events/${e.id}`;
+    const url = `${siteOrigin()}/app/events/${e.id}`;
     // The phone's own share sheet where there is one; elsewhere (or if it refuses) the link is copied.
     if (typeof navigator.share === "function") {
       try { await navigator.share({ title: e.title, url }); return; } catch (err) { if ((err as { name?: string } | null)?.name === "AbortError") return; }

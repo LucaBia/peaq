@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/app/platform";
 import type { League } from "@/lib/app/rating";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
 
@@ -197,8 +198,7 @@ export function clubError(e: unknown): ClubErrorKey {
  */
 export const clubPublicPath = (slug: string, code?: string | null) => `/club/${slug}${code ? `/${code}` : ""}`;
 export function clubLink(slug: string, code?: string | null): string {
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  return `${origin}${clubPublicPath(slug, code)}`;
+  return `${siteOrigin()}${clubPublicPath(slug, code)}`;
 }
 /** Shares a link with the phone's own sheet, or copies it where there is none. Says what happened; "failed" when neither worked. */
 export async function shareOrCopy(url: string, text: string): Promise<"shared" | "copied" | "failed"> {

@@ -1,3 +1,4 @@
+import { PUBLIC_URL } from "@/lib/app/platform";
 import { supabase } from "@/integrations/supabase/client";
 import { eventsService, hasStarted, type SignupMode } from "@/lib/app/events";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
@@ -79,7 +80,6 @@ function waitingInvite(): { code: string; at: number } | null {
 }
 
 /** The address people outside reach the app at: never this browser's own (localhost in development, a preview elsewhere). */
-const PUBLIC_URL = (() => { const v = String(import.meta.env["VITE_PUBLIC_URL"] ?? "").trim().replace(/\/+$/, ""); return /^https:\/\/[^/]/.test(v) ? v : "https://peaqrace.com"; })();
 
 /**
  * The sign-up link of an invite code. The router reads the values of an address as JSON: an old code like "1e234567"

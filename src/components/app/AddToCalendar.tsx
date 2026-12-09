@@ -1,3 +1,4 @@
+import { siteOrigin } from "@/lib/app/platform";
 import { CalendarPlus, ExternalLink } from "lucide-react";
 import { calendarEntry, downloadIcs, googleCalendarUrl } from "@/lib/app/calendar";
 import type { AppEvent } from "@/lib/app/events";
@@ -13,7 +14,7 @@ const row = "flex min-h-16 w-full items-center justify-between gap-3 border-b px
 export function CalendarSheet({ event: e, open, onOpenChange }: { event: AppEvent; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useAppLang();
   const tc = t.gare30.calendar;
-  const entry = typeof window === "undefined" ? null : calendarEntry(e, window.location.origin, { details: tc.details, schedule: tc.schedule });
+  const entry = typeof window === "undefined" ? null : calendarEntry(e, siteOrigin(), { details: tc.details, schedule: tc.schedule });
   if (!entry) return null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={tc.add}>

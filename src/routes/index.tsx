@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { isNativeApp } from "@/lib/app/platform";
 import { useEffect } from "react";
 import { LangProvider, dict } from "@/lib/i18n";
 import { Nav } from "@/components/peaq/Nav";
@@ -20,6 +21,8 @@ import { ScrollTrigger } from "@/components/peaq/core";
 const SITE = "https://peaqrace.com";
 
 export const Route = createFileRoute("/")({
+  // Inside the iPhone app there is no landing: it opens on the app (which sends who is not signed in to «Benvenuto»).
+  beforeLoad: () => { if (isNativeApp()) throw redirect({ to: "/app" }); },
   head: () => ({
     meta: [
       { title: dict.it.meta.title },

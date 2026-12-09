@@ -1,3 +1,4 @@
+import { nativeQrScanner } from "@/lib/app/platform";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -293,6 +294,14 @@ function Camera({ active, onCode }: { active: boolean; onCode: (text: string) =>
 
   useEffect(() => {
     if (!active) return;
+    // Inside the iPhone app the web view can't read codes: the reader of the phone does (see lib/app/platform).
+    const native = nativeQrScanner();
+    if (native) {
+      let closed = false;
+      setState("starting");
+      native().then((code) => { if (!closed && code) found.current(code); }, () => { if (!closed) setState("denied"); });
+      return () => { closed = true; };
+    }
     const Ctor = barcodeDetector();
     if (!Ctor || !navigator.mediaDevices?.getUserMedia) { setState("unsupported"); return; }
     let stream: MediaStream | null = null, timer = 0, stopped = false;

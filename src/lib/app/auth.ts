@@ -3,8 +3,10 @@ import { safeNext } from "@/lib/app/validation";
 import { detectLang } from "@/lib/app/i18n";
 import { LEGAL_VERSION } from "@/lib/app/legalVersion";
 import { clearSignupDrafts } from "@/lib/app/signupDraft";
+import { siteOrigin } from "@/lib/app/platform";
 
-const origin = () => window.location.origin;
+// The address written in the links of the emails and of the Apple and Google sign-in: the public site inside the iPhone app.
+const origin = () => siteOrigin();
 
 const lang = () => detectLang();
 export type AuthErrorKey = "errCredentials" | "errNotConfirmed" | "errExists" | "errRate" | "errWeak" | "errSamePassword" | "errUnexpected" | "network";
