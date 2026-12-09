@@ -27,6 +27,21 @@ Scelte prese costruendo le decisioni del 9 dicembre (da confermare):
 - **Profilo**: la card blu è solo per un posto confermato; lista d'attesa, posto offerto e da pagare vanno nell'elenco sotto; con due sport le gare seguono l'interruttore Corsa/Bici.
 - **Le mie gare**: restano le due schede Prossime / Fatte; una gara che non ha mosso il rating (meno di 5 classificati) dice «invariato».
 
+## Decise il 9 dicembre mattina: tutte le altre scelte del confronto
+
+Tutte le 103 scelte di `docs/08` sono decise (la decisione è accanto a ogni voce). In breve:
+- **Da costruire prima della pilota, solo nell'app**:
+  - Profilo nell'ordine di Figma (Rating e Tappa prima di contatori e club); «Seguiti» quando non segui nessuno; club con il ruolo nel profilo di un altro atleta; «1° · 1° · 3°» sotto i podi.
+  - Pagina della gara come Figma (data senza anno, «Tutte · 4 leghe», «10 km · 2 giri», «Data in arrivo» ovunque); «Orari decisi a iscrizioni chiuse»; «Gratis fino al termine indicato nella gara» dove è vero.
+  - Lobby: menu «…» come la gara, «Iscrizioni chiuse» a lobby aperta, cerchi della chat nel colore della lega.
+  - Club e classifiche: scheda del club nel risultato (senza la posizione in città), post con «oggi / ieri / 2 giorni fa», frase per le leghe con meno di 10 atleti, bordo verde più un segno per «lo segui» sulla montagna.
+  - Inglese: «Registered» per le gare («Sign up» solo per l'account); testi di Figma per club, premi, XP e leghe, nell'app e nel sito.
+  - Altro: FAQ con assenze e griglie; via «Nome utente» dalle Impostazioni; «Annulla» accanto alla ricerca; pulsanti principali alti 64 px con il testo a 20; fascia del pettorale come Figma (da guardare insieme); pulsante «Pausa» sul nastro delle leghe nel sito.
+- **Da costruire prima della pilota, con il database**: avviso «Nuova Tappa» con XP, gara e premio (i 10 testi dei premi da approvare); avviso «lobby aperta» (e testo di Figma nelle notifiche vuote); avviso «nuove gare» (testo di Figma sotto la pilota); dislivello e tipo di percorso nella gara; nel pannello stato delle gare, colonne «Pagato» e «Rating», Panoramica con grafico e azioni rapide; registro attività tenuto 24 mesi; logo del club (stemma con Betty); foto della gara (da definire: chi le carica e come si sa in quali compari).
+- **Dopo la pilota o più avanti**: amici iscritti sui manifesti, «I tuoi inviti», nomi e numeri liberi, notifiche come Figma, riga del club nel Profilo, città nella scheda Club, utenti e scheda atleta nel pannello, moderazione automatica, importazione da Excel, strumenti dei club; con Stripe i pagamenti; con l'App Store «Vota PEAQ» e le notifiche sul telefono; con UISP certificato e tessera.
+- **Per l'avvocato**: consenso dati a ogni iscrizione (proposta: non aggiungerlo), registro attività di 24 mesi da scrivere nella Privacy, «Esporta i dati» dell'atleta, accettazione del regolamento non salvata.
+- **Figma da aggiornare**: le voci 81–95 di `docs/08` e quelle decise «come l'app»; #8A8F9C come «Comando spento» nella tavola degli stili; togliere il bollino verde e «Dillo a Whyrun Milano». Già fatte il 9 dicembre: scelte 2, 4 e 8.
+
 ## Prova generale della gara pilota (8 dicembre sera)
 
 Prova a secco nel database (`docs/sql/prove/gara-pilota.sql`, 66 controlli: tutto come atteso) e prova dell'app e del pannello (`src/test/percorsi/garaPilota.test.tsx`). Il programma della giornata è stato copiato dal briefing nella gara vera (deciso da Giovanni).

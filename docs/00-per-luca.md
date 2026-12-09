@@ -22,6 +22,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
      `alter policy "Athletes add pending documents" on public.athlete_documents with check (user_id = auth.uid() and status = 'pending' and reviewed_by is null and reviewed_at is null and consent_at is not null and (storage_path is null or storage_path like auth.uid()::text || '/%') and organization is distinct from 'PEAQ');`
    - nome e cognome obbligatori alla prima gara (l'app nuova li chiede già):
      `create or replace function public.peaq_name_required() returns boolean language sql immutable set search_path = public as $$ select true $$;`
+7. **Nuove richieste di Giovanni (9 dicembre)**: le scelte del confronto con Figma sono tutte decise (`docs/06`, sezione «Decise il 9 dicembre mattina»; dettagli in `docs/08`). Prima della pilota servono anche lavori nel database: avvisi «Nuova Tappa» con XP e premio, «lobby aperta» e «nuove gare»; dislivello e tipo di percorso nella gara; stato delle gare, colonne «Pagato» e «Rating» e grafico della Panoramica nel pannello; registro attività tenuto 24 mesi; logo del club; foto della gara (da definire insieme). Gli altri lavori nel database sono per dopo la pilota.
 6. **Controllo online**: pagine Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (dall'8 dicembre tutti riaccettano); pannello › gara pilota › Iscritti.
 
 ## Prima della gara pilota
