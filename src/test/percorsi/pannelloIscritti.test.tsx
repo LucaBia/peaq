@@ -15,7 +15,9 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
  * «Iscritti» del pannello dopo il controllo del 9 dicembre:
  *  · P65 (deciso da Giovanni il 9 dicembre): «Togli dalla gara» anche per chi deve pagare, ha un posto offerto o è in
  *    lista d'attesa, sempre con la conferma; nel database serve lo script 44, e senza lo dice invece di tacere.
- *  · P09: «Rimetti in gara» chiede conferma e, nelle gare a pagamento, dice dov'è il pagamento dell'atleta.
+ *  · P09 (deciso da Giovanni il 9 dicembre, script 45): «Rimetti in gara» chiede conferma e, nelle gare a pagamento, dice
+ *    cosa succede ai soldi: «da rimborsare» torna «pagato», rimborsato o mai arrivato torna «da pagare», credito e codice
+ *    tornano legati all'iscrizione.
  */
 const ID = "0b9d3f1e-5a44-4c1e-9c57-1f2e3d4c5b6a";
 const gara = (over: Record<string, unknown> = {}) => ({
@@ -91,20 +93,22 @@ describe("iscritti · «Togli dalla gara» per tutti quelli con un posto o in li
   });
 });
 
-describe("iscritti · «Rimetti in gara» chiede conferma e dice dov'è il pagamento (P09)", () => {
+describe("iscritti · «Rimetti in gara» dice cosa succede al pagamento (P09, deciso da Giovanni il 9 dicembre; script 45)", () => {
+  const credito = "Se aveva usato un credito o un codice sconto, torna legato a questa iscrizione.";
   beforeEach(() => {
-    lista = [iscritto("u1", "elenab", "cancelled_by_user"), iscritto("u2", "marcot", "cancelled_by_admin"), iscritto("u3", "giuliar", "cancelled_by_admin"), iscritto("u4", "lucap", "cancelled_by_user")];
-    quandoRpc("admin_list_payments", [pagamento("u1", "to_refund", "cancelled_by_user"), pagamento("u2", "refunded", "cancelled_by_admin"), pagamento("u4", "paid", "cancelled_by_user")]);
+    lista = [iscritto("u1", "elenab", "cancelled_by_user"), iscritto("u2", "marcot", "cancelled_by_admin"), iscritto("u3", "giuliar", "cancelled_by_admin"),
+      iscritto("u4", "lucap", "cancelled_by_user"), iscritto("u5", "saraf", "cancelled_by_user")];
+    quandoRpc("admin_list_payments", [pagamento("u1", "to_refund", "cancelled_by_user"), pagamento("u2", "refunded", "cancelled_by_admin"),
+      pagamento("u4", "paid", "cancelled_by_user"), pagamento("u5", "failed", "cancelled_by_user")]);
   });
 
-  it("pagamento «da rimborsare»: avvisa che resta così, e senza conferma non cambia niente", async () => {
+  it("pagamento «da rimborsare»: torna «pagato» e l'atleta tra i confermati; senza conferma non cambia niente", async () => {
     mostra();
     await screen.findByText("elenab");
     await waitFor(() => expect(riga("elenab").getByText("Da rimborsare")).toBeTruthy());
     fireEvent.click(riga("elenab").getByRole("button", { name: "Rimetti in gara" }));
-    const domanda = await testo();
-    expect(domanda).toContain("Rimettere elenab in gara? Torna tra i confermati, con la lega che aveva.");
-    expect(domanda).toContain("il suo pagamento è «da rimborsare» e resta così anche se torna in gara. Se lo rimborsi, corre senza aver pagato");
+    expect(await testo()).toBe(["Rimettere elenab in gara, con la lega che aveva?",
+      "Il pagamento «da rimborsare» torna «pagato»: non va più rimborsato. Torna tra i confermati.", credito].join("\n\n"));
     await rispondi("Annulla");
     expect(chiamate("admin_set_registration")).toHaveLength(0);
     fireEvent.click(riga("elenab").getByRole("button", { name: "Rimetti in gara" }));
@@ -112,24 +116,42 @@ describe("iscritti · «Rimetti in gara» chiede conferma e dice dov'è il pagam
     await waitFor(() => expect(chiamate("admin_set_registration")).toEqual([{ _event_id: ID, _user_id: "u1", _status: "confirmed" }]));
   });
 
-  it("già rimborsato, mai pagato, pagamento ancora valido: ognuno il suo testo", async () => {
+  it("già rimborsato o mai arrivato: torna «da pagare»; pagamento ancora valido o nessun pagamento: confermato", async () => {
     mostra();
     await screen.findByText("marcot");
     await waitFor(() => expect(riga("marcot").getByText("Rimborsato")).toBeTruthy());
-    fireEvent.click(riga("marcot").getByRole("button", { name: "Rimetti in gara" }));
-    expect(await testo()).toContain("è già stato rimborsato. Torna in gara senza pagare");
-    await rispondi("Annulla");
-    fireEvent.click(riga("giuliar").getByRole("button", { name: "Rimetti in gara" }));
-    expect(await testo()).toContain("non ha un pagamento arrivato. Torna in gara senza pagare");
-    await rispondi("Annulla");
-    fireEvent.click(riga("lucap").getByRole("button", { name: "Rimetti in gara" }));
-    expect(await testo()).toBe("Rimettere lucap in gara? Torna tra i confermati, con la lega che aveva.");
+    const domanda = async (nome: string) => { fireEvent.click(riga(nome).getByRole("button", { name: "Rimetti in gara" })); const t = await testo(); await rispondi("Annulla"); return t; };
+    expect(await domanda("marcot")).toContain("È già stato rimborsato: torna «da pagare» e nell'app rivede il link di pagamento.");
+    expect(await domanda("saraf")).toContain("Il suo pagamento non è arrivato: torna «da pagare»");
+    expect(await domanda("lucap")).toContain("Il pagamento che aveva fatto torna valido. Torna tra i confermati.");
+    expect(await domanda("giuliar")).toBe(["Rimettere giuliar in gara, con la lega che aveva?", "Non ha pagamenti per questa gara: torna tra i confermati senza pagare.", credito].join("\n\n"));
+    expect(chiamate("admin_set_registration")).toHaveLength(0);
   });
 
-  it("gara con la conferma gratuita: solo la domanda, senza parlare di pagamenti", async () => {
+  it("pagamenti non letti: lo dice, con quello che succede in tutti e due i casi", async () => {
+    quandoRpc("admin_list_payments", () => { throw new Error("rete"); });
+    mostra();
+    await screen.findByText("elenab");
+    fireEvent.click(riga("elenab").getByRole("button", { name: "Rimetti in gara" }));
+    expect(await testo()).toContain("Non siamo riusciti a leggere i suoi pagamenti. Se aveva pagato, il pagamento torna «pagato»");
+  });
+
+  it("gara con la conferma gratuita: torna tra i confermati, senza parlare di pagamenti", async () => {
     mostra(gara({ signup_mode: "choose_league", price_cents: 0 }));
     await screen.findByText("elenab");
     fireEvent.click(riga("elenab").getByRole("button", { name: "Rimetti in gara" }));
-    expect(await testo()).toBe("Rimettere elenab in gara? Torna tra i confermati, con la lega che aveva.");
+    expect(await testo()).toBe("Rimettere elenab in gara, con la lega che aveva?\n\nTorna tra i confermati.");
+  });
+
+  it("«Aggiungi» non propone chi ha annullato o è stato tolto: si rimette dalla sua riga, che spiega i soldi", async () => {
+    quandoRpc("admin_list_athletes", [
+      { user_id: "u1", username: "elenab", email: "elenab@example.com", bib_number: null, onboarding_completed_at: "2026-11-01T10:00:00Z" },
+      { user_id: "u9", username: "nuovoz", email: "nuovoz@example.com", bib_number: null, onboarding_completed_at: "2026-11-01T10:00:00Z" },
+    ]);
+    mostra();
+    await screen.findByText("elenab");
+    fireEvent.click(await screen.findByRole("button", { name: "Aggiungi atleta" }));
+    expect(await screen.findByText("nuovoz")).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).queryByText("elenab")).toBeNull();
   });
 });

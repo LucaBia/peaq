@@ -36,3 +36,23 @@ export function paymentByUser(list: Pick<Payment, "user_id" | "status" | "create
   }
   return new Map([...latest].map(([u, v]) => [u, v.key]));
 }
+
+/**
+ * What «Rimetti in gara» does to the money of a closed registration (docs/sql/45, decided by Giovanni on 9 December, P09),
+ * as the database does it, from the latest payment of the athlete in the race:
+ *  · "toRefund": the payment to refund goes back to paid, the athlete is confirmed;
+ *  · "paid": a payment kept after a late cancellation counts again, the athlete is confirmed;
+ *  · "refunded" / "unpaid" (never arrived): the athlete goes back to «da pagare», with a new payment awaited;
+ *  · "noPayment": a race with a price but no payment for this athlete (a free race from a credit, or added by hand): confirmed;
+ *  · "none": a free race (no payments at all); "unknown": the payments couldn't be read.
+ * In every case of a race with payments, a credit or a discount code used for it is tied to the registration again.
+ */
+export type RestoreMoney = "none" | "noPayment" | "paid" | "toRefund" | "refunded" | "unpaid" | "unknown";
+export function restoreMoney(v: { register: boolean; priceCents: number | null | undefined; paymentsRead: boolean; latest: PaidKey | undefined }): RestoreMoney {
+  if (!v.register) return "none";
+  if (!v.paymentsRead) return "unknown";
+  if (!v.latest) return (v.priceCents ?? 0) > 0 ? "noPayment" : "none";
+  return v.latest === "paid" ? "paid" : v.latest === "toRefund" ? "toRefund" : v.latest === "refunded" ? "refunded" : "unpaid";
+}
+/** Whether, after «Rimetti in gara», the athlete has to pay again (and so is «da pagare» instead of confirmed). */
+export const restoreToPay = (m: RestoreMoney) => m === "refunded" || m === "unpaid";
