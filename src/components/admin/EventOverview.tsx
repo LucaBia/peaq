@@ -131,7 +131,12 @@ export function EventOverview({ event, hasResults, onTab, onDuplicated, extra }:
               ))}
             </ul>
           )}
-          <p className="border-t px-5 py-3 text-xs text-muted-foreground">{dates.length > 0 && `${to.datesSub} `}{to.notAuto}</p>
+          {/* What happens by itself without a time of its own (docs/sql/30 and 37), then what never does. */}
+          <div className="space-y-1.5 border-t px-5 py-3 text-xs text-muted-foreground">
+            {dates.length > 0 && <p>{to.datesSub}</p>}
+            <p>{to.alsoAuto}</p>
+            <p>{to.notAuto}</p>
+          </div>
         </Card>
 
         {register && (

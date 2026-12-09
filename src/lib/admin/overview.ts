@@ -132,6 +132,31 @@ export function duplicateEvent(e: AdminEvent, suffix: string): { input: EventInp
   };
 }
 
+/**
+ * What «Annulla la gara» does to the athletes, as the database does it (docs/sql/30, `events_cancelled`, with
+ * `registrations_closed` of docs/sql/19 and 27): every registration closes, waiting list included; who holds a spot (to
+ * pay, in the race, checked in, a spot offered) gets the message «la gara è stata annullata» in the app; the payments
+ * that had arrived go to «da rimborsare». Nothing of it comes back if the race goes back to draft.
+ */
+const SPOT_ON_CANCEL = ["pending_payment", "confirmed", "checked_in", "offered"];
+export function cancelEffects(regs: { status: string }[], payments: { status: string; registration_status: string | null }[]) {
+  return {
+    notified: regs.filter((r) => SPOT_ON_CANCEL.includes(r.status)).length,
+    waiting: regs.filter((r) => r.status === "waiting").length,
+    toRefund: payments.filter((p) => p.status === "paid" && [...SPOT_ON_CANCEL, "waiting"].includes(p.registration_status ?? "")).length,
+  };
+}
+export type CancelEffects = ReturnType<typeof cancelEffects>;
+
+/**
+ * True when what the admin wrote is the name asked for: capitals, accents, spaces and signs («·», quotes, dashes) don't
+ * count, so «prova generale staffetta pilota» is «Prova generale · staffetta pilota». An empty name never matches.
+ */
+export function sameName(written: string, name: string): boolean {
+  const norm = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  return norm(name) !== "" && norm(written) === norm(name);
+}
+
 /** Signups created on each of the last 14 days, today included (docs/sql/40, `admin_signups_14d`): for the chart of the dashboard. */
 export type SignupDay = { day: string; n: number };
 export const adminSignups = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminEvent, Registration } from "./extra";
-import { quickTargets, attentionCount, duplicateEvent, eventChecklist, eventDates, eventSteps, publishMissing, waitingList, type Attention } from "./overview";
+import { quickTargets, attentionCount, cancelEffects, duplicateEvent, eventChecklist, eventDates, eventSteps, publishMissing, sameName, waitingList, type Attention } from "./overview";
 
 const START = "2027-01-31T15:05:00.000Z";
 const HOUR = 3_600_000;
@@ -119,6 +119,28 @@ describe("duplicateEvent", () => {
     expect(copy.input.title).toHaveLength(120);
     expect(copy.input.title.endsWith(" (copia)")).toBe(true);
     expect("payment_url" in copy.input).toBe(false);
+  });
+});
+
+describe("cancelEffects", () => {
+  it("counts as the database does: a spot gets the message, the waiting list only closes, received payments go to refund", () => {
+    const regs = ["confirmed", "checked_in", "pending_payment", "offered", "waiting", "waiting", "cancelled_by_user", "cancelled_by_admin", "expired"].map((status) => ({ status }));
+    const pays = [
+      { status: "paid", registration_status: "confirmed" }, { status: "paid", registration_status: "waiting" }, { status: "pending", registration_status: "pending_payment" },
+      // Already closed before: their payments are already «da rimborsare» or refunded, or belong to who left.
+      { status: "to_refund", registration_status: "cancelled_by_user" }, { status: "paid", registration_status: "cancelled_by_admin" }, { status: "paid", registration_status: null },
+    ];
+    expect(cancelEffects(regs, pays)).toEqual({ notified: 4, waiting: 2, toRefund: 2 });
+    expect(cancelEffects([], [])).toEqual({ notified: 0, waiting: 0, toRefund: 0 });
+  });
+});
+
+describe("sameName", () => {
+  it("ignores capitals, accents, spaces and signs; an empty name never matches", () => {
+    expect(sameName("prova generale staffetta pilota", "Prova generale · staffetta pilota")).toBe(true);
+    expect(sameName("  CITTA DI PADOVA ", "Città di Padova")).toBe(true);
+    expect(sameName("Prova generale", "Prova generale · staffetta pilota")).toBe(false);
+    expect(sameName("", "·")).toBe(false);
   });
 });
 
