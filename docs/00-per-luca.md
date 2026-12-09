@@ -5,9 +5,9 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 ## In breve
 
 - `Giometto` contiene tutto `main` (che non è cambiato): il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–48 (38 e 41 non esistono). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–49 (38 e 41 non esistono). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento con link esterno, lobby e check-in, club, foto della gara, regole di gioco versione 4.
-- Build, `tsc` e 858 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
+- Build, `tsc` e 873 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Gli inviti partono entro il 16 dicembre.
 
 ## Da fare per andare online, in ordine
@@ -21,7 +21,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
      `create or replace function public.peaq_name_required() returns boolean language sql immutable set search_path = public as $$ select true $$;`
    - togliere ad `anon` l'inserimento in `waitlist` (la lista d'attesa della landing non c'è più).
 4. **Controllo online**: Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (versione 2026-12-09: tutti riaccettano); pannello › gara pilota › Iscritti. Poi la **prova dal vivo in 15 minuti** qui sotto, e Giovanni apre le conferme.
-5. **Lovable**: allinearlo agli script 01–48. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
+5. **Lovable**: allinearlo agli script 01–49. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
 6. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
 7. **Supabase**: piano Pro per i backup (oggi non ce n'è nessuno) e protezione dalle password rubate; repository privato; cancellare l'account di prova `…@peaqrace.test`.
 
@@ -50,7 +50,7 @@ Deciso il 30 novembre: niente Android; per la pilota basta il sito sul telefono.
 | Testi | `src/lib/app/i18n.tsx`, italiano e inglese, separati dalla landing | Si riusano |
 | Accesso (4.8) | Email e password, Apple, Google | Con Google serve anche un accesso equivalente che rispetti la privacy: «Accedi con Apple» c'è già. Aggiungere gli URL di ritorno dell'app in Supabase |
 | Elimina account (5.1.1(v)) | Impostazioni › Elimina account, con scarico dei dati | Richiesto: c'è |
-| Contenuti degli utenti (1.2) | Segnala, blocca, nascondi; risposta entro 48 ore; sospensione dal pannello; contatto peaqrace@gmail.com | Richiesti segnalazione, blocco e contatto: ci sono. **Manca un filtro che fermi i contenuti offensivi prima della pubblicazione** (chat, post e nomi dei club): oggi la moderazione è solo dopo |
+| Contenuti degli utenti (1.2) | Segnala, blocca, nascondi; risposta entro 48 ore; sospensione dal pannello; contatto peaqrace@gmail.com | Richiesti filtro, segnalazione, blocco e contatto: ci sono. Il filtro (script 49) rifiuta chat, post, nome del club, uscite e nome utente con una parola dell'elenco; l'elenco si cambia dal pannello › Segnalazioni › Parole vietate. Ferma solo la parola intera scritta giusta: le varianti si aggiungono a mano |
 | Pagamenti (3.1.3(e)) | Link esterno (Stripe Payment Links), «pagato» segnato da un admin | L'iscrizione a una gara dal vivo è un servizio fuori dall'app: niente acquisti in-app. La via più sicura è pagare dentro l'app (Apple Pay o carta); un link verso una pagina esterna va verificato con Apple. Collegare il webhook di Stripe |
 | Involucro di un sito (4.2) | Sito in React | Un'app che è solo il sito in una vista web rischia il rifiuto: servono funzioni da app (notifiche, fotocamera per il QR, pagamento nativo) |
 | Notifiche (4.5.4) | Solo dentro l'app; preferenze già salvate in `notification_preferences` | Push (APNs): l'app deve funzionare anche senza; quelle promozionali solo con un sì esplicito e un modo per spegnerle (gli interruttori ci sono già) |
@@ -82,6 +82,7 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `46` | `admin_event_weekly`: km a settimana degli iscritti, sola lettura |
 | `47` | Casi limite (eseguito il 9 dicembre, prova a secco 27/27): gare con «data da definire» (rimborso e lista d'attesa), «Rimetti in gara» con uno sconto non più valido (`discount_gone`), sospensioni rimaste senza utente, segnalazioni su un post cancellato |
 | `48` | Limiti rari (eseguito il 9 dicembre, prova a secco 31/31): una correzione che toglie il +100 della prima gara lo sposta sulla gara finita successiva; `admin_results` mostra anche i risultati senza nome e i salvataggi rifiutano un posto già loro (`place_taken_by_deleted`); `admin_club_detail` restituisce `logo_path` |
+| `49` | Parole vietate (eseguito il 9 dicembre, prova a secco 37/37): tabella `blocked_words` (47 parole, nessun accesso dai client); `lobby_send`, `post_to_club`, `create_club`, `update_club`, `create_club_outing`, `update_club_outing` e `save_personal_info` rifiutano con `blocked_word` un testo nuovo o cambiato che contiene una parola dell'elenco; pannello: `admin_blocked_words`, `admin_add_blocked_word`, `admin_remove_blocked_word`. Il sito di `main` chiama solo `save_personal_info`: con una parola vietata mostra il suo errore generico |
 
 - **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta` e `peaq-nuove-gare` ogni 15 minuti; `peaq-club-settimana` la domenica alle 23:05 UTC; `peaq-conservazione` ogni notte alle 02:30 UTC.
 - **Firme cambiate** (ricreate con parametri facoltativi: le chiamate del sito vecchio funzionano): `register_for_event` (27), `report_athlete`, `lobby_report`, `admin_list_reports` (31).
