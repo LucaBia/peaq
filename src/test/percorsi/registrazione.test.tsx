@@ -305,6 +305,18 @@ describe("tutorial «Come funziona PEAQ» (Figma A15 e B4.12)", () => {
     expect(screen.getByRole("button", { name: "Avanti" })).toBeTruthy();
   });
 
+  it("pagina 5: «Dall’iscrizione alla partenza», il testo di Figma per tutti (anche per gli invitati della pilota)", async () => {
+    await mostra(<Tutorial {...props} />, { pagina: false });
+    await screen.findByRole("button", { name: "Salta" });
+    scorri(4);
+    expect(screen.getByText("5 / 6")).toBeTruthy();
+    expect(titoli()).toEqual(["Dall’iscrizione\nalla partenza"]);
+    expect(screen.getByText("Scegli una gara in Eventi e iscriviti.")).toBeTruthy();
+    expect(screen.getByText("24 ore prima apre la lobby: chat, briefing e griglie.")).toBeTruthy();
+    expect(screen.getByText("Il giorno della gara lo staff ti fa il check-in.")).toBeTruthy();
+    expect(screen.queryByText("Una sola partenza · tutti da 250")).toBeNull();
+  });
+
   it("dall'Aiuto: «Chiudi» in alto e «Fatto» sull'ultima pagina", async () => {
     const fatto = vi.fn();
     await mostra(<Tutorial {...props} fromHelp onDone={fatto} />, { pagina: false });

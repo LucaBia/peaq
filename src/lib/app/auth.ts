@@ -1,9 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import { safeNext } from "@/lib/app/validation";
+import { detectLang } from "@/lib/app/i18n";
 
 const origin = () => window.location.origin;
 
-const lang = () => { try { return localStorage.getItem("peaq-lang") === "en" ? "en" : "it"; } catch { return "it"; } };
+const lang = () => detectLang();
 export type AuthErrorKey = "errCredentials" | "errNotConfirmed" | "errExists" | "errRate" | "errWeak" | "errSamePassword" | "errUnexpected" | "network";
 
 export function mapAuthError(e: { message?: string; code?: string; status?: number; name?: string } | null): AuthErrorKey {

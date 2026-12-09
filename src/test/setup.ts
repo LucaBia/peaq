@@ -18,3 +18,7 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+
+// The language of the phone decides the first language (9 December): the tests are written in Italian, so the fake phone is Italian.
+Object.defineProperty(window.navigator, "languages", { configurable: true, get: () => ["it-IT", "it"] });
+Object.defineProperty(window.navigator, "language", { configurable: true, get: () => "it-IT" });

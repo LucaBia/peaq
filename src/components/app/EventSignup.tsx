@@ -340,7 +340,7 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
             {rules && (
               <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-2">
                 <Checkbox id="reg-rules" checked={accepted} onChange={setAccepted}><span className="text-foreground">{tr.rules}</span></Checkbox>
-                <Link to="/app/rules" className="inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline">{tr.rulesRead}<ChevronRight className="size-4" aria-hidden /></Link>
+                <Link to="/app/rules" search={{ gara: e.id }} className="inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline">{tr.rulesRead}<ChevronRight className="size-4" aria-hidden /></Link>
               </div>
             )}
           </section>

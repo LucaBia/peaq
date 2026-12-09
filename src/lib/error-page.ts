@@ -38,7 +38,8 @@ export function renderErrorPage(): string {
     </main>
     <script>
       try {
-        if (localStorage.getItem("peaq-lang") === "en") {
+        var saved = localStorage.getItem("peaq-lang"), phone = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+        if (saved === "en" || (saved !== "it" && String(phone).toLowerCase().indexOf("en") === 0)) {
           var en = { title: "Something went wrong", text: "Check your connection and try again. Nothing you did was lost.", retry: "Try again", home: "Go to the home page" };
           document.documentElement.lang = "en";
           document.title = en.title + " — PEAQ";

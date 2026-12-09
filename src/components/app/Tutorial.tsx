@@ -100,11 +100,17 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
         <Slide away={i !== 4} title={s.s5.t} items={s.s5.items} visual={
           <div className="w-full space-y-2.5">
             <div className="rounded-2xl bg-background p-3.5 shadow-sm">
-              <div className="flex items-center justify-between gap-3"><span className={cn(cap, "uppercase tracking-[0.08em] text-muted-foreground")}>{t.pilot.when}</span><span className={cn(cap, "rounded-full border px-2 py-0.5 uppercase tracking-[0.08em]")}>{t.ev.inviteOnly}</span></div>
-              <p className="mt-1.5 font-semibold">{t.pilot.title}</p><p className="text-xs text-muted-foreground">{t.pilot.place}</p>
+              <div className="flex items-center justify-between gap-3">
+                <div><p className="font-semibold">{s.s5.event}</p><p className="text-xs text-muted-foreground">{s.s5.when}</p></div>
+                <span className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{s.s5.register}</span>
+              </div>
             </div>
-            <div className="rounded-full py-1.5 text-center text-xs font-semibold" style={{ background: leagueColorVar("collina"), color: leagueInk("collina") }}>{s.s5.start}</div>
-            <div className="rounded-full bg-primary py-3 text-center text-sm font-semibold text-primary-foreground">{t.ev.confirm}</div>
+            <div className="rounded-2xl bg-background p-3.5 shadow-sm">
+              <p className={cn(cap, "uppercase tracking-[0.08em] text-muted-foreground")}>{s.s5.lobby}</p>
+              <div className="mt-2 grid grid-cols-4 gap-1 text-center text-xs font-medium">{s.s5.tabs.map((x) => <span key={x} className="rounded-full border py-1">{x}</span>)}</div>
+              <div className="mt-2.5 rounded-full py-1.5 text-center text-xs font-semibold" style={{ background: leagueColorVar("collina"), color: leagueInk("collina") }}>{s.s5.go}</div>
+            </div>
+            <p className="rounded-full bg-primary py-3 text-center text-sm font-semibold text-primary-foreground">{s.s5.checkin}</p>
           </div>} />
         <Slide away={i !== 5} title={s.s6.t} items={s.s6.items} visual={
           <div className="w-full max-w-64 space-y-2">

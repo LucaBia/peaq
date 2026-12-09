@@ -143,6 +143,7 @@ const Ctx = createContext<{ lang: Lang; t: Dict; setLang: (l: Lang) => void }>({
 /** The landing follows the app's language (same "peaq-lang" choice), so the pieces shared with the app switch together. */
 export function LangProvider({ children }: { children: ReactNode }) {
   const app = useAppLang();
+  // Same rule as the app (saved choice, else the phone's language, never written until chosen): it follows the app's value.
   const [lang, setLangState] = useState<Lang>("it");
   useEffect(() => { setLangState(app.lang); }, [app.lang]);
   useEffect(() => {
