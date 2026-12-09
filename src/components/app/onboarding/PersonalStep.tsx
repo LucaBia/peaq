@@ -60,7 +60,8 @@ export function PersonalStep() {
     } catch (e) {
       const c = errorCode(e);
       if (c === "username_taken") setUState("taken");
-      else setErr(c === "underage" ? t.ob.p.dobErr : c === "username_locked" ? t.ob.p.errLocked : t.common.networkError);
+      // "blocked_word" (docs/sql/49): the username has a word of the blocked list.
+      else setErr(c === "underage" ? t.ob.p.dobErr : c === "username_locked" ? t.ob.p.errLocked : c === "blocked_word" ? t.ob.p.errBlocked : t.common.networkError);
     } finally { setSaving(false); }
   }
 

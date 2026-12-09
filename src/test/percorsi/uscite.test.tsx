@@ -110,6 +110,18 @@ describe("uscite · nuova (G14)", () => {
     expect(typeof args["_starts_at"]).toBe("string");
   });
 
+  it("titolo, ritrovo o dettagli con una parola vietata (docs/sql/49): il rifiuto è spiegato e si resta sul modulo", async () => {
+    quandoRpc("club_detail", scheda({ my_role: "captain" }));
+    quandoRpc("create_club_outing", erroreDb("blocked_word"));
+    mostraPagina(<Nuova />);
+    fireEvent.change(await waitFor(() => { const el = document.getElementById("outing-title"); if (!el) throw new Error("manca"); return el; }), { target: { value: "Titolo non ammesso" } });
+    fireEvent.change(document.getElementById("outing-when")!, { target: { value: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10) + "T19:00" } });
+    fireEvent.change(document.getElementById("outing-where")!, { target: { value: "Arco della Pace" } });
+    fireEvent.click(pulsante("Pubblica uscita"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Questo testo contiene una parola non ammessa. Cambialo e riprova.");
+    expect(rotta.navigazioni).toEqual([]);
+  });
+
   it("un membro qualsiasi non trova il modulo", async () => {
     quandoRpc("club_detail", scheda());
     mostraPagina(<Nuova />);

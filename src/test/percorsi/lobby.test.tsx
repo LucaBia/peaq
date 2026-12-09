@@ -142,6 +142,17 @@ describe("lobby · chat", () => {
     expect(await screen.findByRole("link", { name: "Apri Privacy" })).toBeTruthy();
   });
 
+  it("una parola vietata (docs/sql/49): il database rifiuta il messaggio e la chat lo dice; il testo resta da correggere", async () => {
+    quandoRpc("lobby_read", []);
+    quandoRpc("lobby_send", erroreDb("blocked_word"));
+    await mostra(lobby(stato()));
+    const campo = await screen.findByLabelText("Scrivi un messaggio…");
+    fireEvent.change(campo, { target: { value: "testo con una parola non ammessa" } });
+    fireEvent.click(pulsante("Invia"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Questo testo contiene una parola non ammessa. Cambialo e riprova.");
+    expect((campo as HTMLInputElement).value).toBe("testo con una parola non ammessa");
+  });
+
   it("segnalare il messaggio di un altro: dal «…» al database, poi il pulsante dice che è già segnalato", async () => {
     const lista = [messaggio("m1")];
     quandoRpc("lobby_read", () => [...lista]);

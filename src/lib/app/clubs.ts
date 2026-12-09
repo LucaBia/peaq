@@ -171,10 +171,12 @@ export const roleAfter = (a: MemberAction): Exclude<ClubRole, "captain"> | null 
 const ROLE_ORDER: Record<ClubRole, number> = { captain: 0, vice: 1, og: 2, member: 3 };
 export const byRole = <M extends { role: ClubRole }>(list: M[]): M[] => [...list].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
 
-export type ClubErrorKey = "nameTaken" | "alreadyIn" | "inviteOnly" | "viceExists" | "captainMustTransfer" | "stageTooLow" | "invalidLink" | "invalidName" | "forbidden" | "notFound" | "tooManyReports" | "generic";
+export type ClubErrorKey = "nameTaken" | "alreadyIn" | "inviteOnly" | "viceExists" | "captainMustTransfer" | "stageTooLow" | "invalidLink" | "invalidName" | "forbidden" | "notFound" | "tooManyReports" | "blockedWord" | "generic";
 /** The refusals of the database functions → a text of the dictionary (`t.club.err`). Anything else is «generic» (network or unexpected). */
 export function clubError(e: unknown): ClubErrorKey {
   const m = String((e as { message?: unknown } | null | undefined)?.message ?? "");
+  // docs/sql/49: the name of the club or the post has a word of the blocked list.
+  if (m.includes("blocked_word")) return "blockedWord";
   if (m.includes("name_taken")) return "nameTaken";
   if (m.includes("already_in_club")) return "alreadyIn";
   if (m.includes("invite_only")) return "inviteOnly";

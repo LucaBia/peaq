@@ -87,10 +87,12 @@ export function outingWhen(iso: string, lang: "it" | "en"): string {
   return `${outingDay(iso, lang)} · ${time}`;
 }
 
-export type OutingErrorKey = "forbidden" | "notFound" | "closed" | "tooMany" | "clubNotActive" | "past" | "route" | "generic";
+export type OutingErrorKey = "forbidden" | "notFound" | "closed" | "tooMany" | "clubNotActive" | "past" | "route" | "blockedWord" | "generic";
 /** The refusals of the database → a text of `t.outing.err`. */
 export function outingError(e: unknown): OutingErrorKey {
   const m = String((e as { message?: unknown } | null | undefined)?.message ?? "");
+  // docs/sql/49: title, meeting point or details have a word of the blocked list.
+  if (m.includes("blocked_word")) return "blockedWord";
   if (m.includes("forbidden")) return "forbidden";
   if (m.includes("outing_closed")) return "closed";
   if (m.includes("too_many")) return "tooMany";

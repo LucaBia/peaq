@@ -87,6 +87,14 @@ describe("registrazione · passo 1: nome utente e dati personali", () => {
     expect(screen.getByText("Caratteri non validi")).toBeTruthy();
   });
 
+  it("un nome utente con una parola vietata (docs/sql/49): il database lo rifiuta al salvataggio e l'app dice di sceglierne un altro", async () => {
+    quandoRpc("username_available", true); quandoRpc("save_personal_info", erroreDb("blocked_word"));
+    await mostra(<Passo data={dati(null)} bozza={{ username: "nomenonammesso", dob: "1995-05-20", gender: "female", cityId: "it-padova", cityLabel: "Padova" }}><PersonalStep /></Passo>, { pagina: false });
+    fireEvent.click(await screen.findByRole("button", { name: "Avanti" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Questo nome utente contiene una parola non ammessa. Scegline un altro.");
+    expect(vaiA).not.toHaveBeenCalled();
+  });
+
   it("chi si era registrato con un testo più vecchio dei Termini (il sito vecchio) non viene segnato sulla versione nuova: glielo chiede l'app dopo", async () => {
     // null: un account del sito vecchio, senza versione; "2026-12-02": una casella spuntata prima del cambio di versione.
     for (const termini of [null, "2026-12-02"]) {

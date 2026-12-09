@@ -29,7 +29,7 @@ export function errorCode(e: unknown): string {
   const m = msg.match(/[a-z_]+/g)?.find((x) => KNOWN.has(x));
   return m ?? "network";
 }
-const KNOWN = new Set(["city_locked", "invalid_band", "username_taken", "invalid_username", "underage", "username_locked", "taken", "reserved", "invalid_number", "already_assigned", "implausible_run", "implausible_bike", "invalid_run", "incomplete_profile", "profile_missing", "invalid_name", "invalid_contact", "invalid_phone"]);
+const KNOWN = new Set(["city_locked", "invalid_band", "blocked_word", "username_taken", "invalid_username", "underage", "username_locked", "taken", "reserved", "invalid_number", "already_assigned", "implausible_run", "implausible_bike", "invalid_run", "incomplete_profile", "profile_missing", "invalid_name", "invalid_contact", "invalid_phone"]);
 
 /**
  * The city changes at most once every 6 months after the sign-up (docs/sql/31; the first change is free). From the last

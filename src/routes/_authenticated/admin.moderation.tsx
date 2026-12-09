@@ -8,6 +8,7 @@ import { adminPeople } from "@/lib/admin/people";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { Badge, cellCls, EmptyState, headCls, PageHead, Panel, Spinner } from "@/components/admin/ui";
 import { actionCls, Chips } from "@/components/admin/extra";
+import { BlockedWords } from "@/components/admin/BlockedWords";
 import { LobbyReported } from "@/components/admin/EventLobby";
 import { Notice } from "@/components/app/ui";
 
@@ -19,7 +20,7 @@ type ReportRow = Report & { reason?: string | null; details?: string | null; rep
 /**
  * Reports on athlete profiles (docs/sql/02): open ones first, with the reason chosen by who reported (docs/sql/31); an
  * admin marks them handled or dismisses them. Suspending an account is done from the athlete card (Users).
- * Below, why lobby messages were reported, then the messages themselves.
+ * Below, why lobby messages were reported, then the messages themselves, then the blocked words (docs/sql/49).
  */
 function ModerationPage() {
   const { t, lang } = useAppLang();
@@ -112,6 +113,7 @@ function ModerationPage() {
       <p className="mt-4 max-w-2xl text-xs text-muted-foreground">{tp.mod.note}</p>
       <LobbyReasons reasonText={reasonText} />
       <div className="mt-8"><LobbyReported /></div>
+      <BlockedWords />
     </>
   );
 }

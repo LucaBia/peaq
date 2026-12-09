@@ -180,10 +180,11 @@ export function relativeDay(day: string, now: number): "today" | "yesterday" | n
 export const initials = (username: string | null) => (username ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?";
 
 /** Why a message was not sent, from the error of `lobby_send`. */
-export type SendError = "closed" | "tooFast" | "tooLong" | "privateProfile" | "notRegistered" | "generic";
+export type SendError = "closed" | "tooFast" | "tooLong" | "privateProfile" | "notRegistered" | "blockedWord" | "generic";
 export function sendError(e: unknown): SendError {
   const m = (e as { message?: string } | null)?.message ?? "";
-  return /too_fast/.test(m) ? "tooFast" : /too_long/.test(m) ? "tooLong" : /private_profile/.test(m) ? "privateProfile"
+  // "blocked_word" (docs/sql/49): the text has a word of the blocked list.
+  return /blocked_word/.test(m) ? "blockedWord" : /too_fast/.test(m) ? "tooFast" : /too_long/.test(m) ? "tooLong" : /private_profile/.test(m) ? "privateProfile"
     : /not_registered/.test(m) ? "notRegistered" : /\bclosed\b|not_found/.test(m) ? "closed" : "generic";
 }
 
@@ -209,7 +210,7 @@ export const lobbyService = {
   async messages(eventId: string): Promise<LobbyMessage[]> {
     return (await rows<LobbyMessageDb>(fn("lobby_read"), { _event_id: eventId })).map(toLobbyMessage);
   },
-  /** Throws "closed", "too_fast" (5 messages a minute), "too_long", "private_profile", "not_registered": see `sendError`. */
+  /** Throws "closed", "too_fast" (5 messages a minute), "too_long", "private_profile", "not_registered", "blocked_word": see `sendError`. */
   async send(eventId: string, body: string): Promise<void> {
     const { error } = await rpc(fn("lobby_send"), { _event_id: eventId, _body: body });
     if (error) throw error;

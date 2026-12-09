@@ -46,7 +46,7 @@ const it = {
       dob: "Data di nascita (18+)", dobErr: "Devi avere almeno 18 anni.", gender: "Genere", city: "Città", cityHint: "La città decide in quale classifica sei. Non la trovi? Scegli la più vicina. Puoi cambiarla dopo in Impostazioni.",
       choose: "Scegli", searchCity: "Cerca città",
       genders: { male: "Uomo", female: "Donna", non_binary: "Non binario", undisclosed: "Preferisco non dirlo" },
-      errLocked: "Il nome utente non può più essere cambiato.",
+      errLocked: "Il nome utente non può più essere cambiato.", errBlocked: "Questo nome utente contiene una parola non ammessa. Scegline un altro.",
       need: { username: "Scegli un nome utente", check: "Nome utente da verificare", dob: "Inserisci la data di nascita", gender: "Scegli il genere", city: "Scegli la città" },
     },
     d: {
@@ -478,7 +478,7 @@ const it = {
     openPrivacy: "Apri Privacy",
     errors: {
       closed: "La lobby è chiusa: non si può più scrivere.", tooFast: "Stai scrivendo troppo in fretta. Aspetta un minuto e riprova.", tooLong: "Il messaggio è troppo lungo: al massimo 500 caratteri.",
-      privateProfile: "Con il profilo non pubblico gli altri non vedrebbero i tuoi messaggi. Per scrivere, rendilo pubblico.", notRegistered: "Scrive solo chi ha un posto in gara.", generic: "Messaggio non inviato. Riprova.",
+      privateProfile: "Con il profilo non pubblico gli altri non vedrebbero i tuoi messaggi. Per scrivere, rendilo pubblico.", notRegistered: "Scrive solo chi ha un posto in gara.", blockedWord: "Questo testo contiene una parola non ammessa. Cambialo e riprova.", generic: "Messaggio non inviato. Riprova.",
     },
     meeting: "Punto di ritrovo", schedule: "Partenze", and: "e", noBriefing: "L'organizzatore non ha ancora scritto il briefing. Gli avvisi arrivano nella chat.", lap1: "1 giro", lapsN: "{n} giri",
     gridsIntro: "Si parte per lega, in base al rating: ti misuri con chi va come te.", gridsEmpty: "Le griglie compaiono quando la gara ha le sue partenze.",
@@ -578,7 +578,7 @@ const it = {
     err: {
       nameTaken: "Questo nome è già preso. Provane un altro.", alreadyIn: "Sei già in un club: per entrare in un altro, esci prima dal tuo.", inviteOnly: "In questo club si entra solo con il link di invito.",
       viceExists: "C'è già un vice: prima togli il ruolo a chi lo ha.", captainMustTransfer: "Prima passa il ruolo di capitano a un altro membro.", stageTooLow: "Per creare un club serve una Tappa più alta.",
-      invalidLink: "Uno dei link non è valido.", invalidName: "Il nome deve avere da 3 a 40 caratteri.", forbidden: "Non hai i permessi per farlo.", notFound: "Non c'è più: torna indietro e riapri la pagina.", tooManyReports: "Oggi hai già fatto 20 segnalazioni, il massimo. Riprova domani.", generic: "Non siamo riusciti a completare l'operazione. Riprova.",
+      invalidLink: "Uno dei link non è valido.", invalidName: "Il nome deve avere da 3 a 40 caratteri.", forbidden: "Non hai i permessi per farlo.", notFound: "Non c'è più: torna indietro e riapri la pagina.", tooManyReports: "Oggi hai già fatto 20 segnalazioni, il massimo. Riprova domani.", blockedWord: "Questo testo contiene una parola non ammessa. Cambialo e riprova.", generic: "Non siamo riusciti a completare l'operazione. Riprova.",
     },
     createdTitle: "{name} è online", createdSub1: "Sei il capitano. Invita 1 altro membro per entrare in classifica.", createdSubN: "Sei il capitano. Invita altri {n} membri per entrare in classifica.", createdSub0: "Sei il capitano.",
     createdSub1In: "Sei il capitano. Invita 1 altro membro per entrare nella classifica di {city}.", createdSubNIn: "Sei il capitano. Invita altri {n} membri per entrare nella classifica di {city}.", createdProgress: "Membri per entrare in classifica", goToClub: "Vai al mio club",
@@ -642,7 +642,7 @@ const it = {
     err: {
       forbidden: "Solo capitano e vice possono farlo.", notFound: "Non c'è più: torna indietro e riapri la pagina.", closed: "L'uscita è già cominciata o è stata annullata.",
       tooMany: "Ci sono già 10 uscite in programma: aspetta che ne passi una.", clubNotActive: "Il club è sospeso o chiuso.", past: "Scegli un momento nel futuro, al massimo tra 90 giorni.",
-      route: "Il link di Komoot non è valido.", generic: "Non siamo riusciti a completare l'operazione. Riprova.",
+      route: "Il link di Komoot non è valido.", blockedWord: "Questo testo contiene una parola non ammessa. Cambialo e riprova.", generic: "Non siamo riusciti a completare l'operazione. Riprova.",
     },
     myClub: "Il mio club", myClubStrip: "{name} · {n} su {m} in gara", myClubPoints: "+{p} punti club",
     myClubNone: "Nessun membro del tuo club compare in questa gara.", myClubHidden1: "1 membro del club non compare: ha il profilo non pubblico.", myClubHiddenN: "{n} membri del club non compaiono: hanno il profilo non pubblico.",
@@ -935,6 +935,13 @@ const it = {
       times: "{n} segnalazioni in tutto", stOpen: "Aperta", stReviewed: "Gestita", stDismissed: "Archiviata",
       review: "Segna come gestita", dismiss: "Archivia", reopen: "Riapri", profile: "Apri il profilo", alreadyOpen: "Questo profilo ha già un'altra segnalazione aperta: gestisci quella.",
       deleted: "Account eliminato",
+      words: {
+        title: "Parole vietate", sub: "Un messaggio della lobby, un post, il nome di un club, un'uscita di club o un nome utente che contiene una di queste parole viene rifiutato prima di essere pubblicato. Conta la parola intera, senza distinguere maiuscole e accenti. I testi già pubblicati non cambiano.",
+        label: "Nuova parola", add: "Aggiungi", needWord: "Scrivi la parola", tooShort: "Almeno 3 caratteri", tooLong: "Al massimo 40 caratteri", noSpaces: "Una parola sola, senza spazi",
+        remove: "Togli", removeNamed: "Togli «{word}»", confirmRemove: "Togliere «{word}» dalle parole vietate? Da adesso si potrà scrivere di nuovo.",
+        added: "«{word}» aggiunta alle parole vietate.", already: "«{word}» è già nell'elenco.", removed: "«{word}» tolta dalle parole vietate.", invalid: "La parola deve avere da 3 a 40 caratteri, senza spazi.",
+        empty: "Nessuna parola nell'elenco.", count1: "1 parola", count: "{n} parole", list: "Elenco delle parole vietate",
+      },
     },
     activity: {
       title: "Registro attività", sub: "Le ultime {n} azioni registrate dal database.", empty: "Ancora nessuna attività.", noMatch: "Nessuna azione con questa ricerca.",
@@ -959,6 +966,7 @@ const it = {
         "content.report": "Club o post segnalato", "content.hide": "Club o post nascosto dall'atleta", "content.unhide": "Club o post non più nascosto", "content_report.reviewed": "Segnalazione di club gestita", "content_report.dismissed": "Segnalazione di club archiviata", "content_report.open": "Segnalazione di club riaperta",
         "report.reviewed": "Segnalazione gestita", "report.dismissed": "Segnalazione archiviata", "report.open": "Segnalazione riaperta",
         "discount.create": "Codice sconto creato", "discount.on": "Codice sconto riacceso", "discount.off": "Codice sconto spento",
+        "blocked_word.add": "Parola vietata aggiunta", "blocked_word.remove": "Parola vietata tolta",
       },
     },
     users: {
@@ -1282,7 +1290,7 @@ const en: AppDict = {
       dob: "Date of birth (18+)", dobErr: "You must be at least 18.", gender: "Gender", city: "City", cityHint: "Your city decides which ranking you're in. Can't find it? Choose the nearest one. You can change it later in Settings.",
       choose: "Select", searchCity: "Search city",
       genders: { male: "Male", female: "Female", non_binary: "Non-binary", undisclosed: "Prefer not to say" },
-      errLocked: "Your username can no longer be changed.",
+      errLocked: "Your username can no longer be changed.", errBlocked: "This username contains a word that isn't allowed. Pick another one.",
       need: { username: "Choose a username", check: "Username not checked yet", dob: "Enter your date of birth", gender: "Choose your gender", city: "Choose your city" },
     },
     d: {
@@ -1702,7 +1710,7 @@ const en: AppDict = {
     openPrivacy: "Open Privacy",
     errors: {
       closed: "The lobby is closed: you can no longer write.", tooFast: "You're writing too fast. Wait a minute and try again.", tooLong: "The message is too long: 500 characters at most.",
-      privateProfile: "With a non-public profile the others wouldn't see your messages. To write, make it public.", notRegistered: "Only those with a spot in the race can write.", generic: "Message not sent. Try again.",
+      privateProfile: "With a non-public profile the others wouldn't see your messages. To write, make it public.", notRegistered: "Only those with a spot in the race can write.", blockedWord: "This text contains a word that isn't allowed. Change it and try again.", generic: "Message not sent. Try again.",
     },
     meeting: "Meeting point", schedule: "Starts", and: "and", noBriefing: "The organiser hasn't written the briefing yet. Notices arrive in the chat.", lap1: "1 lap", lapsN: "{n} laps",
     gridsIntro: "Starts are by league, based on rating: you race those who go like you.", gridsEmpty: "The grids appear once the race has its starts.",
@@ -1801,7 +1809,7 @@ const en: AppDict = {
     err: {
       nameTaken: "This name is already taken. Try another one.", alreadyIn: "You're already in a club: leave yours first to join another.", inviteOnly: "You can only join this club with the invite link.",
       viceExists: "There's already a vice: remove the role from them first.", captainMustTransfer: "First pass the captain role to another member.", stageTooLow: "You need a higher Stage to create a club.",
-      invalidLink: "One of the links is not valid.", invalidName: "The name must be 3 to 40 characters long.", forbidden: "You don't have permission to do that.", notFound: "It's gone: go back and open the page again.", tooManyReports: "You've already sent 20 reports today, the maximum. Try again tomorrow.", generic: "We couldn't complete the operation. Try again.",
+      invalidLink: "One of the links is not valid.", invalidName: "The name must be 3 to 40 characters long.", forbidden: "You don't have permission to do that.", notFound: "It's gone: go back and open the page again.", tooManyReports: "You've already sent 20 reports today, the maximum. Try again tomorrow.", blockedWord: "This text contains a word that isn't allowed. Change it and try again.", generic: "We couldn't complete the operation. Try again.",
     },
     createdTitle: "{name} is live", createdSub1: "You're the captain. Invite 1 more member to show up in the rankings.", createdSubN: "You're the captain. Invite {n} more members to show up in the rankings.", createdSub0: "You're the captain.", createdProgress: "Members to appear in rankings", goToClub: "Go to my club",
     createdSub1In: "You're the captain. Invite 1 more member to show up in the {city} rankings.", createdSubNIn: "You're the captain. Invite {n} more members to show up in the {city} rankings.",
@@ -1865,7 +1873,7 @@ const en: AppDict = {
     err: {
       forbidden: "Only the captain and the vice can do this.", notFound: "It's gone: go back and open the page again.", closed: "The outing has already started or was cancelled.",
       tooMany: "There are already 10 outings planned: wait for one to pass.", clubNotActive: "The club is suspended or closed.", past: "Pick a moment in the future, at most 90 days ahead.",
-      route: "The Komoot link is not valid.", generic: "We couldn't complete that. Please try again.",
+      route: "The Komoot link is not valid.", blockedWord: "This text contains a word that isn't allowed. Change it and try again.", generic: "We couldn't complete that. Please try again.",
     },
     myClub: "My club", myClubStrip: "{name} · {n} of {m} raced", myClubPoints: "+{p} club points",
     myClubNone: "No member of your club shows up in this race.", myClubHidden1: "1 club member doesn't show up: their profile is private.", myClubHiddenN: "{n} club members don't show up: their profiles are private.",
@@ -2153,6 +2161,13 @@ const en: AppDict = {
       times: "{n} reports in total", stOpen: "Open", stReviewed: "Handled", stDismissed: "Dismissed",
       review: "Mark as handled", dismiss: "Dismiss", reopen: "Reopen", profile: "Open profile", alreadyOpen: "This profile already has another open report: handle that one.",
       deleted: "Deleted account",
+      words: {
+        title: "Blocked words", sub: "A lobby message, a post, a club name, a club outing or a username that contains one of these words is refused before it is published. Only the whole word counts, whatever the capitals and accents. Texts already published don't change.",
+        label: "New word", add: "Add", needWord: "Write the word", tooShort: "At least 3 characters", tooLong: "40 characters at most", noSpaces: "One word only, no spaces",
+        remove: "Remove", removeNamed: "Remove “{word}”", confirmRemove: "Remove “{word}” from the blocked words? From now on it can be written again.",
+        added: "“{word}” added to the blocked words.", already: "“{word}” is already in the list.", removed: "“{word}” removed from the blocked words.", invalid: "The word must be 3 to 40 characters long, with no spaces.",
+        empty: "No words in the list.", count1: "1 word", count: "{n} words", list: "List of blocked words",
+      },
     },
     activity: {
       title: "Activity log", sub: "The last {n} actions recorded by the database.", empty: "No activity yet.", noMatch: "No action matches this search.",
@@ -2178,6 +2193,7 @@ const en: AppDict = {
         "content.report": "Club or post reported", "content.hide": "Club or post hidden by the athlete", "content.unhide": "Club or post no longer hidden", "content_report.reviewed": "Club report handled", "content_report.dismissed": "Club report dismissed", "content_report.open": "Club report reopened",
         "report.reviewed": "Report handled", "report.dismissed": "Report dismissed", "report.open": "Report reopened",
         "discount.create": "Discount code created", "discount.on": "Discount code switched on", "discount.off": "Discount code switched off",
+        "blocked_word.add": "Blocked word added", "blocked_word.remove": "Blocked word removed",
       },
     },
     users: {

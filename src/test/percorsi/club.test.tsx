@@ -81,6 +81,15 @@ describe("club · crea", () => {
     fireEvent.click(pulsante("Crea club"));
     expect((await screen.findByRole("alert")).textContent).toBe("Questo nome è già preso. Provane un altro.");
   });
+
+  it("un nome con una parola vietata (docs/sql/49): il rifiuto del database è spiegato e il club non nasce", async () => {
+    quandoRpc("create_club", erroreDb("blocked_word"));
+    mostraPagina(<Nuovo />);
+    fireEvent.change(await waitFor(() => { const el = document.getElementById("club-name"); if (!el) throw new Error("manca"); return el; }), { target: { value: "Nome non ammesso" } });
+    fireEvent.click(pulsante("Crea club"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Questo testo contiene una parola non ammessa. Cambialo e riprova.");
+    expect(rotta.navigazioni).toEqual([]);
+  });
 });
 
 describe("club · entra", () => {
@@ -184,6 +193,16 @@ describe("club · bacheca", () => {
     fireEvent.change(screen.getByLabelText("Nuovo post"), { target: { value: "Ciao" } });
     fireEvent.click(pulsante("Pubblica"));
     expect((await screen.findByRole("alert")).textContent).toBe("Non hai i permessi per farlo.");
+    expect(rotta.navigazioni).toEqual([]);
+  });
+
+  it("un post con una parola vietata (docs/sql/49): resta sulla pagina con il testo da correggere", async () => {
+    quandoRpc("post_to_club", erroreDb("blocked_word"));
+    mostraPagina(<Post />);
+    fireEvent.change(screen.getByLabelText("Nuovo post"), { target: { value: "Testo con una parola non ammessa" } });
+    fireEvent.click(pulsante("Pubblica"));
+    expect((await screen.findByRole("alert")).textContent).toBe("Questo testo contiene una parola non ammessa. Cambialo e riprova.");
+    expect((screen.getByLabelText("Nuovo post") as HTMLTextAreaElement).value).toBe("Testo con una parola non ammessa");
     expect(rotta.navigazioni).toEqual([]);
   });
 });
