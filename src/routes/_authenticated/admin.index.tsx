@@ -68,7 +68,8 @@ function OverviewPage() {
             <Stat to="/admin/users" label={to.incomplete} value={o.signups_incomplete} sub={to.incompleteSub} />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          {/* grid-cols-1 (minmax(0, 1fr)): on a phone the column stays as wide as the screen, the long rows get cut instead. */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {a ? (
               <Card title={ta.title} sub={ta.sub}>
                 {waiting === 0 ? (
