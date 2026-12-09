@@ -185,7 +185,7 @@ export type NotifPrefs = NotifChoices;
  */
 export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs: NotifPrefs; error: boolean; saving?: boolean; onChange: (p: NotifPrefs) => void }) {
   const { t } = useAppLang();
-  const rows = [["new_events", t.set.notif.newEvents], ["lobby_opening", t.set.notif.lobby], ["chat_messages", t.profilo.notif.chat], ["results", t.set.notif.results],
+  const rows = [["new_events", t.set.notif.newEvents], ["new_races", t.set.notif.newRaces], ["lobby_opening", t.set.notif.lobby], ["chat_messages", t.profilo.notif.chat], ["results", t.set.notif.results],
     ["new_followers", t.set.notif.newFollowers], ["news_offers", t.set.notif.news], ["club_posts", t.profilo.notif.club],
     ["rank_passes", t.set.notif.rankPasses], ["friends_signup", t.set.notif.friends], ["weekly_summary", t.set.notif.weekly]] as const;
   return (
