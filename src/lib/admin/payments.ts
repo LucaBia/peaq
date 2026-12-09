@@ -27,10 +27,12 @@ export type Payment = {
 /**
  * What an admin can write on a payment: awaited → arrived ("paid": the registration is confirmed) or not arrived
  * ("failed": the registration expires and the spot goes to the waiting list); to refund → refunded, once the money
- * has really gone back from the provider.
+ * has really gone back from the provider. Not arrived → arrived after all ("paid" on a "failed" payment, docs/sql/44):
+ * the registration is already closed, so the money goes to «da rimborsare».
  */
 export type PaymentAction = "paid" | "failed" | "refunded";
-export const paymentActions = (status: string): PaymentAction[] => (status === "pending" ? ["paid", "failed"] : status === "to_refund" ? ["refunded"] : []);
+export const paymentActions = (status: string): PaymentAction[] =>
+  status === "pending" ? ["paid", "failed"] : status === "to_refund" ? ["refunded"] : status === "failed" ? ["paid"] : [];
 
 type Sum = { cents: number; n: number };
 /** The numbers on top of the page: collected (paid and not to give back), still awaited, to refund, already refunded. */

@@ -90,6 +90,17 @@ describe("admin · pagamenti", () => {
     expect(screen.queryByRole("button", { name: "Segna pagato" })).toBeNull();
   });
 
+  it("un pagamento «non arrivato» che arriva dopo: «Arrivato dopo · da rimborsare», il foglio dice che passa da rimborsare (P02)", async () => {
+    lista.push(pagamento("p5", "failed", { username: "lucap", registration_status: "expired" }));
+    quandoRpc("admin_set_payment", (a) => { lista[4] = pagamento("p5", a!["_status"] === "paid" ? "to_refund" : "failed", { username: "lucap", registration_status: "expired" }); return null; });
+    conConferma(<PaymentsPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Arrivato dopo · da rimborsare" }));
+    expect(await screen.findByText(`${eur(1000)} di lucap per Night 10K. Era segnato «non arrivato» e la sua iscrizione è chiusa: segnandolo arrivato, il pagamento passa «da rimborsare» e l'atleta non torna in gara.`)).toBeTruthy();
+    fireEvent.click(pulsante("Segna arrivato, da rimborsare"));
+    await waitFor(() => expect(chiamate("admin_set_payment")).toEqual([{ _payment_id: "p5", _status: "paid" }]));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Arrivato dopo · da rimborsare" })).toBeNull());
+  });
+
   // Da dentro un foglio aperto una seconda finestra non si può usare (il foglio nasconde e spegne ciò che sta fuori):
   // per questo «Segna pagato» non apre nessuna domanda, il foglio stesso è la conferma.
   it("«Segna pagato» non apre una seconda finestra sopra il foglio", async () => {

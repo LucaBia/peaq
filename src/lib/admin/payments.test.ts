@@ -26,8 +26,11 @@ describe("paymentActions", () => {
     expect(paymentActions("pending")).toEqual(["paid", "failed"]);
     expect(paymentActions("to_refund")).toEqual(["refunded"]);
   });
+  it("a payment marked «non arrivato» that arrives later can still be marked arrived (it goes to refund, docs/sql/44)", () => {
+    expect(paymentActions("failed")).toEqual(["paid"]);
+  });
   it("leaves the closed ones alone", () => {
-    for (const s of ["paid", "refunded", "failed", "boh"]) expect(paymentActions(s)).toEqual([]);
+    for (const s of ["paid", "refunded", "boh"]) expect(paymentActions(s)).toEqual([]);
   });
 });
 
