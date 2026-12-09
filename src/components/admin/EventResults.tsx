@@ -11,7 +11,7 @@ import { Notice } from "@/components/app/ui";
 import { Badge, cellCls, EmptyState, headCls, Panel, Spinner } from "./ui";
 import { askConfirm } from "./confirm";
 import { btnOutline, btnPrimary, LeagueChip } from "./extra";
-import { FormField, Input, Toggle } from "./form";
+import { FormField, Input } from "./form";
 import { ResultsImport } from "./ResultsImport";
 import { CorrectionCells, ResultsCorrections } from "./ResultsCorrections";
 
@@ -35,8 +35,9 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const qc = useQueryClient();
   const elimination = event.format === "elimination";
   const choose = event.signup_mode === "choose_league";
-  // For a race where athletes picked their league, the first rating follows that choice unless the admin turns it off.
-  const [fromLeague, setFromLeague] = useState(choose);
+  // One rule for every race, the pilot too (decided on 9 December): the first rating is the one of the profile, from
+  // the declared time. The database still accepts «from the chosen league», but the panel no longer asks for it.
+  const fromLeague = false;
   const [edits, setEdits] = useState<Record<string, Draft>>({});
   const [err, setErr] = useState<string | null>(null);
   // Results from a CSV file (ResultsImport): the file only fills `edits`, exactly as if the admin had typed them.
@@ -131,12 +132,12 @@ export function EventResults({ event }: { event: AdminEvent }) {
 
   // Once an athlete has a later published race the database refuses to undo this one: the button says so beforehand.
   const undoBlocked = (log.data?.blocked_athletes ?? 0) > 0;
-  // Said again in the question before publishing: where the first rating comes from (the switch above, easy to miss in
-  // the pilot, where everyone must start from Collina 250), and who stays without a result (no outcome saved).
+  // Said again in the question before publishing: where the first rating comes from (the profile, in every race), and
+  // who stays without a result (no outcome saved).
   const noResult = rows.filter((r) => !r.status).length;
   const publishText = [
     fmt(tr.publishConfirm, { n: saved }),
-    choose ? (fromLeague ? tr.publishFromLeague : tr.publishFromProfile) : null,
+    choose ? tr.publishFromProfile : null,
     noResult === 1 ? tr.publishNoResult1 : noResult > 1 ? fmt(tr.publishNoResultN, { n: noResult }) : null,
     issues.length ? fmt(tr.placesCheck, { list: issueList }) : null,
   ].filter(Boolean).join("\n\n");
@@ -157,7 +158,6 @@ export function EventResults({ event }: { event: AdminEvent }) {
             <p className="mt-2 text-sm text-muted-foreground">{published ? (editing ? tf.intro : tr.publishedSub) : elimination ? tr.howElimination : tr.howClassic}</p>
             {hasFix && <p className="mt-2 text-sm font-medium">{fixChanged > 0 ? fmt(tf.changedN, { n: fixChanged }) : tf.noneChanged}</p>}
           </div>
-          {choose && !published && <Toggle id="res-from-league" checked={fromLeague} onChange={(v) => { setErr(null); setFromLeague(v); }} label={tr.fromLeague} sub={tr.fromLeagueSub} disabled={busy} />}
         </div>
         <div className="flex flex-wrap gap-2">
           {published && editing ? (

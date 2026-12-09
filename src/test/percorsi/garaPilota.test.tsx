@@ -33,7 +33,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 
 /**
  * Prova generale della gara pilota (docs/05-gara-pilota.md): la staffetta del 31 gennaio 2027 alle Chiuse di Padova,
- * 25 amici, una sola partenza (Collina), tutti partono da 250, risultati inseriti la mattina dopo in ordine di tempo
+ * 25 amici, una sola partenza (Collina), ognuno parte dal rating del suo profilo (regola unica del 9 dicembre), risultati inseriti la mattina dopo in ordine di tempo
  * del giro. Si segue un invitato dal link della gara fino al risultato del giorno dopo, poi lo staff dal pannello:
  * iscritti, i due CSV del giorno di gara, check-in, risultati da un CSV con i soli tempi, pubblicazione.
  * L'orologio si sposta sulle date vere della gara (solo `Date`: i timer restano veri, come nelle altre prove).
@@ -237,17 +237,16 @@ describe("gara pilota · lobby e giorno di gara", () => {
     expect(screen.getByRole("link", { name: "Check-in" }).getAttribute("href")).toBe(`/app/events/${ID}/checkin`);
   });
 
-  it("griglie della pilota: tutti da 250, quindi niente rating del profilo; le squadre si sorteggiano al ritrovo", async () => {
+  it("griglie della pilota: il rating del profilo come in ogni gara; le squadre si sorteggiano al ritrovo", async () => {
     ora("2027-01-31T10:00:00Z");
     quandoRpc("lobby_grids", [{ number: 1, leagues: ["collina"], starts_at: VIA, total: 2, athletes: [
       { user_id: "io", username: "elenab", bib_number: 999, league: "collina", rating: 381, me: true, following: false },
       { user_id: "u2", username: "marcot", bib_number: 204, league: "collina", rating: 560, me: false, following: false },
     ] }]);
     mostraPagina(<LobbyScreen eventId={ID} state={stato("confirmed")} event={null} me={io} tab="grids" onTab={() => {}} />);
-    expect(await screen.findByText("Gara pilota: tutti partono da 250. Le squadre si sorteggiano al ritrovo, una persona per fascia.")).toBeTruthy();
+    expect(await screen.findByText("Gara pilota: le squadre si sorteggiano al ritrovo, una persona per fascia.")).toBeTruthy();
     expect(screen.getByText("marcot")).toBeTruthy();
-    expect(screen.queryByText("560")).toBeNull();
-    expect(screen.queryByText("381")).toBeNull();
+    expect(screen.getByText("560")).toBeTruthy();
   });
 
   it("al ritrovo il codice per lo staff; dopo il check-in «Vai alla partenza», negli ultimi 15 minuti «Pronto al via», dalle 16:05 «Gara in corso»", async () => {
@@ -530,14 +529,10 @@ describe("gara pilota · pannello: risultati dai tempi del giro", () => {
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it("l'interruttore «Rating di partenza dalla lega scelta» è acceso di partenza, e la lettura chiede già il rating da 250", async () => {
+  it("regola unica: niente interruttore «Rating di partenza dalla lega scelta», la lettura chiede il rating del profilo", async () => {
     conConferma(<EventResults event={eventoAdmin()} />);
-    const interruttore = await screen.findByRole("switch", { name: /Rating di partenza dalla lega scelta/ }) as HTMLInputElement;
-    expect(interruttore.checked).toBe(true);
-    expect(chiamate("admin_results")[0]).toEqual({ _event_id: ID, _start_from_league: true });
-    // Spento per sbaglio: la tabella si rilegge con il rating del profilo, e la domanda prima di pubblicare lo dice.
-    fireEvent.click(interruttore);
-    await waitFor(() => expect(chiamate("admin_results")).toContainEqual({ _event_id: ID, _start_from_league: false }));
+    await waitFor(() => expect(chiamate("admin_results")[0]).toEqual({ _event_id: ID, _start_from_league: false }));
+    expect(screen.queryByRole("switch", { name: /Rating di partenza dalla lega scelta/ })).toBeNull();
   });
 
   it("il modello da scaricare ha già i 25 in ordine di pettorale e la colonna del tempo", async () => {
@@ -600,11 +595,11 @@ describe("gara pilota · pannello: risultati dai tempi del giro", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Pubblica i risultati" }));
     const testo = await domanda();
     expect(testo).toMatch(/^Pubblicare i risultati di 25 atleti\?/);
-    // Prima di pubblicare dice da dove parte il rating: nella pilota, dalla lega scelta (tutti da Collina 250).
-    expect(testo).toContain("Rating di partenza: chi è alla prima gara parte dalla lega con cui è iscritto (Valle 150, Collina 250, Passo 350).");
+    // Prima di pubblicare dice da dove parte il rating: dal profilo, come in ogni gara (regola unica del 9 dicembre).
+    expect(testo).toContain("Rating di partenza: quello del profilo di ogni atleta (dal tempo dichiarato), come in ogni gara.");
     expect(testo).toContain("Attenzione, posti da controllare:\n• posto 10 ripetuto: amico10, amico11");
     await rispondi(true);
-    await waitFor(() => expect(chiamate("admin_publish_results")).toEqual([{ _event_id: ID, _start_from_league: true }]));
+    await waitFor(() => expect(chiamate("admin_publish_results")).toEqual([{ _event_id: ID, _start_from_league: false }]));
     expect(await screen.findByText("Risultati pubblicati")).toBeTruthy();
   });
 

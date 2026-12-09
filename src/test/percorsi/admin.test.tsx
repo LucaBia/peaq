@@ -339,10 +339,10 @@ describe("admin · risultati: dal CSV alla pubblicazione", () => {
     ] }]));
   });
 
-  it("gara pilota (una sola partenza, lega scelta alla conferma): l'interruttore «rating dalla lega scelta» è acceso e arriva al database", async () => {
+  it("gara pilota (una sola partenza, lega scelta alla conferma): regola unica, il rating parte dal profilo e l'interruttore non c'è più", async () => {
     conConferma(<EventResults event={evento({ signup_mode: "choose_league" })} />);
-    expect(await screen.findByRole("switch", { name: /Rating di partenza dalla lega scelta/ })).toBeChecked();
-    expect(chiamate("admin_results")[0]).toEqual({ _event_id: ID, _start_from_league: true });
+    await waitFor(() => expect(chiamate("admin_results")[0]).toEqual({ _event_id: ID, _start_from_league: false }));
+    expect(screen.queryByRole("switch", { name: /Rating di partenza dalla lega scelta/ })).toBeNull();
   });
 
   it("se un atleta ha già una gara pubblicata dopo, la pubblicazione non si annulla: il pulsante è spento e dice perché", async () => {

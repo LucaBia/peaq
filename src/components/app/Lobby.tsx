@@ -461,14 +461,14 @@ function GridsTab({ eventId }: { eventId: string }) {
   const open = picked === undefined ? mine : picked;
   if (grids.isError && !grids.data) return <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={() => grids.refetch()}>{t.common.retry}</PrimaryButton></div>;
   if (grids.isLoading) return <p className="py-8 text-center text-sm text-muted-foreground">{t.common.loading}</p>;
-  // The pilot relay: everyone starts from 250 and the teams are drawn on the day, so the rating of the profile (from the
-  // declared time) would only confuse.
+  // The pilot relay: the teams are drawn on the day. The rating is the one of the profile, as in every race (one rule
+  // for all, decided on 9 December).
   const pilot = isPilotRelay({ id: eventId });
   return (
     <div className="space-y-3">
       <p className="px-3.5 pt-1 text-[0.8125rem] text-muted-foreground">{pilot ? t.lobby.gridsIntroPilot : t.lobby.gridsIntro}</p>
       {list.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t.lobby.gridsEmpty}</p>
-        : list.map((g) => <GridCard key={g.number} grid={g} mine={g.number === mine} open={open === g.number} ratings={!pilot} onToggle={() => setPicked(open === g.number ? null : g.number)} />)}
+        : list.map((g) => <GridCard key={g.number} grid={g} mine={g.number === mine} open={open === g.number} onToggle={() => setPicked(open === g.number ? null : g.number)} />)}
     </div>
   );
 }
