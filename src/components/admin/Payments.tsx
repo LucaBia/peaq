@@ -115,7 +115,7 @@ export function PaymentsPanel({ eventId, initialQuery }: { eventId?: string | un
                   <td className={cellCls}>
                     <div className="flex justify-end gap-1">
                       {paymentActions(p.status).map((a) => (
-                        <button key={a} type="button" disabled={mark.isPending} onClick={() => act(p, a)} className={cn(actionCls, a === "failed" ? "text-destructive" : "text-primary")}>{actionLabel[a]}</button>
+                        <button key={a} type="button" disabled={mark.isPending} onClick={() => act(p, a)} className={cn(actionCls, a === "failed" ? "text-destructive" : "text-primary")}>{a === "paid" && p.status === "failed" ? tp.markLate : actionLabel[a]}</button>
                       ))}
                     </div>
                   </td>
@@ -142,18 +142,20 @@ function MarkPaid({ payment, busy, texts, onClose, onPaid }: { payment: Payment 
   const tp = t.admin.payments;
   const [method, setMethod] = useState("");
   function close() { setMethod(""); onClose(); }
+  // A payment marked «non arrivato» that arrives after all: the registration is closed, the money goes to refund (docs/sql/44).
+  const late = payment?.status === "failed";
   return (
-    <Sheet open={payment !== null} onOpenChange={(o) => { if (!o) close(); }} title={tp.paidTitle}>
+    <Sheet open={payment !== null} onOpenChange={(o) => { if (!o) close(); }} title={late ? tp.lateTitle : tp.paidTitle}>
       <form className="space-y-4 px-6 pb-2" onSubmit={(e) => {
         e.preventDefault();
         if (!texts || busy) return;
         onPaid(method); setMethod("");
       }}>
-        <p className="text-sm text-muted-foreground">{texts ? fmt(tp.paidBody, texts) : ""}</p>
+        <p className="text-sm text-muted-foreground">{texts ? fmt(late ? tp.lateBody : tp.paidBody, texts) : ""}</p>
         <FormField id="pay-method" label={tp.methodLabel} note={t.admin.events.optional} hint={tp.methodHint}>
           <Input id="pay-method" value={method} onChange={(e) => setMethod(e.target.value)} maxLength={60} autoComplete="off" />
         </FormField>
-        <button type="submit" disabled={busy} className={cn(btnPrimary, "w-full")}>{tp.paidCta}</button>
+        <button type="submit" disabled={busy} className={cn(btnPrimary, "w-full")}>{late ? tp.lateCta : tp.paidCta}</button>
       </form>
     </Sheet>
   );

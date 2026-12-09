@@ -3,8 +3,10 @@ import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-
 import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ExternalLink, Megaphone } from "lucide-react";
-import { adminExtra, errorCode, signupIsOpen, when, type EventStatus } from "@/lib/admin/extra";
-import { useAppLang } from "@/lib/app/i18n";
+import { adminExtra, errorCode, signupIsOpen, when, type AdminEvent, type EventStatus } from "@/lib/admin/extra";
+import { cancelEffects } from "@/lib/admin/overview";
+import { adminPayments } from "@/lib/admin/payments";
+import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { backCls, EmptyState, Panel, Spinner, titleCls } from "@/components/admin/ui";
 import { btnOutline, btnPrimary, EventStatusBadge, TabBar } from "@/components/admin/extra";
@@ -83,6 +85,24 @@ function EventScreen({ eventId }: { eventId: string }) {
     onError: (x) => fail(x, /foreign key/.test(errorCode(x)) ? te.delHasAthletes : undefined),
   });
   const ask = (text: string, run: () => void, danger = false) => { setErr(null); void askConfirm(text, { danger }).then((ok) => { if (ok) run(); }); };
+  // «Annulla la gara» closes every registration, messages whoever had a spot and moves the payments to «da rimborsare»
+  // (docs/sql/30, `events_cancelled`): none of it comes back. The question counts the athletes as they are right now;
+  // when anybody is involved (or they couldn't be counted) the admin also writes the name of the race.
+  const [counting, setCounting] = useState(false);
+  const askCancel = async (race: AdminEvent) => {
+    setErr(null); setCounting(true);
+    const fx = await Promise.all([
+      qc.fetchQuery({ queryKey: ["admin", "registrations", race.id], queryFn: () => adminExtra.registrations(race.id), staleTime: 0 }),
+      qc.fetchQuery({ queryKey: ["admin", "payments", race.id], queryFn: () => adminPayments.list(race.id), staleTime: 0 }),
+    ]).then(([regs, pays]) => cancelEffects(regs, pays), () => null).finally(() => setCounting(false));
+    const text = [
+      fmt(te.cancelConfirm, { t: race.title }),
+      ...(fx ? [fx.notified > 0 ? fmt(te.cancelSpots, { n: fx.notified }) : te.cancelNoSpots, ...(fx.waiting > 0 ? [fmt(te.cancelWaiting, { n: fx.waiting })] : []), ...(fx.toRefund > 0 ? [fmt(te.cancelRefund, { n: fx.toRefund })] : [])] : [te.cancelUnknown]),
+      te.cancelAfter,
+    ].join("\n\n");
+    const typed = !fx || fx.notified + fx.waiting > 0 ? { label: fmt(te.cancelType, { t: race.title }), value: race.title, missing: te.cancelTypeMissing } : undefined;
+    if (await askConfirm(text, { danger: true, yes: te.cancel, no: te.cancelNo, typed })) setStatus.mutate("cancelled");
+  };
 
   // «‹ Events» in blue, as in Figma F1b–F7.
   const back = <Link to="/admin/events" className={backCls}><ChevronLeft className="size-4" aria-hidden />{te.back}</Link>;
@@ -111,7 +131,14 @@ function EventScreen({ eventId }: { eventId: string }) {
   const held = busy || dirty;
   const hasResults = e.status === "published" && locked.data === true;
   const choose = e.signup_mode === "choose_league", register = e.signup_mode === "register";
-  const openTab = (v: Tab) => { setTab(v); setSaved(false); if (v === "results") setResultsOpened(true); };
+  // The results stay mounted once opened: coming back to them, who checked in or withdrew meanwhile (here in «Giorno di
+  // gara» or from another phone) is read again. What the admin typed stays: it is kept apart from what is read.
+  const openTab = (v: Tab) => {
+    setTab(v); setSaved(false);
+    if (v !== "results") return;
+    if (resultsOpened) for (const queryKey of [["admin", "results", eventId], ["admin", "withdrawals", eventId]]) void qc.invalidateQueries({ queryKey });
+    setResultsOpened(true);
+  };
   return (
     <>
       {back}
@@ -126,9 +153,9 @@ function EventScreen({ eventId }: { eventId: string }) {
         <div className="flex flex-wrap items-center justify-end gap-2">
           {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base text-primary hover:bg-[#ebf0ff]"><ExternalLink className="size-4" aria-hidden />{te.viewInApp}</Link>}
           {e.status !== "published" && <button type="button" disabled={busy} onClick={() => ask(te.delConfirm, () => del.mutate(), true)} className={ghostDanger}>{te.del}</button>}
-          {e.status === "published" && <button type="button" disabled={held || hasResults} onClick={() => ask(te.cancelConfirm, () => setStatus.mutate("cancelled"), true)} className={ghostDanger}>{te.cancel}</button>}
+          {e.status === "published" && <button type="button" disabled={held || hasResults || counting} onClick={() => void askCancel(e)} className={ghostDanger}>{te.cancel}</button>}
           {e.status === "published" && <button type="button" disabled={held || hasResults} onClick={() => ask(te.unpublishConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.unpublish}</button>}
-          {e.status === "cancelled" && <button type="button" disabled={held} onClick={() => { setErr(null); setStatus.mutate("draft"); }} className={btnOutline}>{te.restore}</button>}
+          {e.status === "cancelled" && <button type="button" disabled={held} onClick={() => ask(te.restoreConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.restore}</button>}
           {e.status === "draft" && (
             <button type="button" disabled={held} onClick={() => ask(choose ? `${te.publishConfirm} ${te.publishConfirmSignup}` : register ? `${te.publishConfirm} ${te.publishConfirmRegister}` : te.publishConfirm, () => setStatus.mutate("published"))} className={btnPrimary}>
               {dirty ? te.saveFirst : te.publish}

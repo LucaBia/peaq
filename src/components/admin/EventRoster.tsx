@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CameraOff, Download, UserPlus, Users } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
-import { adminExtra, bibsCsv, canEdit, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, when, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
+import { adminExtra, bibsCsv, canEdit, canRemove, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, when, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
 import { adminPayments, rosterCounts, signupWindow } from "@/lib/admin/payments";
 import { adminRatings, paymentByUser, ratingText } from "@/lib/admin/roster";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
@@ -23,6 +23,7 @@ function explain(e: unknown, t: Copy) {
     : /\blocked\b/.test(c) ? tr.locked
     : /not_onboarded/.test(c) ? tr.notOnboarded
     : /\bstale\b/.test(c) ? tr.stale
+    : /not_removed/.test(c) ? tr.notRemoved
     : /not_found/.test(c) ? t.events.notFound
     : t.saveError;
 }
@@ -50,12 +51,34 @@ export function EventRoster({ event }: { event: AdminEvent }) {
     onError: (e) => setErr(explain(e, t.admin)),
   });
   const setStatus = useMutation({
-    mutationFn: ({ userId, status }: { userId: string; status: RegistrationStatus }) => adminExtra.setRegistration(event.id, userId, status),
+    mutationFn: async ({ userId, status, from }: { userId: string; status: RegistrationStatus; from: string }) => {
+      await adminExtra.setRegistration(event.id, userId, status);
+      // Before docs/sql/44 the database leaves who has to pay, holds an offer or waits as they were, without an error:
+      // read the row again so the admin isn't told it worked.
+      if (status === "cancelled_by_admin" && !canEdit(from)) {
+        const now = (await adminExtra.registrations(event.id)).find((r) => r.user_id === userId);
+        if (now?.status === from) throw new Error("not_removed");
+      }
+    },
     onSuccess: refresh,
     // The list may be out of date (a result came in, someone else removed the athlete): read it again with the message.
     onError: (e) => { setErr(explain(e, t.admin)); refresh(); },
   });
-  const act = (userId: string, status: RegistrationStatus) => { setErr(null); setStatus.mutate({ userId, status }); };
+  const act = (r: Registration, status: RegistrationStatus) => { setErr(null); setStatus.mutate({ userId: r.user_id, status, from: r.status }); };
+  // Who waits is only taken off the list; who has a spot (in a race with full signup) gives it to the next one waiting.
+  const askRemove = (r: Registration) => {
+    const text = r.status === "waiting" ? tr.removeConfirmWaiting : register ? tr.removeConfirmSpot : tr.removeConfirm;
+    void askConfirm(fmt(text, { u: r.username ?? "—" }), { danger: true }).then((ok) => { if (ok) act(r, "cancelled_by_admin"); });
+  };
+  // «Rimetti in gara» confirms the athlete again and leaves the payments as they are (docs/sql/15, `admin_set_registration`):
+  // in a race with full signup the question says where the athlete's money is.
+  const askRestore = (r: Registration) => {
+    const k = payOf.get(r.user_id);
+    const pay = !register ? null : !payments.isSuccess ? tr.restorePayUnknown
+      : k === "paid" || (!k && !event.price_cents) ? null
+      : k === "toRefund" ? tr.restoreToRefund : k === "refunded" ? tr.restoreRefunded : tr.restoreUnpaid;
+    void askConfirm([fmt(tr.restoreAsk, { u: r.username ?? "—" }), pay].filter(Boolean).join("\n\n"), { yes: tr.restore }).then((ok) => { if (ok) act(r, "confirmed"); });
+  };
 
   const all = useMemo(() => list.data ?? [], [list.data]);
   const inside = all.filter((r) => inRace(r.status));
@@ -227,14 +250,14 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                     <td className={`${cellCls} whitespace-nowrap text-muted-foreground`}>{day(r.created_at, lang)}</td>
                     <td className={cellCls}>
                       <div className="flex justify-end gap-1">
-                        {r.status === "confirmed" && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "checked_in")} className={cn(actionCls, "text-primary")}>{tr.checkIn}</button>}
-                        {r.status === "checked_in" && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "confirmed")} className={actionCls}>{tr.undoCheckIn}</button>}
+                        {r.status === "confirmed" && <button type="button" disabled={setStatus.isPending} onClick={() => act(r, "checked_in")} className={cn(actionCls, "text-primary")}>{tr.checkIn}</button>}
+                        {r.status === "checked_in" && <button type="button" disabled={setStatus.isPending} onClick={() => act(r, "confirmed")} className={actionCls}>{tr.undoCheckIn}</button>}
                         {editable && leagues.length > 0 && <button type="button" disabled={setStatus.isPending} onClick={() => { setErr(null); setMoving(r); }} className={actionCls}>{tr.changeLeague}</button>}
-                        {editable && (
-                          <button type="button" disabled={setStatus.isPending} onClick={() => { void askConfirm(fmt(tr.removeConfirm, { u: r.username ?? "—" }), { danger: true }).then((ok) => { if (ok) act(r.user_id, "cancelled_by_admin"); }); }} className={cn(actionCls, "text-destructive")}>{tr.remove}</button>
-                        )}
                         {r.status === "pending_payment" && <span className="inline-flex min-h-11 items-center px-3 text-xs text-muted-foreground">{tr.toPayHint}</span>}
-                        {(r.status === "cancelled_by_admin" || r.status === "cancelled_by_user") && <button type="button" disabled={setStatus.isPending} onClick={() => act(r.user_id, "confirmed")} className={actionCls}>{tr.restore}</button>}
+                        {canRemove(r.status) && (
+                          <button type="button" disabled={setStatus.isPending} onClick={() => askRemove(r)} className={cn(actionCls, "text-destructive")}>{tr.remove}</button>
+                        )}
+                        {(r.status === "cancelled_by_admin" || r.status === "cancelled_by_user") && <button type="button" disabled={setStatus.isPending} onClick={() => askRestore(r)} className={actionCls}>{tr.restore}</button>}
                       </div>
                     </td>
                   </tr>

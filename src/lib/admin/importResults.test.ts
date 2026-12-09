@@ -131,6 +131,17 @@ describe("importDrafts", () => {
     expect(importDrafts(r)).toEqual({ u101: { status: "finished", place: "1", lap: "" }, u102: { status: "dnf", place: "", lap: "" } });
     expect(importDrafts(r, { missingAsDns: true })["u205"]).toEqual({ status: "dns", place: "", lap: "" });
   });
+  it("who is missing from the file: «Ritirato» if the staff marked it, nothing if checked in, «Non partito» otherwise", () => {
+    const day = [{ ...athlete(101, "ElenaB"), registration_status: "checked_in" }, { ...athlete(102, "MarcoT"), registration_status: "checked_in" }, { ...athlete(103, "LucaF"), registration_status: "confirmed" }, { ...athlete(204, "SaraM", 2), registration_status: "checked_in" }];
+    // ElenaB is in the file; MarcoT withdrew; LucaF never checked in; SaraM checked in but the timing missed her.
+    const r = matchImport(parseCsv("pettorale;esito;posto\n101;arrivato;1"), day);
+    expect(importDrafts(r, { missingAsDns: true, withdrawn: new Set(["u102"]) })).toEqual({
+      u101: { status: "finished", place: "1", lap: "" }, u102: { status: "dnf", place: "", lap: "" }, u103: { status: "dns", place: "", lap: "" },
+    });
+    // A line of the template left empty is «missing» too: checked in, it stays without an outcome.
+    const vuota = matchImport(parseCsv("pettorale;esito;posto\n101;arrivato;1\n204;;"), day);
+    expect(importDrafts(vuota, { missingAsDns: true })["u204"]).toBeUndefined();
+  });
   it("in a race with elimination keeps the podium place or the lap, never both", () => {
     const r = matchImport(parseCsv("pettorale;esito;posto;giro\n101;arrivato;1;9\n102;arrivato;;7\n103;ritirato;;3"), race, { elimination: true });
     expect(importDrafts(r, { elimination: true })).toEqual({ u101: { status: "finished", place: "1", lap: "" }, u102: { status: "finished", place: "", lap: "7" }, u103: { status: "dnf", place: "", lap: "3" } });

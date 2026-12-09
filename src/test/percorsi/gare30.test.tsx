@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EventForm } from "@/components/admin/EventForm";
+import { EventResults } from "@/components/admin/EventResults";
 import { RaceDay } from "@/components/admin/RaceDay";
 import { LobbyScreen, type LobbyMe } from "@/components/app/Lobby";
 import { InboxScreen } from "@/components/app/Stats";
@@ -285,6 +286,19 @@ describe("admin: ritirato sul posto e campi nuovi della gara", () => {
     await waitFor(() => expect(chiamate("admin_set_withdrawn")[1]).toEqual({ _event_id: ID, _user_id: "u1", _withdrawn: false }));
     // Chi non ha ancora fatto il check-in non ha il pulsante.
     expect(screen.queryByRole("button", { name: "Segna elenab come ritirato" })).toBeNull();
+  });
+
+  it("la scheda Risultati già aperta vede subito il «Ritirato» segnato nel Giorno di gara (stessa lettura, P47)", async () => {
+    let ritirati: { user_id: string }[] = [];
+    quandoRpc("admin_list_registrations", [iscritto("u1", "marcot", 204, "checked_in")]);
+    quandoRpc("admin_withdrawals", () => ritirati);
+    quandoRpc("admin_set_withdrawn", (a) => { ritirati = a["_withdrawn"] ? [{ user_id: a["_user_id"] as string }] : []; return null; });
+    quandoRpc("admin_results", [{ user_id: "u1", username: "marcot", bib_number: 204, start_league: "collina", wave_number: 1, registration_status: "checked_in", status: null, entered_place: null, eliminated_lap: null, place: null, km: null, classified: null, rated: null, rating_before: 250, rating_after: null, league_before: "collina", league_after: null, promoted: null, xp: null, xp_lines: null, stage_after: null, published: false }]);
+    quandoRpc("admin_results_history", { published: false, published_at: null, athletes: 1, blocked_athletes: 0, blocking: [], history: [] });
+    mostraPagina(<><RaceDay event={evento()} /><EventResults event={evento()} /></>);
+    expect(((await screen.findByLabelText("Esito di marcot")) as HTMLSelectElement).value).toBe("");
+    fireEvent.click(await screen.findByRole("button", { name: "Segna marcot come ritirato" }));
+    await waitFor(() => expect((screen.getByLabelText("Esito di marcot") as HTMLSelectElement).value).toBe("dnf"));
   });
 
   it("senza lo script il pulsante non c'è", async () => {

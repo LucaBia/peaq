@@ -1,0 +1,25 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { AppScreens } from "@/components/peaq/AppScreens";
+import { Marquee } from "@/components/peaq/Marquee";
+import { mostra } from "@/test/aiuti";
+
+vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
+
+/** Il sito pubblico dopo il controllo del 9 dicembre: P58 (nastro delle leghe) e P59 (telefoni della landing). */
+describe("sito · nastro delle leghe (P58)", () => {
+  it("il pulsante «Pausa» c'è, ma con «riduci movimento» si nasconde: il nastro è già fermo", () => {
+    render(<Marquee />);
+    const pausa = screen.getByRole("button", { name: "Scorrimento delle leghe: Pausa" });
+    expect(pausa.className).toContain("motion-reduce:hidden");
+  });
+});
+
+describe("sito · le schermate dell'app (P59)", () => {
+  it("ogni telefono si annuncia come una schermata sola, con il suo nome", async () => {
+    await mostra(<AppScreens />, { pagina: false });
+    const nomi = (await screen.findAllByRole("img")).map((el) => el.getAttribute("aria-label")).filter((n) => n?.startsWith("Schermata"));
+    expect(nomi).toEqual(["Schermata dell'app PEAQ: Profilo", "Schermata dell'app PEAQ: Classifiche", "Schermata dell'app PEAQ: Eventi"]);
+    expect(document.body.innerHTML).not.toContain("Tre schermate");
+  });
+});

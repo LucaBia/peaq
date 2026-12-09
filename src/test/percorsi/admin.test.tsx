@@ -90,6 +90,17 @@ describe("admin · pagamenti", () => {
     expect(screen.queryByRole("button", { name: "Segna pagato" })).toBeNull();
   });
 
+  it("un pagamento «non arrivato» che arriva dopo: «Arrivato dopo · da rimborsare», il foglio dice che passa da rimborsare (P02)", async () => {
+    lista.push(pagamento("p5", "failed", { username: "lucap", registration_status: "expired" }));
+    quandoRpc("admin_set_payment", (a) => { lista[4] = pagamento("p5", a!["_status"] === "paid" ? "to_refund" : "failed", { username: "lucap", registration_status: "expired" }); return null; });
+    conConferma(<PaymentsPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Arrivato dopo · da rimborsare" }));
+    expect(await screen.findByText(`${eur(1000)} di lucap per Night 10K. Era segnato «non arrivato» e la sua iscrizione è chiusa: segnandolo arrivato, il pagamento passa «da rimborsare» e l'atleta non torna in gara.`)).toBeTruthy();
+    fireEvent.click(pulsante("Segna arrivato, da rimborsare"));
+    await waitFor(() => expect(chiamate("admin_set_payment")).toEqual([{ _payment_id: "p5", _status: "paid" }]));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Arrivato dopo · da rimborsare" })).toBeNull());
+  });
+
   // Da dentro un foglio aperto una seconda finestra non si può usare (il foglio nasconde e spegne ciò che sta fuori):
   // per questo «Segna pagato» non apre nessuna domanda, il foglio stesso è la conferma.
   it("«Segna pagato» non apre una seconda finestra sopra il foglio", async () => {
@@ -197,6 +208,33 @@ describe("admin · importa i risultati da CSV", () => {
     fireEvent.click(screen.getByRole("switch", { name: /Segna «Non partito» chi manca dal file/ }));
     fireEvent.click(pulsante("Riempi il modulo con 4 risultati"));
     expect(applica).toHaveBeenCalledWith({ u1: { status: "finished", place: "1", lap: "" }, u2: { status: "dns", place: "", lap: "" }, u3: { status: "dns", place: "", lap: "" }, u4: { status: "dns", place: "", lap: "" } }, 4);
+  });
+
+  it("chi manca dal file: «Ritirato» se lo staff l'ha segnato, senza esito chi ha fatto il check-in, «Non partito» gli altri (P48)", async () => {
+    const giorno: ImportAthlete[] = atleti.map((a) => ({ ...a, registration_status: a.user_id === "u4" ? "confirmed" : "checked_in" }));
+    mostraPagina(<ResultsImport athletes={giorno} elimination={false} fileSlug="night-10k" withdrawn={new Set(["u2"])} onApply={applica} onClose={() => {}} />);
+    carica(csv("arrivi.csv", "pettorale;esito;posto\n204;arrivato;1\n"));
+    expect(await screen.findByText("Iscritti non nel file: 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: /Segna «Non partito» chi manca dal file e non ha fatto il check-in/ }));
+    expect(screen.getByText("Hanno fatto il check-in e restano senza esito: #151 giuliar.")).toBeTruthy();
+    fireEvent.click(pulsante("Riempi il modulo con 3 risultati"));
+    expect(applica).toHaveBeenCalledWith({ u1: { status: "finished", place: "1", lap: "" }, u2: { status: "dnf", place: "", lap: "" }, u4: { status: "dns", place: "", lap: "" } }, 3);
+  });
+
+  it("«Scarica il modello»: il link è nella pagina al momento del clic e il file non si libera subito (Safari, P50)", () => {
+    const revoca = vi.fn();
+    URL.createObjectURL = vi.fn(() => "blob:finto") as typeof URL.createObjectURL;
+    URL.revokeObjectURL = revoca;
+    let nellaPagina = false;
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { nellaPagina = this.isConnected; });
+    pannello();
+    fireEvent.click(pulsante("Scarica il modello"));
+    expect(clic).toHaveBeenCalledTimes(1);
+    expect(nellaPagina).toBe(true);
+    expect(revoca).not.toHaveBeenCalled();
+    // Il link non resta nella pagina.
+    expect(document.querySelector("a[download]")).toBeNull();
+    clic.mockRestore();
   });
 
   it("un file senza le colonne giuste dice quale manca; senza righe buone il pulsante è spento e lo dice", async () => {

@@ -17,8 +17,9 @@ export function Marquee() {
           <span key={i} className="font-display flex items-center gap-10 pr-10 text-3xl uppercase md:text-5xl">{appDict[lang].leagues[l]}<span className="size-3 rounded-full md:size-4" style={{ background: `var(--league-${l})` }} /></span>
         ))}
       </div>
+      {/* With «reduce motion» the band doesn't move (styles.css): a Pause button would do nothing, so it isn't shown. */}
       <button type="button" onClick={() => setPaused(p => !p)} aria-label={`${t.marquee.label}: ${label}`} title={label}
-        className="absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-foreground/80 text-background ring-1 ring-background/60 hover:bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background">
+        className="absolute right-3 top-1/2 flex size-11 motion-reduce:hidden -translate-y-1/2 items-center justify-center rounded-full bg-foreground/80 text-background ring-1 ring-background/60 hover:bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background">
         {paused ? <Play className="size-5" aria-hidden /> : <Pause className="size-5" aria-hidden />}
       </button>
     </div>

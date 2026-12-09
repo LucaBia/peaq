@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
-import { decodeCsv, importDrafts, importTemplateCsv, matchImport, parseCsv, timeLabel, type ImportAthlete, type ImportDraft, type ImportResult } from "@/lib/admin/importResults";
+import { decodeCsv, importDrafts, importTemplateCsv, matchImport, missingOutcome, parseCsv, timeLabel, type ImportAthlete, type ImportDraft, type ImportResult } from "@/lib/admin/importResults";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { Notice } from "@/components/app/ui";
 import { Badge, cellCls, headCls, Panel } from "./ui";
@@ -15,8 +15,10 @@ const SHOWN = 12;
  * which are left out, then fill the results form. Nothing is saved from here: the admin still checks the table and
  * presses «Salva e calcola», so the calculation and the checks stay the ones of the form.
  */
-export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClose }: {
+export function ResultsImport({ athletes, elimination, fileSlug, withdrawn, onApply, onClose }: {
   athletes: ImportAthlete[]; elimination: boolean; fileSlug: string;
+  /** Who the staff marked «Ritirato» on race day: missing from the file, they are proposed as withdrawn, not «Non partito». */
+  withdrawn?: ReadonlySet<string> | null | undefined;
   onApply: (drafts: Record<string, ImportDraft>, count: number) => void; onClose: () => void;
 }) {
   const { t, lang } = useAppLang();
@@ -40,15 +42,20 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
   function template() {
     const url = URL.createObjectURL(new Blob([importTemplateCsv(athletes, { elimination })], { type: "text/csv;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `risultati-${fileSlug || "gara"}.csv` });
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    // Not right away: some browsers (Safari) start reading the file only after the click has returned.
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
   const outcome = { finished: tr.stFinished, dnf: tr.stDnf, dns: tr.stDns, dsq: tr.stDsq };
   const fileErr = result?.error === "empty" ? ti.errEmpty : result?.error === "noWho" ? ti.errNoWho : result?.error === "noResult" ? ti.errNoResult : null;
   const good = result && !result.error ? result : null;
   const left = good ? good.rows.filter((r) => r.issue !== null) : [];
-  const count = good ? good.ok.length + (missingAsDns ? good.missing.length : 0) : 0;
+  // Who is missing from the file but checked in on race day (and isn't marked «Ritirato») keeps no outcome: the admin chooses.
+  const present = good ? good.missing.filter((a) => missingOutcome(a, withdrawn) === null) : [];
+  const count = good ? good.ok.length + (missingAsDns ? good.missing.length - present.length : 0) : 0;
   const who = (a: ImportAthlete) => `${a.bib_number != null ? `#${a.bib_number} ` : ""}${a.username ?? "—"}`;
   // The time as it was read, next to the place it gives: a time read the wrong way (9:41 as hours) shows at once.
   const times = !!good?.ok.some((r) => r.timeMs !== null);
@@ -92,6 +99,7 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
               <p className="font-semibold text-amber-900">{ti.missingTitle}</p>
               <p className="mt-1 text-amber-900">{good.missing.map(who).join(", ")}</p>
               <div className="mt-2"><Toggle id="imp-missing-dns" checked={missingAsDns} onChange={setMissingAsDns} label={ti.missingDns} sub={ti.missingDnsSub} /></div>
+              {missingAsDns && present.length > 0 && <p className="mt-2 text-amber-900">{fmt(ti.missingPresent, { list: present.map(who).join(", ") })}</p>}
             </div>
           )}
 
@@ -129,7 +137,7 @@ export function ResultsImport({ athletes, elimination, fileSlug, onApply, onClos
           )}
 
           <div className="flex justify-end">
-            <button type="button" disabled={count === 0} onClick={() => onApply(importDrafts(good, { elimination, missingAsDns }), count)} className={btnPrimary}>
+            <button type="button" disabled={count === 0} onClick={() => onApply(importDrafts(good, { elimination, missingAsDns, withdrawn }), count)} className={btnPrimary}>
               {count === 0 ? ti.applyNone : count === 1 ? ti.apply1 : fmt(ti.apply, { n: count })}
             </button>
           </div>

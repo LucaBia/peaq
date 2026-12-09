@@ -107,9 +107,13 @@ export function PageHead({ title, sub, action }: { title: string; sub?: string; 
   );
 }
 
-/** Card container; wraps tables so they scroll horizontally on small screens. */
+/**
+ * Card container; wraps tables so they scroll horizontally on small screens. `relative` keeps inside it what is placed
+ * absolutely in the table (the `sr-only` names of the action columns): otherwise it sticks out and the whole page
+ * scrolls sideways on a phone.
+ */
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("overflow-x-auto rounded-2xl border bg-background", className)}>{children}</div>;
+  return <div className={cn("relative overflow-x-auto rounded-2xl border bg-background", className)}>{children}</div>;
 }
 
 export const headCls = "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground";
