@@ -42,6 +42,17 @@ Tutte le 103 scelte di `docs/08` sono decise (la decisione è accanto a ogni voc
 - **Per l'avvocato**: consenso dati a ogni iscrizione (proposta: non aggiungerlo), registro attività di 24 mesi da scrivere nella Privacy, «Esporta i dati» dell'atleta, accettazione del regolamento non salvata.
 - **Figma da aggiornare**: le voci 81–95 di `docs/08` e quelle decise «come l'app»; #8A8F9C come «Comando spento» nella tavola degli stili; togliere il bollino verde e «Dillo a Whyrun Milano». Già fatte il 9 dicembre: scelte 2, 4 e 8.
 
+**Costruite il 9 dicembre notte** (in `Giometto`, 763 prove verdi): tutte le voci «da costruire prima della pilota», più la 47 («Register / Registration» in tutto l'inglese delle gare). Quelle con il database funzionano dopo gli script **36** (club di un atleta), **37** (avvisi «Nuova Tappa», «lobby aperta», «nuove gare»), **39** (logo del club), **40** (stato delle gare, colonne e grafico del pannello, percorso, registro di 24 mesi) e **42** (foto della gara): scritti e provati a secco sul database vero, **da eseguire**; prima l'app mostra quello di prima. Figma aggiornato per le voci 81–95 e quelle «come l'app» (saltate: 59, 87, 93 nazionalità, 83 logo, 52 numerazione per lega, 95 contrasto delle fasce).
+
+Da confermare (scelte prese costruendo):
+- **Due interruttori simili** nelle Notifiche: «Nuove gare del tuo livello» (di Figma) e il nuovo «Nuove gare» (avviso quando si aprono le iscrizioni). Proposta: tenerne uno solo.
+- **Testi dei premi delle Tappe** (nell'avviso «Nuova Tappa»), da approvare: Tappa 2 «Si applica da solo alla tua prossima iscrizione. Vale 12 mesi.» · 3 «Ti iscrivi alle gare un giorno prima degli altri.» · 5 «Se una gara è piena, nella lista d'attesa passi davanti agli altri.» · 6 «Annulli l'iscrizione gratis fino a 24 ore prima del via.» · 8 e 12/18 «Vale per una gara a tua scelta…» · 10 «Ti regaliamo una maglia PEAQ.» · 15 «…due giorni prima degli altri.» · 20 «Puoi scegliere un numero di pettorale da 51 a 100. Resta tuo per sempre.»
+- **Scheda del club nel risultato**: «+N punti club» è il totale portato al club da quella gara (membri arrivati × 10).
+- **Foto della gara**: le vedono solo gli iscritti a quella gara; il pettorale si tagga solo con il consenso alle foto (chi lo toglie dopo non conta più «con te»); gli atleti non vedono i pettorali taggati. Serve una riga nella Privacy (avvocato).
+- **Logo del club**: lo carica il capitano (anche il vice per il database, ma la pagina Modifica è solo del capitano); un admin lo toglie dal pannello.
+- **Pannello**: «Finita» 6 ore dopo il via o con i risultati pubblicati; «In arrivo» comprende «In corso»; «Importa risultati» porta alla pagina della gara.
+- **Pulsanti principali** alti 64 px: crescono se il testo va su due righe. **Fascia del pettorale** come Figma, con un'altezza massima perché in Vetta e PEAQ non copra il numero (da guardare insieme).
+
 ## Prova generale della gara pilota (8 dicembre sera)
 
 Prova a secco nel database (`docs/sql/prove/gara-pilota.sql`, 66 controlli: tutto come atteso) e prova dell'app e del pannello (`src/test/percorsi/garaPilota.test.tsx`). Il programma della giornata è stato copiato dal briefing nella gara vera (deciso da Giovanni).
