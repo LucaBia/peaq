@@ -5,9 +5,9 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 ## In breve
 
 - `Giometto` contiene tutto `main` (che non è cambiato): il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–47 (38 e 41 non esistono). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–48 (38 e 41 non esistono). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento con link esterno, lobby e check-in, club, foto della gara, regole di gioco versione 4.
-- Build, `tsc` e 846 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
+- Build, `tsc` e 858 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Gli inviti partono entro il 16 dicembre.
 
 ## Da fare per andare online, in ordine
@@ -21,7 +21,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
      `create or replace function public.peaq_name_required() returns boolean language sql immutable set search_path = public as $$ select true $$;`
    - togliere ad `anon` l'inserimento in `waitlist` (la lista d'attesa della landing non c'è più).
 4. **Controllo online**: Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (versione 2026-12-09: tutti riaccettano); pannello › gara pilota › Iscritti. Poi la **prova dal vivo in 15 minuti** qui sotto, e Giovanni apre le conferme.
-5. **Lovable**: allinearlo agli script 01–47. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
+5. **Lovable**: allinearlo agli script 01–48. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
 6. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
 7. **Supabase**: piano Pro per i backup (oggi non ce n'è nessuno) e protezione dalle password rubate; repository privato; cancellare l'account di prova `…@peaqrace.test`.
 
@@ -81,6 +81,7 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `45` | Decisioni del 9 dicembre: annullare una pubblicazione, almeno 5 classificati, risultato di un account eliminato, «Rimetti in gara» con i soldi (`race_credits.released_registration_id`) |
 | `46` | `admin_event_weekly`: km a settimana degli iscritti, sola lettura |
 | `47` | Casi limite (eseguito il 9 dicembre, prova a secco 27/27): gare con «data da definire» (rimborso e lista d'attesa), «Rimetti in gara» con uno sconto non più valido (`discount_gone`), sospensioni rimaste senza utente, segnalazioni su un post cancellato |
+| `48` | Limiti rari (eseguito il 9 dicembre, prova a secco 31/31): una correzione che toglie il +100 della prima gara lo sposta sulla gara finita successiva; `admin_results` mostra anche i risultati senza nome e i salvataggi rifiutano un posto già loro (`place_taken_by_deleted`); `admin_club_detail` restituisce `logo_path` |
 
 - **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta` e `peaq-nuove-gare` ogni 15 minuti; `peaq-club-settimana` la domenica alle 23:05 UTC; `peaq-conservazione` ogni notte alle 02:30 UTC.
 - **Firme cambiate** (ricreate con parametri facoltativi: le chiamate del sito vecchio funzionano): `register_for_event` (27), `report_athlete`, `lobby_report`, `admin_list_reports` (31).
@@ -124,10 +125,8 @@ Le stesse soglie e gli XP sono anche in `lib/app/rating.ts` e nella simulazione 
 - **Non provato dal vivo** (solo prove a secco e test): accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, chat, club e uscite, check-in, pubblicazione e correzione dei risultati.
 - **A mano**: i certificati scaduti da cancellare (pannello › Documenti; «Da sistemare» li conta); i pagamenti «da pagare» (nessuna scadenza); la maglia della Tappa 10 e il numero 51–100 della Tappa 20.
 - **Limiti noti, rari**:
-  - Correggere una gara da «arrivato» a «non partito» quando l'atleta ha gare dopo: il +100 della prima gara non passa alla gara successiva.
-  - Il risultato di un account eliminato conta nei posti ma il pannello non lo mostra come riga.
-  - Uno squalificato, a risultati pubblicati, nella lobby legge ancora «il risultato compare appena viene pubblicato».
-  - Il logo di un club sospeso si toglie solo riattivando prima il club (`club_logos()` elenca i club attivi).
-  - Un link di cambio email scaduto, aperto con l'accesso già fatto, porta nell'app senza dire che è scaduto.
-  - Annullare una pubblicazione non toglie il premio dell'invito.
+  - Il +100 della prima gara si sposta solo su una gara finita successiva: se l'unica altra gara finita è precedente, una correzione lo fa perdere.
+  - Un pari merito con il risultato di un account eliminato non si può inserire (`place_taken_by_deleted`); l'importazione da CSV non conosce quella riga, e il conflitto va sistemato a mano.
+  - L'anteprima di una correzione non mostra lo spostamento del +100, che avviene alla pubblicazione.
+  - Annullare una pubblicazione non toglie il premio dell'invito (scelta dell'8 dicembre).
 - **Decisioni aperte** (in `docs/06`): le scelte «da confermare» prese costruendo e quello che è rimandato a dopo la pilota.
