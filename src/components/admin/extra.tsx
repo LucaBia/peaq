@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { adminExtra } from "@/lib/admin/extra";
+import { adminExtra, day } from "@/lib/admin/extra";
+import type { EventState } from "@/lib/admin/eventState";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { leagueColorVar, leagueInk, type League } from "@/lib/app/rating";
 import { Notice, Sheet } from "@/components/app/ui";
@@ -203,4 +204,12 @@ export function EventStatusBadge({ status }: { status: string }) {
   const { t } = useAppLang();
   const te = t.admin.events;
   return status === "published" ? <Badge tone="success">{te.stPublished}</Badge> : status === "cancelled" ? <Badge tone="danger">{te.stCancelled}</Badge> : <Badge>{te.stDraft}</Badge>;
+}
+
+/** The state of a race worked out from its data (lib/admin/eventState.ts): «Opens 14 Nov», «Sold out», «Finished»… */
+export function EventStateBadge({ state }: { state: EventState }) {
+  const { t, lang } = useAppLang();
+  const text = t.admin.events.state[state.key];
+  const tone = state.key === "open" ? "success" : state.key === "cancelled" ? "danger" : state.key === "soldout" || state.key === "running" || state.key === "opens" ? "warning" : "neutral";
+  return <Badge tone={tone}>{state.at ? fmt(text, { d: day(state.at, lang) }) : text}</Badge>;
 }

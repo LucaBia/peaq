@@ -144,6 +144,9 @@ Alcuni fornitori (Supabase, Cloudflare, Resend, Apple, Google) sono società sta
 | Messaggi della chat di gara | 30 giorni dopo la chiusura della chat |
 | Segnalazioni e provvedimenti (sospensioni, blocchi) | 2 anni; se elimini l'account restano senza il tuo nome |
 | Registri tecnici e di sicurezza | 12 mesi |
+| Registro delle attività (chi ha fatto cosa nell'app e nel pannello di PEAQ: iscrizioni, risultati, pagamenti segnati, provvedimenti) | 24 mesi, poi cancellato in automatico; se elimini l'account resta senza il tuo nome |
+
+> ⚖️ Registro delle attività: 24 mesi (scelta di Giovanni del 9 dicembre, come nel pannello). Va bene come durata e come motivo (sicurezza, difesa di un diritto, controllo degli errori)? Il registro contiene il nome utente di chi ha fatto l'azione: dopo l'eliminazione dell'account il nome sparisce, resta l'azione.
 
 > ⚖️ Verificare tutte le durate proposte. Risultati anonimizzati «per sempre»: va bene?
 

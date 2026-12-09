@@ -125,8 +125,34 @@ export function duplicateEvent(e: AdminEvent, suffix: string): { input: EventInp
       meeting_point: e.meeting_point, capacity: e.capacity, min_participants: e.min_participants, invite_only: e.invite_only, price_cents: e.price_cents,
       format: e.format, distance_m: e.distance_m, lap_m: e.lap_m, laps: e.laps, briefing: e.briefing, image_path: e.image_path, signup_mode: e.signup_mode,
       route_url: e.route_url ?? null,
+      ...(e.elevation_m != null && { elevation_m: e.elevation_m }), ...(e.terrain != null && { terrain: e.terrain }),
       ...(e.signup_mode === "register" && { payment_url: e.payment_url ?? null, registration_opens_at: null, registration_closes_at: null }),
     },
     waves: e.event_waves.map((w) => ({ leagues: w.leagues, starts_at: w.starts_at })),
   };
+}
+
+/** Signups created on each of the last 14 days, today included (docs/sql/40, `admin_signups_14d`): for the chart of the dashboard. */
+export type SignupDay = { day: string; n: number };
+export const adminSignups = {
+  /** Newer than the generated types. Throws until docs/sql/40 is on the database: the dashboard then leaves the chart out. */
+  async last14(): Promise<SignupDay[]> {
+    const { data, error } = await rpc("admin_signups_14d" as DbFunction);
+    if (error) throw error;
+    return ((data ?? []) as SignupDay[]).map((r) => ({ day: String(r.day), n: Number(r.n) }));
+  },
+};
+
+/**
+ * Where the quick actions of the dashboard lead (Figma F0), only to pages that exist: the race whose results are
+ * waiting (the first of «Cose da sistemare»), the race of the day (the one running now, else the next published one
+ * with a date) and the payments to refund. A missing target comes back as null: the button is then drawn off, with
+ * the reason.
+ */
+export function quickTargets(a: Attention | undefined, events: Pick<AdminEvent, "id" | "status" | "starts_at" | "date_tbd">[], now = Date.now()) {
+  const results = (a?.events ?? []).find((l) => l.kind === "results_missing" || l.kind === "results_preview")?.event_id ?? null;
+  const dated = events.filter((e) => e.status === "published" && !e.date_tbd).map((e) => ({ id: e.id, at: Date.parse(e.starts_at) })).sort((x, y) => x.at - y.at);
+  const running = dated.filter((e) => e.at <= now && now < e.at + 6 * HOUR).pop();
+  const next = dated.find((e) => e.at > now);
+  return { results, raceDay: (running ?? next)?.id ?? null, toRefund: a?.payments_to_refund.n ?? 0 };
 }

@@ -41,7 +41,14 @@ export type Activity = {
 
 /** A race as the admin sees it: the row plus its starts, in order. */
 export type WaveRow = { number: number; leagues: League[]; starts_at: string | null };
-export type AdminEvent = EventRow & { event_waves: WaveRow[] };
+/**
+ * Elevation gain and kind of course (docs/sql/40, scheme decided on 9 December together with the athlete page): optional
+ * columns, absent from the row until the script is on the database.
+ */
+export type Terrain = "piatto" | "ondulato" | "salita";
+export const TERRAINS: readonly Terrain[] = ["piatto", "ondulato", "salita"];
+export type CourseColumns = { elevation_m?: number | null; terrain?: Terrain | null };
+export type AdminEvent = EventRow & CourseColumns & { event_waves: WaveRow[] };
 /**
  * The columns the race form writes. The payment link and the two dates of the registrations (docs/sql/19) are sent
  * only for a race with full signup: for the other races they are left as they are in the database.
@@ -49,7 +56,7 @@ export type AdminEvent = EventRow & { event_waves: WaveRow[] };
 export type EventInput = Pick<EventRow,
   "title" | "description" | "discipline" | "starts_at" | "date_tbd" | "city_id" | "location" | "meeting_point" | "capacity" | "min_participants" |
   "invite_only" | "price_cents" | "format" | "distance_m" | "lap_m" | "laps" | "briefing" | "image_path" | "signup_mode"> & { route_url: string | null }
-  & Partial<{ payment_url: string | null; registration_opens_at: string | null; registration_closes_at: string | null }>;
+  & Partial<{ payment_url: string | null; registration_opens_at: string | null; registration_closes_at: string | null }> & CourseColumns;
 export type EventStatus = "draft" | "published" | "cancelled";
 export type WaveInput = { leagues: League[]; starts_at: string | null };
 

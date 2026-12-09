@@ -4,6 +4,7 @@ import { CameraOff, Download, UserPlus, Users } from "lucide-react";
 import { adminService } from "@/lib/admin/api";
 import { adminExtra, bibsCsv, canEdit, clock, day, declared5k, errorCode, inRace, registrationsCsv, registrationStatus, signupIsOpen, when, type AdminEvent, type Registration, type RegistrationStatus } from "@/lib/admin/extra";
 import { adminPayments, rosterCounts, signupWindow } from "@/lib/admin/payments";
+import { adminRatings, paymentByUser, ratingText } from "@/lib/admin/roster";
 import { fmt, useAppLang, type AppDict } from "@/lib/app/i18n";
 import type { League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,8 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   const list = useQuery({ queryKey: ["admin", "registrations", event.id], queryFn: () => adminExtra.registrations(event.id) });
   // Full signup: the payments of the race say how many have paid (same key as the «Pagamenti» section, so the two agree).
   const payments = useQuery({ queryKey: ["admin", "payments", event.id], queryFn: () => adminPayments.list(event.id), enabled: register });
+  // The rating of each athlete (docs/sql/40): until that script is on the database the column is left out.
+  const ratings = useQuery({ queryKey: ["admin", "ratings", event.id], queryFn: () => adminRatings.list(event.id), retry: false });
   const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "registrations", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "payments"] }); qc.invalidateQueries({ queryKey: ["admin", "counts"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); };
 
   const setOpen = useMutation({
@@ -94,6 +97,8 @@ export function EventRoster({ event }: { event: AdminEvent }) {
     ? { open: tr.regOpen, closed: tr.regClosed, openSub: tr.regOpenSub, closedSub: tr.regClosedSub, draftSub: tr.regClosedDraftSub, doOpen: tr.regDoOpen, doClose: tr.regDoClose, need: tr.regNeedPublished, openConfirm: tr.regOpenConfirm, closeConfirm: tr.regCloseConfirm }
     : { open: tr.open, closed: tr.closed, openSub: tr.openSub, closedSub: tr.closedSub, draftSub: tr.closedDraftSub, doOpen: tr.doOpen, doClose: tr.doClose, need: tr.needPublished, openConfirm: tr.openConfirm, closeConfirm: tr.closeConfirm };
   const win = signupWindow(event), counts = rosterCounts(all);
+  const ratingOf = useMemo(() => new Map((ratings.data ?? []).map((r) => [r.user_id, r])), [ratings.data]);
+  const payOf = useMemo(() => paymentByUser(payments.data ?? []), [payments.data]);
   const paid = (payments.data ?? []).filter((p) => p.status === "paid" && inRace(p.registration_status ?? "")).length;
   // As the numbers of Figma F3 (and `Stat`): the number on top at 28 px, the label under it; in the page the label
   // comes first, so a screen reader says what the number is.
@@ -164,6 +169,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
         </div>
       </div>
       {inside.length > 0 && <p className="-mt-2 mb-4 max-w-3xl text-xs text-muted-foreground">{tr.csvHint}</p>}
+      {ratings.isSuccess && rows.length > 0 && <p className="mb-4 max-w-3xl text-xs text-muted-foreground">{tr.ratingHint}</p>}
       {err && <div className="mb-4"><Notice tone="error">{err}</Notice></div>}
 
       {list.isError ? (
@@ -180,6 +186,8 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                 <th className={headCls}>{tr.bib}</th>
                 <th className={headCls}>{tr.athlete}</th>
                 <th className={headCls}>{tr.league}</th>
+                {ratings.isSuccess && <th className={headCls}>{tr.colRating}</th>}
+                {register && <th className={headCls}>{tr.colPaid}</th>}
                 <th className={headCls}>{tr.status}</th>
                 <th className={headCls}>{tr.emergency}</th>
                 <th className={headCls}>{tr.when}</th>
@@ -202,6 +210,14 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                       {r.league ? <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip> : "—"}
                       {noStart(r) && <span className="mt-1 block text-xs font-medium text-amber-900">{r.league ? tr.leagueOff : tr.leagueMissing}</span>}
                     </td>
+                    {ratings.isSuccess && <td className={`${cellCls} tabular-nums`}>{ratingText(ratingOf.get(r.user_id), event.discipline) ?? <span className="text-muted-foreground">—</span>}</td>}
+                    {register && (
+                      <td className={cellCls}>
+                        {!payments.isSuccess ? <span className="text-muted-foreground">—</span> : payOf.has(r.user_id)
+                          ? <Badge tone={payOf.get(r.user_id) === "paid" ? "success" : payOf.get(r.user_id) === "refunded" ? "neutral" : "warning"}>{tr.payState[payOf.get(r.user_id)!]}</Badge>
+                          : <span className="text-muted-foreground">—</span>}
+                      </td>
+                    )}
                     <td className={cellCls}>{badge(r)}</td>
                     <td className={cellCls}>
                       {r.emergency_contact_name || r.emergency_contact_phone
