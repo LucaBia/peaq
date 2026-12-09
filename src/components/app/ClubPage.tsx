@@ -6,17 +6,18 @@ import {
   clubError, clubHex, clubLink, memberActions, membersMissing, POST_MAX, REPORT_REASONS, postWhen, shareOrCopy, thousands,
   type ClubDetail, type ClubErrorKey, type ClubInvite, type ClubMember, type ClubPost, type ClubRequest, type MemberAction, type RankSport, type ReportReason,
 } from "@/lib/app/clubs";
+import { clubCoverUrl } from "@/lib/app/clubLogos";
 import { fmt, useAppLang } from "@/lib/app/i18n";
-import type { NextRace, Outing } from "@/lib/app/outings";
+import type { ClubEvents, NextRace, Outing } from "@/lib/app/outings";
 import { initials } from "@/lib/app/rankings";
 import { leagueColorVar, leagueInk, LEAGUE_TEXT } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
-import { clubTint, NextRaceCard, OutingCards } from "./ClubOutings";
+import { ClubEventsTab, clubTint, NextRaceCard, OutingCards } from "./ClubOutings";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
 import { BackHeader, BottomBar, ButtonLink, Loading, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
 
-export type ClubTab = "board" | "ranking";
+export type ClubTab = "board" | "events" | "ranking";
 export type PostAction = "delete" | "pin" | "unpin" | "hide";
 /** What the club page can do. Each one resolves when the database has answered; a refusal rejects and the page says why. */
 export type ClubActions = {
@@ -39,14 +40,18 @@ function Person({ name, league, className }: { name: string; league?: string | n
 /**
  * The page of a club (Figma G3 captain, G3b under 3 members, G4 ranking, G5b member actions, G6 visitor, G6b request
  * sent, G10 leave, G12 options). `members` and `posts` undefined = not read yet, or not readable when their retry is given.
- * On the board also the next race with at least 2 members and, for members, the club outings (docs/sql/26): undefined
- * (not read, or block 26 not run yet) hides them.
+ * On the board also the next race with at least 2 members and, for members, the next club outing (docs/sql/26): undefined
+ * (not read, or block 26 not run yet) hides them. All the outings are in the «Eventi» tab (docs/sql/52), which also who
+ * is not a member can open: `events` undefined = not read yet, null = can't be read now.
+ * On top the cover picture when the club has one (the name stays below it, on the club colour); under the name the
+ * short description.
  */
-export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab, onSport, onMembersRetry, onPostsRetry, athleteLinks = true, actions, outings, nextRace, onGoing }: {
+export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab, onSport, onMembersRetry, onPostsRetry, athleteLinks = true, actions, outings, nextRace, onGoing, events }: {
   club: ClubDetail; meId: string; /** The athlete is in another club: joining this one is not offered. */ inOtherClub: boolean;
   members: ClubMember[] | undefined; posts: ClubPost[] | undefined; tab: ClubTab; onTab: (t: ClubTab) => void; onSport: (s: RankSport) => void;
   onMembersRetry?: (() => void) | undefined; onPostsRetry?: (() => void) | undefined; athleteLinks?: boolean; actions: ClubActions;
   outings?: Outing[] | undefined; nextRace?: NextRace | null | undefined; onGoing?: ((o: Outing, going: boolean) => Promise<unknown>) | undefined;
+  events?: ClubEvents | null | undefined;
 }) {
   const { t, lang } = useAppLang();
   const tc = t.club;
@@ -77,7 +82,9 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
   // dt before dd, as a definition list wants; flex-col-reverse keeps the number on top (Figma G3). Full white: on the
   // lighter club colours (green, teal) white at 85–90% stays under 4.5:1.
   const stat = (big: ReactNode, small: string) => <div className="flex min-w-0 flex-col-reverse"><dt className="truncate text-xs">{small}</dt><dd className="text-2xl font-semibold leading-tight tabular-nums">{big}</dd></div>;
-  const links: [string, string, string | null][] = [["WhatsApp", "#25D366", club.whatsappUrl], ["Instagram", "#E1306C", club.instagramUrl], ["Strava", "#FC4C02", club.stravaUrl]];
+  const links: [string, string, string | null][] = [["WhatsApp", "#25D366", club.whatsappUrl], ["Instagram", "#E1306C", club.instagramUrl], ["Strava", "#FC4C02", club.stravaUrl], [tc.website, hex, club.websiteUrl]];
+  // On the board only the next outing still on (the others are in «Eventi»).
+  const nextOuting = (outings ?? []).find((o) => o.status === "scheduled") ?? outings?.[0];
   const shown = members ?? [], faces = shown.slice(0, 4);
 
   return (
@@ -89,6 +96,8 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
 
       <div className="space-y-3 px-4 pb-8">
         <section className="relative overflow-hidden rounded-3xl" style={clubGradient(club.color)}>
+          {/* The cover on top, the name below it on the club colour: text over a photo has no sure contrast. */}
+          {club.coverPath && <img src={clubCoverUrl(club.coverPath)} alt={fmt(tc.coverAlt, { name: club.name })} className="relative block aspect-video w-full bg-black/20 object-cover" draggable={false} />}
           <Peaks className="bottom-9" />
           <div className="relative p-5 pb-4">
             <div className="flex items-start gap-3">
@@ -100,6 +109,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
               {/* On a dark veil, not a white one: white text on white at 20% over green stays at 3.5:1. */}
               {role && <span className="shrink-0 rounded-full bg-black/20 px-3 py-1 text-xs font-medium">{tc.roles[role]}</span>}
             </div>
+            {club.description && <p className="mt-3 break-words text-[0.9375rem] leading-snug">{club.description}</p>}
             <dl className="mt-4 grid grid-cols-3 gap-3">
               {stat(club.rank != null ? `#${club.rank}` : "–", club.rank != null ? (club.city ? fmt(tc.inCity, { city: club.city }) : tc.inRanking) : tc.notRanked)}
               {stat(club.score != null ? thousands(club.score, lang) : "–", tc.clubPoints)}
@@ -144,14 +154,19 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           </ul>
         )}
 
-        <Segmented look="white" label={tc.tabs} value={tab} onChange={onTab} options={[{ value: "board", label: tc.board }, { value: "ranking", label: tc.ranking }]} />
+        <Segmented look="white" label={tc.tabs} value={tab} onChange={onTab} options={[{ value: "board", label: tc.board }, { value: "events", label: tc.events }, { value: "ranking", label: tc.ranking }]} />
 
         {tab === "board" ? (
           <>
             {!isMember && <p className="px-2 text-[0.8125rem] text-muted-foreground">{club.requested ? tc.requestSentNote : club.entry === "open" ? tc.openNote : club.entry === "request" ? tc.requestNote : tc.inviteNote}</p>}
             {!isMember && club.requested && <button type="button" disabled={!!busy} onClick={() => run("cancel", actions.cancelRequest)} className="flex min-h-11 items-center px-2 text-sm font-medium text-primary disabled:opacity-60">{tc.cancelRequest}</button>}
             {club.boardOpen && nextRace && <NextRaceCard race={nextRace} color={club.color} />}
-            {isMember && outings && onGoing && <OutingCards clubId={club.id} color={club.color} outings={outings} manages={manages} onGoing={onGoing} />}
+            {isMember && nextOuting && onGoing && (
+              <>
+                <OutingCards clubId={club.id} color={club.color} outings={[nextOuting]} manages={manages} onGoing={onGoing} noNew />
+                <button type="button" onClick={() => onTab("events")} className="-mt-1 flex min-h-11 items-center gap-0.5 px-2 text-[0.9375rem] font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">{t.outing.allEvents}<ChevronRight className="size-4" aria-hidden /></button>
+              </>
+            )}
             {manages && (
               <Link to="/app/clubs/$clubId/post" params={{ clubId: club.id }} className={cn(clubCard, "flex min-h-14 items-center gap-3 px-4 text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
                 <span className="flex-1">{tc.write}</span><span className="flex size-9 items-center justify-center rounded-full text-white" style={{ background: hex }}><Plus className="size-5" aria-label={tc.newPost} /></span>
@@ -179,7 +194,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
                 </ul>
               )}
           </>
-        ) : (
+        ) : tab === "events" ? <ClubEventsTab clubId={club.id} color={club.color} events={events} manages={manages} onGoing={onGoing} /> : (
           <>
             {club.sport === "both" && <Segmented label={t.rank.sport} value={club.discipline} onChange={onSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} />}
             {manages && (

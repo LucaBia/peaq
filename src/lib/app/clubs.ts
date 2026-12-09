@@ -28,6 +28,8 @@ export type ReportReason = (typeof REPORT_REASONS)[number] | "harassment";
 /** The longest post of the board (Figma G11); the database refuses longer ones. */
 export const POST_MAX = 500;
 export const CLUB_NAME_MIN = 3, CLUB_NAME_MAX = 40;
+/** The longest description of a club (docs/sql/52); the database refuses longer ones. */
+export const CLUB_DESCRIPTION_MAX = 300;
 
 /** A club in the city list: `rank` and `score` are null until it has the minimum of members. */
 export type ClubRow = {
@@ -59,6 +61,10 @@ export type ClubDetail = {
   boardOpen: boolean; instagramUrl: string | null; stravaUrl: string | null; whatsappUrl: string | null;
   /** Only for captain and vice. */
   inviteCode: string | null; pendingRequests: number | null;
+  /** The identity of the club (docs/sql/52): a short description, its web site and the cover picture (a path in the logos' folder). */
+  description: string | null; websiteUrl: string | null; coverPath: string | null;
+  /** false until script 52 has run: the database doesn't know description, site and cover, and the form hides them. */
+  identityReady: boolean;
 };
 export type ClubDetailDb = {
   id: string; name: string; slug?: string | null; color: string; sport: string; entry_mode?: string; status: string; city_id?: string | null; city?: string | null;
@@ -66,6 +72,7 @@ export type ClubDetailDb = {
   score?: number | null; rank?: number | string | null; ranked_clubs?: number; min_members?: number; finish_points?: number; best_ratings?: number;
   above?: { name: string; gap: number } | null; lead?: number | null; my_place?: number | null; board_open?: boolean;
   instagram_url?: string | null; strava_url?: string | null; whatsapp_url?: string | null; invite_code?: string | null; pending_requests?: number | null;
+  description?: string | null; website_url?: string | null; cover_path?: string | null;
 };
 export const toClubDetail = (d: ClubDetailDb): ClubDetail => ({
   id: d.id, name: d.name, slug: d.slug ?? null, color: d.color as ClubColor, sport: d.sport as ClubSport, entry: (d.entry_mode ?? "open") as ClubEntry, status: d.status as ClubStatus,
@@ -76,6 +83,7 @@ export const toClubDetail = (d: ClubDetailDb): ClubDetail => ({
   above: d.above ?? null, lead: d.lead ?? null, myPlace: num(d.my_place), boardOpen: !!d.board_open,
   instagramUrl: d.instagram_url ?? null, stravaUrl: d.strava_url ?? null, whatsappUrl: d.whatsapp_url ?? null,
   inviteCode: d.invite_code ?? null, pendingRequests: d.pending_requests ?? null,
+  description: d.description ?? null, websiteUrl: d.website_url ?? null, coverPath: d.cover_path ?? null, identityReady: "description" in d,
 });
 
 /** A member in the club ranking. `rating` is null for who has no rating in that sport; such members go last, without a place. */
@@ -99,21 +107,28 @@ type MyClubDb = { club_id: string; name: string; slug: string | null; color: str
 export type ClubInvite = { id: string; name: string; color: ClubColor; sport: ClubSport; city: string | null; members: number; captain: string | null; myClubId: string | null };
 type ClubInviteDb = { id: string; name: string; color: string; sport: string; city: string | null; members: number; captain: string | null; my_club_id: string | null };
 
-/** The public web page of a club: numbers only, never the members. */
+/** The public web page of a club: its numbers and its identity (docs/sql/52), never the members nor the WhatsApp group. */
 export type PublicClub = {
   id: string; name: string; slug: string; color: ClubColor; sport: ClubSport; city: string | null; members: number; minMembers: number; invited: boolean;
   scores: { discipline: RankSport; rank: number | null; score: number | null; finishes: number }[];
+  description: string | null; websiteUrl: string | null; coverPath: string | null; instagramUrl: string | null; stravaUrl: string | null;
 };
 export type PublicClubDb = {
   id: string; name: string; slug: string; color: string; sport: string; city: string | null; members: number; min_members: number; invited: boolean;
   scores: { discipline: string; rank: number | string | null; score: number | null; finishes: number }[] | null;
+  description?: string | null; website_url?: string | null; cover_path?: string | null; instagram_url?: string | null; strava_url?: string | null;
 };
 export const toPublicClub = (d: PublicClubDb): PublicClub => ({
   id: d.id, name: d.name, slug: d.slug, color: d.color as ClubColor, sport: d.sport as ClubSport, city: d.city, members: d.members, minMembers: d.min_members ?? 3, invited: !!d.invited,
   scores: (d.scores ?? []).map((s) => ({ discipline: s.discipline as RankSport, rank: num(s.rank), score: num(s.score), finishes: s.finishes ?? 0 })),
+  description: d.description ?? null, websiteUrl: d.website_url ?? null, coverPath: d.cover_path ?? null, instagramUrl: d.instagram_url ?? null, stravaUrl: d.strava_url ?? null,
 });
 
-export type ClubInput = { name: string; cityId: string; sport: ClubSport; entry: ClubEntry; color: ClubColor; whatsapp: string | null; instagram: string | null; strava: string | null };
+export type ClubInput = {
+  name: string; cityId: string; sport: ClubSport; entry: ClubEntry; color: ClubColor; whatsapp: string | null; instagram: string | null; strava: string | null;
+  /** docs/sql/52, saved apart with `saveIdentity`: null = none. */
+  description: string | null; website: string | null;
+};
 
 // ── Pure helpers (tested in clubs.test.ts).
 
@@ -127,13 +142,19 @@ export function clubInitials(name: string): string {
 /** The name as the database stores it: trimmed, single spaces. */
 export const cleanClubName = (v: string) => v.trim().replace(/\s+/g, " ");
 export const isClubName = (v: string) => { const n = cleanClubName(v).length; return n >= CLUB_NAME_MIN && n <= CLUB_NAME_MAX; };
+/** The description as the database stores it: one line, single spaces; null when empty. */
+export const cleanClubDescription = (v: string): string | null => v.trim().replace(/\s+/g, " ") || null;
 
-export type LinkKind = "whatsapp" | "instagram" | "strava";
-/** The same rules as `peaq_club_link_ok` in the database: https and only the three sites. */
+export type LinkKind = "whatsapp" | "instagram" | "strava" | "website";
+/**
+ * The same rules as `peaq_club_link_ok` in the database (https and only the three sites) and, for the club's own web
+ * site, as `peaq_club_website_ok` (docs/sql/52): https, a domain name, a plain path; no port, no «@», no «?» or «#».
+ */
 const LINK_RE: Record<LinkKind, RegExp> = {
   whatsapp: /^https:\/\/(chat\.whatsapp\.com|wa\.me)\/[A-Za-z0-9_.?=&%+/-]+$/,
   instagram: /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.]+\/?$/,
   strava: /^https:\/\/(www\.)?strava\.com\/clubs\/[A-Za-z0-9_-]+\/?$/,
+  website: /^https:\/\/([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]{0,22}[A-Za-z0-9](\/[A-Za-z0-9_.~%+/-]*)?$/,
 };
 /**
  * What the captain typed for a link → the address to save. Accepts the full address, the address without «https://» and,
@@ -149,8 +170,10 @@ export function normalizeClubLink(kind: LinkKind, raw: string): { url: string | 
   v = v.replace(/^https:\/\//i, "https://").replace(/[?#].*$/, (q) => (kind === "whatsapp" ? q : ""));
   return v.length <= 200 && LINK_RE[kind].test(v) ? { url: v, ok: true } : { url: null, ok: false };
 }
-/** A saved link as short text: «@whyrunmilano», «strava.com/clubs/whyrun». */
+/** A saved link as short text: «@whyrunmilano», «strava.com/clubs/whyrun», «whyrun.it». */
 export function clubLinkLabel(kind: LinkKind, url: string): string {
+  // A web site keeps its «www.»: some sites only answer with it.
+  if (kind === "website") return url.replace(/^https:\/\//, "").replace(/\/$/, "");
   const bare = url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
   return kind === "instagram" ? `@${bare.replace(/^instagram\.com\//, "")}` : bare;
 }
@@ -273,6 +296,8 @@ export const clubsService = {
     return (await rows<ClubRequestDb>(fn("club_requests"), { _club_id: clubId })).map((r) => ({ id: r.id, userId: r.user_id, username: r.username ?? "", league: r.league as League | null, rating: r.rating, racesDone: r.races_done, createdAt: r.created_at }));
   },
   async create(i: ClubInput): Promise<string> { return (await run("create_club", { _name: cleanClubName(i.name), _city_id: i.cityId, _sport: i.sport, _entry_mode: i.entry, _color: i.color, ...linkArgs(i) })) as string; },
+  /** Description and web site of the club (docs/sql/52): captain only; null takes one away. A new description with a blocked word is refused. */
+  async saveIdentity(clubId: string, description: string | null, website: string | null): Promise<void> { await run("save_club_identity", { _club_id: clubId, _description: description, _website: website }); },
   async update(clubId: string, i: Omit<ClubInput, "sport">): Promise<void> { await run("update_club", { _club_id: clubId, _name: cleanClubName(i.name), _city_id: i.cityId, _entry_mode: i.entry, _color: i.color, ...linkArgs({ ...i, sport: "run" }) }); },
   /** «joined», or «requested» when the club accepts members on request. With the code of an invite link it is always «joined». */
   async join(clubId: string, code?: string | null): Promise<"joined" | "requested"> { return (await run("join_club", { _club_id: clubId, _code: code ?? null })) as "joined" | "requested"; },

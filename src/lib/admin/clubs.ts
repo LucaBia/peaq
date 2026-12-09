@@ -23,7 +23,21 @@ export type AdminClubDetail = {
   scores: { discipline: RankSport; best: number; finishes: number; score: number | null; rank: number | string | null }[];
   /** The logo in the «club-logos» folder, whatever the status of the club (docs/sql/48). Missing before that script. */
   logo_path?: string | null;
+  /** The identity of the club (docs/sql/52): missing before that script. The cover is a «cover-…» file in the same folder as the logo. */
+  description?: string | null; website_url?: string | null; cover_path?: string | null;
 };
+/** The files of a club's folder that are covers (docs/sql/52): the others are logos. */
+const isCoverFile = (name: string) => name.startsWith("cover-");
+/** Removes some files of the public bucket; false when one stayed (storage answers with the files it deleted). */
+async function removeFiles(clubId: string, keep: (name: string) => boolean): Promise<boolean> {
+  const bucket = supabase.storage.from(CLUB_LOGOS);
+  const listed = await bucket.list(clubId).catch((e: unknown) => ({ data: null, error: e }));
+  if (listed.error || !listed.data) return false;
+  const paths = listed.data.filter((f) => keep(f.name)).map((f) => `${clubId}/${f.name}`);
+  if (!paths.length) return true;
+  const { data, error } = await bucket.remove(paths).catch((e: unknown) => ({ data: null, error: e }));
+  return !error && (data?.length ?? 0) === paths.length;
+}
 /**
  * Does the club have a logo the admin can take off? Since docs/sql/48 the club itself says so, also when it is
  * suspended or closed; before that script only the list of the active clubs can (`listed`: the logo read from there).
@@ -59,22 +73,20 @@ export const adminClubs = {
   /** active = visible, hidden = suspended, closed = closed for good. Members keep ratings and XP. */
   async setStatus(clubId: string, status: ClubStatus, reason: string): Promise<void> { await run("admin_set_club_status", { _club_id: clubId, _status: status, _reason: reason }); },
   /**
-   * Takes the logo off a club (docs/sql/39), with a reason, then empties the club's own folder of the public bucket:
-   * the club has no logo any more, so every picture left there is an old one, and whoever has its address stops seeing
-   * it. The folder is listed (the admin's right to read it comes with docs/sql/43), so it works also when the logo
-   * could not be read before, and for a suspended club. Returns false when a file is still there: the logo is off the
-   * club anyway, nothing is undone.
+   * Takes the logo off a club (docs/sql/39), with a reason, then removes the logos from the club's own folder of the
+   * public bucket (not the cover, which lives in the same folder: docs/sql/52): the club has no logo any more, so every
+   * logo left there is an old one, and whoever has its address stops seeing it. The folder is listed (the admin's
+   * right to read it comes with docs/sql/43), so it works also when the logo could not be read before, and for a
+   * suspended club. Returns false when a file is still there: the logo is off the club anyway, nothing is undone.
    */
   async removeLogo(clubId: string, reason: string): Promise<boolean> {
     await run("admin_remove_club_logo", { _club_id: clubId, _reason: reason });
-    const bucket = supabase.storage.from(CLUB_LOGOS);
-    const listed = await bucket.list(clubId).catch((e: unknown) => ({ data: null, error: e }));
-    if (listed.error || !listed.data) return false;
-    const paths = listed.data.map((f) => `${clubId}/${f.name}`);
-    if (!paths.length) return true;
-    const { data, error } = await bucket.remove(paths).catch((e: unknown) => ({ data: null, error: e }));
-    // Storage answers with the files it deleted: fewer than asked means one stayed.
-    return !error && (data?.length ?? 0) === paths.length;
+    return removeFiles(clubId, (name) => !isCoverFile(name));
+  },
+  /** The same for the cover picture (docs/sql/52): off the club with a reason, then every cover file of its folder is removed. */
+  async removeCover(clubId: string, reason: string): Promise<boolean> {
+    await run("admin_remove_club_cover", { _club_id: clubId, _reason: reason });
+    return removeFiles(clubId, isCoverFile);
   },
   async rename(clubId: string, name: string, reason: string): Promise<void> { await run("admin_rename_club", { _club_id: clubId, _name: name, _reason: reason }); },
   async setCaptain(clubId: string, userId: string, reason: string): Promise<void> { await run("admin_set_club_captain", { _club_id: clubId, _user_id: userId, _reason: reason }); },

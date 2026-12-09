@@ -29,6 +29,20 @@ export const toOuting = (r: OutingDb): Outing => ({
   routeUrl: r.route_url ?? null, status: r.status === "cancelled" ? "cancelled" : "scheduled", going: r.going ?? 0, meGoing: !!r.me_going, canManage: !!r.can_manage,
 });
 
+/**
+ * An outing in the «Eventi» tab of the club page (docs/sql/52). Who is not a member gets title, day and time, sport,
+ * details and route; the meeting point and how many are in stay null, and «I'm in» is not for them.
+ */
+export type ClubEvent = Omit<Outing, "meetingPoint" | "going"> & { meetingPoint: string | null; going: number | null };
+/** The «Eventi» tab: the outings from now on and the last ones gone by (newest first). `member`: the reader is in the club. */
+export type ClubEvents = { member: boolean; upcoming: ClubEvent[]; past: ClubEvent[] };
+type ClubEventDb = Omit<OutingDb, "meeting_point"> & { meeting_point: string | null };
+export type ClubEventsDb = { member?: boolean; upcoming?: ClubEventDb[] | null; past?: ClubEventDb[] | null };
+const toClubEvent = (r: ClubEventDb): ClubEvent => ({ ...toOuting({ ...r, meeting_point: r.meeting_point ?? "" }), meetingPoint: r.meeting_point ?? null, going: r.going ?? null });
+export const toClubEvents = (d: ClubEventsDb): ClubEvents => ({ member: !!d.member, upcoming: (d.upcoming ?? []).map(toClubEvent), past: (d.past ?? []).map(toClubEvent) });
+/** An event as a member's outing card wants it. */
+export const eventAsOuting = (e: ClubEvent): Outing => ({ ...e, meetingPoint: e.meetingPoint ?? "", going: e.going ?? 0 });
+
 /** Who said «I'm in», as the reader may see them (never profiles that are not public, nor blocks; captain and vice see all). */
 export type OutingPerson = { userId: string; username: string; role: ClubRole; league: League | null; rating: number | null };
 /** The page of an outing. `open`: scheduled and not started, so «I'm in» can still change. */
@@ -109,6 +123,14 @@ const run = async (name: string, args?: Record<string, unknown>) => { const { da
 export const outingsService = {
   /** The outings of a club from now on (cancelled ones included, with their mark). Members only: empty for the others. */
   async list(clubId: string): Promise<Outing[]> { return (await rows<OutingDb>(fn("club_outing_list"), { _club_id: clubId })).map(toOuting); },
+  /**
+   * The «Eventi» tab of the club page (docs/sql/52): whoever can open the page of the club reads it. null when the club
+   * is not active. Before script 52 the call fails: the page falls back to the members' list above.
+   */
+  async events(clubId: string): Promise<ClubEvents | null> {
+    const d = await run("club_events", { _club_id: clubId });
+    return d ? toClubEvents(d as ClubEventsDb) : null;
+  },
   /** null when the outing doesn't exist, the reader is not in the club, or the club is not active. */
   async detail(outingId: string): Promise<OutingDetail | null> {
     const d = await run("club_outing_detail", { _outing_id: outingId });

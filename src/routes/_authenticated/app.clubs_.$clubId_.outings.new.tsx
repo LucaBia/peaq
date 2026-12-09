@@ -22,7 +22,7 @@ function Page() {
   const club = useQuery({ queryKey: ["clubs", "detail", clubId, null], queryFn: () => clubsService.detail(clubId) });
   const save = useMutation({
     mutationFn: (i: OutingInput) => outingsService.create(i),
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["clubs", "outings", clubId] }); nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab: "board" } }); },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["clubs", "outings", clubId] }); await qc.invalidateQueries({ queryKey: ["clubs", "events", clubId] }); nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab: "events" } }); },
   });
   if (club.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   const c = club.data;

@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { adminClubs, clubHasLogo, type AdminClubMember, type AdminClubPost, type ContentReportStatus } from "@/lib/admin/clubs";
 import { day, errorCode, when } from "@/lib/admin/extra";
-import { loadClubLogos, useClubLogo } from "@/lib/app/clubLogos";
+import { clubCoverUrl, loadClubLogos, useClubLogo } from "@/lib/app/clubLogos";
 import { clubPublicPath, isClubName, thousands, type ClubStatus } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { backCls, Badge, Spinner, titleCls } from "@/components/admin/ui";
@@ -16,7 +16,7 @@ import { Notice, Sheet } from "@/components/app/ui";
 export const Route = createFileRoute("/_authenticated/admin/clubs_/$clubId")({ head: () => ({ meta: [{ title: appDict.it.titles.adminClub }, { name: "robots", content: "noindex" }] }), component: ClubDetailPage });
 
 /** What the reason sheet is about to do. Every action of this page asks why and ends in the activity log. */
-type Ask = { k: "status"; status: ClubStatus } | { k: "rename" } | { k: "logo" } | { k: "captain"; m: AdminClubMember } | { k: "post"; p: AdminClubPost };
+type Ask = { k: "status"; status: ClubStatus } | { k: "rename" } | { k: "logo" } | { k: "cover" } | { k: "captain"; m: AdminClubMember } | { k: "post"; p: AdminClubPost };
 
 /** Club detail (Figma F19b): data, members, score, board, reports and the admin actions. Merge, notes and messages are not built. */
 function ClubDetailPage() {
@@ -38,8 +38,9 @@ function ClubDetailPage() {
     // The logo also loses its file (lib/admin/clubs.ts): `false` when the file stayed in the folder.
     mutationFn: async (a: Ask): Promise<boolean | void> => a.k === "status" ? adminClubs.setStatus(clubId, a.status, reason.trim()) : a.k === "rename" ? adminClubs.rename(clubId, name, reason.trim())
       : a.k === "logo" ? adminClubs.removeLogo(clubId, reason.trim()).then(async (gone) => { await loadClubLogos(true); return gone; })
+      : a.k === "cover" ? adminClubs.removeCover(clubId, reason.trim())
       : a.k === "captain" ? adminClubs.setCaptain(clubId, a.m.user_id, reason.trim()) : adminClubs.hidePost(a.p.id, !a.p.hidden, reason.trim()),
-    onSuccess: (gone) => { setAsk(null); refresh(); if (gone === false) setErr(ta.logoFileLeft); }, onError: fail,
+    onSuccess: (gone, a) => { setAsk(null); refresh(); if (gone === false) setErr(a.k === "cover" ? ta.coverFileLeft : ta.logoFileLeft); }, onError: fail,
   });
   const review = useMutation({ mutationFn: ({ id, status }: { id: string; status: ContentReportStatus }) => adminClubs.reviewReport(id, status), onSuccess: refresh, onError: (e) => { fail(e); refresh(); } });
   const open = (a: Ask) => { setReason(""); setName(club.data?.name ?? ""); setErr(null); apply.reset(); setAsk(a); };
@@ -49,10 +50,10 @@ function ClubDetailPage() {
   const c = club.data;
   if (!c) return <>{back}<Notice tone={club.isError ? "error" : "muted"}>{club.isError ? t.admin.loadError : ta.notFound}</Notice></>;
 
-  const links = [c.whatsapp_url && "WhatsApp", c.instagram_url && "Instagram", c.strava_url && "Strava"].filter(Boolean).join(" · ");
+  const links = [c.whatsapp_url && "WhatsApp", c.instagram_url && "Instagram", c.strava_url && "Strava", c.website_url && tc.website].filter(Boolean).join(" · ");
   const info = (label: string, value: ReactNode) => <div><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="mt-0.5 break-words text-sm">{value}</dd></div>;
   const reasonOk = reason.trim().length >= 3, nameOk = ask?.k !== "rename" || isClubName(name);
-  const title = !ask ? "" : ask.k === "status" ? (ask.status === "hidden" ? ta.suspend : ask.status === "closed" ? ta.close : ta.restore) : ask.k === "rename" ? ta.rename : ask.k === "logo" ? ta.removeLogo
+  const title = !ask ? "" : ask.k === "status" ? (ask.status === "hidden" ? ta.suspend : ask.status === "closed" ? ta.close : ta.restore) : ask.k === "rename" ? ta.rename : ask.k === "logo" ? ta.removeLogo : ask.k === "cover" ? ta.removeCover
     : ask.k === "captain" ? fmt(ta.captainTitle, { name: ask.m.username ?? "—" }) : ask.p.hidden ? ta.showTitle : ta.hideTitle;
   const reportStatus = { open: ta.stOpen, reviewed: ta.stReviewed, dismissed: ta.stDismissed };
 
@@ -72,6 +73,10 @@ function ClubDetailPage() {
             {info(ta.whoCanJoin, tc.entry[c.entry_mode])}
             {info(ta.created, c.created_by ? fmt(ta.createdBy, { d: day(c.created_at, lang), u: c.created_by }) : day(c.created_at, lang))}
             {info(ta.links, links || ta.noLinks)}
+            {/* Identity (docs/sql/52): what the captain wrote and chose, as everybody sees it. */}
+            {c.description && info(ta.description, c.description)}
+            {c.website_url && info(tc.website, <a href={c.website_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{c.website_url}</a>)}
+            {c.cover_path && info(ta.cover, <img src={clubCoverUrl(c.cover_path)} alt={fmt(tc.coverAlt, { name: c.name })} className="mt-1 aspect-video w-full max-w-sm rounded-xl object-cover" />)}
             {c.slug && info(ta.publicPage, <a href={clubPublicPath(c.slug)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{clubPublicPath(c.slug)}</a>)}
             {info(ta.inRankings, c.members.length >= c.min_members && c.status === "active" ? fmt(ta.inYes, { n: c.members.length }) : fmt(ta.inNo, { n: c.members.length, min: c.min_members }))}
           </dl>
@@ -108,6 +113,7 @@ function ClubDetailPage() {
             <button type="button" onClick={() => open({ k: "rename" })} className={btnOutline}>{ta.rename}</button>
             {/* The club says whether it has a logo, also when suspended or closed (docs/sql/48); before that script, the list of the active clubs. */}
             {clubHasLogo(c, logo) && <button type="button" onClick={() => open({ k: "logo" })} className={btnOutline}>{ta.removeLogo}</button>}
+            {c.cover_path && <button type="button" onClick={() => open({ k: "cover" })} className={btnOutline}>{ta.removeCover}</button>}
             {c.status === "active" ? <button type="button" onClick={() => open({ k: "status", status: "hidden" })} className={btnOutline}>{ta.suspend}</button>
               : <button type="button" onClick={() => open({ k: "status", status: "active" })} className={btnOutline}>{ta.restore}</button>}
             {c.status !== "closed" && <button type="button" onClick={() => open({ k: "status", status: "closed" })} className={`${btnOutline} border-destructive text-destructive`}>{ta.close}</button>}

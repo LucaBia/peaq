@@ -114,3 +114,64 @@ export async function changeClubLogo(clubId: string, change: LogoChange): Promis
   emit();
   void loadClubLogos(true);
 }
+
+// ── The cover picture of a club (docs/sql/52): same folder, same rules of storage as the logo; the file is «cover-…».
+export const COVER_WIDTH = 1600, COVER_HEIGHT = 900;
+/** Light enough for a phone on the road: the quality goes down until the file is under this, when it can. */
+export const COVER_TARGET_BYTES = 400 * 1024;
+export const clubCoverUrl = clubLogoUrl;
+
+/**
+ * The picture cut to 16:9 (centre) and brought to 1600 × 900 at most (a smaller picture is not blown up), as WebP (JPEG
+ * on a browser that can't write WebP). Same refusals as `resizeLogo`; never over the 1 MB the storage accepts.
+ */
+export async function resizeCover(file: File): Promise<Blob> {
+  if (!(LOGO_TYPES as readonly string[]).includes(file.type)) throw new LogoError("type");
+  if (file.size > LOGO_PICK_MAX_BYTES) throw new LogoError("size");
+  const img = await loadImage(file);
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  if (!iw || !ih) throw new LogoError("read");
+  // The widest 16:9 box that fits in the picture, in its centre.
+  const sw = Math.min(iw, (ih * COVER_WIDTH) / COVER_HEIGHT), sh = (sw * COVER_HEIGHT) / COVER_WIDTH;
+  const w = Math.max(1, Math.round(Math.min(COVER_WIDTH, sw))), h = Math.max(1, Math.round((w * COVER_HEIGHT) / COVER_WIDTH));
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new LogoError("read");
+  // White under a transparent picture: a cover has no see-through parts.
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, w, h);
+  let blob: Blob | null = null;
+  for (const q of [0.82, 0.7, 0.58, 0.45]) {
+    let b = await toBlob(canvas, "image/webp", q);
+    if (!b || b.type !== "image/webp") b = await toBlob(canvas, "image/jpeg", q);
+    if (!b) continue;
+    blob = b;
+    if (b.size <= COVER_TARGET_BYTES) break;
+  }
+  if (!blob || blob.size > LOGO_MAX_BYTES) throw new LogoError("read");
+  return blob;
+}
+
+/** The file name of a cover in the club's folder: «cover-» and letters and digits only, as `set_club_cover` wants; random, so the address is never reused. */
+export const coverPath = (clubId: string, type: string) => `${clubId}/cover-${Math.random().toString(36).slice(2, 12)}${Date.now().toString(36)}.${type === "image/webp" ? "webp" : type === "image/png" ? "png" : "jpg"}`;
+
+/**
+ * Saves or removes the cover of a club (captain): the file goes to storage, then `set_club_cover` points the club at it;
+ * if that fails the file is removed again. `old` is the cover the club had: its file is removed at the end (best
+ * effort). Gives back the path the club has now (null = none).
+ */
+export async function changeClubCover(clubId: string, change: LogoChange, old: string | null): Promise<string | null> {
+  if (!change) return old;
+  const bucket = supabase.storage.from(CLUB_LOGOS);
+  let path: string | null = null;
+  if ("file" in change) {
+    path = coverPath(clubId, change.file.type);
+    const up = await bucket.upload(path, change.file, { contentType: change.file.type, cacheControl: "31536000" });
+    if (up.error) throw up.error;
+  }
+  const { error } = await rpc("set_club_cover" as DbFunction, { _club_id: clubId, _path: path });
+  if (error) { if (path) await bucket.remove([path]); throw error; }
+  if (old && old !== path) await bucket.remove([old]).catch(() => undefined);
+  return path;
+}

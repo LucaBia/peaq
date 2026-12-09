@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { Wordmark } from "@/components/peaq/core";
-import { clubsService, thousands } from "@/lib/app/clubs";
+import { clubCoverUrl } from "@/lib/app/clubLogos";
+import { clubHex, clubsService, thousands } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
@@ -10,7 +11,8 @@ import { AppFrame, ButtonLink, LangSwitch, Notice, PrimaryButton } from "./ui";
 
 /**
  * The public web page of a club (Figma W2) and the same page opened from an invite link (W3). Works without login and
- * shows only the numbers of the club: never the members. The button goes into the app: who is not logged in passes
+ * shows the numbers of the club and its identity (docs/sql/52: cover, logo, description, web site, Instagram, Strava):
+ * never the members, never the WhatsApp group, no outings. The button goes into the app: who is not logged in passes
  * through the welcome page, and after login or sign-up lands on the club (or on the invite, with a valid code).
  */
 export function ClubWebPage({ slug, code }: { slug: string; code?: string | null }) {
@@ -32,18 +34,32 @@ export function ClubWebPage({ slug, code }: { slug: string; code?: string | null
   const invited = c.invited && !!code;
   const line = [t.club.sportLabel[c.sport], c.city, membersText(t, c.members)].filter(Boolean).join(" · ");
   const label = invited ? tw.joinCta : tw.enter;
+  const links: [string, string, string | null][] = [[t.club.website, clubHex(c.color), c.websiteUrl], ["Instagram", "#E1306C", c.instagramUrl], ["Strava", "#FC4C02", c.stravaUrl]];
   return (
     <AppFrame>
       {top}
       <main className="flex-1 space-y-4 px-4 pb-6 animate-in fade-in duration-300">
-        <section className="relative overflow-hidden rounded-3xl px-6 pb-7 pt-8 text-center" style={clubGradient(c.color)}>
+        <section className="relative overflow-hidden rounded-3xl text-center" style={clubGradient(c.color)}>
+          {/* The cover on top, name and text below it on the club colour: text over a photo has no sure contrast. */}
+          {c.coverPath && <img src={clubCoverUrl(c.coverPath)} alt={fmt(t.club.coverAlt, { name: c.name })} className="relative block aspect-video w-full bg-black/20 object-cover" draggable={false} />}
           <Peaks />
-          <Crest name={c.name} color={c.color} clubId={c.id} invert className="relative mx-auto size-24 text-4xl" />
-          {/* Full white on the club colour: at 90% it stays under 4.5:1 on green and teal. */}
-          {invited && <p className="relative mt-4 text-[0.9375rem]">{tw.invitedIn}</p>}
-          <h1 className={cn("relative text-[1.75rem] font-medium leading-tight", !invited && "mt-4")}>{c.name}</h1>
-          <p className="relative mt-1 text-[0.9375rem]">{line}</p>
+          <div className="relative px-6 pb-7 pt-8">
+            <Crest name={c.name} color={c.color} clubId={c.id} invert className="mx-auto size-24 text-4xl" />
+            {/* Full white on the club colour: at 90% it stays under 4.5:1 on green and teal. */}
+            {invited && <p className="mt-4 text-[0.9375rem]">{tw.invitedIn}</p>}
+            <h1 className={cn("text-[1.75rem] font-medium leading-tight", !invited && "mt-4")}>{c.name}</h1>
+            <p className="mt-1 text-[0.9375rem]">{line}</p>
+            {c.description && <p className="mt-3 break-words text-[0.9375rem] leading-snug">{c.description}</p>}
+          </div>
         </section>
+
+        {links.some(([, , url]) => url) && (
+          <ul className="flex flex-wrap justify-center gap-2">
+            {links.map(([name, dot, url]) => url && (
+              <li key={name}><a href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><span className="size-2 rounded-full" style={{ background: dot }} aria-hidden />{name}</a></li>
+            ))}
+          </ul>
+        )}
 
         {c.scores.map((s) => (
           <section key={s.discipline} className={cn(clubCard, "p-5")}>

@@ -5,15 +5,15 @@ import { clubHex, type ClubSport } from "@/lib/app/clubs";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { komootTour, komootTourUrl } from "@/lib/app/komoot";
 import {
-  OUTING_DETAILS_MAX, OUTING_PLACE_MAX, OUTING_TITLE_MAX, outingDay, outingError, outingNeed, outingWhen,
-  type NextRace, type Outing, type OutingDetail, type OutingErrorKey, type OutingInput,
+  eventAsOuting, OUTING_DETAILS_MAX, OUTING_PLACE_MAX, OUTING_TITLE_MAX, outingDay, outingError, outingNeed, outingWhen,
+  type ClubEvent, type ClubEvents, type NextRace, type Outing, type OutingDetail, type OutingErrorKey, type OutingInput,
 } from "@/lib/app/outings";
 import { initials } from "@/lib/app/rankings";
 import { LEAGUE_TEXT } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
-import { clubLabel } from "./Clubs";
-import { BackHeader, BottomBar, Field, Notice, PrimaryButton, Segmented, Sheet, TextInput } from "./ui";
+import { clubCard, clubLabel } from "./Clubs";
+import { BackHeader, BottomBar, Field, Loading, Notice, PrimaryButton, Segmented, Sheet, TextInput } from "./ui";
 
 /**
  * The light card in the club colour (Figma G3: the colour at 8%). Here at 4%: on 8% the grey text (#6B7080) of the
@@ -43,11 +43,12 @@ export function NextRaceCard({ race, color }: { race: NextRace; color: string })
 }
 
 /**
- * The outings on the board (Figma G3): one card each, the first one is «the next outing». Members say «I'm in» from the
- * card; captain and vice have «New». No outing: captain and vice see the way to create one, the others nothing.
+ * The outings of a club for its members (Figma G3): one card each, the first one is «the next outing». Members say
+ * «I'm in» from the card; captain and vice have «New» (not with `noNew`: the «Eventi» tab has its own link). No outing:
+ * captain and vice see the way to create one, the others nothing.
  */
-export function OutingCards({ clubId, color, outings, manages, onGoing }: {
-  clubId: string; color: string; outings: Outing[]; manages: boolean; onGoing: (o: Outing, going: boolean) => Promise<unknown>;
+export function OutingCards({ clubId, color, outings, manages, onGoing, noNew }: {
+  clubId: string; color: string; outings: Outing[]; manages: boolean; onGoing: (o: Outing, going: boolean) => Promise<unknown>; noNew?: boolean;
 }) {
   const { t, lang } = useAppLang();
   const to = t.outing;
@@ -75,12 +76,12 @@ export function OutingCards({ clubId, color, outings, manages, onGoing }: {
           <section key={o.id} className="rounded-3xl p-4 pl-5" style={tint(hex)}>
             <div className="flex items-start gap-3">
               <p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{i === 0 ? to.next : to.later}</p>
-              {i === 0 && manages && newLink}
+              {i === 0 && manages && !noNew && newLink}
             </div>
             <div className="mt-0.5 flex items-center gap-3">
               <Link to="/app/clubs/$clubId/outings/$outingId" params={{ clubId, outingId: o.id }} className="block min-w-0 flex-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <h3 className={cn("truncate text-lg font-medium", off && "text-muted-foreground line-through")}>{o.title}</h3>
-                <p className="truncate text-[0.8125rem] text-muted-foreground">{[outingWhen(o.startsAt, lang), o.meetingPoint].join(" · ")}</p>
+                <p className="truncate text-[0.8125rem] text-muted-foreground">{[outingWhen(o.startsAt, lang), o.meetingPoint].filter(Boolean).join(" · ")}</p>
               </Link>
               {off ? <span className="shrink-0 rounded-full bg-background px-3 py-1 text-xs font-medium">{to.cancelledTag}</span>
                 : !started && (
@@ -94,6 +95,85 @@ export function OutingCards({ clubId, color, outings, manages, onGoing }: {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * The «Eventi» tab of the club page (docs/sql/52): the outings ahead and, below, the last ones gone by. Members get the
+ * cards of the board, with «I'm in»; captain and vice the link to create one. Who is not a member sees title, day and
+ * time, sport, details and route, never the meeting point nor who is in, and reads «join the club to take part» where
+ * the button would be. `events` undefined = not read yet; null = can't be read now (no error on screen).
+ */
+export function ClubEventsTab({ clubId, color, events, manages, onGoing }: {
+  clubId: string; color: string; events: ClubEvents | null | undefined; manages: boolean; onGoing?: ((o: Outing, going: boolean) => Promise<unknown>) | undefined;
+}) {
+  const { t, lang } = useAppLang();
+  const to = t.outing;
+  const hex = clubHex(color);
+  if (events === undefined) return <Loading className="py-10" />;
+  if (events === null) return <section className={cn(clubCard, "p-5")}><h3 className="text-lg font-semibold">{to.evUnavailable}</h3><p className="mt-1 text-sm text-muted-foreground">{to.evUnavailableSub}</p></section>;
+  const member = events.member;
+  const tag = <span className="shrink-0 rounded-full bg-background px-3 py-1 text-xs font-medium">{to.cancelledTag}</span>;
+  const routeLink = (e: ClubEvent) => {
+    const tour = komootTour(e.routeUrl);
+    return tour ? <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" aria-label={`${to.openRoute}: ${e.title}`} className="mt-1 flex min-h-11 w-fit items-center gap-1 rounded-xl text-[0.9375rem] font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.openRoute}<ChevronRight className="size-4" aria-hidden /></a> : null;
+  };
+  return (
+    <>
+      <div className="flex min-h-11 items-center gap-3 px-2">
+        <p className={cn(clubLabel, "flex-1 text-muted-foreground")}>{to.evUpcoming}</p>
+        {manages && <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-full border-[1.5px] px-4 text-[0.9375rem] font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.newOuting}<ChevronRight className="size-4" aria-hidden /></Link>}
+      </div>
+      {events.upcoming.length === 0 ? (
+        <section className={cn(clubCard, "p-5")}>
+          <h3 className="text-lg font-semibold">{to.none}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{manages ? to.noneSub : member ? to.evNoneMember : to.evNoneVisitor}</p>
+        </section>
+      ) : member && onGoing ? <OutingCards clubId={clubId} color={color} outings={events.upcoming.map(eventAsOuting)} manages={manages} onGoing={onGoing} noNew /> : (
+        <ul className="space-y-3">
+          {events.upcoming.map((e) => {
+            const off = e.status === "cancelled", started = Date.parse(e.startsAt) <= Date.now();
+            return (
+              <li key={e.id} className="rounded-3xl p-4 pl-5" style={tint(hex)}>
+                <div className="flex items-start gap-3"><p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{to.evVisitorTag}</p>{off && tag}</div>
+                <h3 className={cn("mt-0.5 break-words text-lg font-medium", off && "text-muted-foreground line-through")}>{e.title}</h3>
+                <p className="text-[0.8125rem] text-muted-foreground">{[outingWhen(e.startsAt, lang), t.ev[e.sport]].join(" · ")}</p>
+                {e.details && <p className="mt-1 break-words text-[0.9375rem]">{e.details}</p>}
+                {routeLink(e)}
+                {!off && !started && <p className="mt-2 text-[0.8125rem] font-medium">{to.evJoinToTake}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {events.past.length > 0 && (
+        <>
+          <p className={cn(clubLabel, "px-2 pt-2 text-muted-foreground")}>{to.evPast}</p>
+          <ul className={cn(clubCard, "divide-y px-4")}>
+            {events.past.map((e) => {
+              const off = e.status === "cancelled";
+              const body = (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block truncate font-medium", off && "text-muted-foreground line-through")}>{e.title}</span>
+                    <span className="block truncate text-[0.8125rem] text-muted-foreground">{[outingWhen(e.startsAt, lang), member ? e.meetingPoint : t.ev[e.sport], member ? null : e.details].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  {off && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-medium">{to.cancelledTag}</span>}
+                </>
+              );
+              return (
+                <li key={e.id}>
+                  {member ? <Link to="/app/clubs/$clubId/outings/$outingId" params={{ clubId, outingId: e.id }} className="flex min-h-14 items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{body}<ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link>
+                    : <div className="flex min-h-14 items-center gap-3 py-2">{body}</div>}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      <p className="px-2 text-[0.8125rem] text-muted-foreground">{member ? to.note : to.evVisitorNote}</p>
+    </>
   );
 }
 

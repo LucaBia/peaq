@@ -11,7 +11,7 @@ import { SOCIAL_OPEN } from "@/lib/app/social";
 
 /** The page of a club (Figma G3, G3b, G4, G5b, G6, G6b, G10, G12). "clubs_" keeps it a sibling of the list. */
 export const Route = createFileRoute("/_authenticated/app/clubs_/$clubId")({
-  validateSearch: z.object({ tab: z.enum(["board", "ranking"]).optional(), sport: z.enum(["run", "bike"]).optional() }),
+  validateSearch: z.object({ tab: z.enum(["board", "events", "ranking"]).optional(), sport: z.enum(["run", "bike"]).optional() }),
   beforeLoad: () => { if (!CLUBS_OPEN) throw redirect({ to: "/app/rankings" }); },
   head: () => ({ meta: [{ title: appDict.it.club.titles.club }, { name: "robots", content: "noindex" }] }),
   component: Page,
@@ -33,8 +33,12 @@ function Page() {
   // Outings and the next race together (docs/sql/26): if they can't be read (block not run yet, no network) the board shows without them.
   const outings = useQuery({ queryKey: ["clubs", "outings", clubId], queryFn: () => outingsService.list(clubId), enabled: active && club.data?.myRole != null, retry: false });
   const nextRace = useQuery({ queryKey: ["clubs", "next-race", clubId], queryFn: () => outingsService.nextRace(clubId), enabled: active && !!club.data?.boardOpen, retry: false });
+  // The «Eventi» tab (docs/sql/52), read when it is opened: also for who is not a member. If it can't be read (script not
+  // run yet, no network) a member still gets the outings read above, the others a line that says so: never an error.
+  const events = useQuery({ queryKey: ["clubs", "events", clubId], queryFn: () => outingsService.events(clubId), enabled: active && tab === "events", retry: false });
+  const eventsShown = events.data ?? (events.isLoading ? undefined : outings.data ? { member: true, upcoming: outings.data, past: [] } : outings.isLoading ? undefined : null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["clubs"] });
-  const go = (next: { tab?: "board" | "ranking"; sport?: "run" | "bike" }) => nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab, ...(sport ? { sport } : {}), ...next }, replace: true });
+  const go = (next: { tab?: "board" | "events" | "ranking"; sport?: "run" | "bike" }) => nav({ to: "/app/clubs/$clubId", params: { clubId }, search: { tab, ...(sport ? { sport } : {}), ...next }, replace: true });
 
   if (club.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>;
   if (!club.data) return (
@@ -61,6 +65,6 @@ function Page() {
       members={members.data} onMembersRetry={members.isError && !members.data ? () => members.refetch() : undefined}
       posts={posts.data} onPostsRetry={posts.isError && !posts.data ? () => posts.refetch() : undefined}
       tab={tab} onTab={(v) => go({ tab: v })} onSport={(s) => go({ sport: s })} actions={actions}
-      outings={outings.data} nextRace={nextRace.data} onGoing={(o, going) => after(outingsService.setGoing(o.id, going))} />
+      outings={outings.data} nextRace={nextRace.data} onGoing={(o, going) => after(outingsService.setGoing(o.id, going))} events={eventsShown} />
   );
 }

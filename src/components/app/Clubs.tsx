@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import { athleteService } from "@/lib/app/athlete";
 import { countryName } from "@/lib/app/countries";
-import { LOGO_TYPES, LogoError, resizeLogo, useClubLogo, type LogoChange } from "@/lib/app/clubLogos";
+import { clubCoverUrl, LOGO_TYPES, LogoError, resizeCover, resizeLogo, useClubLogo, type LogoChange } from "@/lib/app/clubLogos";
 import {
-  CLUB_COLORS, CLUB_NAME_MAX, clubHex, clubInitials, isClubName, membersMissing, normalizeClubLink, thousands, weekMove,
+  CLUB_COLORS, CLUB_DESCRIPTION_MAX, CLUB_NAME_MAX, cleanClubDescription, clubHex, clubInitials, isClubName, membersMissing, normalizeClubLink, thousands, weekMove,
   type ClubColor, type ClubDetail, type ClubEntry, type ClubErrorKey, type ClubInput, type ClubRow, type ClubSport, type LinkKind, type MyClub, type RankSport,
 } from "@/lib/app/clubs";
 import { fmt, ordinal, useAppLang, type AppDict } from "@/lib/app/i18n";
@@ -245,17 +245,37 @@ function MyClubCard({ club, detail, sport }: { club: ClubRow; detail?: ClubDetai
 const LINKS: LinkKind[] = ["whatsapp", "instagram", "strava"];
 
 /**
- * Create a club (Figma G7, G7c) and edit it (G8b): colour, name, city, sport (only when creating), who can join and the
- * three optional links. The button says what is missing. `error` is the refusal of the last save.
+ * Create a club (Figma G7, G7c) and edit it (G8b): colour, logo, cover picture, name, short description, city, sport
+ * (only when creating), who can join and the optional links (the three sites and the club's own web site). The button
+ * says what is missing. `error` is the refusal of the last save. Description, web site and cover are the identity of
+ * docs/sql/52: `identity={false}` hides them (the database doesn't know them yet).
  */
-export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, saved, clubId, onSubmit }: {
+export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, saved, clubId, identity = true, onSubmit }: {
   mode: "create" | "edit"; backTo: string; /** The club being edited: its logo is shown and can be changed or removed. */ clubId?: string; minMembers?: number; busy?: boolean; error?: ClubErrorKey | null; saved?: boolean;
-  initial: { name: string; cityId: string | null; cityLabel: string | null; sport: ClubSport; entry: ClubEntry; color: ClubColor; whatsapp: string; instagram: string; strava: string };
-  onSubmit: (input: ClubInput, logo: LogoChange) => void;
+  identity?: boolean;
+  initial: { name: string; cityId: string | null; cityLabel: string | null; sport: ClubSport; entry: ClubEntry; color: ClubColor; whatsapp: string; instagram: string; strava: string;
+    description?: string; website?: string; /** The cover the club has now (a path in the logos' folder). */ coverPath?: string | null };
+  onSubmit: (input: ClubInput, logo: LogoChange, cover: LogoChange) => void;
 }) {
   const { t, lang } = useAppLang();
   const tc = t.club;
-  const [v, setV] = useState(initial);
+  const [v, setV] = useState({ ...initial, description: initial.description ?? "", website: initial.website ?? "" });
+  // The cover: a picture chosen (already cut to 16:9 and shrunk, saved with the club), or «taken away».
+  const [coverBlob, setCoverBlob] = useState<Blob | null>(null);
+  const [coverRemoved, setCoverRemoved] = useState(false);
+  const [coverErr, setCoverErr] = useState<keyof typeof tc.logoErr | null>(null);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const coverRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (!coverBlob) { setCoverUrl(null); return; } const u = URL.createObjectURL(coverBlob); setCoverUrl(u); return () => URL.revokeObjectURL(u); }, [coverBlob]);
+  const savedCover = initial.coverPath ?? null;
+  const hasCover = !!coverBlob || (!!savedCover && !coverRemoved);
+  const coverShown = coverUrl ?? (savedCover && !coverRemoved ? clubCoverUrl(savedCover) : null);
+  const pickCover = async (file: File | undefined) => {
+    if (!file) return;
+    setCoverErr(null);
+    try { setCoverBlob(await resizeCover(file)); setCoverRemoved(false); setTouched(true); }
+    catch (e) { setCoverErr(e instanceof LogoError ? e.key : "read"); }
+  };
   const [sheet, setSheet] = useState(false);
   const [q, setQ] = useState("");
   const [touched, setTouched] = useState(false);
@@ -276,15 +296,19 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
   };
   const cities = useQuery({ queryKey: ["cities", q], queryFn: () => athleteService.searchCities(q), enabled: sheet });
   const set = (patch: Partial<typeof v>) => { setV((x) => ({ ...x, ...patch })); setTouched(true); };
-  const links = { whatsapp: normalizeClubLink("whatsapp", v.whatsapp), instagram: normalizeClubLink("instagram", v.instagram), strava: normalizeClubLink("strava", v.strava) };
-  const nameOk = isClubName(v.name), linksOk = LINKS.every((k) => links[k].ok);
+  const links = { whatsapp: normalizeClubLink("whatsapp", v.whatsapp), instagram: normalizeClubLink("instagram", v.instagram), strava: normalizeClubLink("strava", v.strava), website: normalizeClubLink("website", identity ? v.website : "") };
+  const shownLinks: LinkKind[] = identity ? [...LINKS, "website"] : LINKS;
+  const nameOk = isClubName(v.name), linksOk = shownLinks.every((k) => links[k].ok);
+  const descLen = (cleanClubDescription(v.description) ?? "").length;
   const missing = !nameOk ? tc.need.name : !v.cityId ? tc.need.city : !linksOk ? tc.need.links : null;
   const taken = error === "nameTaken" && !touched;
   const submit = () => {
     if (missing || !v.cityId || busy) return;
     setTouched(false);
-    onSubmit({ name: v.name, cityId: v.cityId, sport: v.sport, entry: v.entry, color: v.color, whatsapp: links.whatsapp.url, instagram: links.instagram.url, strava: links.strava.url },
-      logoBlob ? { file: logoBlob } : logoRemoved && savedLogo ? { remove: true } : null);
+    onSubmit({ name: v.name, cityId: v.cityId, sport: v.sport, entry: v.entry, color: v.color, whatsapp: links.whatsapp.url, instagram: links.instagram.url, strava: links.strava.url,
+      description: identity ? cleanClubDescription(v.description) : null, website: links.website.url },
+      logoBlob ? { file: logoBlob } : logoRemoved && savedLogo ? { remove: true } : null,
+      !identity ? null : coverBlob ? { file: coverBlob } : coverRemoved && (savedCover || mode === "edit") ? { remove: true } : null);
   };
   const group = (title: string, children: ReactNode, hint?: string) => (
     <div><p className={cn(clubLabel, "mb-2 px-1 text-muted-foreground")}>{title}</p>{children}{hint && <p className="mt-2 px-1 text-sm text-muted-foreground">{hint}</p>}</div>
@@ -319,9 +343,36 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
             {logoErr ? <p role="alert" className="mt-2 px-1 text-sm text-destructive">{tc.logoErr[logoErr]}</p> : <p className="mt-2 px-1 text-sm text-muted-foreground">{tc.logoHint}</p>}
           </div>
 
+          {identity && (
+            <div>
+              <p id="club-cover-label" className={cn(clubLabel, "mb-2 px-1 text-muted-foreground")}>{tc.coverLabel}</p>
+              {/* The page without a cover keeps the club colour: the preview shows that. */}
+              <div className="relative aspect-video overflow-hidden rounded-2xl" style={coverShown ? undefined : clubGradient(v.color)}>
+                {coverShown ? <img src={coverShown} alt={tc.coverPreview} className="size-full object-cover" draggable={false} /> : <Peaks />}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" onClick={() => coverRef.current?.click()} className="min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{hasCover ? tc.coverChange : tc.coverAdd}</button>
+                {hasCover && <button type="button" onClick={() => { setCoverBlob(null); setCoverRemoved(true); setCoverErr(null); setTouched(true); }} className="min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{tc.coverRemove}</button>}
+                <input ref={coverRef} type="file" accept={LOGO_TYPES.join(",")} className="sr-only" tabIndex={-1} aria-label={tc.coverAdd} data-testid="club-cover-file"
+                  onChange={(e) => { void pickCover(e.target.files?.[0]); e.target.value = ""; }} />
+              </div>
+              {coverErr ? <p role="alert" className="mt-2 px-1 text-sm text-destructive">{tc.logoErr[coverErr]}</p> : <p className="mt-2 px-1 text-sm text-muted-foreground">{tc.coverHint}</p>}
+            </div>
+          )}
+
           <Field id="club-name" label={tc.name} error={taken ? tc.err.nameTaken : error === "invalidName" && !touched ? tc.err.invalidName : null}>
             <TextInput id="club-name" value={v.name} maxLength={CLUB_NAME_MAX} autoComplete="off" invalid={taken} onChange={(e) => set({ name: e.target.value })} />
           </Field>
+          {identity && (
+            <div>
+              <label htmlFor="club-description" className={cn(clubLabel, "mb-2 block px-1 text-muted-foreground")}>{tc.description}</label>
+              <div className="rounded-3xl border-[1.5px] p-4 focus-within:border-foreground">
+                <textarea id="club-description" value={v.description} rows={3} maxLength={CLUB_DESCRIPTION_MAX} placeholder={tc.descriptionPh} onChange={(e) => set({ description: e.target.value })}
+                  className="block w-full resize-none bg-transparent text-[1.0625rem] leading-relaxed outline-none placeholder:text-muted-foreground" />
+                <p className="mt-1 text-right text-xs tabular-nums text-muted-foreground">{fmt(tc.descriptionCount, { n: descLen, max: CLUB_DESCRIPTION_MAX })}</p>
+              </div>
+            </div>
+          )}
           <Field id="club-city" label={tc.city}>
             <SelectButton id="club-city" placeholder={tc.cityChoose} value={v.cityLabel} onClick={() => { setQ(""); setSheet(true); }} />
           </Field>
@@ -331,7 +382,7 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
           {group(tc.whoCanJoin, <Segmented label={tc.whoCanJoin} value={v.entry} onChange={(entry) => set({ entry })} options={(["open", "request", "invite"] as const).map((e) => ({ value: e, label: tc.entry[e] }))} />, tc.entryHint)}
 
           <p className={cn(clubLabel, "px-1 pt-1 text-muted-foreground")}>{tc.links}</p>
-          {LINKS.map((k) => (
+          {shownLinks.map((k) => (
             <Field key={k} id={`club-${k}`} label={tc[k]} error={links[k].ok ? null : tc.linkErr[k]} hint={k === "whatsapp" ? tc.whatsappHint : undefined}>
               <TextInput id={`club-${k}`} value={v[k]} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={tc[`${k}Ph`]} invalid={!links[k].ok} onChange={(e) => set({ [k]: e.target.value })} />
             </Field>
@@ -356,7 +407,7 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
 }
 
 /** Right after creating a club (Figma G7b): how many members are missing to enter the ranking, and the invite link to share. */
-export function ClubCreated({ name, color, members, minMembers, clubId, city, onShare, shareState }: { name: string; color: ClubColor; members: number; minMembers: number; clubId: string; /** The ranking it will enter (Figma G7b: «…nella classifica di Milano»). */ city?: string | null; onShare: () => void; shareState?: "copied" | "failed" | null }) {
+export function ClubCreated({ name, color, members, minMembers, clubId, city, onShare, shareState, extrasNotSaved }: { name: string; color: ClubColor; members: number; minMembers: number; clubId: string; /** The ranking it will enter (Figma G7b: «…nella classifica di Milano»). */ city?: string | null; onShare: () => void; shareState?: "copied" | "failed" | null; /** The club exists, but description, web site or cover could not be saved (docs/sql/52). */ extrasNotSaved?: boolean }) {
   const { t } = useAppLang();
   const tc = t.club;
   const missing = membersMissing(members, minMembers);
@@ -378,6 +429,7 @@ export function ClubCreated({ name, color, members, minMembers, clubId, city, on
               <div className="h-2 rounded-full" style={{ width: `${Math.min(1, members / minMembers) * 100}%`, background: clubHex(color) }} />
             </div>
           </section>
+          {extrasNotSaved && <Notice>{tc.extrasNotSaved}</Notice>}
           {shareState && <Notice tone={shareState === "failed" ? "error" : "success"}>{shareState === "failed" ? tc.shareFailed : tc.copied}</Notice>}
         </div>
       </main>

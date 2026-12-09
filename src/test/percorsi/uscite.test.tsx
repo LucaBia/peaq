@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RaceRankingScreen } from "@/components/app/RaceRanking";
 import { toRaceClub, toRaceGroups, type RankingRowDb } from "@/lib/app/results";
@@ -50,19 +50,40 @@ describe("uscite · in bacheca", () => {
     expect(screen.getByText(/5 membri iscritti/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ci sei: Night 10K" }).getAttribute("href")).toBe("/app/events/e1");
     expect(screen.getByText("Prossima uscita · solo soci")).toBeTruthy();
-    // Un membro non crea uscite; l'uscita annullata resta, senza pulsante.
+    // In bacheca resta solo la prossima uscita (docs/sql/52): le altre, e quella annullata, sono nella scheda «Eventi».
     expect(screen.queryByText("Nuova uscita")).toBeNull();
-    expect(screen.getByText("Annullata")).toBeTruthy();
+    expect(screen.queryByText("Uscita annullata")).toBeNull();
+    expect(screen.queryByText("Annullata")).toBeNull();
     fireEvent.click(pulsante("Partecipo: Corsa di gruppo"));
     await waitFor(() => expect(chiamate("set_outing_going")).toEqual([{ _outing_id: "o1", _going: true }]));
+    // Il rimando alla scheda Eventi; la bacheca non la legge finché non si apre.
+    expect(chiamate("club_events")).toEqual([]);
+    fireEvent.click(pulsante("Tutti gli eventi"));
+    expect(rotta.navigazioni).toEqual([{ to: "/app/clubs/$clubId", params: { clubId: "k1" }, search: { tab: "events" }, replace: true }]);
   });
 
-  it("il capitano senza uscite in programma trova «Nuova»", async () => {
+  it("in bacheca la prossima uscita è la prima ancora in programma, non una annullata", async () => {
+    quandoRpc("club_detail", scheda());
+    quandoRpc("club_next_race", null);
+    quandoRpc("club_outing_list", [uscita({ id: "o0", title: "Saltata", status: "cancelled", starts_at: tra(1) }), uscita()]);
+    mostraPagina(<Club />);
+    expect(await screen.findByText("Corsa di gruppo")).toBeTruthy();
+    expect(screen.queryByText("Saltata")).toBeNull();
+  });
+
+  it("il capitano senza uscite: la bacheca non dice niente, la scheda Eventi ha «Nuova uscita»", async () => {
     quandoRpc("club_detail", scheda({ my_role: "captain", invite_code: "abcdef0123", pending_requests: 0 }));
     quandoRpc("club_next_race", null);
     quandoRpc("club_outing_list", []);
+    quandoRpc("club_events", { member: true, can_create: true, upcoming: [], past: [] });
+    mostraPagina(<Club />);
+    expect(await screen.findByText("Scrivi al tuo club…")).toBeTruthy();
+    expect(screen.queryByText("Nessuna uscita in programma")).toBeNull();
+    cleanup();
+    rotta.search = { tab: "events" };
     mostraPagina(<Club />);
     expect(await screen.findByText("Nessuna uscita in programma")).toBeTruthy();
+    expect(screen.getByText("Organizza un'uscita: partecipano solo i membri e non vale per il rating.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Nuova uscita/ }).getAttribute("href")).toBe("/app/clubs/k1/outings/new");
   });
 
@@ -85,8 +106,96 @@ describe("uscite · in bacheca", () => {
   });
 });
 
+describe("uscite · la scheda Eventi (docs/sql/52)", () => {
+  const evento = (over: Record<string, unknown> = {}) => uscita({ route_url: "https://www.komoot.com/tour/123456", ...over });
+  const passata = (n: number, over: Record<string, unknown> = {}) => uscita({ id: `p${n}`, title: `Lungo numero ${n}`, starts_at: tra(-n), details: null, ...over });
+  beforeEach(() => { rotta.search = { tab: "events" }; quandoRpc("club_next_race", null); });
+
+  it("un membro: le uscite in programma con «Partecipo», e sotto quelle passate che portano alla loro pagina", async () => {
+    quandoRpc("club_detail", scheda());
+    quandoRpc("club_outing_list", [uscita()]);
+    quandoRpc("club_events", { member: true, can_create: false, upcoming: [evento(), evento({ id: "o2", title: "Uscita annullata", status: "cancelled" })], past: [passata(1), passata(2, { status: "cancelled" })] });
+    quandoRpc("set_outing_going", null);
+    mostraPagina(<Club />);
+
+    expect(await screen.findByText("In programma")).toBeTruthy();
+    expect(chiamate("club_events")[0]).toEqual({ _club_id: "k1" });
+    expect(screen.getAllByText(/Parco Sempione/).length).toBeGreaterThan(0);
+    // Un membro non crea uscite; quella annullata resta, senza pulsante.
+    expect(screen.queryByRole("link", { name: /Nuova uscita/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Uscita annullata/ })).toBeNull();
+    expect(screen.getAllByText("Annullata")).toHaveLength(2);
+    expect(screen.getByText("Passate")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Lungo numero 1/ }).getAttribute("href")).toBe("/app/clubs/k1/outings/p1");
+    expect(screen.queryByText("Entra nel club per partecipare")).toBeNull();
+    fireEvent.click(pulsante("Partecipo: Corsa di gruppo"));
+    await waitFor(() => expect(chiamate("set_outing_going")).toEqual([{ _outing_id: "o1", _going: true }]));
+  });
+
+  it("chi non è membro: titolo, data, sport, dettagli e percorso; mai il ritrovo né «Partecipo», e «Entra nel club per partecipare»", async () => {
+    quandoRpc("club_detail", scheda({ my_role: null, entry_mode: "request", board_open: false }));
+    quandoRpc("my_club", []);
+    // Il database non manda ritrovo, numero dei partecipanti e «ci sono» a chi non è membro.
+    quandoRpc("club_events", { member: false, can_create: false,
+      upcoming: [evento({ meeting_point: null, going: null }), evento({ id: "o2", title: "Uscita annullata", status: "cancelled", meeting_point: null, going: null, route_url: null, details: null })],
+      past: [passata(3, { meeting_point: null, going: null, details: "21 km" })] });
+    mostraPagina(<Club />);
+
+    expect(await screen.findByRole("heading", { name: "Corsa di gruppo" })).toBeTruthy();
+    expect(screen.getByText("8 km")).toBeTruthy();
+    expect(screen.getAllByText(/· Corsa$/).length).toBeGreaterThan(0);
+    const percorso = screen.getByRole("link", { name: "Apri il percorso su Komoot: Corsa di gruppo" });
+    expect(percorso.getAttribute("href")).toContain("komoot.com");
+    expect(percorso.getAttribute("rel")).toBe("noopener noreferrer");
+    // Una riga al posto del pulsante, solo sull'uscita ancora in programma.
+    expect(screen.getAllByText("Entra nel club per partecipare")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Partecipo|Ci sei/ })).toBeNull();
+    expect(document.body.textContent).not.toContain("Parco Sempione");
+    // Nessun rimando alla pagina dell'uscita (è solo per i membri) e nessuna lettura riservata ai membri.
+    expect(document.querySelector('a[href*="/outings/"]')).toBeNull();
+    expect(screen.getByText(/Lungo numero 3/).closest("a")).toBeNull();
+    expect(screen.getByText(/21 km/)).toBeTruthy();
+    expect(screen.getByText("Ritrovo e partecipanti li vedono solo i membri. Le uscite non valgono per il rating.")).toBeTruthy();
+    expect(chiamate("club_outing_list")).toEqual([]);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("chi non è membro e nessuna uscita: uno stato vuoto chiaro", async () => {
+    quandoRpc("club_detail", scheda({ my_role: null }));
+    quandoRpc("my_club", []);
+    quandoRpc("club_events", { member: false, can_create: false, upcoming: [], past: [] });
+    mostraPagina(<Club />);
+    expect(await screen.findByText("Nessuna uscita in programma")).toBeTruthy();
+    expect(screen.getByText("Quando il club ne organizza una, la vedi qui.")).toBeTruthy();
+    expect(screen.queryByText("Passate")).toBeNull();
+  });
+
+  it("senza lo script 52 nel database: un membro vede le uscite di sempre, chi non lo è una riga, e nessun errore", async () => {
+    quandoRpc("club_detail", scheda());
+    quandoRpc("club_outing_list", [uscita()]);
+    mostraPagina(<Club />);
+    expect(await screen.findByRole("button", { name: "Partecipo: Corsa di gruppo" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    cleanup();
+    quandoRpc("club_detail", scheda({ my_role: null }));
+    quandoRpc("my_club", []);
+    mostraPagina(<Club />);
+    expect(await screen.findByText("Eventi non disponibili adesso")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("le tre schede: Bacheca, Eventi, Classifica", async () => {
+    quandoRpc("club_detail", scheda());
+    quandoRpc("club_events", { member: true, can_create: false, upcoming: [], past: [] });
+    mostraPagina(<Club />);
+    const schede = await screen.findByRole("group", { name: "Bacheca, eventi o classifica" });
+    expect(within(schede).getAllByRole("button").map((b) => b.textContent)).toEqual(["Bacheca", "Eventi", "Classifica"]);
+    expect(within(schede).getByRole("button", { name: "Eventi" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
 describe("uscite · nuova (G14)", () => {
-  it("il pulsante dice cosa manca; pubblicata, si torna alla bacheca", async () => {
+  it("il pulsante dice cosa manca; pubblicata, si torna alla scheda Eventi", async () => {
     quandoRpc("club_detail", scheda({ my_role: "vice" }));
     quandoRpc("create_club_outing", "o9");
     mostraPagina(<Nuova />);
@@ -104,7 +213,7 @@ describe("uscite · nuova (G14)", () => {
     fireEvent.change(document.getElementById("outing-route")!, { target: { value: "" } });
     expect(screen.getByText("Solo per i membri del club. Non vale per il rating.")).toBeTruthy();
     fireEvent.click(pulsante("Pubblica uscita"));
-    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/app/clubs/$clubId", params: { clubId: "k1" }, search: { tab: "board" } }]));
+    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/app/clubs/$clubId", params: { clubId: "k1" }, search: { tab: "events" } }]));
     const args = chiamate("create_club_outing")[0]!;
     expect({ ...args, _starts_at: undefined }).toEqual({ _title: "Corsa di gruppo", _starts_at: undefined, _meeting_point: "Arco della Pace", _details: null, _sport: "run", _route_url: null });
     expect(typeof args["_starts_at"]).toBe("string");
