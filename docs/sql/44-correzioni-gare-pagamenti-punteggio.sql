@@ -5,6 +5,14 @@
 -- pubblicato da main non chiama nessuna di queste funzioni e non legge le colonne nuove.
 --
 -- Cosa cambia e perché, un punto per ogni problema del controllo:
+--  P00 · «Nuove gare» diceva «Iscrizioni aperte» appena una gara con iscrizione completa era pubblicata, anche se le
+--        iscrizioni si aprono solo 4 settimane prima del via; quando si aprivano davvero non arrivava niente. Ora il trigger
+--        avvisa solo chi può già iscriversi; gli altri ricevono l'avviso dal lavoro nuovo «peaq-nuove-gare» (ogni 15 minuti)
+--        quando si apre la loro finestra (con l'anticipo della Tappa). Gli avvisi già mandati troppo presto si tolgono.
+--  P27 · Avvisi dentro l'app (deciso da Giovanni il 9 dicembre): gli interruttori delle notifiche valgono solo per le
+--        notifiche sul telefono. my_notifications non filtra più con notification_preferences (stesse colonne).
+--  P30 · «Nuova Tappa» attribuiva alla gara in pubblicazione i 100 XP di un invito. Ora il premio dell'invito lo segnala al
+--        trigger, che in quel caso scrive l'avviso senza gara né XP (come prima del blocco 37).
 --  P02 · Pagamento arrivato dopo l'annullamento. Chi annulla prima che l'admin segni il pagamento ha il pagamento «non
 --        arrivato» (failed); se poi i soldi arrivano, il pannello non poteva più registrarli. admin_set_payment ora accetta
 --        «pagato» anche da «non arrivato»: il pagamento passa a «da rimborsare» (il posto non torna).
@@ -350,5 +358,142 @@ begin
 end $$;
 revoke execute on function public.admin_set_payment(uuid, text, text) from public, anon;
 grant execute on function public.admin_set_payment(uuid, text, text) to authenticated;
+
+-- ══ 7. «Nuove gare» quando le iscrizioni si aprono davvero (P00). Ultima versione del trigger: blocco 37.
+-- Conferma gratuita: come prima (si conferma appena la gara è pubblicata con le conferme aperte). Iscrizione completa:
+-- l'avviso va solo a chi può già iscriversi (finestra aperta con l'anticipo della sua Tappa, e non ancora chiusa).
+create or replace function public.peaq_new_race_notice() returns trigger language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  begin
+    if new.status = 'published' and new.signup_open and not new.invite_only and not new.date_tbd and new.starts_at > now()
+       and (tg_op = 'INSERT' or not (old.status = 'published' and old.signup_open)) then
+      insert into public.notifications (user_id, kind, event_id)
+      select p.user_id, 'new_race', new.id
+      from public.athlete_profiles p
+      where p.onboarding_completed_at is not null
+        and (new.discipline = 'both' or p.discipline = 'both' or p.discipline = new.discipline)
+        and not exists (select 1 from public.registrations r where r.event_id = new.id and r.user_id = p.user_id)
+        and (new.signup_mode <> 'register' or (public.peaq_signup_opens(new, p.user_id) <= now() and now() < public.peaq_signup_closes(new)))
+      on conflict do nothing;
+      get diagnostics n = row_count;
+      if n > 0 then perform public.log_activity('system.new_race', 'event', new.id::text, jsonb_build_object('notices', n)); end if;
+    end if;
+  exception when others then null;
+  end;
+  return new;
+end $$;
+revoke execute on function public.peaq_new_race_notice() from public, anon, authenticated;
+
+-- Gli altri li manda un lavoro ogni 15 minuti (come «lobby aperta»), quando si apre la finestra di ogni atleta.
+-- Solo a chi era già su PEAQ quando la sua finestra si è aperta: chi arriva dopo trova la gara in Eventi (come succede con
+-- le gare pubblicate prima della sua registrazione). Una volta sola per gara e atleta (indice unico del blocco 37).
+-- Restituisce quanti avvisi nuovi.
+create or replace function public.peaq_cron_new_races()
+returns integer language plpgsql security definer set search_path = public as $$
+declare e public.events%rowtype; k integer; n integer := 0;
+begin
+  for e in
+    select * from public.events ev
+    where ev.status = 'published' and ev.signup_mode = 'register' and ev.signup_open and not ev.invite_only and not ev.date_tbd
+      and ev.starts_at > now() and now() < public.peaq_signup_closes(ev)
+  loop
+    insert into public.notifications (user_id, kind, event_id)
+    select p.user_id, 'new_race', e.id
+    from public.athlete_profiles p
+    where p.onboarding_completed_at is not null
+      and (e.discipline = 'both' or p.discipline = 'both' or p.discipline = e.discipline)
+      and not exists (select 1 from public.registrations r where r.event_id = e.id and r.user_id = p.user_id)
+      and public.peaq_signup_opens(e, p.user_id) <= now()
+      and p.onboarding_completed_at < public.peaq_signup_opens(e, p.user_id)
+    on conflict do nothing;
+    get diagnostics k = row_count;
+    if k > 0 then
+      perform public.log_activity('system.new_race', 'event', e.id::text, jsonb_build_object('notices', k));
+      n := n + k;
+    end if;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.peaq_cron_new_races() from public, anon, authenticated;
+
+select cron.unschedule(jobname) from cron.job where jobname = 'peaq-nuove-gare';
+select cron.schedule('peaq-nuove-gare', '*/15 * * * *', 'select public.peaq_cron_new_races()');
+
+-- Avvisi «nuova gara» già mandati troppo presto (gara con iscrizione completa, finestra non ancora aperta per quell'atleta):
+-- si tolgono, e il lavoro li rimanda quando la finestra si apre. Non tocca la pilota (conferma gratuita).
+delete from public.notifications n using public.events e
+where n.kind = 'new_race' and n.event_id = e.id and e.signup_mode = 'register' and now() < public.peaq_signup_opens(e, n.user_id);
+
+-- ══ 8. Avvisi dentro l'app sempre visibili (P27, deciso da Giovanni il 9 dicembre). Ultima versione: blocco 37.
+-- Gli interruttori delle notifiche valgono solo per le future notifiche sul telefono: dentro l'app si vedono sempre
+-- lobby aperta, nuove gare, risultati, nuovi follower e Nuova Tappa. Le preferenze restano salvate. Stesse colonne di prima.
+create or replace function public.my_notifications()
+returns table (id uuid, kind text, actor_id uuid, actor_username text, unread boolean, created_at timestamptz, event_id uuid, event_title text)
+language sql stable security definer set search_path = public as $$
+  select n.id, n.kind, n.actor_id, p.username, n.read_at is null, n.created_at, n.event_id, e.title
+  from public.notifications n
+  left join public.athlete_profiles p on p.user_id = n.actor_id
+  left join public.events e on e.id = n.event_id
+  where n.user_id = auth.uid() and (n.actor_id is null or public.athlete_visible(n.actor_id))
+  order by n.created_at desc limit 50;
+$$;
+revoke execute on function public.my_notifications() from public, anon;
+grant execute on function public.my_notifications() to authenticated;
+
+-- ══ 9. «Nuova Tappa»: gli XP dell'invito non sono della gara (P30).
+-- Il premio dell'invito segna da dove vengono i suoi XP (variabile della transazione peaq.xp_source), e l'avviso
+-- in quel caso non scrive gara né XP (l'avviso di prima). Ultime versioni: trigger blocco 37, premio blocco 29.
+create or replace function public.peaq_stage_notice() returns trigger language plpgsql security definer set search_path = public as $$
+declare before integer := 1; ev uuid; gained integer;
+begin
+  if tg_op = 'UPDATE' then before := old.level; end if;
+  begin
+    if new.level > before then
+      if tg_op = 'UPDATE' and new.xp > old.xp and coalesce(current_setting('peaq.xp_source', true), '') <> 'invite' then
+        ev := public.peaq_event_being_published(new.user_id);
+        if ev is not null then gained := new.xp - old.xp; end if;
+      end if;
+      insert into public.notifications (user_id, kind, stage, event_id, xp_gained) values (new.user_id, 'new_stage', new.level, ev, gained);
+    elsif new.level < before then
+      delete from public.notifications where user_id = new.user_id and kind = 'new_stage' and stage > new.level;
+    end if;
+  exception when others then null;
+  end;
+  return new;
+end $$;
+revoke execute on function public.peaq_stage_notice() from public, anon, authenticated;
+
+create or replace function public.peaq_invite_reward(_user_id uuid, _event_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare i public.invites%rowtype; ir jsonb; max_free integer; bonus integer; months integer; given integer; free_ boolean := false; rules jsonb;
+begin
+  select * into i from public.invites v where v.invited_user_id = _user_id for update;
+  if i.inviter_id is null or i.status = 'credited' then return; end if;
+  rules := public.peaq_rules();
+  ir := coalesce(rules->'invite', '{}'::jsonb);
+  max_free := coalesce((ir->>'free_races_per_year')::int, 3);
+  bonus := coalesce((ir->>'xp')::int, 100);
+  months := coalesce((ir->>'credit_months')::int, 12);
+  select count(*) into given from public.race_credits c
+  where c.user_id = i.inviter_id and c.source = 'invite' and c.kind = 'free'
+    and c.created_at >= (date_trunc('year', now() at time zone 'Europe/Rome') at time zone 'Europe/Rome');
+  if given < max_free then
+    insert into public.race_credits (user_id, source, kind, expires_at) values (i.inviter_id, 'invite', 'free', now() + make_interval(months => months));
+    free_ := true;
+  end if;
+  if bonus > 0 then
+    insert into public.athlete_progression (user_id) values (i.inviter_id) on conflict do nothing;
+    -- Blocco 44 (P30): questi XP vengono dall'invito, non dalla gara in pubblicazione (lo legge peaq_stage_notice).
+    perform set_config('peaq.xp_source', 'invite', true);
+    update public.athlete_progression set xp = xp + bonus, level = public.peaq_stage_for_xp(xp + bonus, rules), updated_at = now()
+    where user_id = i.inviter_id;
+    perform set_config('peaq.xp_source', '', true);
+  end if;
+  update public.invites set status = 'credited', updated_at = now() where invited_user_id = _user_id;
+  perform public.log_activity('invite.reward', 'athlete', i.inviter_id::text,
+    jsonb_build_object('invited', _user_id, 'event_id', _event_id, 'free_race', free_, 'xp', bonus, 'free_this_year', given + case when free_ then 1 else 0 end));
+end $$;
+revoke execute on function public.peaq_invite_reward(uuid, uuid) from public, anon, authenticated;
 
 commit;
