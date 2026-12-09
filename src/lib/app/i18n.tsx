@@ -1083,6 +1083,8 @@ const it = {
       placeRepeated: "posto {p} ripetuto: {u}", placeMissing: "manca il posto {p}",
       placesConfirm: "Alcuni posti sembrano sbagliati:\n{list}\n\nSalvare lo stesso? Conferma solo se è un pari merito voluto.", placesCheck: "Attenzione, posti da controllare:\n{list}",
       errPublished: "I risultati sono già pubblicati.", errNotRegistered: "Un atleta non è più tra gli iscritti: ricarica la pagina.", errPlaces: "Un posto d'arrivo è più alto del numero di arrivati nella sua partenza: correggilo.", error: "Non siamo riusciti a salvare. Riprova.",
+      deleted: "Account eliminato", deletedNote: "non si può cambiare: il suo posto resta occupato",
+      errPlaceDeleted: "Quel posto è già di un account eliminato (la riga «Account eliminato» della stessa partenza): dai all'atleta un altro posto.",
       note: "Regole versione 4 per le gare nuove; una correzione usa la versione con cui la gara è stata pubblicata. Si confronta chi parte insieme; il rating cambia solo con almeno 5 classificati nella partenza; i ritirati sono ultimi, pari tra loro; chi non parte o è squalificato non cambia.",
     },
     payments: {
@@ -2299,6 +2301,8 @@ const en: AppDict = {
       placeRepeated: "place {p} repeated: {u}", placeMissing: "place {p} is missing",
       placesConfirm: "Some places look wrong:\n{list}\n\nSave anyway? Confirm only if it's a tie you meant.", placesCheck: "Careful, places to check:\n{list}",
       errPublished: "The results are already published.", errNotRegistered: "An athlete is no longer in the race: reload the page.", errPlaces: "A finishing place is higher than the number of finishers in its start: please fix it.", error: "We couldn't save. Please try again.",
+      deleted: "Deleted account", deletedNote: "can't be changed: their place stays taken",
+      errPlaceDeleted: "That place already belongs to a deleted account (the “Deleted account” row of the same start): give the athlete another place.",
       note: "Rules version 4 for new races; a correction uses the version the race was published with. Athletes who start together are compared; the rating changes only with at least 5 classified athletes in the start; athletes who retire are last, tied; did-not-start and disqualified don't change.",
     },
     payments: {

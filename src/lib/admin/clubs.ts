@@ -21,7 +21,14 @@ export type AdminClubDetail = {
   instagram_url: string | null; strava_url: string | null; whatsapp_url: string | null; min_members: number; finish_points: number; pending_requests: number;
   members: AdminClubMember[]; posts: AdminClubPost[]; reports: AdminClubReport[];
   scores: { discipline: RankSport; best: number; finishes: number; score: number | null; rank: number | string | null }[];
+  /** The logo in the «club-logos» folder, whatever the status of the club (docs/sql/48). Missing before that script. */
+  logo_path?: string | null;
 };
+/**
+ * Does the club have a logo the admin can take off? Since docs/sql/48 the club itself says so, also when it is
+ * suspended or closed; before that script only the list of the active clubs can (`listed`: the logo read from there).
+ */
+export const clubHasLogo = (c: Pick<AdminClubDetail, "logo_path">, listed: string | null): boolean => (c.logo_path === undefined ? !!listed : !!c.logo_path);
 
 export type ClubFilter = "all" | "run" | "bike" | "under" | "reported" | "closed";
 /** The filters of the list (Figma F19). «run» and «bike» include the clubs of both sports; «under» only looks at active clubs. */

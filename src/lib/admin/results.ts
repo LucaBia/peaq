@@ -24,6 +24,23 @@ export type ResultRow = {
   rating_before: number | null; rating_after: number | null; league_before: League | null; league_after: League | null; promoted: boolean | null;
   xp: number | null; xp_lines: XpLine[] | null; stage_after: number | null; published: boolean;
 };
+/**
+ * The result left by a deleted account (docs/sql/48): the same columns with no athlete, no bib and no registration. It
+ * stays in the calculation as a fixed opponent, with the place and the rating it had (docs/sql/45), and nobody else of
+ * its start can be given its place: the panel shows it read-only. Before script 48 the database returns none.
+ */
+export type DeletedResultRow = Omit<ResultRow, "user_id" | "registration_status"> & { user_id: null; registration_status: string | null };
+/** The rows of the panel, split: the athletes of the race (the ones the admin edits) and the results of deleted accounts. */
+export function splitResults(all: (ResultRow | DeletedResultRow)[]): { athletes: ResultRow[]; deleted: DeletedResultRow[] } {
+  return { athletes: all.filter((r): r is ResultRow => r.user_id != null), deleted: all.filter((r): r is DeletedResultRow => r.user_id == null) };
+}
+/**
+ * The first athlete whose place is the one of a deleted account of the same start, or null. The database refuses it
+ * («place_taken_by_deleted», docs/sql/48): a tie with a result that can't change any more is never what was meant.
+ */
+export function takenByDeleted<T extends { group: number | null; place: number | null }>(athletes: T[], deleted: DeletedResultRow[]): T | null {
+  return athletes.find((a) => a.place != null && deleted.some((d) => d.status === "finished" && d.wave_number === a.group && d.entered_place === a.place)) ?? null;
+}
 /** What the admin types for one athlete. `place` is a place given by hand (classic race, or the podium of an elimination race). */
 export type ResultInput = { user_id: string; status: Outcome; place: number | null; eliminated_lap: number | null };
 
@@ -86,9 +103,10 @@ export const adminResults = {
   },
   /**
    * One rule for every race (decided on 9 December): the first rating is the one of the profile. The database still has
-   * the old «from the chosen league» parameter, always sent off.
+   * the old «from the chosen league» parameter, always sent off. Since docs/sql/48 the list also carries the results of
+   * deleted accounts (`user_id` null): `splitResults` tells them apart.
    */
-  list: (eventId: string) => rows<ResultRow>(fn("admin_results"), { _event_id: eventId, _start_from_league: false }),
+  list: (eventId: string) => rows<ResultRow | DeletedResultRow>(fn("admin_results"), { _event_id: eventId, _start_from_league: false }),
   /** Replaces what was entered before. Fails with "already_published" once the results are out. */
   async save(eventId: string, list: ResultInput[]): Promise<void> {
     await run("admin_save_results", { _event_id: eventId, _rows: list });

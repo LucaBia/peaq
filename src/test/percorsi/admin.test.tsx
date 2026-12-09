@@ -8,6 +8,8 @@ import { RaceDay, RaceDayPhone } from "@/components/admin/RaceDay";
 import { ResultsImport } from "@/components/admin/ResultsImport";
 import type { AdminEvent } from "@/lib/admin/extra";
 import type { ImportAthlete, ImportDraft } from "@/lib/admin/importResults";
+import { loadClubLogos, resetClubLogos } from "@/lib/app/clubLogos";
+import { Route as RottaClub } from "@/routes/_authenticated/admin.clubs_.$clubId";
 import { Route as RottaMessaggi } from "@/routes/_authenticated/admin.notifications";
 import { eur, mostraPagina, tra } from "@/test/aiuti";
 import { azzeraDb, chiamate, erroreDb, funzioniChiamate, quandoRpc, tabella } from "@/test/dbFinto";
@@ -354,6 +356,109 @@ describe("admin · risultati: dal CSV alla pubblicazione", () => {
     expect(screen.getByText(/^Non si può annullare: 2 atleti di questa gara hanno già un'altra gara pubblicata dopo \(«Sempione Crit»\)/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Annulla la pubblicazione" })).toBeNull();
     expect(funzioniChiamate()).not.toContain("admin_unpublish_results");
+  });
+
+  // Il risultato lasciato da un account eliminato (docs/sql/48): nessun atleta, il posto e il rating che aveva.
+  const eliminato = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+    ...riga("", "", 0), user_id: null, username: null, bib_number: null, start_league: null, registration_status: null, status: "finished", entered_place: 3, place: 3,
+    classified: 6, rated: true, rating_before: 360, rating_after: 365, league_before: "passo", league_after: "passo", promoted: false, xp: 230, xp_lines: [{ k: "finished", xp: 100 }, { k: "first_race", xp: 100 }], stage_after: 2, ...over,
+  });
+
+  it("il risultato di un account eliminato è una riga in sola lettura, e il suo posto non si può dare a un altro atleta", async () => {
+    righe = [...righe, eliminato()];
+    conConferma(<EventResults event={evento()} />);
+    const rigaEliminato = (await screen.findByText("Account eliminato")).closest("tr")!;
+    // Si vede com'era (esito, posto, rating, XP) e non ha niente da scrivere.
+    expect(rigaEliminato.textContent).toContain("Arrivato");
+    expect(rigaEliminato.textContent).toContain("3°");
+    expect(rigaEliminato.textContent).toContain("360 → 365");
+    expect(rigaEliminato.textContent).toContain("+230");
+    expect(within(rigaEliminato).queryByRole("combobox")).toBeNull();
+    expect(within(rigaEliminato).queryByRole("textbox")).toBeNull();
+    expect(screen.getAllByRole("combobox")).toHaveLength(5);
+
+    // Il 3° posto è suo: darlo a marcot è rifiutato prima di chiamare il database, con un messaggio chiaro.
+    fireEvent.change(screen.getByLabelText("Esito di marcot"), { target: { value: "finished" } });
+    fireEvent.change(screen.getByLabelText("Posto di marcot"), { target: { value: "3" } });
+    expect(screen.getByRole("status").textContent).toContain("posto 3 ripetuto: marcot, Account eliminato");
+    fireEvent.click(pulsante("Salva e calcola"));
+    expect(await screen.findByText(/^Quel posto è già di un account eliminato/)).toBeTruthy();
+    expect(funzioniChiamate()).not.toContain("admin_save_results");
+
+    // Con i posti 1 e 2 (il 3° c'è già) non manca niente: si salva, e la riga senza nome non viene mandata.
+    fireEvent.change(screen.getByLabelText("Posto di marcot"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Esito di elenab"), { target: { value: "finished" } });
+    fireEvent.change(screen.getByLabelText("Posto di elenab"), { target: { value: "2" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(pulsante("Salva e calcola"));
+    await waitFor(() => expect(chiamate("admin_save_results")).toEqual([{ _event_id: ID, _rows: [
+      { user_id: "u1", status: "finished", place: 1, eliminated_lap: null }, { user_id: "u2", status: "finished", place: 2, eliminated_lap: null },
+    ] }]));
+  });
+
+  it("se il database rifiuta il posto di un account eliminato («place_taken_by_deleted») il pannello lo spiega", async () => {
+    quandoRpc("admin_save_results", erroreDb("place_taken_by_deleted"));
+    conConferma(<EventResults event={evento()} />);
+    fireEvent.change(await screen.findByLabelText("Esito di marcot"), { target: { value: "finished" } });
+    fireEvent.change(screen.getByLabelText("Posto di marcot"), { target: { value: "1" } });
+    fireEvent.click(pulsante("Salva e calcola"));
+    expect(await screen.findByText("Quel posto è già di un account eliminato (la riga «Account eliminato» della stessa partenza): dai all'atleta un altro posto.")).toBeTruthy();
+  });
+
+  it("a risultati pubblicati la riga dell'account eliminato resta nell'elenco, senza niente da scrivere", async () => {
+    righe = [...righe.map((r, i) => ({ ...r, status: "finished", entered_place: i < 2 ? i + 1 : i + 2, place: i < 2 ? i + 1 : i + 2, published: true })), eliminato({ published: true })];
+    quandoRpc("admin_results_history", { published: true, published_at: "2026-12-01T09:00:00Z", athletes: 6, blocked_athletes: 0, blocking: [], history: [] });
+    conConferma(<EventResults event={evento()} />);
+    expect(await screen.findByText("Risultati pubblicati")).toBeTruthy();
+    expect(screen.getByText("Account eliminato").closest("tr")!.textContent).toContain("non si può cambiare: il suo posto resta occupato");
+    expect(screen.getByText("marcot")).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
+
+describe("admin · club: «Togli il logo» anche per un club sospeso o chiuso (docs/sql/48)", () => {
+  const Club = RottaClub.options.component as ComponentType;
+  const club = (over: Record<string, unknown> = {}) => ({
+    id: "c1", name: "Whyrun Milano", slug: "whyrun-milano", color: "blue", sport: "run", entry_mode: "open", status: "active", city: "Milano", created_at: "2026-11-15T10:00:00Z", created_by: "giometto",
+    instagram_url: null, strava_url: null, whatsapp_url: null, min_members: 3, finish_points: 10, pending_requests: 0, members: [], posts: [], reports: [], scores: [], ...over,
+  });
+  beforeEach(() => { resetClubLogos(); azzeraRotta({ params: { clubId: "c1" } }); quandoRpc("admin_club_outings", []); quandoRpc("club_logos", []); });
+
+  it("club sospeso con un logo: il pulsante c'è, anche se l'elenco dei loghi (solo club attivi) non lo ha", async () => {
+    quandoRpc("admin_club_detail", club({ status: "hidden", logo_path: "c1/abc.webp" }));
+    mostraPagina(<Club />);
+    expect(await screen.findByRole("button", { name: "Togli il logo" })).toBeTruthy();
+    expect(screen.getByText("Sospeso")).toBeTruthy();
+  });
+  it("club chiuso con un logo: il pulsante c'è; club senza logo: non c'è", async () => {
+    quandoRpc("admin_club_detail", club({ status: "closed", logo_path: "c1/abc.webp" }));
+    const { unmount } = mostraPagina(<Club />);
+    expect(await screen.findByRole("button", { name: "Togli il logo" })).toBeTruthy();
+    unmount();
+    resetClubLogos();
+    quandoRpc("admin_club_detail", club({ logo_path: null }));
+    // Anche se l'elenco dei loghi dicesse ancora di sì, conta il club: non ha più il logo.
+    quandoRpc("club_logos", [{ club_id: "c1", logo_path: "c1/abc.webp" }]);
+    mostraPagina(<Club />);
+    expect(await screen.findByRole("button", { name: "Rinomina club" })).toBeTruthy();
+    await waitFor(() => expect(chiamate("club_logos")).toHaveLength(2));
+    await loadClubLogos();
+    expect(screen.queryByRole("button", { name: "Togli il logo" })).toBeNull();
+  });
+  it("prima dello script 48 (nessun «logo_path» nella scheda) vale l'elenco dei loghi, come oggi", async () => {
+    quandoRpc("admin_club_detail", club());
+    quandoRpc("club_logos", [{ club_id: "c1", logo_path: "c1/abc.webp" }]);
+    const { unmount } = mostraPagina(<Club />);
+    expect(await screen.findByRole("button", { name: "Togli il logo" })).toBeTruthy();
+    unmount();
+    resetClubLogos();
+    quandoRpc("admin_club_detail", club({ status: "hidden" }));
+    quandoRpc("club_logos", []);
+    mostraPagina(<Club />);
+    expect(await screen.findByRole("button", { name: "Riattiva club" })).toBeTruthy();
+    await waitFor(() => expect(chiamate("club_logos")).toHaveLength(2));
+    await loadClubLogos();
+    expect(screen.queryByRole("button", { name: "Togli il logo" })).toBeNull();
   });
 });
 

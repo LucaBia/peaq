@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clubsCsv, filterClubs, type AdminClub } from "./clubs";
+import { clubHasLogo, clubsCsv, filterClubs, type AdminClub } from "./clubs";
 
 const club = (over: Partial<AdminClub>): AdminClub => ({
   club_id: "k", name: "Whyrun Milano", slug: "whyrun-milano", city: "Milano", sport: "run", entry_mode: "open", status: "active", created_at: "2026-11-15T10:00:00Z",
@@ -35,5 +35,17 @@ describe("clubsCsv", () => {
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(head).toBe("club;citta;sport;capitano;membri;punteggio;ingresso;stato;segnalazioni_aperte;creato_il");
     expect(line).toBe('"\'=SUM(A1)";"Milano";"run";"giometto";"18";"";"open";"active";"0";"2026-11-15T10:00:00Z"');
+  });
+});
+
+describe("clubHasLogo", () => {
+  it("since docs/sql/48 the club says so itself, whatever its status and whatever the list of active clubs says", () => {
+    expect(clubHasLogo({ logo_path: "k/abc.webp" }, null)).toBe(true);
+    expect(clubHasLogo({ logo_path: null }, "https://example.test/club-logos/k/abc.webp")).toBe(false);
+    expect(clubHasLogo({ logo_path: "" }, null)).toBe(false);
+  });
+  it("before the script (no logo_path) the list of the active clubs decides, as it did", () => {
+    expect(clubHasLogo({}, "https://example.test/club-logos/k/abc.webp")).toBe(true);
+    expect(clubHasLogo({}, null)).toBe(false);
   });
 });

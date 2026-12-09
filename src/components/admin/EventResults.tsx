@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trophy, Upload } from "lucide-react";
-import { adminCorrections, adminResults, correctionChanges, type CorrectionRow, type Outcome, type ResultInput, type ResultRow } from "@/lib/admin/results";
+import { adminCorrections, adminResults, correctionChanges, splitResults, takenByDeleted, type CorrectionRow, type DeletedResultRow, type Outcome, type ResultInput, type ResultRow } from "@/lib/admin/results";
 import { errorCode, type AdminEvent } from "@/lib/admin/extra";
 import { placeIssues } from "@/lib/admin/places";
 import { proposedOutcome, withdrawals } from "@/lib/admin/raceday";
@@ -28,6 +28,8 @@ const control = "h-11 rounded-xl border border-input bg-background px-3 text-sm 
  * «Pubblica» writes it. The numbers come from the database (docs/sql/11), the same function for preview and publication.
  * Once published, «Correggi solo questa gara» (docs/sql/29) opens the same table again: the correction is calculated
  * next to the published results, shown with the old values, and published (or thrown away) as a whole.
+ * The result of a deleted account (docs/sql/48) is a row of its own, read-only: it keeps its place in the calculation,
+ * so nobody else of its start can be given that place.
  */
 export function EventResults({ event }: { event: AdminEvent }) {
   const { t, lang } = useAppLang();
@@ -47,8 +49,9 @@ export function EventResults({ event }: { event: AdminEvent }) {
   // Same key as «Giorno di gara» (RaceDay), so a withdrawal marked there is seen here too.
   const withdrawn = useQuery({ queryKey: ["admin", "withdrawals", event.id], queryFn: () => withdrawals(event.id), retry: false });
   const draftFrom = (r: ResultRow): Draft => ({ ...fromRow(r), status: proposedOutcome(r.status, r.user_id, withdrawn.data) ?? "" });
-  const rows = useMemo(() => list.data ?? [], [list.data]);
-  const published = rows.some((r) => r.published);
+  // `rows` are the athletes of the race, the ones the admin edits; `deleted` the results left by deleted accounts.
+  const { athletes: rows, deleted } = useMemo(() => splitResults(list.data ?? []), [list.data]);
+  const published = rows.some((r) => r.published) || deleted.some((r) => r.published);
   // Correction of a published race (docs/sql/29). Without the script the query fails and the button stays out.
   const correction = useQuery({ queryKey: ["admin", "results", event.id, "correction"], queryFn: () => adminCorrections.preview(event.id), enabled: published, retry: false });
   const fixes = useMemo(() => (published ? correction.data ?? [] : []), [published, correction.data]);
@@ -70,7 +73,8 @@ export function EventResults({ event }: { event: AdminEvent }) {
     const c = errorCode(e);
     setErr(/missing_athletes/.test(c) ? tf.errMissing : /not_in_results/.test(c) ? tf.errNotIn : /no_correction/.test(c) ? tf.errNone : /too_long/.test(c) ? tf.errLong
       : /later_results/.test(c) ? tr.errLater : /incomplete/.test(c) ? tr.errIncomplete : /no_results/.test(c) ? tr.errNone
-      : /already_published/.test(c) ? tr.errPublished : /not_registered/.test(c) ? tr.errNotRegistered : /invalid_places/.test(c) ? tr.errPlaces : /sport_required/.test(c) ? tr.needSport : tr.error);
+      : /already_published/.test(c) ? tr.errPublished : /not_registered/.test(c) ? tr.errNotRegistered : /place_taken_by_deleted/.test(c) ? tr.errPlaceDeleted
+      : /invalid_places/.test(c) ? tr.errPlaces : /sport_required/.test(c) ? tr.needSport : tr.error);
   };
   const refresh = () => {
     setEdits({}); setImported(null); setFixed(null);
@@ -99,15 +103,20 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const entered = rows.filter((r) => draftOf(r).status).length;
   const saved = rows.filter((r) => r.status).length;
   // Places typed twice or left out in a start: shown above the table and asked about before saving and publishing.
-  const issues = placeIssues(rows.map((r) => { const d = draftOf(r); return { group: r.wave_number, name: r.username ?? "—", place: d.status === "finished" ? whole(d.place) : null }; }));
+  // The place of a deleted account counts too: it is taken (so it is not «missing»), and giving it again is refused.
+  const typed = rows.map((r) => { const d = draftOf(r); return { group: r.wave_number, name: r.username ?? "—", place: d.status === "finished" ? whole(d.place) : null }; });
+  const issues = placeIssues([...typed, ...deleted.map((r) => ({ group: r.wave_number, name: tr.deleted, place: r.status === "finished" ? r.entered_place : null }))]);
+  const groups = [...new Set([...rows, ...deleted].map((r) => r.wave_number))];
   const issueLines = issues.map((i) => {
     const what = i.kind === "repeated" ? fmt(tr.placeRepeated, { p: i.place, u: i.names.join(", ") }) : fmt(tr.placeMissing, { p: i.place });
-    return new Set(rows.map((r) => r.wave_number)).size > 1 ? `${i.group == null ? tr.noStart : fmt(tr.start, { n: i.group })} · ${what}` : what;
+    return groups.length > 1 ? `${i.group == null ? tr.noStart : fmt(tr.start, { n: i.group })} · ${what}` : what;
   });
   const issueList = issueLines.map((l) => `• ${l}`).join("\n");
   const run = () => (published ? saveFix.mutate() : save.mutate());
   function trySave() {
     setErr(null);
+    // The database would refuse it (docs/sql/48): said here, before asking anything else.
+    if (takenByDeleted(typed, deleted)) return setErr(tr.errPlaceDeleted);
     if (issues.length === 0) return run();
     void askConfirm(fmt(tr.placesConfirm, { list: issueList })).then((ok) => { if (ok) run(); });
   }
@@ -125,7 +134,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
   if (event.discipline !== "run" && event.discipline !== "bike") return <Notice tone="muted">{tr.needSport}</Notice>;
   if (list.isError) return <Notice tone="error">{t.admin.loadError}</Notice>;
   if (list.isLoading) return <Spinner />;
-  if (rows.length === 0) return <Panel><EmptyState icon={<Trophy className="size-8" aria-hidden />}>{tr.empty}</EmptyState></Panel>;
+  if (rows.length === 0 && deleted.length === 0) return <Panel><EmptyState icon={<Trophy className="size-8" aria-hidden />}>{tr.empty}</EmptyState></Panel>;
 
   // Once an athlete has a later published race the database refuses to undo this one: the button says so beforehand.
   const undoBlocked = (log.data?.blocked_athletes ?? 0) > 0;
@@ -140,8 +149,29 @@ export function EventResults({ event }: { event: AdminEvent }) {
   ].filter(Boolean).join("\n\n");
   const slug = event.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const outcome = { finished: tr.stFinished, dnf: tr.stDnf, dns: tr.stDns, dsq: tr.stDsq };
-  const groups = [...new Set(rows.map((r) => r.wave_number))];
-  const xpTitle = (r: ResultRow) => (r.xp_lines ?? []).map((l) => `${tr.xp[l.k]} ${l.xp}`).join(" · ");
+  const xpTitle = (r: ResultRow | DeletedResultRow) => (r.xp_lines ?? []).map((l) => `${tr.xp[l.k]} ${l.xp}`).join(" · ");
+  /** What was entered, when it can't be typed: the lap the athlete went out on, or the place. */
+  const enteredText = (r: ResultRow | DeletedResultRow) => (r.eliminated_lap != null ? fmt(tr.lapN, { n: r.eliminated_lap }) : r.entered_place != null ? ordinal(r.entered_place, lang) : "—");
+  /** The calculation of one row: place in the group, rating, league, XP and Stage. The same for athletes and deleted accounts. */
+  const calcCells = (r: ResultRow | DeletedResultRow) => {
+    const delta = r.rating_before != null && r.rating_after != null ? r.rating_after - r.rating_before : null;
+    return (
+      <>
+        <td className={`${cellCls} tabular-nums`}>{r.place != null ? ordinal(r.place, lang) : "—"}</td>
+        <td className={`${cellCls} whitespace-nowrap tabular-nums`}>
+          {r.rating_before == null ? "—" : r.rated ? (
+            <>{r.rating_before} → <span className="font-semibold">{r.rating_after}</span>{delta != null && delta !== 0 && <span className={cn("ml-1.5 text-xs", delta > 0 ? "text-success" : "text-destructive")}>{delta > 0 ? `+${delta}` : delta}</span>}</>
+          ) : <span title={tr.notRatedWhy}>{r.rating_before} <span className="text-xs text-muted-foreground">{tr.notRated}</span></span>}
+        </td>
+        <td className={cellCls}>
+          {r.league_after ? <span className="flex flex-wrap items-center gap-1.5"><LeagueChip league={r.league_after}>{t.leagues[r.league_after]}</LeagueChip>{r.promoted && <span className="text-xs font-semibold text-success">{tr.promoted}</span>}</span> : "—"}
+        </td>
+        <td className={`${cellCls} whitespace-nowrap tabular-nums`}>
+          {r.xp == null ? "—" : <span title={xpTitle(r)}>+{r.xp}{r.stage_after != null && <span className="ml-1.5 text-xs text-muted-foreground">{fmt(tr.stage, { n: r.stage_after })}</span>}</span>}
+        </td>
+      </>
+    );
+  };
 
   return (
     <>
@@ -234,7 +264,6 @@ export function EventResults({ event }: { event: AdminEvent }) {
                 )}
                 {rows.filter((r) => r.wave_number === g).map((r) => {
                   const d = draftOf(r), name = r.username ?? "—", f = fixOf(r), edit = editing && !locked(r);
-                  const delta = r.rating_before != null && r.rating_after != null ? r.rating_after - r.rating_before : null;
                   const finished = d.status === "finished";
                   return (
                     <tr key={r.user_id} className="border-b last:border-0">
@@ -252,7 +281,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
                         )}
                       </td>
                       <td className={cellCls}>
-                        {!edit ? (r.eliminated_lap != null ? fmt(tr.lapN, { n: r.eliminated_lap }) : r.entered_place != null ? ordinal(r.entered_place, lang) : "—") : (
+                        {!edit ? enteredText(r) : (
                           <div className="flex items-center gap-2">
                             {(finished || !elimination) && (
                               <input value={d.place} disabled={busy || !finished} onChange={(e) => set(r, { place: e.target.value.replace(/\D/g, "").slice(0, 3), ...(elimination ? { lap: "" } : {}) })}
@@ -265,23 +294,23 @@ export function EventResults({ event }: { event: AdminEvent }) {
                           </div>
                         )}
                       </td>
-                      {f ? <CorrectionCells f={f} /> : <>
-                      <td className={`${cellCls} tabular-nums`}>{r.place != null ? ordinal(r.place, lang) : "—"}</td>
-                      <td className={`${cellCls} whitespace-nowrap tabular-nums`}>
-                        {r.rating_before == null ? "—" : r.rated ? (
-                          <>{r.rating_before} → <span className="font-semibold">{r.rating_after}</span>{delta != null && delta !== 0 && <span className={cn("ml-1.5 text-xs", delta > 0 ? "text-success" : "text-destructive")}>{delta > 0 ? `+${delta}` : delta}</span>}</>
-                        ) : <span title={tr.notRatedWhy}>{r.rating_before} <span className="text-xs text-muted-foreground">{tr.notRated}</span></span>}
-                      </td>
-                      <td className={cellCls}>
-                        {r.league_after ? <span className="flex flex-wrap items-center gap-1.5"><LeagueChip league={r.league_after}>{t.leagues[r.league_after]}</LeagueChip>{r.promoted && <span className="text-xs font-semibold text-success">{tr.promoted}</span>}</span> : "—"}
-                      </td>
-                      <td className={`${cellCls} whitespace-nowrap tabular-nums`}>
-                        {r.xp == null ? "—" : <span title={xpTitle(r)}>+{r.xp}{r.stage_after != null && <span className="ml-1.5 text-xs text-muted-foreground">{fmt(tr.stage, { n: r.stage_after })}</span>}</span>}
-                      </td>
-                      </>}
+                      {f ? <CorrectionCells f={f} /> : calcCells(r)}
                     </tr>
                   );
                 })}
+                {/* Deleted accounts of this start (docs/sql/48): read-only, with the place, rating and XP they had. */}
+                {deleted.filter((r) => r.wave_number === g).map((r, i) => (
+                  <tr key={`deleted-${g ?? "all"}-${i}`} className="border-b bg-muted/40 last:border-0">
+                    <td className={`${cellCls} font-medium tabular-nums`}>—</td>
+                    <td className={cellCls}>
+                      <span className="font-medium">{tr.deleted}</span>
+                      <span className="block text-xs text-muted-foreground">{tr.deletedNote}</span>
+                    </td>
+                    <td className={cellCls}>{r.status ? outcome[r.status] : "—"}</td>
+                    <td className={cellCls}>{enteredText(r)}</td>
+                    {calcCells(r)}
+                  </tr>
+                ))}
               </Fragment>
             ))}
           </tbody>

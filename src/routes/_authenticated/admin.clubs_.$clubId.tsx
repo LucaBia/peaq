@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { appDict } from "@/lib/app/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import { adminClubs, type AdminClubMember, type AdminClubPost, type ContentReportStatus } from "@/lib/admin/clubs";
+import { adminClubs, clubHasLogo, type AdminClubMember, type AdminClubPost, type ContentReportStatus } from "@/lib/admin/clubs";
 import { day, errorCode, when } from "@/lib/admin/extra";
 import { loadClubLogos, useClubLogo } from "@/lib/app/clubLogos";
 import { clubPublicPath, isClubName, thousands, type ClubStatus } from "@/lib/app/clubs";
@@ -106,7 +106,8 @@ function ClubDetailPage() {
         <Section title={ta.tools}>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => open({ k: "rename" })} className={btnOutline}>{ta.rename}</button>
-            {logo && <button type="button" onClick={() => open({ k: "logo" })} className={btnOutline}>{ta.removeLogo}</button>}
+            {/* The club says whether it has a logo, also when suspended or closed (docs/sql/48); before that script, the list of the active clubs. */}
+            {clubHasLogo(c, logo) && <button type="button" onClick={() => open({ k: "logo" })} className={btnOutline}>{ta.removeLogo}</button>}
             {c.status === "active" ? <button type="button" onClick={() => open({ k: "status", status: "hidden" })} className={btnOutline}>{ta.suspend}</button>
               : <button type="button" onClick={() => open({ k: "status", status: "active" })} className={btnOutline}>{ta.restore}</button>}
             {c.status !== "closed" && <button type="button" onClick={() => open({ k: "status", status: "closed" })} className={`${btnOutline} border-destructive text-destructive`}>{ta.close}</button>}
