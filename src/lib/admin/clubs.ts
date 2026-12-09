@@ -52,19 +52,22 @@ export const adminClubs = {
   /** active = visible, hidden = suspended, closed = closed for good. Members keep ratings and XP. */
   async setStatus(clubId: string, status: ClubStatus, reason: string): Promise<void> { await run("admin_set_club_status", { _club_id: clubId, _status: status, _reason: reason }); },
   /**
-   * Takes the logo off a club (docs/sql/39), with a reason, then deletes its file from the public folder, as the captain's
-   * change of logo does: whoever has the address of the picture stops seeing it. The path is read first (afterwards the
-   * club has none); the file goes only once the database has said yes, and only a file of this club's own folder.
-   * Returns false when the file could not be deleted: the logo is off the club anyway, nothing is undone.
+   * Takes the logo off a club (docs/sql/39), with a reason, then empties the club's own folder of the public bucket:
+   * the club has no logo any more, so every picture left there is an old one, and whoever has its address stops seeing
+   * it. The folder is listed (the admin's right to read it comes with docs/sql/43), so it works also when the logo
+   * could not be read before, and for a suspended club. Returns false when a file is still there: the logo is off the
+   * club anyway, nothing is undone.
    */
   async removeLogo(clubId: string, reason: string): Promise<boolean> {
-    const path = (await rows<{ club_id: string; logo_path: string }>(fn("club_logos")).catch(() => [])).find((r) => r.club_id === clubId)?.logo_path ?? null;
     await run("admin_remove_club_logo", { _club_id: clubId, _reason: reason });
-    if (!path || !path.startsWith(`${clubId}/`)) return path === null;
-    const { data, error } = await supabase.storage.from(CLUB_LOGOS).remove([path]).catch((e: unknown) => ({ data: null, error: e }));
-    // Storage answers with the files it deleted. Without the admin's right to read the folder (docs/sql/43) it deletes
-    // nothing and gives no error: an empty list.
-    return !error && (data?.length ?? 0) > 0;
+    const bucket = supabase.storage.from(CLUB_LOGOS);
+    const listed = await bucket.list(clubId).catch((e: unknown) => ({ data: null, error: e }));
+    if (listed.error || !listed.data) return false;
+    const paths = listed.data.map((f) => `${clubId}/${f.name}`);
+    if (!paths.length) return true;
+    const { data, error } = await bucket.remove(paths).catch((e: unknown) => ({ data: null, error: e }));
+    // Storage answers with the files it deleted: fewer than asked means one stayed.
+    return !error && (data?.length ?? 0) === paths.length;
   },
   async rename(clubId: string, name: string, reason: string): Promise<void> { await run("admin_rename_club", { _club_id: clubId, _name: name, _reason: reason }); },
   async setCaptain(clubId: string, userId: string, reason: string): Promise<void> { await run("admin_set_club_captain", { _club_id: clubId, _user_id: userId, _reason: reason }); },

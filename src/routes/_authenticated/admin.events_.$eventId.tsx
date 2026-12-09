@@ -51,7 +51,7 @@ function EventScreen({ eventId }: { eventId: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const event = useQuery({ queryKey: ["admin", "event", eventId], queryFn: () => adminExtra.event(eventId), enabled: !isNew });
-  const refresh = () => Promise.all([["admin", "event", eventId], ["admin", "events"], ["admin", "overview"], ["events"]].map((queryKey) => qc.invalidateQueries({ queryKey })));
+  const refresh = () => Promise.all([["admin", "event", eventId], ["admin", "events"], ["admin", "overview"], ["admin", "registrations", eventId], ["admin", "payments"], ["admin", "counts"], ["admin", "attention"], ["events"]].map((queryKey) => qc.invalidateQueries({ queryKey })));
 
   // Unsaved edits of the form. The ref is for the leave guard, which must read the value of this very moment.
   const [dirty, setDirtyState] = useState(false);

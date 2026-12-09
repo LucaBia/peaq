@@ -76,15 +76,6 @@ describe("iscritti · «Togli dalla gara» per tutti quelli con un posto o in li
     await waitFor(() => expect(chiamate("admin_set_registration")).toEqual([{ _event_id: ID, _user_id: "u4", _status: "cancelled_by_admin" }]));
   });
 
-  it("con il database di prima (senza lo script 44) non finge che abbia funzionato", async () => {
-    quandoRpc("admin_set_registration", null);
-    mostra();
-    await screen.findByText("lucap");
-    fireEvent.click(riga("lucap").getByRole("button", { name: "Togli dalla gara" }));
-    await rispondi("Conferma");
-    expect(await screen.findByText(/^Il database non l'ha tolto/)).toBeTruthy();
-  });
-
   it("chi ha già un risultato non si toglie", async () => {
     lista = [iscritto("u1", "elenab", "finished"), iscritto("u2", "marcot", "cancelled_by_user")];
     mostra();

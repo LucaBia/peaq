@@ -56,7 +56,7 @@ Quando Figma o Notion e questi file non sono d'accordo, valgono Figma (schermate
 - Il progetto è collegato a Lovable: rispettare le regole in `AGENTS.md` (niente riscrittura della cronologia già pubblicata, schema del database e migrazioni solo tramite Lovable). Eccezione concordata con Luca il 28 novembre: sul database vero Giovanni può eseguire script dall'editor SQL di Supabase, salvandoli in `docs/sql/` e provandoli prima a secco (vedi `docs/00-per-luca.md`).
 - Lo schema reale del database è `setup/supabase-schema.sql` (di Luca) più gli script di `docs/sql/` nell'ordine indicato in `docs/00-per-luca.md`. Cosa entra nella v1: database Notion «Perimetro v1». `supabase/config.toml` punta ancora al vecchio progetto di Lovable.
 - Non inventare regole di gioco: se una regola manca, chiedi o segnala come domanda aperta in `docs/06-decisioni-aperte.md`.
-- Le regole di gioco (soglie, XP, rating, premi) stanno in un unico punto di configurazione con numero di versione: la tabella `game_rules` del database (oggi versione 3, vedi `docs/00-per-luca.md`, sezione «Punteggio»). Per cambiarle si aggiunge una versione, non si tocca il calcolo; ogni gara salva la versione usata.
+- Le regole di gioco (soglie, XP, rating, premi) stanno in un unico punto di configurazione con numero di versione: la tabella `game_rules` del database (oggi versione 4, vedi `docs/00-per-luca.md`, sezione «Punteggio»). Per cambiarle si aggiunge una versione, non si tocca il calcolo; ogni gara salva la versione usata.
 - Importi in centesimi, date in UTC, stati come elenchi chiusi sul server.
 - Pagamenti: il fornitore è la fonte di verità (webhook); nessun dato di carta nel nostro database.
 - Ogni modifica lato server scrive nel registro attività.

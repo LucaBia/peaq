@@ -114,7 +114,7 @@ export function PaymentsPanel({ eventId, initialQuery }: { eventId?: string | un
                   </td>
                   <td className={cellCls}>
                     <div className="flex justify-end gap-1">
-                      {paymentActions(p.status).map((a) => (
+                      {paymentActions(p.status, p.registration_status).map((a) => (
                         <button key={a} type="button" disabled={mark.isPending} onClick={() => act(p, a)} className={cn(actionCls, a === "failed" ? "text-destructive" : "text-primary")}>{a === "paid" && p.status === "failed" ? tp.markLate : actionLabel[a]}</button>
                       ))}
                     </div>

@@ -73,5 +73,3 @@ export function restoreMoney(v: { register: boolean; priceCents: number | null |
   if (!v.latest) return (v.priceCents ?? 0) > 0 ? "noPayment" : "none";
   return v.latest === "paid" ? "paid" : v.latest === "toRefund" ? "toRefund" : v.latest === "refunded" ? "refunded" : "unpaid";
 }
-/** Whether, after «Rimetti in gara», the athlete has to pay again (and so is «da pagare» instead of confirmed). */
-export const restoreToPay = (m: RestoreMoney) => m === "refunded" || m === "unpaid";

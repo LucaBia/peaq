@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { paymentByUser, ratingText, restoreMoney, restoreToPay, weeklyBand, weeklyText } from "./roster";
+import { paymentByUser, ratingText, restoreMoney, weeklyBand, weeklyText } from "./roster";
 
 describe("restoreMoney · «Rimetti in gara» e i soldi (docs/sql/45, P09)", () => {
   const paga = (latest: Parameters<typeof restoreMoney>[0]["latest"], priceCents = 2000) => restoreMoney({ register: true, priceCents, paymentsRead: true, latest });
   it("da rimborsare o pagato: torna pagato e confermato", () => {
     expect(paga("toRefund")).toBe("toRefund");
     expect(paga("paid")).toBe("paid");
-    expect(restoreToPay("toRefund")).toBe(false);
-    expect(restoreToPay("paid")).toBe(false);
   });
   it("rimborsato, mai arrivato o ancora atteso: torna «da pagare»", () => {
     expect(paga("refunded")).toBe("refunded");
     expect(paga("failed")).toBe("unpaid");
     expect(paga("toPay")).toBe("unpaid");
-    expect(restoreToPay("refunded")).toBe(true);
-    expect(restoreToPay("unpaid")).toBe(true);
   });
   it("senza pagamenti: confermato (gara gratis da un credito o aggiunto a mano); gara gratuita: niente da dire", () => {
     expect(paga(undefined)).toBe("noPayment");

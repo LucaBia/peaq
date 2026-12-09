@@ -23,7 +23,7 @@ function explain(e: unknown, t: Copy) {
     : /\blocked\b/.test(c) ? tr.locked
     : /not_onboarded/.test(c) ? tr.notOnboarded
     : /\bstale\b/.test(c) ? tr.stale
-    : /not_removed/.test(c) ? tr.notRemoved
+    : /discount_gone/.test(c) ? tr.discountGone
     : /not_found/.test(c) ? t.events.notFound
     : t.saveError;
 }
@@ -45,7 +45,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   const ratings = useQuery({ queryKey: ["admin", "ratings", event.id], queryFn: () => adminRatings.list(event.id), retry: false });
   // The km a week of who answered «Non lo so» (docs/sql/46), to place them in the right band; left out without the script.
   const weekly = useQuery({ queryKey: ["admin", "weekly", event.id], queryFn: () => adminRatings.weekly(event.id), retry: false });
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "registrations", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "payments"] }); qc.invalidateQueries({ queryKey: ["admin", "counts"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); };
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "registrations", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "payments"] }); qc.invalidateQueries({ queryKey: ["admin", "counts"] }); qc.invalidateQueries({ queryKey: ["admin", "overview"] }); qc.invalidateQueries({ queryKey: ["admin", "ratings", event.id] }); qc.invalidateQueries({ queryKey: ["admin", "weekly", event.id] }); };
 
   const setOpen = useMutation({
     mutationFn: (open: boolean) => adminExtra.patchEvent(event.id, { signup_open: open }),
@@ -53,15 +53,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
     onError: (e) => setErr(explain(e, t.admin)),
   });
   const setStatus = useMutation({
-    mutationFn: async ({ userId, status, from }: { userId: string; status: RegistrationStatus; from: string }) => {
-      await adminExtra.setRegistration(event.id, userId, status);
-      // Before docs/sql/44 the database leaves who has to pay, holds an offer or waits as they were, without an error:
-      // read the row again so the admin isn't told it worked.
-      if (status === "cancelled_by_admin" && !canEdit(from)) {
-        const now = (await adminExtra.registrations(event.id)).find((r) => r.user_id === userId);
-        if (now?.status === from) throw new Error("not_removed");
-      }
-    },
+    mutationFn: ({ userId, status }: { userId: string; status: RegistrationStatus; from: string }) => adminExtra.setRegistration(event.id, userId, status),
     onSuccess: refresh,
     // The list may be out of date (a result came in, someone else removed the athlete): read it again with the message.
     onError: (e) => { setErr(explain(e, t.admin)); refresh(); },
@@ -88,6 +80,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   const inside = all.filter((r) => inRace(r.status));
   const present = all.filter((r) => r.status === "checked_in").length;
   const leagues = event.event_waves.flatMap((w) => w.leagues);
+  const single = event.event_waves.length === 1;
   // With starts, an athlete whose league is missing or not among them belongs to no start: they need a league before race day.
   const noStart = (r: Registration) => leagues.length > 0 && canEdit(r.status) && (!r.league || !leagues.includes(r.league));
   const adrift = all.filter(noStart).length;
@@ -99,8 +92,10 @@ export function EventRoster({ event }: { event: AdminEvent }) {
 
   /** «bibs»: only what goes on a bib, for whoever prints them; «all»: the full list with contacts, for the race staff. */
   function download(kind: "bibs" | "all") {
-    const csv = kind === "bibs" ? bibsCsv(all, { league: (l) => t.leagues[l] }, weekly.isSuccess ? { text: (u) => weeklyText(weeklyOf.get(u), event.discipline), band: (u) => weeklyBand(weeklyOf.get(u), event.discipline) } : undefined)
-      : registrationsCsv(all, { status: (s) => registrationStatus(s, tr), league: (l) => t.leagues[l], yes: tr.csvYes, no: tr.csvNo });
+    // One start only: everyone starts together, so the file says «Partenza unica», as the app does (9 December).
+    const leagueText = (l: League) => (single ? t.ev.singleStart : t.leagues[l]);
+    const csv = kind === "bibs" ? bibsCsv(all, { league: leagueText }, weekly.isSuccess ? { text: (u) => weeklyText(weeklyOf.get(u), event.discipline), band: (u) => weeklyBand(weeklyOf.get(u), event.discipline) } : undefined)
+      : registrationsCsv(all, { status: (s) => registrationStatus(s, tr), league: leagueText, yes: tr.csvYes, no: tr.csvNo });
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const slug = event.title.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const a = Object.assign(document.createElement("a"), { href: url, download: `${kind === "bibs" ? "pettorali" : "iscritti"}-${slug || "gara"}.csv` });
@@ -174,7 +169,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
           {cell(tr.present, present)}
           {leagues.length > 0 && (
             <div role="group" className="col-span-full flex flex-wrap gap-2" aria-label={tr.byLeague}>
-              {leagues.map((l) => <LeagueChip key={l} league={l}>{t.leagues[l]} · {inside.filter((r) => r.league === l).length}</LeagueChip>)}
+              {leagues.map((l) => <LeagueChip key={l} league={l}>{single ? t.ev.singleStart : t.leagues[l]} · {inside.filter((r) => r.league === l).length}</LeagueChip>)}
               {adrift > 0 && <Badge tone="warning">{tr.noStart} · {adrift}</Badge>}
             </div>
           )}
@@ -187,7 +182,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
         <AdminSearch value={q} onChange={setQ} placeholder={tr.search} />
         <div className="flex flex-wrap gap-2">
           {inside.length > 0 && <>
-            <button type="button" onClick={() => download("bibs")} className={btnOutline}><Download className="size-4" aria-hidden />{tr.csvBibs}</button>
+            <button type="button" disabled={weekly.isLoading} onClick={() => download("bibs")} className={btnOutline}><Download className="size-4" aria-hidden />{tr.csvBibs}</button>
             <button type="button" onClick={() => download("all")} className={btnOutline}><Download className="size-4" aria-hidden />{tr.csv}</button>
           </>}
           {/* Without the list the sheet can't tell who is already in the race. */}
@@ -235,7 +230,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                       <span className="block text-xs text-muted-foreground">{[name || r.email, r.source === "admin" ? tr.byAdmin : null, declared5k(r) != null ? fmt(tr.time5k, { t: clock(declared5k(r)!) }) : weeklyText(weeklyOf.get(r.user_id), event.discipline) ? fmt(tr.weeklyKm, { r: weeklyText(weeklyOf.get(r.user_id), event.discipline)! }) : null].filter(Boolean).join(" · ")}</span>
                     </td>
                     <td className={cellCls}>
-                      {r.league ? <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip> : "—"}
+                      {r.league ? (single ? t.ev.singleStart : <LeagueChip league={r.league}>{t.leagues[r.league]}</LeagueChip>) : "—"}
                       {noStart(r) && <span className="mt-1 block text-xs font-medium text-amber-900">{r.league ? tr.leagueOff : tr.leagueMissing}</span>}
                     </td>
                     {ratings.isSuccess && <td className={`${cellCls} tabular-nums`}>{ratingText(ratingOf.get(r.user_id), event.discipline) ?? <span className="text-muted-foreground">—</span>}</td>}
@@ -262,7 +257,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
                         {canRemove(r.status) && (
                           <button type="button" disabled={setStatus.isPending} onClick={() => askRemove(r)} className={cn(actionCls, "text-destructive")}>{tr.remove}</button>
                         )}
-                        {(r.status === "cancelled_by_admin" || r.status === "cancelled_by_user") && <button type="button" disabled={setStatus.isPending} onClick={() => askRestore(r)} className={actionCls}>{tr.restore}</button>}
+                        {canRestore(r.status) && <button type="button" disabled={setStatus.isPending} onClick={() => askRestore(r)} className={actionCls}>{tr.restore}</button>}
                       </div>
                     </td>
                   </tr>
@@ -274,12 +269,18 @@ export function EventRoster({ event }: { event: AdminEvent }) {
       )}
 
       {/* Who cancelled or was removed comes back with «Rimetti in gara» on their row, whose question says what happens to the money (P09). */}
-      <AddAthlete event={event} leagues={leagues} open={adding} taken={new Set(all.filter((r) => inRace(r.status) || r.status === "pending_payment" || r.status === "cancelled_by_admin" || r.status === "cancelled_by_user").map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
+      <AddAthlete event={event} leagues={leagues} open={adding} taken={new Set(all.filter((r) => inRace(r.status) || r.status === "pending_payment" || canRestore(r.status)).map((r) => r.user_id))} onClose={() => setAdding(false)} onAdded={refresh} />
       {/* The row as the list has it now, not as it was when the sheet opened. */}
       <ChangeLeague event={event} leagues={leagues} athlete={moving ? all.find((r) => r.user_id === moving.user_id) ?? moving : null} onClose={() => setMoving(null)} onDone={refresh} />
     </>
   );
 }
+
+/**
+ * A closed registration comes back with «Rimetti in gara», whose question says what happens to the money: cancelled by
+ * the athlete or an admin, closed by the cancellation of the race, or expired (payment or offer not taken in time).
+ */
+const canRestore = (status: string) => ["cancelled_by_admin", "cancelled_by_user", "cancelled_event", "expired"].includes(status);
 
 /** Sheet to put an athlete in the race by hand: pick the athlete, then (if the race has starts) the league. */
 function AddAthlete({ event, leagues, open, taken, onClose, onAdded }: { event: AdminEvent; leagues: League[]; open: boolean; taken: Set<string>; onClose: () => void; onAdded: () => void }) {

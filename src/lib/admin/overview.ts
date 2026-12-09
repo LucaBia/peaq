@@ -149,7 +149,6 @@ export function cancelEffects(regs: { status: string }[], payments: { status: st
     toRefund: payments.filter((p) => p.status === "paid" && [...SPOT_ON_CANCEL, "waiting"].includes(p.registration_status ?? "")).length,
   };
 }
-export type CancelEffects = ReturnType<typeof cancelEffects>;
 
 /**
  * True when what the admin wrote is the name asked for: capitals, accents, spaces and signs («·», quotes, dashes) don't

@@ -27,7 +27,10 @@ describe("paymentActions", () => {
     expect(paymentActions("to_refund")).toEqual(["refunded"]);
   });
   it("a payment marked «non arrivato» that arrives later can still be marked arrived (it goes to refund, docs/sql/44)", () => {
-    expect(paymentActions("failed")).toEqual(["paid"]);
+    for (const reg of ["cancelled_by_user", "cancelled_by_admin", "cancelled_event", "expired"]) expect(paymentActions("failed", reg)).toEqual(["paid"]);
+  });
+  it("but not when the athlete signed up again: the registration is alive and the new payment is the one to mark", () => {
+    for (const reg of ["pending_payment", "confirmed", "waiting", null, undefined]) expect(paymentActions("failed", reg)).toEqual([]);
   });
   it("leaves the closed ones alone", () => {
     for (const s of ["paid", "refunded", "boh"]) expect(paymentActions(s)).toEqual([]);

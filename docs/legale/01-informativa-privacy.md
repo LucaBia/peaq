@@ -84,7 +84,7 @@ Oltre che nella classifica della tua città, compari come «ospite» nelle class
 
 > ⚖️ La prossima gara dice dove sarà una persona in un certo giorno: va bene visibile in partenza (interruttore acceso) o meglio chiedere un sì esplicito?
 
-> ⚖️ Profilo pubblico di partenza con nome e cognome visibili: va bene come impostazione predefinita (privacy by default, art. 25) o meglio partire con il nome nascosto?
+> ⚖️ Profilo pubblico di partenza (nome utente, rating, gare; nome e cognome li vede solo l'organizzazione): va bene come impostazione predefinita (privacy by default, art. 25) o meglio partire con il profilo non pubblico?
 
 ## 4. Perché usiamo i tuoi dati e su quale base giuridica
 

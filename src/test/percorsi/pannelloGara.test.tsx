@@ -110,7 +110,7 @@ describe("admin · annullare una gara", () => {
     mostra();
     expect(await screen.findByText(/Gara annullata: nell'app non si vede e le sue iscrizioni sono chiuse/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Riporta in bozza" }));
-    expect(await testo()).toContain("Le iscrizioni chiuse dall'annullamento non tornano: per rimettere un atleta in gara usa «Iscritti» › «Aggiungi».");
+    expect(await testo()).toContain("Le iscrizioni chiuse dall'annullamento non tornano: per rimettere un atleta in gara usa «Iscritti» › «Rimetti in gara» sulla sua riga.");
     expect(scritture("events")).toHaveLength(0);
     fireEvent.click(within(await finestra()).getByRole("button", { name: "Conferma" }));
     await waitFor(() => expect(scritture("events").map((s) => (s.valori as { status?: string }).status)).toEqual(["draft"]));

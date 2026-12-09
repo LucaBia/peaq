@@ -35,9 +35,6 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const qc = useQueryClient();
   const elimination = event.format === "elimination";
   const choose = event.signup_mode === "choose_league";
-  // One rule for every race, the pilot too (decided on 9 December): the first rating is the one of the profile, from
-  // the declared time. The database still accepts «from the chosen league», but the panel no longer asks for it.
-  const fromLeague = false;
   const [edits, setEdits] = useState<Record<string, Draft>>({});
   const [err, setErr] = useState<string | null>(null);
   // Results from a CSV file (ResultsImport): the file only fills `edits`, exactly as if the admin had typed them.
@@ -45,7 +42,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
   const [imported, setImported] = useState<number | null>(null);
   // Can the publication be undone, and what was done so far (docs/sql/25). Without it the page works as before.
   const log = useQuery({ queryKey: ["admin", "results", event.id, "history"], queryFn: () => adminResults.history(event.id), retry: false });
-  const list = useQuery({ queryKey: ["admin", "results", event.id, fromLeague], queryFn: () => adminResults.list(event.id, fromLeague) });
+  const list = useQuery({ queryKey: ["admin", "results", event.id], queryFn: () => adminResults.list(event.id) });
   // Who the staff marked «Ritirato» on race day (docs/sql/30) comes already as withdrawn; a saved outcome always wins.
   // Same key as «Giorno di gara» (RaceDay), so a withdrawal marked there is seen here too.
   const withdrawn = useQuery({ queryKey: ["admin", "withdrawals", event.id], queryFn: () => withdrawals(event.id), retry: false });
@@ -86,7 +83,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
     return [{ user_id: r.user_id, status: d.status, place: finished ? whole(d.place) : null, eliminated_lap: finished || d.status === "dnf" ? whole(d.lap) : null }];
   });
   const save = useMutation({ mutationFn: () => adminResults.save(event.id, payload()), onSuccess: refresh, onError: explain });
-  const publish = useMutation({ mutationFn: () => adminResults.publish(event.id, fromLeague), onSuccess: refresh, onError: explain });
+  const publish = useMutation({ mutationFn: () => adminResults.publish(event.id), onSuccess: refresh, onError: explain });
   const unpublish = useMutation({ mutationFn: () => adminResults.unpublish(event.id), onSuccess: refresh, onError: explain });
   const saveFix = useMutation({ mutationFn: () => adminCorrections.save(event.id, payload()), onSuccess: () => { refresh(); setCorrecting(true); }, onError: explain });
   const publishFix = useMutation({

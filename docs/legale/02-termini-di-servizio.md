@@ -40,7 +40,7 @@ PEAQ non registra i tuoi allenamenti e non è un servizio medico.
 5. **Conferma.** Il posto è tuo quando il pagamento va a buon fine. I posti sono limitati e assegnati in ordine di pagamento.
 6. **Requisiti.** Per le gare con rating servono un **certificato medico** valido per quello sport (atletica leggera per la corsa, ciclismo per la bici) e una **tessera** di un ente sportivo, entrambi approvati nell'app prima della partenza. Le gare «amichevoli» non li richiedono e lo dicono nella loro pagina.
 7. **Contatto di emergenza.** Per iscriverti devi indicare una persona da avvisare in caso di emergenza.
-8. **Lista d'attesa.** Se la gara è piena puoi metterti in lista d'attesa gratis. Se si libera un posto te lo offriamo per 12 ore; paghi solo se accetti.
+8. **Lista d'attesa.** Se la gara è piena puoi metterti in lista d'attesa gratis. Se si libera un posto te lo offriamo per un massimo di 12 ore, mai oltre la chiusura delle iscrizioni; paghi solo se accetti.
 
 > ⚖️ Definire chi rilascia la tessera e quale assicurazione copre gli atleti tesserati e i non tesserati (polizza evento UISP).
 

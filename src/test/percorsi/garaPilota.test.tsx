@@ -422,11 +422,11 @@ describe("gara pilota · pannello: iscritti e i due CSV del giorno di gara", () 
   afterEach(() => { vi.restoreAllMocks(); });
   const testo = byteDi;
 
-  it("25 iscritti su 25 posti, tutti in Collina, con il tempo dichiarato accanto al nome", async () => {
+  it("25 iscritti su 25 posti, tutti nella partenza unica, con il tempo dichiarato accanto al nome", async () => {
     conConferma(<EventRoster event={eventoAdmin()} />);
     expect(await screen.findByText("niccolo")).toBeTruthy();
     expect(screen.getByText("Iscritti").nextElementSibling!.textContent).toBe("25 / 25");
-    expect(screen.getByLabelText("Per lega").textContent).toBe("Collina · 25");
+    expect(screen.getByLabelText("Per lega").textContent).toBe("Partenza unica · 25");
     expect(screen.queryByText(/Atleti in gara senza una partenza/)).toBeNull();
     // Il tempo sui 10 km è portato ai 5 km; chi non l'ha dichiarato non ha niente.
     expect(screen.getByText("niccolo").parentElement!.textContent).toContain("5 km in 20:00 (dichiarato)");
@@ -445,8 +445,8 @@ describe("gara pilota · pannello: iscritti e i due CSV del giorno di gara", () 
     const righe = parseCsv(new TextDecoder().decode(byte), ";");
     expect(righe[0]).toEqual(["pettorale", "nome_utente", "tempo_5km_dichiarato", "lega"]);
     expect(righe).toHaveLength(26);
-    expect(righe.slice(1, 5)).toEqual([["101", "giometto", "19:40", "Collina"], ["117", "niccolo", "20:00", "Collina"], ["204", "dagostino", "21:05", "Collina"], ["406", "amico06", "24:00", "Collina"]]);
-    expect(righe.at(-1)).toEqual(["321", "zoe", "", "Collina"]);
+    expect(righe.slice(1, 5)).toEqual([["101", "giometto", "19:40", "Partenza unica"], ["117", "niccolo", "20:00", "Partenza unica"], ["204", "dagostino", "21:05", "Partenza unica"], ["406", "amico06", "24:00", "Partenza unica"]]);
+    expect(righe.at(-1)).toEqual(["321", "zoe", "", "Partenza unica"]);
     // Niente di privato per chi stampa.
     expect(new TextDecoder().decode(byte)).not.toMatch(/Bianchi|@example\.com|Marta/);
     // Tra le colonne il «;» di Excel in italiano, e le righe con l'a capo di Windows.
@@ -464,7 +464,7 @@ describe("gara pilota · pannello: iscritti e i due CSV del giorno di gara", () 
     expect(righe[0]).toEqual(["pettorale", "nome_utente", "nome", "cognome", "email", "lega", "stato", "contatto_emergenza", "telefono_emergenza", "consenso_foto", "tempo_5km_dichiarato", "iscritto_il"]);
     expect(righe).toHaveLength(26);
     const riga = (u: string) => righe.find((r) => r[1] === u)!;
-    expect(riga("niccolo")).toEqual(["117", "niccolo", "Niccolò", "Mancò", "niccolo@example.com", "Collina", "Confermato", "Lucia Mancò", "049 123456", "no", "20:00", "10/12/2026 20:00"]);
+    expect(riga("niccolo")).toEqual(["117", "niccolo", "Niccolò", "Mancò", "niccolo@example.com", "Partenza unica", "Confermato", "Lucia Mancò", "049 123456", "no", "20:00", "10/12/2026 20:00"]);
     expect(riga("dagostino").slice(2, 4)).toEqual(["Mattia", "D'Agostino"]);
     expect(riga("zoe").slice(2, 4)).toEqual(["Zoë", "Faè"]);
     expect(riga("elenab").slice(7, 10)).toEqual(["Marta Rossi", "+39 333 1234567", "sì"]);

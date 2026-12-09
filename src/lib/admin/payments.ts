@@ -31,8 +31,14 @@ export type Payment = {
  * the registration is already closed, so the money goes to «da rimborsare».
  */
 export type PaymentAction = "paid" | "failed" | "refunded";
-export const paymentActions = (status: string): PaymentAction[] =>
-  status === "pending" ? ["paid", "failed"] : status === "to_refund" ? ["refunded"] : status === "failed" ? ["paid"] : [];
+/** A registration that is over: cancelled by anyone, or expired. A late payment can only be refunded then. */
+const closedRegistration = (s: string | null | undefined) => !!s && (s.startsWith("cancelled") || s === "expired");
+/**
+ * «Arrived late» is offered only when the registration is closed: if the athlete signed up again (same registration,
+ * a new payment awaited), the old «non arrivato» payment has no action, and the admin marks the new one.
+ */
+export const paymentActions = (status: string, registrationStatus?: string | null): PaymentAction[] =>
+  status === "pending" ? ["paid", "failed"] : status === "to_refund" ? ["refunded"] : status === "failed" && closedRegistration(registrationStatus) ? ["paid"] : [];
 
 type Sum = { cents: number; n: number };
 /** The numbers on top of the page: collected (paid and not to give back), still awaited, to refund, already refunded. */

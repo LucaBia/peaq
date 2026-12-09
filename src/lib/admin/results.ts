@@ -84,15 +84,18 @@ export const adminResults = {
   async history(eventId: string): Promise<ResultsHistory> {
     return (await run("admin_results_history" as DbFunction, { _event_id: eventId })) as ResultsHistory;
   },
-  /** `startFromLeague`: athletes at their first race start from the rating of the league they picked (Valle 150, Collina 250, Passo 350). */
-  list: (eventId: string, startFromLeague: boolean) => rows<ResultRow>(fn("admin_results"), { _event_id: eventId, _start_from_league: startFromLeague }),
+  /**
+   * One rule for every race (decided on 9 December): the first rating is the one of the profile. The database still has
+   * the old «from the chosen league» parameter, always sent off.
+   */
+  list: (eventId: string) => rows<ResultRow>(fn("admin_results"), { _event_id: eventId, _start_from_league: false }),
   /** Replaces what was entered before. Fails with "already_published" once the results are out. */
   async save(eventId: string, list: ResultInput[]): Promise<void> {
     await run("admin_save_results", { _event_id: eventId, _rows: list });
   },
   /** Writes rating, league, XP, Stage and history, and tells the athletes. Fails with "incomplete" or "no_results". */
-  async publish(eventId: string, startFromLeague: boolean): Promise<void> {
-    await run("admin_publish_results", { _event_id: eventId, _start_from_league: startFromLeague });
+  async publish(eventId: string): Promise<void> {
+    await run("admin_publish_results", { _event_id: eventId, _start_from_league: false });
   },
   /** Puts every athlete back as before this race. Fails with "later_results" when one of them has a later published race. */
   async unpublish(eventId: string): Promise<void> {
