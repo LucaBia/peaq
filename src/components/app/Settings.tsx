@@ -115,7 +115,8 @@ export function SettingsScreen({ bib, discipline, documents, email, isAdmin, onL
   // Of the two certificates (athletics, cycling) the row says the best news: a valid one, else one being checked, …
   const doc = (type: "medical_certificate" | "membership_card", none: string) => {
     const all = (type === "medical_certificate" ? CERT_SPORTS.map((s) => latestDoc(documents as DocumentRow[], type, s)) : [latestDoc(documents as DocumentRow[], type)]).filter((d) => !!d);
-    const order = ["approved", "pending", "expired", "rejected"] as const;
+    // Without an expiry date (old site) a document doesn't count: «Da caricare di nuovo» (P80).
+    const order = ["approved", "pending", "expired", "no_expiry", "rejected"] as const;
     const d = all.map((x) => ({ x, s: docState(x) })).sort((a, b) => order.indexOf(a.s as "approved") - order.indexOf(b.s as "approved"))[0];
     if (!d) return type === "membership_card" && membershipRequested ? t.profilo.doc.reqReceived : none;
     // «Valido fino al 14 mar 2027» as in Figma B4; the card says it in the feminine («Valida»).

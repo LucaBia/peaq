@@ -36,7 +36,17 @@ describe("documenti · certificato per sport e stato", () => {
     expect(docState(doc({ status: "approved", expires_on: "2026-12-07" }), oggi)).toBe("expired");
     expect(docState(doc({ status: "expired" }), oggi)).toBe("expired");
     expect(docState(doc({ status: "rejected" }), oggi)).toBe("rejected");
-    expect(docState(doc({ status: "pending" }), oggi)).toBe("pending");
+    expect(docState(doc({ status: "pending", expires_on: "2027-03-14" }), oggi)).toBe("pending");
+  });
+
+  it("senza scadenza (dal sito vecchio) non vale: va caricato di nuovo, approvato o no (P80, deciso il 9 dicembre)", () => {
+    const oggi = "2026-12-08";
+    expect(docState(doc({ status: "approved", expires_on: null }), oggi)).toBe("no_expiry");
+    expect(docState(doc({ status: "pending", expires_on: null }), oggi)).toBe("no_expiry");
+    expect(docState(doc({ doc_type: "membership_card", status: "approved", expires_on: null }), oggi)).toBe("no_expiry");
+    // Rifiutato o scaduto resta com'è: dice già di caricarlo di nuovo.
+    expect(docState(doc({ status: "rejected", expires_on: null }), oggi)).toBe("rejected");
+    expect(docState(doc({ status: "expired", expires_on: null }), oggi)).toBe("expired");
   });
 
   it("oggi è il giorno in Italia", () => {

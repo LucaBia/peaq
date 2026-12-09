@@ -105,14 +105,18 @@ function DocsPage() {
                     {d.card_number && <span className="block text-xs text-muted-foreground">{d.card_number}</span>}
                   </td>
                   <td className={cellCls}>{d.organization ?? "—"}</td>
-                  <td className={cellCls}>{statusBadge(d.status)}</td>
+                  <td className={cellCls}>
+                    {statusBadge(d.status)}
+                    {/* Without an expiry date (old site) a document doesn't count in the app: it can't be approved (P80). */}
+                    {!d.expires_on && d.status !== "rejected" && <span className="mt-1 block text-xs text-muted-foreground">{td.noExpiry}</span>}
+                  </td>
                   <td className={cellCls}>
                     <div className="flex items-center justify-end gap-1">
                       <button type="button" onClick={() => openFile(d.storage_path)} disabled={!d.storage_path} className={cn(actionCls, "text-muted-foreground")}>
                         {d.storage_path ? td.view : td.noFile}
                       </button>
                       {d.status !== "approved" && (
-                        <button type="button" disabled={review.isPending} onClick={() => { setErr(null); review.mutate({ id: d.id, status: "approved" }); }} className={cn(actionCls, "text-success")}>{td.approve}</button>
+                        <button type="button" disabled={review.isPending || !d.expires_on} onClick={() => { setErr(null); review.mutate({ id: d.id, status: "approved" }); }} className={cn(actionCls, "text-success")}>{d.expires_on ? td.approve : td.needExpiry}</button>
                       )}
                       {d.status !== "rejected" && (
                         <button type="button" disabled={review.isPending} onClick={() => { setErr(null); review.mutate({ id: d.id, status: "rejected" }); }} className={cn(actionCls, "text-destructive")}>{td.reject}</button>

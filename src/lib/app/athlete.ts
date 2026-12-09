@@ -103,7 +103,9 @@ export const athleteService = {
    * database the column is missing: an athletics certificate is saved without it (no sport reads as athletics), a
    * cycling one is refused, so it never passes for the other.
    */
-  async uploadDocument(userId: string, v: { type: "medical_certificate" | "membership_card"; sport?: "run" | "bike"; file?: File | null; expiresOn?: string; organization?: string; cardNumber?: string }) {
+  async uploadDocument(userId: string, v: { type: "medical_certificate" | "membership_card"; sport?: "run" | "bike"; file?: File | null; expiresOn: string; organization?: string; cardNumber?: string }) {
+    // The expiry is required for every document (decided by Giovanni on 9 December, P80): a row without it would never count.
+    if (!v.expiresOn) throw new Error("expiry_required");
     let path: string | null = null;
     if (v.file) {
       const ext = v.file.name.split(".").pop()?.toLowerCase() ?? "pdf";

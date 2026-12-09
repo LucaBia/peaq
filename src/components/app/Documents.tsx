@@ -99,13 +99,15 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
   // ── Medical certificate, one card per sport (Figma C3).
   function certCard(sport: CertSport) {
     const d = latestDoc(docs, "medical_certificate", sport), s = docState(d);
-    const title = s === "none" ? td.toUpload : s === "rejected" ? td.uploadAgain : s === "expired" ? (d?.expires_on ? fmt(td.expiredOn, { d: day(d.expires_on) }) : td.badge.expired)
-      : d?.expires_on ? fmt(td.validUntil, { d: day(d.expires_on) }) : s === "approved" ? td.approvedNoExpiry : td.inReview;
+    // Without an expiry date (old site) it doesn't count: «Da caricare di nuovo», with the reason (P80).
+    const title = s === "none" ? td.toUpload : s === "rejected" || s === "no_expiry" ? td.uploadAgain : s === "expired" ? (d?.expires_on ? fmt(td.expiredOn, { d: day(d.expires_on) }) : td.badge.expired)
+      : d?.expires_on ? fmt(td.validUntil, { d: day(d.expires_on) }) : td.inReview;
     const foot = s === "none" ? td.need[sport] : s === "rejected" && d?.review_note ? fmt(td.why, { r: d.review_note }) : s === "rejected" ? td.rejectedInfo
+      : s === "no_expiry" ? td.noExpiryInfo
       : s === "expired" ? td.expiredInfo : s === "pending" ? `${fmt(td.uploadedOn, { d: day(d!.created_at, false) })} · ${td.pendingInfo}` : d ? fmt(td.uploadedOn, { d: day(d.created_at, false) }) : null;
     const action = s === "pending" ? null : s === "approved" ? td.replace : s === "none" ? td.uploadCta : td.uploadNew;
     return (
-      <StatusCard key={sport} label={td.sport[sport]} title={title} badge={s === "none" ? undefined : td.badge[s]} tone={s} foot={foot} alert={s === "expired" || s === "rejected"}>
+      <StatusCard key={sport} label={td.sport[sport]} title={title} badge={s === "none" ? undefined : td.badge[s]} tone={s} foot={foot} alert={s === "expired" || s === "rejected" || s === "no_expiry"}>
         {d && removeBtn(d)}
         {form === sport ? certForm(sport) : action && <button type="button" onClick={() => openForm(sport)} className={cn(linkCls, "mt-1")}>{action}<ChevronRight className="size-4" aria-hidden /></button>}
       </StatusCard>
@@ -140,7 +142,8 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
   // A refusal is shown until something newer (a card added later) takes its place.
   const refused = req?.status === "rejected" && (!cardDoc || cardDoc.created_at < (req.handled_at ?? req.created_at)) ? req : null;
   const cardForm = () => {
-    const need = !org || !card.trim() ? t.ob.doc.needCard : !ok ? t.ob.doc.needConsent : null;
+    // The expiry is required for every document, cards of other sports bodies too (decided by Giovanni on 9 December, P80).
+    const need = !org || !card.trim() ? t.ob.doc.needCard : !exp ? td.needExpiry : !ok ? t.ob.doc.needConsent : null;
     return (
       <div className="mt-4 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
         <Field id="org" label={t.ob.doc.org}><SelectButton id="org" placeholder={t.ob.p.choose} value={org ? orgLabel(org) : undefined} onClick={() => setOrgSheet(true)} /></Field>
@@ -179,11 +182,11 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
       )}
       {refused && <StatusCard label={td.reqLabel} title={td.reqRejected} badge={td.reqRejectedBadge} tone="rejected" alert foot={refused.reject_reason ? fmt(td.why, { r: refused.reject_reason }) : null} />}
       {cardDoc && (
-        <StatusCard label={fmt(td.cardLabel, { org: orgLabel(cardDoc.organization) })} alert={cs === "expired" || cs === "rejected"} tone={cs} badge={td.cardBadge[cs as "approved"]}
-          title={cs === "rejected" ? td.uploadAgain : cs === "expired" ? (cardDoc.expires_on ? fmt(td.cardExpiredOn, { d: day(cardDoc.expires_on) }) : td.cardBadge.expired)
-            : cardDoc.expires_on ? fmt(td.cardValid, { d: day(cardDoc.expires_on) }) : cs === "approved" ? td.cardNoExpiry : td.inReview}
+        <StatusCard label={fmt(td.cardLabel, { org: orgLabel(cardDoc.organization) })} alert={cs === "expired" || cs === "rejected" || cs === "no_expiry"} tone={cs} badge={td.cardBadge[cs as "approved"]}
+          title={cs === "rejected" || cs === "no_expiry" ? td.uploadAgain : cs === "expired" ? (cardDoc.expires_on ? fmt(td.cardExpiredOn, { d: day(cardDoc.expires_on) }) : td.cardBadge.expired)
+            : cardDoc.expires_on ? fmt(td.cardValid, { d: day(cardDoc.expires_on) }) : td.inReview}
           foot={cs === "rejected" && cardDoc.review_note ? fmt(td.why, { r: cardDoc.review_note })
-            : cardDoc.card_number ? (cs === "expired" ? fmt(td.cardNumber, { n: cardDoc.card_number }) : fmt(td.cardNumberOn, { n: cardDoc.card_number, d: day(cardDoc.created_at, false) })) : null}>
+            : cardDoc.card_number ? (cs === "expired" || cs === "no_expiry" ? fmt(td.cardNumber, { n: cardDoc.card_number }) : fmt(td.cardNumberOn, { n: cardDoc.card_number, d: day(cardDoc.created_at, false) })) : null}>
           {removeBtn(cardDoc)}
         </StatusCard>
       )}
@@ -192,9 +195,9 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
           <p className="px-1 text-[0.9375rem]">{td.activeInfo}</p>
           {form === "card" ? <div className={box}>{cardForm()}</div> : <PrimaryButton variant="outline" onClick={() => openForm("card")}>{td.replaceCard}</PrimaryButton>}
         </>
-      ) : cs === "expired" ? (
+      ) : cs === "expired" || cs === "no_expiry" ? (
         <>
-          <p className="px-1 text-[0.9375rem]">{td.expiredCardInfo}</p>
+          <p className="px-1 text-[0.9375rem]">{cs === "no_expiry" ? td.cardNoExpiryInfo : td.expiredCardInfo}</p>
           {form === "card" ? <div className={box}>{cardForm()}</div> : <PrimaryButton variant="outline" onClick={() => openForm("card")}>{td.uploadNewCard}</PrimaryButton>}
           {peaqOffer}
         </>

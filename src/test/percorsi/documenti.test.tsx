@@ -6,6 +6,7 @@ import { DocumentsForm } from "@/components/app/Documents";
 import { UnitsScreen } from "@/components/app/Settings";
 import type { DocumentRow } from "@/lib/app/athlete";
 import { resetUnitsCache } from "@/lib/app/units";
+import { Route as RottaControlli } from "@/routes/_authenticated/admin.documents";
 import { Route as RottaDocumenti } from "@/routes/_authenticated/app.documents";
 import { Route as RottaImpostazioni } from "@/routes/_authenticated/app.settings";
 import { mostraPagina } from "@/test/aiuti";
@@ -20,6 +21,7 @@ vi.mock("@tanstack/react-router", async (vero) => (await import("@/test/routerFi
  * della registrazione (A9c), Impostazioni › Unità (B4.7) e le richieste della tessera nel pannello, sul database finto.
  */
 const Documenti = RottaDocumenti.options.component as ComponentType, Impostazioni = RottaImpostazioni.options.component as ComponentType;
+const PaginaControlli = RottaControlli.options.component as ComponentType;
 const pulsante = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const casella = (name: RegExp) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
 const documento = (over: Partial<DocumentRow>) => ({ user_id: "io", doc_type: "medical_certificate", organization: null, card_number: null, expires_on: null, storage_path: null,
@@ -70,21 +72,55 @@ describe("documenti · certificato medico, uno per sport", () => {
     expect(scritture("athlete_documents")[0]!.valori).toMatchObject({ user_id: "io", doc_type: "medical_certificate", sport: "bike", expires_on: "2027-10-20" });
   });
 
-  it("approvato senza scadenza (caricato dal sito vecchio): dice «Approvato», non «In verifica»; così anche la tessera", async () => {
-    tabella("athlete_documents", [documento({ id: "m1", status: "approved", expires_on: null, sport: "run" })]);
+  it("senza scadenza (dal sito vecchio): «Da caricare di nuovo», non vale più; così anche la tessera (P80, deciso il 9 dicembre)", async () => {
+    tabella("athlete_documents", [documento({ id: "m1", status: "approved", expires_on: null, sport: "run" }), documento({ id: "m2", status: "pending", expires_on: null, sport: "bike" })]);
     azzeraRotta({ search: { doc: "medical" } });
     const { unmount } = mostraPagina(<Documenti />);
     const atletica = (await screen.findByText("Certificato agonistico · Atletica")).closest("section")!;
-    expect(within(atletica).getByRole("heading").textContent).toBe("Approvato, senza scadenza");
-    expect(atletica.textContent).not.toContain("In verifica");
+    expect(within(atletica).getByRole("heading").textContent).toBe("Da caricare di nuovo");
+    expect(atletica.textContent).toContain("Manca la scadenza");
+    expect(atletica.textContent).toContain("Manca la data di scadenza, che ora serve: caricalo di nuovo con la data.");
+    expect(atletica.textContent).not.toContain("Approvato");
+    expect(atletica.className).toContain("border-destructive");
+    expect(within(atletica).getByRole("button", { name: /Carica un nuovo certificato/ })).toBeTruthy();
+    // Anche uno ancora da controllare: il pannello non lo può approvare senza la data.
+    const ciclismo = screen.getByText("Certificato agonistico · Ciclismo").closest("section")!;
+    expect(within(ciclismo).getByRole("heading").textContent).toBe("Da caricare di nuovo");
+    expect(ciclismo.textContent).not.toContain("In verifica");
     unmount();
 
     tabella("athlete_documents", [documento({ id: "t1", doc_type: "membership_card", organization: "UISP", card_number: "260114582", expires_on: null, status: "approved" })]);
     azzeraRotta({ search: { doc: "card" } });
-    mostraPagina(<Documenti />);
+    const { unmount: chiudi } = mostraPagina(<Documenti />);
     const tessera = (await screen.findByText("Tessera · UISP")).closest("section")!;
-    expect(within(tessera).getByRole("heading").textContent).toBe("Attiva, senza scadenza");
-    expect(tessera.textContent).not.toContain("In verifica");
+    expect(within(tessera).getByRole("heading").textContent).toBe("Da caricare di nuovo");
+    expect(tessera.textContent).not.toContain("Attiva");
+    expect(screen.getByText("Manca la data di scadenza, che ora serve: carica di nuovo la tessera con la data, oppure falla con PEAQ.")).toBeTruthy();
+    expect(pulsante("Carica la nuova tessera")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Falla con PEAQ/ })).toBeTruthy();
+    chiudi();
+
+    // Nelle Impostazioni la riga non dice «Approvato».
+    tabella("athlete_documents", [documento({ id: "m1", status: "approved", expires_on: null, sport: "run" })]);
+    mostraPagina(<Impostazioni />);
+    expect(await screen.findAllByText("Da caricare di nuovo")).not.toHaveLength(0);
+    expect(screen.queryByText("Approvato")).toBeNull();
+  });
+
+  it("la tessera di un altro ente chiede la scadenza, come il certificato (P80)", async () => {
+    azzeraRotta({ search: { doc: "card" } });
+    mostraPagina(<Documenti />);
+    fireEvent.click(await screen.findByRole("button", { name: /Hai già una tessera di un altro ente\? Aggiungila/ }));
+    fireEvent.click(document.getElementById("org")!);
+    fireEvent.click(await screen.findByRole("option", { name: "UISP" }));
+    scrivi("card", "260114582");
+    expect(pulsante("Scrivi fino a quando vale")).toBeDisabled();
+    scrivi("card-exp", "2027-08-31");
+    expect(pulsante("Spunta il consenso per aggiungere")).toBeDisabled();
+    fireEvent.click(casella(/./));
+    fireEvent.click(pulsante("Aggiungi"));
+    await waitFor(() => expect(scritture("athlete_documents")).toHaveLength(1));
+    expect(scritture("athlete_documents")[0]!.valori).toMatchObject({ doc_type: "membership_card", organization: "UISP", card_number: "260114582", expires_on: "2027-08-31" });
   });
 
   it("scaduto o rifiutato: bordo rosso, il motivo e «Carica un nuovo certificato»", async () => {
@@ -306,5 +342,31 @@ describe("pannello · richieste della tessera PEAQ", () => {
   it("prima dello script 28 dice che le richieste arrivano dopo, senza errore", async () => {
     mostraPagina(<MembershipRequests />);
     expect(await screen.findByText("Le richieste della tessera arrivano dopo lo script 28 del database.")).toBeTruthy();
+  });
+});
+
+describe("pannello · Controlli: un documento senza scadenza non si approva (P80, deciso il 9 dicembre)", () => {
+  const doc = (over: Record<string, unknown>) => ({ id: "d1", user_id: "io", username: "adab", email: "ada@example.com", doc_type: "medical_certificate", organization: null,
+    card_number: null, expires_on: "2027-03-14", storage_path: "io/certificato.pdf", status: "pending", review_note: null, reviewed_at: null, created_at: "2026-11-02T10:00:00Z", ...over });
+
+  it("con la scadenza si approva; senza, il pulsante spento dice cosa manca e resta «Rifiuta»", async () => {
+    quandoRpc("admin_list_documents", [doc({}), doc({ id: "d2", username: "marcot", doc_type: "membership_card", organization: "UISP", card_number: "260114582", expires_on: null }),
+      doc({ id: "d3", username: "giuliar", status: "approved", expires_on: null })]);
+    quandoRpc("review_document", null);
+    quandoRpc("admin_list_membership_requests", []);
+    quandoRpc("admin_documents_to_delete", []);
+    mostraPagina(<PaginaControlli />);
+    const riga = async (nome: string) => within((await screen.findByText(`@${nome}`)).closest("tr")!);
+    expect((await riga("adab")).getByRole("button", { name: "Approva" })).not.toBeDisabled();
+    const senza = await riga("marcot");
+    expect(senza.getByRole("button", { name: "Manca la scadenza" })).toBeDisabled();
+    expect(senza.queryByRole("button", { name: "Approva" })).toBeNull();
+    expect(senza.getByText("Senza scadenza: nell'app l'atleta lo deve caricare di nuovo")).toBeTruthy();
+    expect(senza.getByRole("button", { name: "Rifiuta" })).toBeTruthy();
+    // Già approvato dal pannello vecchio: il pannello lo dice, e si può rifiutare.
+    const vecchio = await riga("giuliar");
+    expect(vecchio.getByText("Senza scadenza: nell'app l'atleta lo deve caricare di nuovo")).toBeTruthy();
+    fireEvent.click(vecchio.getByRole("button", { name: "Rifiuta" }));
+    await waitFor(() => expect(chiamate("review_document")).toEqual([{ _id: "d3", _status: "rejected" }]));
   });
 });
