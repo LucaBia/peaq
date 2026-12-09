@@ -17,7 +17,9 @@ export type Discipline = "run" | "bike" | "both";
 export const NOTIF_EXTRA = ["rank_passes", "friends_signup", "weekly_summary", "news_offers"] as const;
 /** The two switches added by docs/sql/28 (Figma B4.6: chat, club): off until the athlete turns them on, like those of 23. */
 export const NOTIF_28 = ["chat_messages", "club_posts"] as const;
-type Extra = (typeof NOTIF_EXTRA)[number] | (typeof NOTIF_28)[number];
+/** The switch added by docs/sql/37 («Nuove gare», Figma B4.6): on until the athlete turns it off, like in the database. */
+export const NOTIF_37 = ["new_races"] as const;
+type Extra = (typeof NOTIF_EXTRA)[number] | (typeof NOTIF_28)[number] | (typeof NOTIF_37)[number];
 /** The notification switches. `new_followers` (docs/sql/17) and those of docs/sql/23 and 28 are not in the generated types yet. */
 export type NotifChoices = { new_events: boolean; lobby_opening: boolean; results: boolean; new_followers: boolean } & Record<Extra, boolean>;
 
@@ -165,6 +167,7 @@ export const athleteService = {
   async loadNotifications(userId: string): Promise<NotifChoices> {
     const p = ok(await supabase.from("notification_preferences").select("*").eq("user_id", userId).maybeSingle()) as Partial<Record<keyof NotifChoices, boolean | null>> | null;
     const extra = Object.fromEntries([...NOTIF_EXTRA, ...NOTIF_28].map((k) => [k, p?.[k] ?? false])) as Record<Extra, boolean>;
+    extra.new_races = p?.new_races ?? true;
     if (!p) return { new_events: false, lobby_opening: false, results: false, new_followers: true, ...extra };
     return { new_events: !!p.new_events, lobby_opening: !!p.lobby_opening, results: !!p.results, new_followers: p.new_followers ?? true, ...extra };
   },
@@ -176,15 +179,19 @@ export const athleteService = {
     const row = (v: object) => ({ user_id: userId, ...v, decided_at: new Date().toISOString() }) as never;
     const missing = (e: { message: string }) => /column|schema cache/i.test(e.message);
     const without = (keys: readonly string[]) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.includes(k)));
-    const lost = (keys: readonly string[]) => keys.some((k) => p[k as keyof NotifChoices] === true);
+    // Changing a switch the database doesn't know yet is an error: turning on the ones that are off by default,
+    // turning off «Nuove gare» (on by default, docs/sql/37).
+    const lost = (keys: readonly string[]) => keys.some((k) => p[k as keyof NotifChoices] === (k === "new_races" ? false : true));
     const first = await supabase.from("notification_preferences").upsert(row(p));
     if (!first.error) return;
-    if (!missing(first.error) || ![...NOTIF_EXTRA, ...NOTIF_28].some((k) => k in p)) throw first.error;
-    // First without the switches of 28 (the database may have 23 only), then without those of 23 too.
-    const second = await supabase.from("notification_preferences").upsert(row(without(NOTIF_28)));
-    if (!second.error) { if (lost(NOTIF_28)) throw first.error; return; }
-    if (!missing(second.error)) throw second.error;
-    ok(await supabase.from("notification_preferences").upsert(row(without([...NOTIF_28, ...NOTIF_EXTRA]))));
-    if (lost([...NOTIF_28, ...NOTIF_EXTRA])) throw first.error;
+    const tiers: (readonly string[])[] = [NOTIF_37, [...NOTIF_37, ...NOTIF_28], [...NOTIF_37, ...NOTIF_28, ...NOTIF_EXTRA]];
+    if (!missing(first.error) || !tiers[2]!.some((k) => k in p)) throw first.error;
+    // First without the newest switch (37), then also without those of 28 (the database may have 23 only), then of 23 too.
+    for (const drop of tiers) {
+      const r = await supabase.from("notification_preferences").upsert(row(without(drop)));
+      if (!r.error) { if (lost(drop)) throw first.error; return; }
+      if (!missing(r.error)) throw r.error;
+    }
+    throw first.error;
   },
 };

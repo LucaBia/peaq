@@ -13,6 +13,7 @@ export type Privacy = { public_profile: boolean; show_in_rankings: boolean; acce
  * A row of the bell. `kind` decides which columns are filled: "new_follower" has the actor (one row per follower),
  * "race_result" has the event (its results were published), "waitlist_offer" has the event where a spot was offered
  * to me for 12 hours (docs/sql/19), "new_stage" has nothing more (a new Stage was reached, docs/sql/23),
+ * "lobby_open" has the event whose lobby just opened and "new_race" the event just opened for registration (docs/sql/37),
  * "membership_done" / "membership_rejected" neither (the PEAQ membership request was handled, docs/sql/31).
  * Other kinds can arrive before the app knows them.
  */
@@ -161,10 +162,25 @@ export const accountService = {
    * The newest «Nuova Tappa» notice not read yet (docs/sql/23), or null. Read from the athlete's own notifications,
    * because the Stage reached is a column `my_notifications` doesn't give. Never an error: without it the Profile opens as usual.
    */
-  async stageNotice(userId: string): Promise<{ id: string; stage: number } | null> {
-    const { data, error } = await (supabase.from("notifications").select("id, stage" as "id").eq("user_id", userId).eq("kind", "new_stage").is("read_at", null).order("created_at", { ascending: false }).limit(1) as unknown as PromiseLike<{ data: { id: string; stage: number | null }[] | null; error: unknown }>);
-    const n = error ? null : data?.[0];
-    return n && n.stage ? { id: n.id, stage: n.stage } : null;
+  async stageNotice(userId: string): Promise<{ id: string; stage: number; xp?: number; race?: string } | null> {
+    type Row = { id: string; stage: number | null; xp_gained?: number | null; event_id?: string | null };
+    const read = (cols: string) => supabase.from("notifications").select(cols as "id").eq("user_id", userId).eq("kind", "new_stage").is("read_at", null).order("created_at", { ascending: false }).limit(1) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>;
+    // With the XP and the race that gave them (docs/sql/37); before that script the columns aren't there: read as before.
+    let res = await read("id, stage, xp_gained, event_id");
+    if (res.error) res = await read("id, stage");
+    const n = res.error ? null : res.data?.[0];
+    if (!n || !n.stage) return null;
+    const out: { id: string; stage: number; xp?: number; race?: string } = { id: n.id, stage: n.stage };
+    if (n.xp_gained && n.xp_gained > 0) {
+      out.xp = n.xp_gained;
+      if (n.event_id) {
+        // The race title comes from the public list of races; if it can't be read the notice shows the XP alone.
+        const ev = await Promise.resolve(supabase.from("events").select("title").eq("id", n.event_id).maybeSingle()).catch(() => null);
+        const title = ev && !ev.error ? (ev.data as { title: string } | null)?.title : null;
+        if (title) out.race = title;
+      }
+    }
+    return out;
   },
   /** Marks one notification as read (docs/sql/23); the others stay as they are. */
   async markNotificationRead(id: string) { await run("mark_notification_read" as DbFunction, { _id: id }); },

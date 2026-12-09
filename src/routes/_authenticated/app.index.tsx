@@ -71,7 +71,7 @@ function Profile() {
       void qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] }); void qc.invalidateQueries({ queryKey: ["inbox", user.id] });
       setClosing(false);
     };
-    return <StageNoticeScreen stage={notice.stage} level={progression?.level ?? 1} xp={progression?.xp ?? 0} busy={closing} onDone={done} />;
+    return <StageNoticeScreen stage={notice.stage} level={progression?.level ?? 1} xp={progression?.xp ?? 0} earned={notice.xp} race={notice.race} busy={closing} onDone={done} />;
   }
   return (
     <>

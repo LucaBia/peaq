@@ -199,7 +199,7 @@ const it = {
   prof: {
     title: "Profilo", provisionalLeft: "Provvisorio · mancano {n} gare", provisionalLeft1: "Provvisorio · manca 1 gara", nextPrize: "Prossimo premio: Tappa {n} · {prize}", allPrizes: "Hai sbloccato tutti i premi.",
     lastRace: "{n} nell'ultima gara", nextRaces: "Prossime gare", stats: "Statistiche", noRating: "Nessun rating per questo sport.",
-    stageNew: "Nuova Tappa", stageToNext: "{xp} / {need} XP alla Tappa {s}", stageUnlocked: "Sbloccato", stageCta: "Grande!",
+    stageNew: "Nuova Tappa", stageToNext: "{xp} / {need} XP alla Tappa {s}", stageUnlocked: "Sbloccato", stageCta: "Grande!", stageEarned: "+{xp} XP da {race}", stageEarnedAny: "+{xp} XP",
     offline: "Sei offline · dati delle {time}",
   },
   guide: {
@@ -240,6 +240,19 @@ const it = {
         { s: 6, t: "Annulli gratis fino a 24 h prima" }, { s: 8, t: "Una gara a metà prezzo" }, { s: 10, t: "Maglia PEAQ in regalo" },
         { s: 12, t: "Una gara gratis" }, { s: 15, t: "Iscrizione anticipata di 48 h" }, { s: 18, t: "Un'altra gara gratis" }, { s: 20, t: "Numero di pettorale da 51 a 100" },
       ],
+      // Una riga per premio, sotto il nome, nell'avviso «Nuova Tappa» (testi da approvare da Giovanni).
+      prizeText: {
+        2: "Si applica da solo alla tua prossima iscrizione. Vale 12 mesi.",
+        3: "Ti iscrivi alle gare un giorno prima degli altri.",
+        5: "Se una gara è piena, nella lista d'attesa passi davanti agli altri.",
+        6: "Annulli l'iscrizione gratis fino a 24 ore prima del via.",
+        8: "Vale per una gara a tua scelta. Lo usi entro 12 mesi.",
+        10: "Ti regaliamo una maglia PEAQ.",
+        12: "Vale per una gara a tua scelta. La usi quando vuoi, entro 12 mesi.",
+        15: "Ti iscrivi alle gare due giorni prima degli altri.",
+        18: "Vale per una gara a tua scelta. La usi quando vuoi, entro 12 mesi.",
+        20: "Puoi scegliere un numero di pettorale da 51 a 100. Resta tuo per sempre.",
+      } as Record<number, string>,
       inXp: "tra {n} XP", earnTitle: "Come guadagnare XP",
       credits: {
         title: "I tuoi crediti", free: "Una gara gratis", half: "Una gara a metà prezzo", fromStage: "Premio della Tappa {n}", fromStageAny: "Premio di una Tappa", fromInvite: "Da un invito",
@@ -293,7 +306,7 @@ const it = {
     noneTitle: "Nessuna gara in programma", noneSub: "Le gare a cui ti iscrivi compaiono qui.",
     rating: "Rating", unchanged: "invariato", ratingSr: "Rating {delta}, da {a} a {b}", ratingSameSr: "Rating invariato, {n}", inLeague: "in {league}",
   },
-  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi chi inizia a seguirti e i risultati delle tue gare, quando vengono pubblicati.", find: "Trova una gara", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", offer: "Si è liberato un posto in {race}: hai 12 ore", offerAny: "Si è liberato un posto in una gara: hai 12 ore", unread: "Non letta", stage: "Hai raggiunto una nuova Tappa", message: "Messaggio da PEAQ · {race}", messageAny: "Messaggio da PEAQ", today: "Oggi", earlier: "Precedenti" },
+  inbox: { unread1: "1 non letta", unreadN: "{n} non lette", title: "Notifiche", emptyTitle: "Ancora niente", emptySub: "Qui trovi aperture delle lobby, risultati e promozioni.", find: "Trova una gara", lobbyOpen: "La lobby di {race} è aperta", lobbyOpenAny: "La lobby della tua gara è aperta", newRace: "Nuova gara: {race}. Iscrizioni aperte", newRaceAny: "Nuova gara: iscrizioni aperte", follower: "{name} ha iniziato a seguirti", result: "Risultati pubblicati: {race}", resultAny: "Risultati pubblicati", offer: "Si è liberato un posto in {race}: hai 12 ore", offerAny: "Si è liberato un posto in una gara: hai 12 ore", unread: "Non letta", stage: "Hai raggiunto una nuova Tappa", message: "Messaggio da PEAQ · {race}", messageAny: "Messaggio da PEAQ", today: "Oggi", earlier: "Precedenti" },
   soc: {
     title: "Atleti", races: "Gare", followers: "Follower", following: "Seguiti", search: "Cerca atleti", follow: "Segui", followingBtn: "Segui già",
     count1: "1 atleta", countN: "{n} atleti", noFollowers: "Nessuno ti segue ancora.", noFollowing: "Non segui ancora nessuno. Cerca un atleta per iniziare.",
@@ -321,7 +334,7 @@ const it = {
       refundBody: "PEAQ deve ancora restituirti una quota. Potrai eliminare l'account dopo il rimborso: senza l'account non sapremmo a chi mandarlo. Per domande scrivi a {email}.",
     },
     documents: "Documenti", documentsSub: "Alcune gare richiedono certificato medico e tessera sportiva.", docReviewed: "Questo documento è già stato controllato: non si può più rimuovere.",
-    notifications: "Notifiche", notif: { newEvents: "Nuove gare del tuo livello", lobby: "Apertura lobby e promemoria gare", results: "Risultati e rating", newFollowers: "Nuovi follower", rankPasses: "Sorpassi in classifica", friends: "Amici iscritti a una gara", weekly: "Riepilogo del lunedì", news: "Novità e offerte PEAQ", inApp: "«Risultati e rating» e «Nuovi follower» valgono già per le notifiche dentro l'app." },
+    notifications: "Notifiche", notif: { newRaces: "Nuove gare", newEvents: "Nuove gare del tuo livello", lobby: "Apertura lobby e promemoria gare", results: "Risultati e rating", newFollowers: "Nuovi follower", rankPasses: "Sorpassi in classifica", friends: "Amici iscritti a una gara", weekly: "Riepilogo del lunedì", news: "Novità e offerte PEAQ", inApp: "«Risultati e rating» e «Nuovi follower» valgono già per le notifiche dentro l'app." },
     password: "Cambia password", pwSent: "Email inviata. Apri il link per scegliere la nuova password.",
   },
   help: {
@@ -1353,7 +1366,7 @@ const en: AppDict = {
   prof: {
     title: "Profile", provisionalLeft: "Provisional · {n} placement races to go", provisionalLeft1: "Provisional · 1 placement race to go", nextPrize: "Next reward: Stage {n} · {prize}", allPrizes: "You've unlocked every reward.",
     lastRace: "{n} in your last race", nextRaces: "Upcoming races", stats: "Statistics", noRating: "No rating for this sport.",
-    stageNew: "New Stage", stageToNext: "{xp} / {need} XP to Stage {s}", stageUnlocked: "Unlocked", stageCta: "Nice!",
+    stageNew: "New Stage", stageToNext: "{xp} / {need} XP to Stage {s}", stageUnlocked: "Unlocked", stageCta: "Nice!", stageEarned: "+{xp} XP from {race}", stageEarnedAny: "+{xp} XP",
     offline: "You're offline · data from {time}",
   },
   guide: {
@@ -1394,6 +1407,19 @@ const en: AppDict = {
         { s: 6, t: "Free cancellation up to 24 h before" }, { s: 8, t: "One race at half price" }, { s: 10, t: "A free PEAQ jersey" },
         { s: 12, t: "One free race" }, { s: 15, t: "48 h early registration" }, { s: 18, t: "Another free race" }, { s: 20, t: "A bib number from 51 to 100" },
       ],
+      // One line per reward, under its name, in the «New Stage» notice (texts for Giovanni to approve).
+      prizeText: {
+        2: "It applies by itself to your next registration. Valid for 12 months.",
+        3: "You register for races one day before everyone else.",
+        5: "When a race is full, you move ahead of the others on the waiting list.",
+        6: "You cancel your registration for free up to 24 hours before the start.",
+        8: "Good for a race of your choice. Use it within 12 months.",
+        10: "We give you a PEAQ jersey.",
+        12: "Good for a race of your choice. Use it whenever you like, within 12 months.",
+        15: "You register for races two days before everyone else.",
+        18: "Good for a race of your choice. Use it whenever you like, within 12 months.",
+        20: "You can choose a bib number from 51 to 100. It stays yours for good.",
+      } as Record<number, string>,
       inXp: "in {n} XP", earnTitle: "How to earn XP",
       credits: {
         title: "Your credits", free: "One free race", half: "One race at half price", fromStage: "Stage {n} prize", fromStageAny: "Stage prize", fromInvite: "From an invite",
@@ -1445,7 +1471,7 @@ const en: AppDict = {
     noneTitle: "No races coming up", noneSub: "The races you sign up for show up here.",
     rating: "Rating", unchanged: "unchanged", ratingSr: "Rating {delta}, from {a} to {b}", ratingSameSr: "Rating unchanged, {n}", inLeague: "in {league}",
   },
-  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "New followers and the results of your races, once they are published, will show up here.", find: "Find a race", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", offer: "A spot has freed up in {race}: you have 12 hours", offerAny: "A spot has freed up in a race: you have 12 hours", unread: "Unread", stage: "You reached a new Stage", message: "Message from PEAQ · {race}", messageAny: "Message from PEAQ", today: "Today", earlier: "Earlier" },
+  inbox: { unread1: "1 unread", unreadN: "{n} unread", title: "Notifications", emptyTitle: "Nothing yet", emptySub: "Lobby openings, results and promotions show up here.", find: "Find a race", lobbyOpen: "The lobby of {race} is open", lobbyOpenAny: "The lobby of your race is open", newRace: "New race: {race}. Registration is open", newRaceAny: "New race: registration is open", follower: "{name} started following you", result: "Results published: {race}", resultAny: "Results published", offer: "A spot has freed up in {race}: you have 12 hours", offerAny: "A spot has freed up in a race: you have 12 hours", unread: "Unread", stage: "You reached a new Stage", message: "Message from PEAQ · {race}", messageAny: "Message from PEAQ", today: "Today", earlier: "Earlier" },
   soc: {
     title: "Athletes", races: "Races", followers: "Followers", following: "Following", search: "Search athletes", follow: "Follow", followingBtn: "Following",
     count1: "1 athlete", countN: "{n} athletes", noFollowers: "Nobody follows you yet.", noFollowing: "You don't follow anyone yet. Search for an athlete to start.",
@@ -1472,7 +1498,7 @@ const en: AppDict = {
       refundBody: "PEAQ still owes you a refund. You can delete your account once it's done: without the account we wouldn't know who to send it to. Questions? Write to {email}.",
     },
     documents: "Documents", documentsSub: "Some races require a medical certificate and a sports membership card.", docReviewed: "This document has already been reviewed: it can no longer be removed.",
-    notifications: "Notifications", notif: { newEvents: "New races at your level", lobby: "Lobby open and race reminders", results: "Results and rating", newFollowers: "New followers", rankPasses: "Ranking overtakes", friends: "Friends signing up for a race", weekly: "Monday recap", news: "PEAQ news and offers", inApp: "“Results and rating” and “New followers” already apply to the notifications inside the app." },
+    notifications: "Notifications", notif: { newRaces: "New races", newEvents: "New races at your level", lobby: "Lobby open and race reminders", results: "Results and rating", newFollowers: "New followers", rankPasses: "Ranking overtakes", friends: "Friends signing up for a race", weekly: "Monday recap", news: "PEAQ news and offers", inApp: "“Results and rating” and “New followers” already apply to the notifications inside the app." },
     password: "Change password", pwSent: "Email sent. Open the link to choose your new password.",
   },
   help: {

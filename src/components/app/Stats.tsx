@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { dateParts, matchesSport, RACE_TZ } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
-import { CalendarX, ChevronRight, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
+import { CalendarPlus, CalendarX, ChevronRight, DoorOpen, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
 import { BackHeader, ButtonLink, Segmented } from "./ui";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
@@ -314,17 +314,20 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   const when = (s: string) => (isToday(s) ? new Date(s).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", timeZone: RACE_TZ }) : new Date(s).toLocaleDateString(loc, { day: "numeric", month: "short", timeZone: RACE_TZ }));
   const known = items.filter((n) => n.kind === "new_follower" || n.kind === "race_result" || n.kind === "waitlist_offer" || n.kind === "new_stage" || n.kind === "membership_done" || n.kind === "membership_rejected" || (n.kind === "event_message" && !!n.body)
     // Races missed without cancelling (docs/sql/30): the warning after the first, the pause from the second.
-    || n.kind === "absence_warning" || n.kind === "absence_pause");
+    || n.kind === "absence_warning" || n.kind === "absence_pause"
+    // Lobby open and new races open for registration (docs/sql/37).
+    || n.kind === "lobby_open" || n.kind === "new_race");
   const groups = ([[t.inbox.today, known.filter((n) => isToday(n.created_at))], [t.inbox.earlier, known.filter((n) => !isToday(n.created_at))]] as const).filter(([, list]) => list.length > 0);
   const row = "flex min-h-16 items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
   const item = (n: AppNotification) => {
     const result = n.kind === "race_result", offer = n.kind === "waitlist_offer", stage = n.kind === "new_stage", message = n.kind === "event_message";
     const card = n.kind === "membership_done" ? "done" : n.kind === "membership_rejected" ? "rejected" : null;
     const absence = n.kind === "absence_warning" || n.kind === "absence_pause";
+    const lobby = n.kind === "lobby_open", newRace = n.kind === "new_race";
     const inner = <>
-      <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || offer || stage || message || card || absence ? "bg-muted" : "bg-primary text-white")} aria-hidden>{card ? <IdCard className="size-5" /> : absence ? <CalendarX className="size-5" /> : message ? <Megaphone className="size-5" /> : result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
+      <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || offer || stage || message || card || absence || lobby || newRace ? "bg-muted" : "bg-primary text-white")} aria-hidden>{lobby ? <DoorOpen className="size-5" /> : newRace ? <CalendarPlus className="size-5" /> : card ? <IdCard className="size-5" /> : absence ? <CalendarX className="size-5" /> : message ? <Megaphone className="size-5" /> : result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
       <span className="min-w-0 flex-1">
-        <span className="block">{card ? (card === "done" ? t.persone31.membershipDone : t.persone31.membershipRejected) : absence ? (n.kind === "absence_pause" ? t.gare30.inbox.pause : n.event_title ? fmt(t.gare30.inbox.warning, { race: n.event_title }) : t.gare30.inbox.warningAny) : message ? <><span className="block font-medium">{n.event_title ? fmt(t.inbox.message, { race: n.event_title }) : t.inbox.messageAny}</span><span className="block whitespace-pre-line text-[0.9375rem]">{n.body}</span></> : stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
+        <span className="block">{lobby ? (n.event_title ? fmt(t.inbox.lobbyOpen, { race: n.event_title }) : t.inbox.lobbyOpenAny) : newRace ? (n.event_title ? fmt(t.inbox.newRace, { race: n.event_title }) : t.inbox.newRaceAny) : card ? (card === "done" ? t.persone31.membershipDone : t.persone31.membershipRejected) : absence ? (n.kind === "absence_pause" ? t.gare30.inbox.pause : n.event_title ? fmt(t.gare30.inbox.warning, { race: n.event_title }) : t.gare30.inbox.warningAny) : message ? <><span className="block font-medium">{n.event_title ? fmt(t.inbox.message, { race: n.event_title }) : t.inbox.messageAny}</span><span className="block whitespace-pre-line text-[0.9375rem]">{n.body}</span></> : stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
         <span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span>
       </span>
       {/* The dot is only a colour: screen readers get the word, read as part of the row. */}
@@ -333,7 +336,8 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
     return (
       <li key={n.id}>
         {/* A result opens its own page, an offered spot the race page; without the race (deleted) fall back to the list of my races. */}
-        {card ? <Link to="/app/documents" search={{ doc: "peaq" }} className={cn(row, tap)}>{inner}</Link>
+        {lobby || newRace ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <Link to="/app/events" className={cn(row, tap)}>{inner}</Link>)
+          : card ? <Link to="/app/documents" search={{ doc: "peaq" }} className={cn(row, tap)}>{inner}</Link>
           : absence ? <Link to="/app/absences" className={cn(row, tap)}>{inner}</Link>
           : message ? (n.event_id ? <Link to="/app/events/$eventId" params={{ eventId: n.event_id }} className={cn(row, tap)}>{inner}</Link> : <div className={row}>{inner}</div>)
           : stage ? <Link to="/app/stage" className={cn(row, tap)}>{inner}</Link>

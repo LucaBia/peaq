@@ -41,6 +41,21 @@ describe("notifiche · salvataggio con gli script 23 e 28", () => {
     await expect(athleteService.saveNotifications("io", { ...all, chat_messages: true })).rejects.toBeTruthy();
   });
 
+  it("senza lo script 37: «Nuove gare» si toglie e il resto si salva; spegnerlo è un errore, tenerlo acceso no", async () => {
+    db.columns = new Set([...BASE, ...NEW23, "chat_messages", "club_posts"]);
+    await athleteService.saveNotifications("io", { ...all, new_races: true });
+    expect(db.saved).toHaveLength(1);
+    expect(db.saved[0]).not.toHaveProperty("new_races");
+    expect(db.saved[0]).toMatchObject({ chat_messages: false });
+    await expect(athleteService.saveNotifications("io", { ...all, new_races: false })).rejects.toBeTruthy();
+  });
+
+  it("con lo script 37 «Nuove gare» si salva con gli altri", async () => {
+    db.columns = new Set([...BASE, ...NEW23, "chat_messages", "club_posts", "new_races"]);
+    await athleteService.saveNotifications("io", { ...all, new_races: false });
+    expect(db.saved[0]).toMatchObject({ new_races: false });
+  });
+
   it("senza gli script 23 e 28: restano i quattro di prima", async () => {
     db.columns = new Set(BASE);
     await athleteService.saveNotifications("io", { ...all, results: false });
