@@ -1,6 +1,6 @@
 # Prodotto e regole di gioco
 
-Aggiornato al 29 novembre 2026. Le decisioni più recenti vincono su quelle vecchie (le date sono indicate).
+Aggiornato al 9 dicembre 2026. Le decisioni più recenti vincono su quelle vecchie (le date sono indicate).
 
 ## In breve
 
@@ -74,10 +74,10 @@ Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion (�
 
 - Chiunque crea un club (uno a persona). Un utente sta in un solo club.
 - Ruoli: capitano, vice, membro storico, membro. Bacheca scritta solo da capitano e vice.
-- Il club entra in classifica da 3 membri. Punteggio = migliori 5 rating + 10 punti per ogni gara finita da un membro (ultimi 6 mesi).
+- Il club entra in classifica da 3 membri. Punteggio = migliori 5 rating dei membri che hanno già una gara con rating (9 dicembre) + 10 punti per ogni gara finita da un membro (ultimi 6 mesi).
 - Uscite riservate ai membri, che non contano per il rating.
 - Segnala e nascondi club e post (richiesto da Apple).
 
 ## Notifiche che riportano nell'app (18 novembre)
 
-Sorpasso in classifica (solo da chi segui o da chi ti sta subito sopra o sotto, massimo 3 a settimana), amici iscritti a una gara, riepilogo del lunedì alle 9:00, nuova Tappa, credito da invito. Ore di silenzio 22–08 tranne il giorno di gara. Massimo 2 push promozionali a settimana.
+Sorpasso in classifica (solo da chi segui o da chi ti sta subito sopra o sotto, massimo 3 a settimana), amici iscritti a una gara, riepilogo del lunedì alle 9:00, nuova Tappa, credito da invito. Ore di silenzio 22–08 tranne il giorno di gara. Massimo 2 push promozionali a settimana. Gli interruttori valgono per le notifiche sul telefono; dentro l'app gli avvisi si vedono sempre (9 dicembre).

@@ -5,16 +5,17 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 ## In breve
 
 - `Giometto` è avanti a `main`, che non è cambiato: il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–42 (38 e 41 non usati). Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già tutti gli script `docs/sql/` 01–44 (38 e 41 non usati; il 45 è da eseguire). Il sito pubblicato da `main` gira su questo database e funziona ancora: ogni script è compatibile con il codice vecchio.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento, lobby e check-in, club, regole di gioco versione 4.
-- Build, `tsc` e 763 test passano.
+- Build, `tsc` e 833 test passano.
+- 9 dicembre, pomeriggio: **controllo completo con 25 agenti** (app, pannello, sito, database, giro nel browser; ogni problema verificato da uno scettico): 101 segnalati, 82 confermati, nessuno grave. Corretti nel codice e negli script 43 e 44 (eseguiti); le decisioni di Giovanni nello script 45. Dettagli in `docs/06`, «Controllo del 9 dicembre».
 - 9 dicembre: tutte le pagine dell'app e del pannello confrontate con Figma (italiano e inglese) e controllate per l'accessibilità; le differenze chiare sono corrette, le scelte rimaste sono in `docs/08`. Le prove a secco del database tornano tutte, compreso il percorso completo (96 controlli).
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Si aprono dopo gli inviti, entro il 16 dicembre.
 
 ## Da fare, in ordine
 
 1. **Merge**: `git checkout main && git merge origin/Giometto`, poi `git push` (niente rebase né force push, per Lovable). **Va fatto prima degli inviti della gara pilota (entro il 16 dicembre)**: il sito pubblicato oggi non ha la conferma delle gare.
-2. **Lovable**: allinearlo agli script 01–42. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
+2. **Lovable**: allinearlo agli script 01–44 (poi 45). Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations`, non in `supabase/`.
 3. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare il sito.
 4. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano. Si trovano con `grep -rn "as DbFunction\|as never" src/lib`.
 5. **Subito dopo la pubblicazione**, due regole che il sito vecchio non rispettava:
@@ -60,6 +61,9 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `39` | **Logo del club** (scelta 22): `clubs.logo_path`, cartella pubblica `club-logos` (1 MB, jpg/png/webp, scrivono capitano e vice), `set_club_logo`, `club_logos()`, `admin_remove_club_logo`. Prova a secco 15/15; eseguito il 9 dicembre |
 | `40` | **Pannello e registro** (scelte 28, 30, 34, 35, 45): `events.elevation_m` ed `events.terrain`, `admin_events_state()`, `admin_event_ratings()`, `admin_signups_14d()`, `peaq_cron_retention` che cancella anche il registro attività oltre 24 mesi. Prova a secco 21/21; eseguito il 9 dicembre |
 | `42` | **Foto della gara** (scelta 23): tabella `race_photos`, cartella privata `race-photos`, `list_race_photos`, `add_race_photo`, `tag_race_photo` (solo con il consenso alle foto), `delete_race_photo`, `can_see_race_photos`. Prova a secco 19/19; eseguito il 9 dicembre |
+| `43` | **Correzioni del controllo del 9 dicembre: privacy, club, storage** (eseguito il 9 dicembre, prova a secco 57/57): `club_members`, `club_outing_participants` e `club_posts` dalla tabella mostrano solo le proprie righe (il resto passa dalle funzioni); regola di lettura delle cartelle `race-photos` (atleti tramite `peaq_can_read_race_photo`, admin tutto) e `club-logos` (capitano, vice, admin), così `remove()` toglie davvero i file; `content_reports.reporter_id` e `account_suspensions.user_id` passano a `on delete set null`; `delete_my_account` cancella anche messaggi della lobby e post del club e archivia le segnalazioni su di loro; `peaq_cron_retention` cancella la chat 30 giorni dopo la chiusura della lobby; limite dei 50 «segui» contato sul registro; punteggio dei club solo con i membri che hanno `rated_races > 0` (decisione del 9 dicembre), anche per il posto nell'elenco e «Sei N°»; «Prossima gara insieme» non conta chi ha spento «Prossima gara»; account sospesi senza creare o cambiare club, logo e uscite; `save_club_week` solo con città vere; le funzioni della registrazione scrivono nel registro (`athlete.save_details` con `what`) |
+| `44` | **Correzioni del controllo del 9 dicembre: gare, pagamenti, punteggio** (eseguito il 9 dicembre, prova a secco 56/56): colonne `forfeited_at` su `payments`, `race_credits`, `discount_redemptions` (persi con un annullamento tardivo: le chiusure dopo li ignorano); lavoro nuovo **`peaq-nuove-gare`** ogni 15 minuti (`peaq_cron_new_races`: l'avviso «nuova gara» arriva quando si apre la finestra d'iscrizione dell'atleta); `my_notifications` senza filtri sulle preferenze (gli interruttori valgono solo per il telefono, decisione del 9 dicembre); `events_guard` blocca anche l'inserimento di una gara già pubblicata (dal pannello di main le gare si creano in bozza); offerte della lista d'attesa mai oltre la chiusura e mai a chi è in pausa o sospeso; `admin_set_payment` accetta «paid» da «failed» (→ «to_refund»); `admin_set_registration` toglie dalla gara anche `pending_payment`, `waiting`, `offered` e conta i posti come `peaq_taken`; crediti non usabili due volte in parallelo; avviso «Nuova Tappa» senza gara per gli XP dell'invito; bonus della prima gara corretto con annullamenti e correzioni; avviso di assenza tolto con una correzione |
+| `45` | **Decisioni dopo il controllo** (da eseguire): annullare la pubblicazione con «rating dalla lega scelta» rimette rating e lega di prima; la lega scelta muove il rating solo con almeno 5 classificati; il risultato di un account eliminato resta come avversario fisso nelle correzioni; «Rimetti in gara» in una gara a pagamento rimette il pagamento «pagato» (o «da pagare» se già rimborsato) |
 
 **Supabase › Authentication › Email** (8 dicembre): «Secure password change» acceso, password di almeno 8 caratteri con minuscole, maiuscole e numeri (come già l'app).
 
@@ -97,6 +101,13 @@ Calcolo nel database, regole in `game_rules` (versione 4; ogni gara salva la ver
 Le stesse soglie e gli XP sono anche nel codice (`lib/app/rating.ts`) e nella simulazione (`bun run simula`): se cambia il calcolo, vanno aggiornati.
 
 ## Da sapere
+
+- **Controllo del 9 dicembre, codice** (dettagli nei commit «Unito il gruppo …» del 9 dicembre):
+  - Registrazione: `signUp` scrive anche `legal` nei metadati; il passo 1 chiama `accept_legal` solo se è la versione attuale. `LEGAL_VERSION` è **2026-12-09** (Privacy e Termini allineati alle decisioni): tutti riaccettano al prossimo accesso. Con `onboarding_completed_at` `/onboarding` apre subito l'app; `/confirm` tiene `next` anche con il link scaduto.
+  - Account sospeso: restano aperte `/app/settings` e `/app/privacy` (scaricare i dati, eliminare l'account). «I miei sport» lascia correggere il tempo come `peaq_performance_start` (script 29): se cambia la regola nel database, va cambiata anche `correctableSports` in `Account.tsx`.
+  - Risultato: `resultsService.mine` legge anche `athlete_progression` per la Tappa giusta quando un invito viene premiato nella stessa pubblicazione. Nome e cognome si salvano rileggendo prima `my_details` (il contatto di emergenza non si perde).
+  - Pannello: «Annulla la gara» conta iscritti, lista d'attesa e pagamenti e vuole il nome della gara scritto; «Togli dalla gara» anche per `pending_payment`, `waiting`, `offered`; `removeLogo` toglie il file da `club-logos`; la scheda Risultati usa la chiave `["admin","withdrawals",id]`; l'importazione CSV non mette «Non partito» a chi ha fatto il check-in.
+- **Il sito di main sul database di oggi** (trovato dal controllo): dal suo pannello cambiare data o ora di una gara non sposta gli orari delle partenze, la gara pilota si elimina con un solo `confirm()`, la registrazione chiede ancora la nazionalità e il pettorale accetta 4 cifre. Tutto sparisce con il merge: un motivo in più per farlo prima degli inviti.
 
 - **Non c'è ancora**: pagamento dentro l'app, notifiche push, chat in tempo reale (la lobby si rilegge ogni 10 secondi), filtri della ricerca gare, avviso a chi invita quando riceve il premio, lettura del QR da iPhone (su Safari si cerca per nome o pettorale), check-in senza rete (richiesta di Giovanni per dopo la pilota, decisione del 9 dicembre in `docs/06`).
 - **Non provato dal vivo** (solo prove a secco e test): accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, chat, club e uscite, check-in, pubblicazione e correzione dei risultati.

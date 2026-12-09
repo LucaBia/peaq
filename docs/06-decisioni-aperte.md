@@ -1,6 +1,36 @@
 # Decisioni aperte
 
-Aggiornato al 9 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 9 dicembre 2026 (pomeriggio). Prima di implementare una di queste parti, chiedere a Giovanni.
+
+## Controllo del 9 dicembre (pomeriggio)
+
+25 agenti hanno controllato app, pannello, sito e database e fatto un giro nel browser. Ogni problema trovato è stato verificato da uno scettico. Risultato: 101 problemi segnalati, 82 confermati (19 medi, 63 piccoli, nessuno grave). Sono stati corretti nel codice, negli script **43** e **44** (eseguiti il 9 dicembre, prove a secco 57/57 e 56/56) e nello script **45** (da eseguire). Riepilogo completo in `Claude outputs/controllo-9-dicembre/` (solo su questo Mac).
+
+Decise da Giovanni il 9 dicembre:
+1. **Privacy e Termini** allineati alle decisioni già prese: il pettorale torna libero subito, le segnalazioni si guardano entro 48 ore, nome e cognome li vede solo l'organizzazione, nella Privacy ci sono gli interruttori veri, i dati della richiesta di tessera restano finché esiste l'account. Nuova versione **2026-12-09**: tutti riaccettano al prossimo accesso.
+2. **Gara pilota**: tolti dal briefing gli orari, che erano già nel programma della giornata. Il giro (1) c'era già, quindi i km danno XP.
+3. **«Togli dalla gara»** funziona anche per chi deve pagare, è in lista d'attesa o ha un posto offerto.
+4. **Avvisi dentro l'app sempre visibili**: gli interruttori delle notifiche valgono solo per le notifiche sul telefono. Cambia la decisione del 2 dicembre su «Risultati» e «Nuovi follower» e chiude la domanda della pilota sull'avviso dei risultati.
+5. **Punteggio dei club**: nei migliori 5 rating contano solo i membri con almeno una gara che ha mosso il rating.
+6. **«Prossima gara insieme»** non conta chi ha nascosto la sua prossima gara.
+7. **Annullare la pubblicazione** con «rating dalla lega scelta» rimette rating e lega di prima della gara (script 45).
+8. La **lega scelta** cambia il rating solo con almeno 5 classificati nella partenza (script 45).
+9. Il risultato di chi **elimina l'account** resta, senza nome, come avversario fisso nelle correzioni (script 45).
+10. **«Rimetti in gara»** in una gara a pagamento: il pagamento «da rimborsare» torna «pagato», con credito e codice; se era già rimborsato, l'atleta torna «da pagare» (script 45).
+11. **Documenti senza scadenza** arrivati dal sito vecchio: «da caricare di nuovo»; la scadenza è obbligatoria per tutti i documenti, tessere di altri enti comprese.
+12. Un **account sospeso** può eliminarsi da solo, come oggi.
+13. **Pari merito al 5° posto** nel club: va bene così, tutti e due hanno il segno.
+
+Scelte prese costruendo le correzioni (da confermare):
+- L'avviso **«nuove gare»** arriva quando si apre la finestra d'iscrizione dell'atleta (con l'anticipo delle Tappe 3 e 15), solo a chi era già iscritto a PEAQ in quel momento; chi si registra dopo trova la gara in Eventi.
+- **«Annulla la gara»** nel pannello dice quante persone avvisa e quanti pagamenti passano «da rimborsare». Se c'è qualcuno coinvolto, va scritto il nome della gara. Anche «Riporta in bozza» chiede conferma.
+- Un **pagamento arrivato dopo l'annullamento** si segna «Arrivato dopo · da rimborsare».
+- La lista d'attesa promette **«fino a 12 ore, mai oltre la chiusura delle iscrizioni»**.
+- La **registrazione** scrive nel registro attività come «Dati del profilo salvati».
+- La **classifica dei club** di questa settimana è stata fotografata lunedì con la regola vecchia: fino a lunedì 14 dicembre le frecce ▲▼ possono mostrare spostamenti dovuti solo al cambio di regola.
+- **«Scarica i miei dati»** comprende inviti, codici, club, uscite e post. Restano fuori la chat delle gare, le segnalazioni fatte e i file dei documenti, e il messaggio lo dice.
+
+Ancora aperto: le segnalazioni su un post del club cancellato restano aperte in «Da sistemare» (`delete_club_post`); il certificato «per le gare con rating» resta da chiarire con UISP.
 
 ## Confronto con Figma e accessibilità (9 dicembre)
 
@@ -72,7 +102,7 @@ Da decidere:
 - **Fasce**: chi non ha dichiarato un tempo finisce nell'ultima fascia, e l'elenco non mostra i km a settimana. Mostrarli?
 - **Dopo la pilota** chi aveva dichiarato un tempo veloce passa da Passo o Cresta a Collina (circa 250 ± 60), come vuole la regola «tutti da 250». Spiegarlo prima, nella descrizione della gara, o nel risultato?
 - **Inviti**: se tutti si iscrivono con il link personale di una sola persona, alla pubblicazione quella persona riceve +100 XP per ognuno (le gare gratis si fermano a 3). Per la pilota conviene mandare il link della gara.
-- **Avviso dei risultati**: chi alla registrazione ha detto «per ora no» alle notifiche non lo vede; per avvisare tutti c'è «Messaggio agli iscritti».
+- ~~**Avviso dei risultati**~~: deciso il 9 dicembre, gli avvisi dentro l'app si vedono sempre.
 
 ## Da confermare: scelte già applicate nel codice
 
@@ -244,7 +274,7 @@ Risposte di Giovanni alle 37 domande dell'8 dicembre. Tutte costruite (script 29
 - Certificati: consenso esplicito al caricamento; cancellati 30 giorni dopo la scadenza o il rifiuto (dal pannello, Admin › Documenti › Da cancellare).
 - Segnalazioni conservate 2 anni, senza nome se l'account viene eliminato.
 - Caratteri serviti dall'app, niente Google Fonts.
-- Interruttori «Risultati» e «Nuovi follower» valgono anche per le notifiche dentro l'app.
+- Interruttori «Risultati» e «Nuovi follower» valgono anche per le notifiche dentro l'app. *(Superata il 9 dicembre: dentro l'app gli avvisi si vedono sempre, gli interruttori valgono solo per il telefono.)*
 - Una gara con risultati pubblicati non si ritira né si annulla.
 - Titoli delle pagine in italiano e inglese.
 - Crediti (gare gratis, sconti): scadono 12 mesi dopo averli ricevuti.
