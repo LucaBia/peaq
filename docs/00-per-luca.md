@@ -56,6 +56,26 @@ Deciso il 30 novembre: niente Android; per la pilota basta il sito sul telefono.
 | «Vota PEAQ» (5.6.1) | Non c'è | Solo con la finestra di sistema di Apple, mai obbligatoria |
 | Link | `/confirm?next=…` (email), `/club/…` (inviti), pagine delle gare | Link universali verso l'app |
 
+### Con Capacitor: cosa è già pronto (9 dicembre)
+
+Provato: l'app gira come file statici, senza server. Tutte le schermate parlano solo con Supabase dal browser (le uniche rotte server sono le email di Lovable), quindi non c'è niente da riscrivere.
+
+- **Costruzione**: `bun run build:app` (config `vite.config.app.ts`, modalità SPA di TanStack Start, più `scripts/prepara-app.mjs`) lascia in `.output/app` la cartella per Capacitor, con `index.html` (circa 5 MB). Servita come file statici apre «Benvenuto», registrazione, Privacy, e manda chi non ha fatto l'accesso da `/app/…` a `/welcome`, senza errori in console. Il sito continua a usare `bun run build`.
+- **Sito o app** in un punto solo, `src/lib/app/platform.ts`: `isNativeApp()`; `siteOrigin()` (dentro l'app i link di email, inviti, condivisioni e calendario puntano a `https://peaqrace.com`, non a `capacitor://localhost`); dentro l'app `/` porta a `/app`, non alla landing.
+- **QR del check-in**: `setNativeQrScanner(fn)` in `platform.ts`. Il pannello › Giorno di gara lo usa al posto di `BarcodeDetector`, che nella vista web dell'iPhone non c'è. Basta registrare il plugin una volta all'avvio.
+- **Push**: `docs/sql/51-telefoni-per-le-notifiche.sql` (tabella `push_devices`, `register_push_device`, `unregister_push_device`; provato a secco, **non eseguito**) e `src/lib/app/push.ts` (`pushDevices.register(token)`; l'uscita dall'account toglie il telefono da sola). Manca l'invio.
+- **Margini dell'iPhone**: `viewport-fit=cover` e `env(safe-area-inset-*)` ci sono già.
+
+### Con Capacitor: i passi per te (non provati, Capacitor non è installato)
+
+1. `bun add @capacitor/core @capacitor/ios`, `bun add -d @capacitor/cli`, `npx cap init` con `webDir: ".output/app"`, poi `bun run build:app && npx cap add ios && npx cap sync`. La build legge le stesse `VITE_*` del sito (più `VITE_PUBLIC_URL` se il dominio cambia).
+2. **Link universali** (`apple-app-site-association` su peaqrace.com per `/confirm`, `/reset-password`, `/club/`, `/app/`) e `App.addListener("appUrlOpen")` che porta il router a quel percorso: servono per i link delle email e per il ritorno dall'accesso.
+3. **Accesso**: email e password funzionano così come sono. Apple e Google oggi passano da `signInWithOAuth` con ritorno su `https://peaqrace.com/confirm`: Google non accetta l'accesso dentro una vista web, quindi o si apre il browser di sistema e si torna con il link universale, o si usano i plugin nativi con `supabase.auth.signInWithIdToken`. In Supabase › Auth vanno aggiunti gli URL di ritorno.
+4. **Sessione**: supabase-js la tiene nel `localStorage` della vista web, che iOS può svuotare. `src/integrations/supabase/client.ts` è generato da Lovable: lo storage nativo va chiesto a Lovable, non scritto a mano.
+5. **QR e push**: plugin della fotocamera più `setNativeQrScanner`; plugin delle notifiche, permesso chiesto dopo un gesto dell'atleta (la schermata Notifiche c'è già), `pushDevices.register(token)`; una Edge Function con la chiave APNs che legge `notifications`, `notification_preferences` e `push_devices`. Testi `NSCameraUsageDescription` e simili in `Info.plist`.
+6. **File scaricati**: «Scarica i miei dati», il file `.ics` del calendario, l'immagine di «Condividi» e i CSV del pannello usano `<a download>` con un blob, che nella vista web dell'iPhone non salva niente. Servono i plugin Filesystem e Share, oppure tenere il pannello admin solo sul sito.
+7. **Revisione di Apple**: la tabella qui sopra; i testi della scheda, le etichette privacy e le note per chi fa la revisione sono in bozza in `docs/09-app-store.md`.
+
 ## Database
 
 Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni script dice in testa cosa fa e ha la sua prova a secco in `docs/sql/prove/` (dati finti, tutto annullato alla fine, admin `giometto`). `prove/gara-pilota.sql` è la prova generale della staffetta (66 controlli, rifatta il 9 dicembre); `prove/percorso-completo.sql` ripercorre tutta la storia.
@@ -79,6 +99,7 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `48` | Limiti rari (eseguito il 9 dicembre, prova a secco 31/31): una correzione che toglie il +100 della prima gara lo sposta sulla gara finita successiva; `admin_results` mostra anche i risultati senza nome e i salvataggi rifiutano un posto già loro (`place_taken_by_deleted`); `admin_club_detail` restituisce `logo_path` |
 | `49` | Parole vietate (eseguito il 9 dicembre, prova a secco 37/37): tabella `blocked_words` (47 parole, nessun accesso dai client); `lobby_send`, `post_to_club`, `create_club`, `update_club`, `create_club_outing`, `update_club_outing` e `save_personal_info` rifiutano con `blocked_word` un testo nuovo o cambiato che contiene una parola dell'elenco; pannello: `admin_blocked_words`, `admin_add_blocked_word`, `admin_remove_blocked_word`. Il sito di `main` chiama solo `save_personal_info`: con una parola vietata mostra il suo errore generico |
 | `50` | **Non ancora eseguito: va eseguito subito dopo la pubblicazione** (prova a secco 7/7 il 9 dicembre). Regola «Athletes add pending documents» con `consent_at is not null`; `peaq_name_required()` restituisce `true`; tolti il permesso di inserire e la regola di `waitlist` |
+| `51` | **Non ancora eseguito** (prova a secco 9/9 il 9 dicembre): telefoni per le notifiche push dell'app iPhone. Tabella `push_devices` (nessun accesso dai client), `register_push_device(token, piattaforma, lingua)`, `unregister_push_device(token)`. Il sito non le chiama: si può eseguire quando vuoi |
 
 - **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta` e `peaq-nuove-gare` ogni 15 minuti; `peaq-club-settimana` la domenica alle 23:05 UTC; `peaq-conservazione` ogni notte alle 02:30 UTC.
 - **Firme cambiate** (ricreate con parametri facoltativi: le chiamate del sito vecchio funzionano): `register_for_event` (27), `report_athlete`, `lobby_report`, `admin_list_reports` (31).

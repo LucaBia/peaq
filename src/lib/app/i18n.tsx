@@ -966,7 +966,7 @@ const it = {
         "content.report": "Club o post segnalato", "content.hide": "Club o post nascosto dall'atleta", "content.unhide": "Club o post non più nascosto", "content_report.reviewed": "Segnalazione di club gestita", "content_report.dismissed": "Segnalazione di club archiviata", "content_report.open": "Segnalazione di club riaperta",
         "report.reviewed": "Segnalazione gestita", "report.dismissed": "Segnalazione archiviata", "report.open": "Segnalazione riaperta",
         "discount.create": "Codice sconto creato", "discount.on": "Codice sconto riacceso", "discount.off": "Codice sconto spento",
-        "blocked_word.add": "Parola vietata aggiunta", "blocked_word.remove": "Parola vietata tolta",
+        "blocked_word.add": "Parola vietata aggiunta", "blocked_word.remove": "Parola vietata tolta", "push.register": "Telefono registrato per le notifiche", "push.unregister": "Telefono tolto dalle notifiche",
       },
     },
     users: {
@@ -2193,7 +2193,7 @@ const en: AppDict = {
         "content.report": "Club or post reported", "content.hide": "Club or post hidden by the athlete", "content.unhide": "Club or post no longer hidden", "content_report.reviewed": "Club report handled", "content_report.dismissed": "Club report dismissed", "content_report.open": "Club report reopened",
         "report.reviewed": "Report handled", "report.dismissed": "Report dismissed", "report.open": "Report reopened",
         "discount.create": "Discount code created", "discount.on": "Discount code switched on", "discount.off": "Discount code switched off",
-        "blocked_word.add": "Blocked word added", "blocked_word.remove": "Blocked word removed",
+        "blocked_word.add": "Blocked word added", "blocked_word.remove": "Blocked word removed", "push.register": "Phone registered for notifications", "push.unregister": "Phone removed from notifications",
       },
     },
     users: {

@@ -4,6 +4,7 @@ import { detectLang } from "@/lib/app/i18n";
 import { LEGAL_VERSION } from "@/lib/app/legalVersion";
 import { clearSignupDrafts } from "@/lib/app/signupDraft";
 import { siteOrigin } from "@/lib/app/platform";
+import { pushDevices } from "@/lib/app/push";
 
 // The address written in the links of the emails and of the Apple and Google sign-in: the public site inside the iPhone app.
 const origin = () => siteOrigin();
@@ -130,6 +131,8 @@ export const authService = {
   async signOut() {
     clearSignupDrafts();
     try { localStorage.removeItem(NEXT_KEY); } catch { /* no storage: nothing kept */ }
+    // Inside the iPhone app: this phone stops receiving my notifications (does nothing on the website).
+    await pushDevices.unregister();
     try { const { error } = await supabase.auth.signOut(); if (!error) return; } catch { /* same as an error: go local */ }
     try { await supabase.auth.signOut({ scope: "local" }); } catch { /* the session is removed before the request that can fail */ }
   },
