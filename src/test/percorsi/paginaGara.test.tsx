@@ -90,7 +90,7 @@ describe("pagina gara · iscrizione a pagamento", () => {
     expect(screen.getByRole("link", { name: "Paga ora" }).getAttribute("href")).toBe("https://paga.example.com/night10k");
 
     fireEvent.click(pulsante("Annulla l'iscrizione"));
-    expect(await screen.findByText("Non hai ancora pagato: il posto torna libero e non devi niente.")).toBeTruthy();
+    expect(await screen.findByText("Non hai ancora pagato: il posto torna libero e non devi niente. Se hai già pagato dal link, scrivici: PEAQ ti rimborsa.")).toBeTruthy();
     fireEvent.click(pulsante("Annulla l'iscrizione"));
     expect(await screen.findByText("Iscrizione annullata.")).toBeTruthy();
     expect(chiamate("cancel_registration")).toEqual([{ _event_id: ID }]);

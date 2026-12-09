@@ -161,7 +161,7 @@ describe("gara a pagamento: la barra sotto la pagina", () => {
     expect(paga.getAttribute("rel")).toBe("noopener noreferrer");
     expect(screen.getByText(new RegExp(`^Il posto è tuo\\. Paga ${eur(1000)} dal link`))).toBeTruthy();
     fireEvent.click(pulsante("Annulla l'iscrizione"));
-    expect(await screen.findByText("Non hai ancora pagato: il posto torna libero e non devi niente.")).toBeTruthy();
+    expect(await screen.findByText("Non hai ancora pagato: il posto torna libero e non devi niente. Se hai già pagato dal link, scrivici: PEAQ ti rimborsa.")).toBeTruthy();
     fireEvent.click(pulsante("Annulla l'iscrizione"));
     expect(annulla).toHaveBeenCalledWith({ kind: "unpaid", credit: null, inTime: true });
   });
@@ -315,7 +315,7 @@ describe("gara a pagamento: il modulo di iscrizione", () => {
     expect(indietro).toHaveBeenCalledTimes(1);
     cleanup();
     await mostra(modulo({ mode: "full", reg: iscrizione({ status: "waiting", league: "collina" }), done: { outcome: "waiting", photosFailed: false } }));
-    expect(screen.getByText("Ti avvisiamo se si libera un posto: avrai 12 ore per prenderlo. Paghi solo se entri.")).toBeTruthy();
+    expect(screen.getByText("Ti avvisiamo se si libera un posto: avrai fino a 12 ore per prenderlo, mai oltre la chiusura delle iscrizioni. Paghi solo se entri.")).toBeTruthy();
     cleanup();
     await mostra(modulo({ reg: iscrizione({ status: "confirmed", league: "collina", myPriceCents: 0 }), done: { outcome: "confirmed", photosFailed: true } }));
     expect(screen.getByText("Sei dentro, elenab!")).toBeTruthy();

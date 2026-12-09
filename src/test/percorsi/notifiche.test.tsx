@@ -44,7 +44,7 @@ describe("campanella", () => {
     expect(messaggio.textContent).toContain("Non letta");
     expect(messaggio.getAttribute("href")).toBe(`/app/events/${GARA}`);
     expect(screen.getByRole("link", { name: /Risultati pubblicati: Night 10K/ }).getAttribute("href")).toBe(`/app/events/${GARA}/result`);
-    expect(screen.getByRole("link", { name: /Si è liberato un posto in Night 10K: hai 12 ore/ }).getAttribute("href")).toBe(`/app/events/${GARA}`);
+    expect(screen.getByRole("link", { name: /Si è liberato un posto in Night 10K: hai fino a 12 ore/ }).getAttribute("href")).toBe(`/app/events/${GARA}`);
     expect(screen.getByRole("link", { name: /Hai raggiunto una nuova Tappa/ }).getAttribute("href")).toBe("/app/stage");
     expect(screen.getByRole("link", { name: /marcot ha iniziato a seguirti/ }).getAttribute("href")).toBe("/app/athletes/u2");
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
@@ -95,7 +95,7 @@ describe("campanella", () => {
     expect(screen.getByText("Messaggio da PEAQ").closest("a")).toBeNull();
     expect(screen.getByText("Grazie a tutti.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /^Risultati pubblicati/ }).getAttribute("href")).toBe("/app/races");
-    expect(screen.getByRole("link", { name: /Si è liberato un posto in una gara: hai 12 ore/ }).getAttribute("href")).toBe("/app/races");
+    expect(screen.getByRole("link", { name: /Si è liberato un posto in una gara: hai fino a 12 ore/ }).getAttribute("href")).toBe("/app/races");
   });
 });
 

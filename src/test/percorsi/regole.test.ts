@@ -103,8 +103,8 @@ describe("le guide dicono le regole di docs/01-prodotto-e-regole.md", () => {
   });
 
   it("i tempi promessi: 12 ore per un posto offerto, lobby da 24 ore prima, messaggi di 500 caratteri", () => {
-    expect(appDict.it.reg.waitBody).toContain("avrai 12 ore per prenderlo");
-    expect(appDict.it.inbox.offer).toContain("hai 12 ore");
+    expect(appDict.it.reg.waitBody).toContain("avrai fino a 12 ore per prenderlo, mai oltre la chiusura delle iscrizioni");
+    expect(appDict.it.inbox.offer).toContain("hai fino a 12 ore");
     expect(appDict.it.lobby.opensTbd).toBe("La lobby apre 24 ore prima del via");
     expect(appDict.it.lobby.errors.tooLong).toContain("500 caratteri");
   });
