@@ -255,13 +255,19 @@ function ClubCard({ club, groups }: { club: RaceClub; groups: RaceGroup[] | unde
 function Podium({ group }: { group: RaceGroup }) {
   const { t, lang } = useAppLang();
   const [a, b, c] = podiumOf(group);
-  if (!a && !b && !c) return null;
+  if (!a.length && !b.length && !c.length) return null;
   // Drawn 2-1-3 like a podium: a plain list (not numbered by the screen reader), each name with its place in words.
-  const step = (r: RaceRow | undefined, place: 1 | 2 | 3) => (
+  // Athletes tied share their step (1, 2, 2, 4: two on the second step, the third stays empty); at most two faces drawn.
+  const step = (rs: RaceRow[], place: 1 | 2 | 3) => (
     <li key={place} className="flex min-w-0 flex-1 flex-col items-center">
-      {r && <>
-        <span className={cn("flex items-center justify-center rounded-full font-medium", place === 1 ? "size-14 border-2 border-[#f5b800] bg-[#fff6d6]" : "size-12 bg-muted")} aria-hidden>{initials(r.username)}</span>
-        <span className="mt-1.5 w-full truncate text-center text-[0.9375rem] font-medium"><span className="sr-only">{fmt(t.res.podiumPlace, { n: ordinal(place, lang) })}: </span>{r.me ? t.rank.you : r.username}</span>
+      {rs.length > 0 && <>
+        <span className="flex" aria-hidden>
+          {rs.slice(0, 2).map((r, i) => <span key={r.userId} className={cn("flex items-center justify-center rounded-full font-medium ring-2 ring-background", i > 0 && "-ml-3", place === 1 ? "size-14 border-2 border-[#f5b800] bg-[#fff6d6]" : "size-12 bg-muted")}>{initials(r.username)}</span>)}
+        </span>
+        <span className="mt-1.5 w-full text-center text-[0.9375rem] font-medium">
+          <span className="sr-only">{fmt(t.res.podiumPlace, { n: ordinal(place, lang) })}: {rs.map((r) => (r.me ? t.rank.you : r.username)).join(", ")}</span>
+          {rs.map((r) => <span key={r.userId} aria-hidden className="block truncate">{r.me ? t.rank.you : r.username}</span>)}
+        </span>
       </>}
       <span aria-hidden className={cn("mt-2 flex w-full items-center justify-center rounded-t-xl text-xl font-medium text-black", place === 1 ? "h-[4.5rem] bg-[#f5b800]" : place === 2 ? "h-[3.25rem] bg-[#d5d9e0]" : "h-9 bg-[#dfa06b]")}>{place}</span>
     </li>

@@ -356,7 +356,7 @@ describe("gara pilota · il giorno dopo", () => {
     // Una sola partenza: niente filtri per partenza.
     expect(screen.queryByRole("group", { name: "Filtra per partenza" })).toBeNull();
     expect(screen.getByText("elenab (tu)").closest("li")!.textContent).toMatch(/^3elenab \(tu\)#999 · Collina\+55$/);
-    expect(screen.getByText("1 atleta non compare: ha il profilo non pubblico.")).toBeTruthy();
+    expect(screen.getByText("Un altro atleta in classifica non è visibile.")).toBeTruthy();
     expect(screen.queryAllByText(/^\d{1,2}:\d{2}(:\d{2})?$/)).toEqual([]);
     // Nella pilota non conta l'ordine d'arrivo della staffetta ma il tempo del proprio giro (docs/05).
     expect(screen.queryByText(/Conta l'ordine d'arrivo/)).toBeNull();

@@ -33,6 +33,29 @@ describe("stageAfterRace", () => {
   it("is nothing without a stored Stage", () => {
     expect(stageAfterRace([first], first, null)).toBeNull();
   });
+  // P04: XP from invites. The database saves the XP I had before the race (details → before → xp, docs/sql/29).
+  it("starts from the XP saved before the race, which include earlier invites: no false «new Stage»", () => {
+    // 200 XP from two invites (Stage 2 already), then the first race with 225: 425 is still Stage 2.
+    const race = { xp: 225, publishedAt: "2027-02-01T08:00:00Z" };
+    expect(stageAfterRace([race], race, 2, { xpBefore: 200 })).toEqual({ stage: 2, up: false, progress: { have: 225, need: 250 } });
+    // A later race: the 100 XP of an invite between the two races count too (the results alone would say 225 + 120 = 345).
+    const second = { xp: 120, publishedAt: "2027-03-01T08:00:00Z" };
+    expect(stageAfterRace([race, second], second, 2, { xpBefore: 325 })).toEqual({ stage: 2, up: false, progress: { have: 245, need: 250 } });
+  });
+  it("counts the invite rewarded in the same publication when my XP changed last in it (the pilot: p10 invited p17)", () => {
+    const race = { xp: 225, publishedAt: "2027-02-01T08:00:00.123456+00:00" };
+    // The database: stage_after 2 from 0 + 225; my XP now 325, changed in the same publication.
+    expect(stageAfterRace([race], race, 2, { xpBefore: 0, now: { xp: 325, updatedAt: "2027-02-01T08:00:00.123456+00:00" } }))
+      .toEqual({ stage: 2, up: true, progress: { have: 125, need: 250 } });
+    // Three friends invited in the same race: 525 XP = Stage 3, as the «Nuova Tappa 3» notice says.
+    expect(stageAfterRace([race], race, 2, { xpBefore: 0, now: { xp: 525, updatedAt: "2027-02-01T08:00:00.123456+00:00" } }))
+      .toEqual({ stage: 3, up: true, progress: { have: 75, need: 300 } });
+  });
+  it("ignores my XP now when they changed later (another publication, a correction)", () => {
+    const race = { xp: 225, publishedAt: "2027-02-01T08:00:00Z" };
+    expect(stageAfterRace([race], race, 2, { xpBefore: 0, now: { xp: 325, updatedAt: "2027-02-20T10:00:00Z" } }))
+      .toEqual({ stage: 2, up: true, progress: { have: 25, need: 250 } });
+  });
 });
 
 describe("toMyResult", () => {
@@ -44,6 +67,14 @@ describe("toMyResult", () => {
     expect([r.status, r.sport, r.place, r.classified, r.ratingBefore, r.ratingAfter, r.leagueBefore, r.leagueAfter, r.rated, r.move, r.xp]).toEqual(["finished", "run", 1, 23, 300, 365, "collina", "passo", true, "up", 547]);
     expect(r.xpLines.map((l) => l.k)).toEqual(["finished", "km", "podium", "rating", "first_race", "promotion"]);
     expect(r.stage).toEqual({ stage: 3, up: true, progress: { have: 97, need: 300 } });
+  });
+  it("reads the XP saved before the race and my XP now for the Stage (P04)", () => {
+    const at = "2027-02-01T08:00:00Z";
+    const r = toMyResult([row({ xp_earned: 225, published_at: at, details: { stage_after: 2, before: { xp: 0 } } })], "ev", { xp: 325, updatedAt: at })!;
+    expect(r.stage).toEqual({ stage: 2, up: true, progress: { have: 125, need: 250 } });
+    // Without my XP now: the race alone, from the XP saved before it.
+    expect(toMyResult([row({ xp_earned: 225, published_at: at, details: { stage_after: 2, before: { xp: 200 } } })], "ev")!.stage)
+      .toEqual({ stage: 2, up: false, progress: { have: 225, need: 250 } });
   });
   it("sees a relegation, and no league change when the league stays", () => {
     expect(toMyResult([row({ league_before: "cresta", league_after: "passo" })], "ev")!.move).toBe("down");
@@ -79,9 +110,15 @@ describe("toRaceGroups", () => {
   it("finds my start, its podium and how many athletes I can't see", () => {
     const mine = myGroup(groups)!;
     expect(mine.key).toBe("2");
-    expect(podiumOf(mine).map((r) => r?.username)).toEqual(["anna", "carla", undefined]);
+    expect(podiumOf(mine).map((step) => step.map((r) => r.username))).toEqual([["anna"], ["carla"], []]);
     expect(hiddenIn(mine)).toBe(1);
     expect(hiddenIn(groups[0]!)).toBe(0);
+  });
+  it("puts everyone tied on the same step of the podium: places 1, 2, 2, 4 give two second and no third (P36)", () => {
+    const tie = myGroup(toRaceGroups([db("anna", 1, { is_me: true }), db("bea", 2), db("carla", 2), db("dario", 4)]))!;
+    expect(podiumOf(tie).map((step) => step.map((r) => r.username))).toEqual([["anna"], ["bea", "carla"], []]);
+    const first = myGroup(toRaceGroups([db("anna", 1, { is_me: true }), db("bea", 1), db("carla", 3)]))!;
+    expect(podiumOf(first).map((step) => step.map((r) => r.username))).toEqual([["anna", "bea"], [], ["carla"]]);
   });
   it("is one group for a race without starts", () => {
     const one = toRaceGroups([db("anna", 1, { wave_number: null, wave_leagues: null, classified: null })]);

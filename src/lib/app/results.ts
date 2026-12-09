@@ -48,25 +48,44 @@ export function stageForXp(totalXp: number): { stage: number; have: number; need
   return { stage, have: rest, need: xpForNextStage(stage) };
 }
 
+/** My XP now (`athlete_progression`): `updatedAt` is when they last changed. */
+export type XpNow = { xp: number; updatedAt: string | null };
+
 /**
- * The Stage after one of my races. The database stores the Stage reached (`details.stage_after`) but not the XP I had
- * then: they are the sum of the XP of my results published up to that race. When the sum does not give the stored
- * Stage (XP from somewhere else, an old result gone) only the Stage is shown, without "new Stage" and without progress.
+ * The Stage after one of my races. The XP I had before it are the ones the database saved when it published the race
+ * (`details.before.xp`, docs/sql/29): they include the XP of earlier invites. Results published before block 29 don't
+ * have them: then they are the sum of my results published before that race.
+ * An invite rewarded by the same publication (who I invited finished their first race in it, docs/sql/29) adds its XP
+ * after the race was worked out, so neither `before.xp` nor `details.stage_after` count it. My XP now (`now`) do: when
+ * they last changed in the very publication of this race (same moment, the database's now() of that transaction),
+ * they are my XP right after it, invites included, and they win.
+ * Otherwise, when the XP don't give the stored Stage (an old result gone, a correction) only the Stage is shown,
+ * without "new Stage" and without progress.
  */
-export function stageAfterRace(mine: { xp: number; publishedAt: string | null }[], race: { xp: number; publishedAt: string | null }, stageAfter: number | null): StageInfo | null {
+export function stageAfterRace(mine: { xp: number; publishedAt: string | null }[], race: { xp: number; publishedAt: string | null }, stageAfter: number | null,
+  more: { xpBefore?: number | null | undefined; now?: XpNow | null | undefined } = {}): StageInfo | null {
   if (stageAfter == null || stageAfter < 1) return null;
-  const total = mine.filter((r) => time(r.publishedAt) <= time(race.publishedAt)).reduce((s, r) => s + r.xp, 0);
-  const now = stageForXp(total);
-  if (!race.publishedAt || now.stage !== stageAfter) return { stage: stageAfter, up: false, progress: null };
-  return { stage: stageAfter, up: stageForXp(total - race.xp).stage < stageAfter, progress: { have: now.have, need: now.need } };
+  const before = typeof more.xpBefore === "number" && more.xpBefore >= 0 ? more.xpBefore
+    : mine.filter((r) => time(r.publishedAt) < time(race.publishedAt)).reduce((s, r) => s + r.xp, 0);
+  let total = before + race.xp;
+  const at = time(race.publishedAt);
+  const samePublication = !!more.now && at > 0 && time(more.now.updatedAt) === at;
+  if (samePublication && more.now!.xp > total) total = more.now!.xp;
+  const after = stageForXp(total);
+  if (!race.publishedAt || (!samePublication && after.stage !== stageAfter)) return { stage: stageAfter, up: false, progress: null };
+  return { stage: after.stage, up: stageForXp(before).stage < after.stage, progress: { have: after.have, need: after.need } };
 }
 
-/** My result in one race, from my published rows of `results` (all of them: the earlier ones give the XP I had). Null when it is not out. */
-export function toMyResult(all: MyResultRow[], eventId: string): MyRaceResult | null {
+/**
+ * My result in one race, from my published rows of `results` (all of them: the earlier ones give the XP I had before
+ * block 29) and my XP now (for the invites rewarded in the same publication). Null when it is not out.
+ */
+export function toMyResult(all: MyResultRow[], eventId: string, now?: XpNow | null): MyRaceResult | null {
   const r = all.find((x) => x.event_id === eventId);
   if (!r) return null;
-  // `details` is free JSON written by admin_publish_results (docs/sql/11): every field is checked before use.
-  const d = (r.details && typeof r.details === "object" ? r.details : {}) as { rated?: unknown; classified?: unknown; xp_lines?: unknown; stage_after?: unknown };
+  // `details` is free JSON written by admin_publish_results (docs/sql/11 and 29): every field is checked before use.
+  const d = (r.details && typeof r.details === "object" ? r.details : {}) as { rated?: unknown; classified?: unknown; xp_lines?: unknown; stage_after?: unknown; before?: unknown };
+  const xpBefore = d.before && typeof d.before === "object" ? (d.before as { xp?: unknown }).xp : undefined;
   const lines = (Array.isArray(d.xp_lines) ? d.xp_lines : []).filter((l): l is XpLine => !!l && XP_KEYS.includes((l as XpLine).k) && typeof (l as XpLine).xp === "number");
   const before = asLeague(r.league_before), after = asLeague(r.league_after);
   const step = before && after ? LEAGUES.indexOf(after) - LEAGUES.indexOf(before) : 0;
@@ -78,7 +97,8 @@ export function toMyResult(all: MyResultRow[], eventId: string): MyRaceResult | 
     ratingBefore: r.rating_before, ratingAfter: r.rating_after, leagueBefore: before, leagueAfter: after,
     rated: d.rated === true, move: step > 0 ? "up" : step < 0 ? "down" : null,
     xp, xpLines: lines, publishedAt: r.published_at,
-    stage: stageAfterRace(all.map((x) => ({ xp: x.xp_earned ?? 0, publishedAt: x.published_at })), { xp, publishedAt: r.published_at }, typeof d.stage_after === "number" ? d.stage_after : null),
+    stage: stageAfterRace(all.map((x) => ({ xp: x.xp_earned ?? 0, publishedAt: x.published_at })), { xp, publishedAt: r.published_at }, typeof d.stage_after === "number" ? d.stage_after : null,
+      { xpBefore: typeof xpBefore === "number" ? xpBefore : null, now }),
   };
 }
 
@@ -107,9 +127,12 @@ export function toRaceGroups(list: RankingRowDb[]): RaceGroup[] {
 }
 /** The group I raced in, if I am in the ranking. */
 export const myGroup = (groups: RaceGroup[]): RaceGroup | undefined => groups.find((g) => g.rows.some((r) => r.me));
-/** First, second and third of a group (undefined where the athlete can't be shown, or the place was not given). */
-export const podiumOf = (g: RaceGroup): [RaceRow | undefined, RaceRow | undefined, RaceRow | undefined] => [1, 2, 3].map((p) => g.rows.find((r) => r.place === p)) as [RaceRow | undefined, RaceRow | undefined, RaceRow | undefined];
-/** Classified athletes of a group that the viewer can't see (profile not public, or a block). */
+/**
+ * First, second and third of a group: everyone with that place, because a tie keeps the same place (1, 2, 2, 4: two
+ * second and no third, as the database gives the podium XP). Empty where nobody has that place or the athlete can't be shown.
+ */
+export const podiumOf = (g: RaceGroup): [RaceRow[], RaceRow[], RaceRow[]] => [1, 2, 3].map((p) => g.rows.filter((r) => r.place === p)) as [RaceRow[], RaceRow[], RaceRow[]];
+/** Classified athletes of a group that the viewer can't see (profile not public, a block, a suspension, an account deleted). */
 export const hiddenIn = (g: RaceGroup) => (g.classified != null ? Math.max(0, g.classified - g.rows.length) : 0);
 
 /** What `event_my_club` answers (docs/sql/26). */
@@ -169,11 +192,19 @@ export const leagueChangeSeen = (eventId: string) => { try { return localStorage
 export const markLeagueChangeSeen = (eventId: string) => { try { localStorage.setItem(seenKey(eventId), "1"); } catch { /* private mode: it shows again next time */ } };
 
 export const resultsService = {
-  /** My published result in a race, with the XP lines and the Stage; null while results are not out. */
+  /**
+   * My published result in a race, with the XP lines and the Stage; null while results are not out. My XP now (the same
+   * row the Stage page reads) only fix the Stage when an invite was rewarded in the same publication: if they can't be
+   * read the result is shown all the same.
+   */
   async mine(eventId: string, userId: string): Promise<MyRaceResult | null> {
-    const { data, error } = await supabase.from("results").select(MY_COLUMNS).eq("user_id", userId).eq("state", "published");
-    if (error) throw error;
-    return toMyResult((data ?? []) as MyResultRow[], eventId);
+    const [res, prog] = await Promise.all([
+      supabase.from("results").select(MY_COLUMNS).eq("user_id", userId).eq("state", "published"),
+      supabase.from("athlete_progression").select("xp, updated_at").eq("user_id", userId).maybeSingle(),
+    ]);
+    if (res.error) throw res.error;
+    const p = prog.error ? null : (prog.data as { xp: number | null; updated_at: string | null } | null);
+    return toMyResult((res.data ?? []) as MyResultRow[], eventId, p && typeof p.xp === "number" ? { xp: p.xp, updatedAt: p.updated_at } : null);
   },
   /** The ranking of a race with published results, start by start (empty until they are out). The cast goes away when the types are regenerated. */
   async ranking(eventId: string): Promise<RaceGroup[]> {

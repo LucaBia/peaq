@@ -79,7 +79,7 @@ describe("risultato della gara", () => {
     expect(screen.queryByText("assente")).toBeNull();
     expect(screen.getByText("Partenza Valle e Collina · 6 atleti")).toBeTruthy();
     // Sei classificati, cinque visibili: l'altra ha il profilo non pubblico.
-    expect(screen.getByText("1 atleta non compare: ha il profilo non pubblico.")).toBeTruthy();
+    expect(screen.getByText("Un altro atleta in classifica non è visibile.")).toBeTruthy();
   });
 
   it("scheda del club: nome, punti, compagni con il posto e «Classifica club»; senza tempi né posizione in città", async () => {
@@ -96,6 +96,17 @@ describe("risultato della gara", () => {
   it("senza club (o con il database non aggiornato) la scheda non c'è", async () => {
     await mostra(risultato(mio(), { club: null }));
     expect(screen.queryByText("Classifica club")).toBeNull();
+  });
+
+  it("pari merito sul podio: tutti e due sullo stesso gradino, il terzo resta vuoto (posti 1, 2, 2, 4)", async () => {
+    const pari = toRaceGroups([
+      riga({ user_id: "u1", username: "marcot", place: 1 }), riga({ user_id: "u2", username: "giuliar", place: 2 }),
+      riga({ user_id: "io", username: "elenab", place: 2, is_me: true }), riga({ user_id: "u4", username: "paolov", place: 4 }),
+    ]);
+    await mostra(risultato(mio({ place: 2 }), { groups: pari }));
+    const podio = screen.getByRole("heading", { name: "Podio" }).closest("section")!;
+    expect(podio.textContent).toContain("2° posto: Tu, giuliar");
+    expect(podio.textContent).not.toContain("3° posto");
   });
 
   it("primo posto: lo dice in grande", async () => {
@@ -209,7 +220,7 @@ describe("classifica della gara", () => {
     expect(screen.getByText("sarac").closest("li")!.textContent).toMatch(/^1sarac/);
     // In una partenza con meno di 5 classificati il rating non si muove: trattino al posto della variazione.
     expect(screen.getByText("sarac").closest("li")!.textContent).toMatch(/—$/);
-    expect(screen.getByText("2 atleti non compaiono: hanno il profilo non pubblico.")).toBeTruthy();
+    expect(screen.getByText("Altri 2 atleti in classifica non sono visibili.")).toBeTruthy();
     expect(screen.getByText("Conta l'ordine d'arrivo tra chi parte insieme. I tempi degli altri non si vedono.")).toBeTruthy();
   });
 
