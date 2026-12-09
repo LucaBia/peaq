@@ -4,7 +4,7 @@ Aggiornato al 9 dicembre 2026 (pomeriggio). Prima di implementare una di queste 
 
 ## Controllo del 9 dicembre (pomeriggio)
 
-25 agenti hanno controllato app, pannello, sito e database e fatto un giro nel browser. Ogni problema trovato è stato verificato da uno scettico. Risultato: 101 problemi segnalati, 82 confermati (19 medi, 63 piccoli, nessuno grave). Sono stati corretti nel codice, negli script **43** e **44** (eseguiti il 9 dicembre, prove a secco 57/57 e 56/56) e nello script **45** (da eseguire). Riepilogo completo in `Claude outputs/controllo-9-dicembre/` (solo su questo Mac).
+25 agenti hanno controllato app, pannello, sito e database e fatto un giro nel browser. Ogni problema trovato è stato verificato da uno scettico. Risultato: 101 problemi segnalati, 82 confermati (19 medi, 63 piccoli, nessuno grave). Sono stati corretti nel codice, negli script **43**, **44** e **45** (eseguiti il 9 dicembre, prove a secco 57/57, 56/56 e 28/28). Riepilogo completo in `Claude outputs/controllo-9-dicembre/` (solo su questo Mac).
 
 Decise da Giovanni il 9 dicembre:
 1. **Privacy e Termini** allineati alle decisioni già prese: il pettorale torna libero subito, le segnalazioni si guardano entro 48 ore, nome e cognome li vede solo l'organizzazione, nella Privacy ci sono gli interruttori veri, i dati della richiesta di tessera restano finché esiste l'account. Nuova versione **2026-12-09**: tutti riaccettano al prossimo accesso.
