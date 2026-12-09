@@ -218,6 +218,8 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
                       {isMe ? <span className="block text-xs">{fmt(tc.youLine, { league: m.league ? t.leagues[m.league] : tc.noRating })}</span>
                         : m.league ? <span className="block text-xs" style={{ color: LEAGUE_TEXT[m.league] }}>{t.leagues[m.league]}</span>
                         : <span className="block text-xs text-muted-foreground">{tc.noRating}</span>}
+                      {/* Script 43: only members with a rated race count for the club score; the others have no place yet. */}
+                      {m.rank == null && m.rating != null && <span className={cn("block text-xs", !lit && "text-muted-foreground")}>{tc.countsAfter}</span>}
                     </AthleteLink>
                     <span className="shrink-0 text-lg font-medium tabular-nums">{m.rating ?? "–"}</span>
                     {isCaptain && !isMe && <button type="button" onClick={() => { setError(null); setSheet({ k: "member", m }); }} aria-label={fmt(tc.memberMenu, { name: m.username })} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>}
