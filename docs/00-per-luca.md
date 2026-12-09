@@ -42,21 +42,24 @@ Non entra in questa prova, perché cambia rating e XP veri: la pubblicazione dei
 
 ## Poi: l'app per l'App Store
 
-Deciso il 30 novembre: niente Android; per la pilota basta il sito sul telefono. Come costruire l'app (involucro del sito o app nativa) lo decidi tu. Quello che c'è già e quello che manca, da verificare con le linee guida di Apple:
+Deciso il 30 novembre: niente Android; per la pilota basta il sito sul telefono. Come costruire l'app (involucro del sito o app nativa) lo decidi tu. La tabella è stata confrontata il 9 dicembre con le [App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) (tra parentesi il numero della regola). Le regole 4.8, 5.1.1 e 5.6.1 sono state lette in riassunto: rileggile prima di inviare l'app.
 
 | Tema | Oggi | Per l'App Store |
 |---|---|---|
 | Contratti con il database | Ogni scrittura passa da funzioni `security definer`; le tabelle danno ai client solo `select` | Si riusano uguali |
 | Testi | `src/lib/app/i18n.tsx`, italiano e inglese, separati dalla landing | Si riusano |
-| Accesso | Email e password, Apple, Google | «Accedi con Apple» c'è già (obbligatorio se c'è Google); aggiungere gli URL di ritorno dell'app in Supabase |
+| Accesso (4.8) | Email e password, Apple, Google | Con Google serve anche un accesso equivalente che rispetti la privacy: «Accedi con Apple» c'è già. Aggiungere gli URL di ritorno dell'app in Supabase |
+| Elimina account (5.1.1(v)) | Impostazioni › Elimina account, con scarico dei dati | Richiesto: c'è |
+| Contenuti degli utenti (1.2) | Segnala, blocca, nascondi; risposta entro 48 ore; sospensione dal pannello; contatto peaqrace@gmail.com | Richiesti segnalazione, blocco e contatto: ci sono. **Manca un filtro che fermi i contenuti offensivi prima della pubblicazione** (chat, post e nomi dei club): oggi la moderazione è solo dopo |
+| Pagamenti (3.1.3(e)) | Link esterno (Stripe Payment Links), «pagato» segnato da un admin | L'iscrizione a una gara dal vivo è un servizio fuori dall'app: niente acquisti in-app. La via più sicura è pagare dentro l'app (Apple Pay o carta); un link verso una pagina esterna va verificato con Apple. Collegare il webhook di Stripe |
+| Involucro di un sito (4.2) | Sito in React | Un'app che è solo il sito in una vista web rischia il rifiuto: servono funzioni da app (notifiche, fotocamera per il QR, pagamento nativo) |
+| Notifiche (4.5.4) | Solo dentro l'app; preferenze già salvate in `notification_preferences` | Push (APNs): l'app deve funzionare anche senza; quelle promozionali solo con un sì esplicito e un modo per spegnerle (gli interruttori ci sono già) |
+| Check-in | QR mostrato dall'atleta; lo staff su iPhone cerca per nome o pettorale | Lettura del QR con la fotocamera, con il testo che spiega perché si chiede il permesso (5.1.1(ii)); funzionamento senza rete (richiesta di Giovanni) |
+| Privacy (5.1.1(i), 2.3) | Informativa e Termini in `docs/legale/`, raggiungibili dall'app, ancora da far vedere all'avvocato | Link all'informativa anche in App Store Connect; etichette privacy compilate in modo fedele |
+| Età (2.3.6) | 18 anni compiuti, controllati alla registrazione | Rispondere con sincerità al questionario sull'età; immagini e testi della scheda adatti a tutti (2.3.8) |
+| Revisione (2.1) | — | Un account dimostrativo già registrato per chi fa la revisione, con una gara di prova visibile |
+| «Vota PEAQ» (5.6.1) | Non c'è | Solo con la finestra di sistema di Apple, mai obbligatoria |
 | Link | `/confirm?next=…` (email), `/club/…` (inviti), pagine delle gare | Link universali verso l'app |
-| Elimina account | Impostazioni › Elimina account, con scarico dei dati | Richiesto da Apple: c'è |
-| Contenuti degli utenti | Segnala, blocca, nascondi; risposta entro 48 ore; sospensione dal pannello | Richiesto da Apple: c'è |
-| Pagamenti | Link esterno (Stripe Payment Links), «pagato» segnato da un admin | Iscrizione a un evento dal vivo: fuori dagli acquisti in-app (da verificare); collegare il webhook di Stripe |
-| Notifiche | Solo dentro l'app; preferenze già salvate in `notification_preferences` | Push (APNs) e «ore di silenzio» |
-| Check-in | QR mostrato dall'atleta; lo staff su iPhone cerca per nome o pettorale | Lettura del QR con la fotocamera; funzionamento senza rete (richiesta di Giovanni) |
-| Privacy | Informativa e Termini in `docs/legale/`, ancora da far vedere all'avvocato | Etichette privacy di App Store Connect; età 18+ |
-| Altro | — | «Vota PEAQ»; un sito in un involucro senza funzioni native rischia il rifiuto (linea guida 4.2) |
 
 ## Database
 
