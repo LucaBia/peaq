@@ -300,6 +300,14 @@ const it = {
     logout: "Esci", logoutTitle: "Uscire da PEAQ?", logoutSub: "Puoi rientrare quando vuoi con email, Google o Apple.", cancel: "Annulla",
     delete: "Elimina account", deleteTitle: "Eliminare l'account?", deleteBody: "Profilo, pettorale e rating saranno eliminati per sempre. I risultati delle gare restano, senza il tuo nome. Non si può annullare.", deleteKeep: "Tieni il mio account",
     deleteAdmin: "Sei admin: prima va tolto il ruolo, poi potrai eliminare l'account.",
+    // Gare in programma e rimborsi in sospeso fermano l'eliminazione (docs/sql/35, scelta 8 del 9 dicembre).
+    deleteBlock: {
+      title: "Prima annulla le tue iscrizioni", list: "Gare da annullare", button: "Prima annulla le iscrizioni",
+      body: "Hai ancora delle gare in programma: apri ognuna e annulla l'iscrizione (o esci dalla lista d'attesa). Poi potrai eliminare l'account.",
+      hidden: "Hai ancora un'iscrizione a una gara in programma che qui non compare, per esempio una gara ritirata. Scrivi a {email}: ti aiutiamo ad annullarla.",
+      refundTitle: "C'è ancora un rimborso da fare", refundButton: "Aspetta il rimborso",
+      refundBody: "PEAQ deve ancora restituirti una quota. Potrai eliminare l'account dopo il rimborso: senza l'account non sapremmo a chi mandarlo. Per domande scrivi a {email}.",
+    },
     documents: "Documenti", documentsSub: "Alcune gare richiedono certificato medico e tessera sportiva.", docReviewed: "Questo documento è già stato controllato: non si può più rimuovere.",
     notifications: "Notifiche", notif: { newEvents: "Nuove gare del tuo livello", lobby: "Apertura lobby e promemoria gare", results: "Risultati e rating", newFollowers: "Nuovi follower", rankPasses: "Sorpassi in classifica", friends: "Amici iscritti a una gara", weekly: "Riepilogo del lunedì", news: "Novità e offerte PEAQ", inApp: "«Risultati e rating» e «Nuovi follower» valgono già per le notifiche dentro l'app." },
     password: "Cambia password", pwSent: "Email inviata. Apri il link per scegliere la nuova password.",
@@ -1433,6 +1441,13 @@ const en: AppDict = {
     logout: "Log out", logoutTitle: "Log out of PEAQ?", logoutSub: "You can log back in anytime with your email, Google or Apple.", cancel: "Cancel",
     delete: "Delete account", deleteTitle: "Delete your account?", deleteBody: "Your profile, bib and rating will be deleted for good. Your race results stay, without your name. This can't be undone.", deleteKeep: "Keep my account",
     deleteAdmin: "You are an admin: the role has to be removed first, then you can delete the account.",
+    deleteBlock: {
+      title: "Cancel your signups first", list: "Races to cancel", button: "Cancel your signups first",
+      body: "You still have races coming up: open each one and cancel your signup (or leave the waiting list). Then you can delete your account.",
+      hidden: "You're still signed up for an upcoming race that doesn't show here, for example a race that was withdrawn. Write to {email}: we'll help you cancel it.",
+      refundTitle: "A refund is still open", refundButton: "Wait for the refund",
+      refundBody: "PEAQ still owes you a refund. You can delete your account once it's done: without the account we wouldn't know who to send it to. Questions? Write to {email}.",
+    },
     documents: "Documents", documentsSub: "Some races require a medical certificate and a sports membership card.", docReviewed: "This document has already been reviewed: it can no longer be removed.",
     notifications: "Notifications", notif: { newEvents: "New races at your level", lobby: "Lobby open and race reminders", results: "Results and rating", newFollowers: "New followers", rankPasses: "Ranking overtakes", friends: "Friends signing up for a race", weekly: "Monday recap", news: "PEAQ news and offers", inApp: "“Results and rating” and “New followers” already apply to the notifications inside the app." },
     password: "Change password", pwSent: "Email sent. Open the link to choose your new password.",

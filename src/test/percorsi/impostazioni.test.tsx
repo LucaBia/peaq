@@ -1,11 +1,11 @@
 import type { ComponentType } from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InviteScreen } from "@/components/app/Account";
 import { Route as RottaPrivacy } from "@/routes/_authenticated/app.privacy";
 import { Route as RottaImpostazioni } from "@/routes/_authenticated/app.settings";
-import { mostraPagina } from "@/test/aiuti";
+import { mostraPagina, tra } from "@/test/aiuti";
 import { azzeraDb, cartella, chiamate, erroreDb, fileRimossi, funzioniChiamate, quandoRpc, senzaConnessione, tabella } from "@/test/dbFinto";
 import { azzeraRotta, rotta } from "@/test/routerFinto";
 
@@ -83,6 +83,143 @@ describe("impostazioni · elimina account", () => {
     expect(await screen.findByRole("heading", { name: "Uscire da PEAQ?" })).toBeTruthy();
     fireEvent.click(pulsante("Esci"));
     await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/welcome", replace: true }]));
+  });
+});
+
+/**
+ * Prima di eliminare l'account si annullano le iscrizioni alle gare in programma, con le regole di sempre, e si aspetta
+ * il rimborso in sospeso (scelta 8 del 9 dicembre, docs/sql/35). L'app lo dice prima; il database lo controlla di nuovo.
+ */
+describe("impostazioni · elimina account con gare in programma", () => {
+  /** Una gara pubblicata come la legge «Le mie gare» (le colonne che servono). */
+  const gara = (id: string, title: string, over: Record<string, unknown> = {}) => ({
+    id, title, status: "published", discipline: "run", starts_at: tra(24 * 10), date_tbd: false, location: "Milano", capacity: 60,
+    image_path: null, invite_only: false, price_cents: 1000, format: "classic", signup_mode: "register", signup_open: true, ...over,
+  });
+  const iscrizione = (event_id: string, status: string) => ({ event_id, status, offered_until: null });
+  const apriFoglio = async () => { fireEvent.click(await screen.findByRole("button", { name: "Elimina account" })); };
+
+  it("con gare in programma lo dice prima di eliminare: ogni gara con il suo link, e il pulsante spento dice cosa manca", async () => {
+    cartella("io", ["medical_certificate-1.pdf"]);
+    tabella("events", [
+      gara("g1", "Night 10K", { starts_at: tra(24 * 10) }),
+      gara("g2", "Gravel Crit", { starts_at: tra(24 * 20) }),
+      // Data da definire: la data scritta è solo indicativa, la gara è comunque in programma.
+      gara("g3", "Corsa d'inverno", { date_tbd: true, starts_at: tra(-24 * 30), signup_mode: "choose_league", price_cents: 0 }),
+      gara("g4", "Corsa di ieri", { starts_at: tra(-24) }),
+    ]);
+    tabella("registrations", [iscrizione("g1", "pending_payment"), iscrizione("g2", "waiting"), iscrizione("g3", "confirmed"), iscrizione("g4", "confirmed")]);
+    mostraPagina(<Impostazioni />);
+    await apriFoglio();
+
+    expect((await screen.findByText("Prima annulla le tue iscrizioni")).parentElement!.textContent).toContain("apri ognuna e annulla l'iscrizione (o esci dalla lista d'attesa)");
+    const gare = within(screen.getByRole("list", { name: "Gare da annullare" })).getAllByRole("link");
+    expect(gare.map((a) => a.getAttribute("href"))).toEqual(["/app/events/g1", "/app/events/g2", "/app/events/g3"]);
+    expect(gare.map((a) => a.textContent)).toEqual([expect.stringMatching(/^Night 10K.* · Da pagare$/), expect.stringMatching(/^Gravel Crit.* · In lista d'attesa$/), "Corsa d'invernoData da definire · Confermato"]);
+    // La gara di ieri non conta: dopo il via l'iscrizione non si annulla più.
+    expect(screen.queryByText("Corsa di ieri")).toBeNull();
+    // Nessuna promessa di rimborso: le regole le dice la pagina della gara quando si annulla.
+    expect(screen.queryByText(/rimbors/)).toBeNull();
+
+    const spento = pulsante("Prima annulla le iscrizioni");
+    expect(spento).toBeDisabled();
+    fireEvent.click(spento);
+    expect(funzioniChiamate()).toEqual([]);
+    expect(fileRimossi()).toEqual([]);
+  });
+
+  it("annullate le iscrizioni, la volta dopo l'account si elimina", async () => {
+    tabella("events", [gara("g1", "Night 10K")]);
+    tabella("registrations", [iscrizione("g1", "confirmed")]);
+    quandoRpc("forget_my_documents", null);
+    quandoRpc("delete_my_account", null);
+    mostraPagina(<Impostazioni />);
+    await apriFoglio();
+    expect(await screen.findByRole("button", { name: "Prima annulla le iscrizioni" })).toBeDisabled();
+    fireEvent.click(pulsante("Tieni il mio account"));
+
+    // L'atleta annulla dalla pagina della gara, poi torna qui.
+    tabella("registrations", [iscrizione("g1", "cancelled_by_user")]);
+    await apriFoglio();
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/welcome", replace: true }]));
+    expect(funzioniChiamate()).toEqual(["forget_my_documents", "delete_my_account"]);
+  });
+
+  it("una gara già partita non ferma l'eliminazione, anche senza risultati", async () => {
+    tabella("events", [gara("g4", "Corsa di ieri", { starts_at: tra(-24) })]);
+    tabella("registrations", [iscrizione("g4", "confirmed")]);
+    quandoRpc("forget_my_documents", null);
+    quandoRpc("delete_my_account", null);
+    mostraPagina(<Impostazioni />);
+    await apriFoglio();
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/welcome", replace: true }]));
+    expect(funzioniChiamate()).toEqual(["forget_my_documents", "delete_my_account"]);
+  });
+
+  it("se il database risponde che c'è ancora una gara che qui non si vede, lo dice, spiega a chi scrivere e non tocca niente", async () => {
+    cartella("io", ["medical_certificate-1.pdf"]);
+    // Per esempio una gara ritirata dal pannello: l'atleta non la legge più, il database sì (docs/sql/35).
+    quandoRpc("forget_my_documents", erroreDb("future_registrations"));
+    quandoRpc("delete_my_account", null);
+    mostraPagina(<Impostazioni />);
+    await apriFoglio();
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+
+    expect((await screen.findByText(/che qui non compare/)).textContent).toMatch(/^Prima annulla le tue iscrizioni.*Scrivi a peaqrace@gmail\.com/);
+    expect(pulsante("Prima annulla le iscrizioni")).toBeDisabled();
+    expect(funzioniChiamate()).toEqual(["forget_my_documents"]);
+    expect(fileRimossi()).toEqual([]);
+    expect(rotta.navigazioni).toEqual([]);
+  });
+
+  it("se un'iscrizione arriva da un altro telefono mentre il foglio è aperto, il controllo prima di eliminare la trova", async () => {
+    tabella("events", [gara("g1", "Night 10K")]);
+    quandoRpc("forget_my_documents", null);
+    quandoRpc("delete_my_account", null);
+    mostraPagina(<Impostazioni />);
+    await apriFoglio();
+    const elimina = await screen.findByRole("button", { name: "Elimina account" });
+    tabella("registrations", [iscrizione("g1", "offered")]);
+    fireEvent.click(elimina);
+
+    const gare = within(await screen.findByRole("list", { name: "Gare da annullare" })).getAllByRole("link");
+    expect(gare.map((a) => a.textContent)).toEqual([expect.stringMatching(/^Night 10K.* · Posto offerto$/)]);
+    expect(pulsante("Prima annulla le iscrizioni")).toBeDisabled();
+    expect(funzioniChiamate()).toEqual([]);
+  });
+
+  it("con un rimborso ancora da fare aspetta: lo spiega e il pulsante lo dice", async () => {
+    tabella("payments", [{ user_id: "io", status: "to_refund" }]);
+    mostraPagina(<Impostazioni />);
+    await apriFoglio();
+    expect((await screen.findByText("C'è ancora un rimborso da fare")).parentElement!.textContent).toContain("senza l'account non sapremmo a chi mandarlo");
+    expect(pulsante("Aspetta il rimborso")).toBeDisabled();
+    expect(funzioniChiamate()).toEqual([]);
+  });
+
+  it("se il database risponde che c'è un rimborso da fare, dice lo stesso", async () => {
+    quandoRpc("forget_my_documents", erroreDb("refund_pending"));
+    mostraPagina(<Impostazioni />);
+    await apriFoglio();
+    fireEvent.click(await screen.findByRole("button", { name: "Elimina account" }));
+    expect(await screen.findByRole("button", { name: "Aspetta il rimborso" })).toBeDisabled();
+    expect(screen.getByText("C'è ancora un rimborso da fare")).toBeTruthy();
+    expect(funzioniChiamate()).toEqual(["forget_my_documents"]);
+  });
+
+  it("se il controllo non si legge, non elimina niente: dice l'errore", async () => {
+    quandoRpc("forget_my_documents", null);
+    quandoRpc("delete_my_account", null);
+    mostraPagina(<Impostazioni />);
+    await apriFoglio();
+    const elimina = await screen.findByRole("button", { name: "Elimina account" });
+    senzaConnessione();
+    fireEvent.click(elimina);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/^Connessione assente o errore del server/);
+    expect(funzioniChiamate()).toEqual([]);
+    expect(rotta.navigazioni).toEqual([]);
   });
 });
 
