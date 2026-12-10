@@ -93,3 +93,24 @@ Non raccolti: posizione, contatti della rubrica, cronologia di navigazione, dati
 4. **Pagamenti (3.1)**: nessun testo che inviti a pagare fuori dall'app per contenuti digitali; l'iscrizione è un servizio dal vivo.
 5. **Permessi (5.1.1)**: chiedere fotocamera e notifiche solo quando servono, con un testo che spiega perché.
 6. **Privacy (5.1.1)**: link all'informativa raggiungibile dall'app e dalla scheda; etichette fedeli a quello che l'app fa.
+
+## Regole di Apple, punto per punto
+
+Confrontata il 9 dicembre 2026 con le [App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) (tra parentesi il numero della regola). Le regole 4.8, 5.1.1 e 5.6.1 sono state lette in riassunto: vanno rilette prima di inviare l'app.
+
+| Tema | Oggi | Per l'App Store |
+|---|---|---|
+| Contratti con il database | Ogni scrittura passa da funzioni `security definer`; le tabelle danno ai client solo `select` | Si riusano uguali |
+| Testi | `src/lib/app/i18n.tsx`, italiano e inglese, separati dalla landing | Si riusano |
+| Accesso (4.8) | Email e password, Apple, Google | Con Google serve anche un accesso equivalente che rispetti la privacy: «Accedi con Apple» c'è già. Aggiungere gli URL di ritorno dell'app in Supabase |
+| Elimina account (5.1.1(v)) | Impostazioni › Elimina account, con scarico dei dati | Richiesto: c'è |
+| Contenuti degli utenti (1.2) | Segnala, blocca, nascondi; risposta entro 48 ore; sospensione dal pannello; contatto peaqrace@gmail.com | Richiesti filtro, segnalazione, blocco e contatto: ci sono. Il filtro (script 49) rifiuta chat, post, nome del club, uscite e nome utente con una parola dell'elenco; l'elenco si cambia dal pannello › Segnalazioni › Parole vietate. Ferma solo la parola intera scritta giusta: le varianti si aggiungono a mano |
+| Pagamenti (3.1.3(e)) | Link esterno (Stripe Payment Links), «pagato» segnato da un admin | L'iscrizione a una gara dal vivo è un servizio fuori dall'app: niente acquisti in-app. La via più sicura è pagare dentro l'app (Apple Pay o carta); un link verso una pagina esterna va verificato con Apple. Collegare il webhook di Stripe |
+| Involucro di un sito (4.2) | Sito in React | Un'app che è solo il sito in una vista web rischia il rifiuto: servono funzioni da app (notifiche, fotocamera per il QR, pagamento nativo) |
+| Notifiche (4.5.4) | Solo dentro l'app; preferenze già salvate in `notification_preferences` | Push (APNs): l'app deve funzionare anche senza; quelle promozionali solo con un sì esplicito e un modo per spegnerle (gli interruttori ci sono già) |
+| Check-in | QR mostrato dall'atleta; lo staff su iPhone cerca per nome o pettorale | Lettura del QR con la fotocamera, con il testo che spiega perché si chiede il permesso (5.1.1(ii)); funzionamento senza rete (richiesta di Giovanni) |
+| Privacy (5.1.1(i), 2.3) | Informativa e Termini in `docs/legale/`, raggiungibili dall'app, ancora da far vedere all'avvocato | Link all'informativa anche in App Store Connect; etichette privacy compilate in modo fedele |
+| Età (2.3.6) | 18 anni compiuti, controllati alla registrazione | Rispondere con sincerità al questionario sull'età; immagini e testi della scheda adatti a tutti (2.3.8) |
+| Revisione (2.1) | — | Un account dimostrativo già registrato per chi fa la revisione, con una gara di prova visibile |
+| «Vota PEAQ» (5.6.1) | Non c'è | Solo con la finestra di sistema di Apple, mai obbligatoria |
+| Link | `/confirm?next=…` (email), `/club/…` (inviti), pagine delle gare | Link universali verso l'app |

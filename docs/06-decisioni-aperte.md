@@ -56,14 +56,28 @@ Scelte prese costruendo (da confermare):
 
 ## Punti non garantiti, uno per uno (9 dicembre, notte)
 
-1. **Mai provato dal vivo**: fatta la prova dal vivo con l'account di Giovanni sul database vero (gara di prova, conferma con nome e cognome, lobby, chat, check-in dal pannello, annullamento; la gara di prova è stata poi tolta dal database). Ha fatto trovare e correggere il pettorale della lobby con la lega sbagliata nelle gare con una sola partenza. Resta la prova in due sul sito online dopo il merge: i passi sono in `docs/00-per-luca.md`, «Prova dal vivo in 15 minuti». Accesso con Apple e Google e pagamenti si possono provare solo lì.
+1. **Mai provato dal vivo**: fatta la prova dal vivo con l'account di Giovanni sul database vero (gara di prova, conferma con nome e cognome, lobby, chat, check-in dal pannello, annullamento; la gara di prova è stata poi tolta dal database). Ha fatto trovare e correggere il pettorale della lobby con la lega sbagliata nelle gare con una sola partenza. Resta la prova in due sul sito online dopo il merge: i passi sono in `docs/00-per-luca.md`, «Prova in due, 15 minuti». Accesso con Apple e Google e pagamenti si possono provare solo lì.
 2. **Limiti rari**: corretti nell'app lo squalificato nella lobby e il link di cambio email scaduto; gli altri tre (bonus della prima gara dopo una correzione, risultato di un account eliminato visibile nel pannello, logo di un club sospeso) sono nello script **48**.
-3. **App Store**: la tabella di `docs/00-per-luca.md` è stata confrontata con le linee guida di Apple. Apple chiede (regola 1.2) un filtro che fermi i contenuti offensivi prima della pubblicazione: **deciso e costruito** (script **49**, eseguito il 9 dicembre, prova a secco 37/37). Chat della lobby, post e nome del club, uscite e nome utente rifiutano un testo con una parola dell'elenco (47 parole, comprese «negro», «troia», «figa», «culo», «finocchio» per decisione di Giovanni, anche se fermano cognomi e usi innocenti); l'elenco si allunga o si accorcia dal pannello › Segnalazioni › Parole vietate. Limiti: ferma solo la parola intera scritta giusta (non «str0nzo» né le bestemmie in due parole) e solo i testi nuovi o cambiati. Resta da fare con Luca un account dimostrativo per chi fa la revisione.
+3. **App Store**: la tabella per l'App Store (ora in `docs/09-app-store.md`) è stata confrontata con le linee guida di Apple. Apple chiede (regola 1.2) un filtro che fermi i contenuti offensivi prima della pubblicazione: **deciso e costruito** (script **49**, eseguito il 9 dicembre, prova a secco 37/37). Chat della lobby, post e nome del club, uscite e nome utente rifiutano un testo con una parola dell'elenco (47 parole, comprese «negro», «troia», «figa», «culo», «finocchio» per decisione di Giovanni, anche se fermano cognomi e usi innocenti); l'elenco si allunga o si accorcia dal pannello › Segnalazioni › Parole vietate. Limiti: ferma solo la parola intera scritta giusta (non «str0nzo» né le bestemmie in due parole) e solo i testi nuovi o cambiati. Resta da fare con Luca un account dimostrativo per chi fa la revisione.
 4. **Figma e Notion**: nella schermata Notifiche la riga dice «Nuove gare» (italiano e inglese, versioni di prima in Archivio); le decisioni del 9 dicembre sono nel Registro decisioni; la Scaletta è aggiornata.
+
+## Limiti noti e cose da fare a mano (spostati qui il 10 dicembre dalle note per Luca)
+
+Da fare a mano dal pannello:
+- I certificati scaduti da cancellare (pannello › Documenti; «Da sistemare» li conta).
+- I pagamenti «da pagare»: non hanno una scadenza automatica.
+- La maglia della Tappa 10 e il numero 51–100 della Tappa 20.
+
+Limiti noti, rari:
+- Il +100 della prima gara si sposta solo su una gara finita successiva: se l'unica altra gara finita è precedente, una correzione lo fa perdere.
+- Un pari merito con il risultato di un account eliminato non si può inserire; l'importazione da CSV non conosce quella riga, e il conflitto va sistemato a mano.
+- L'anteprima di una correzione non mostra lo spostamento del +100, che avviene alla pubblicazione.
+- Annullare una pubblicazione non toglie il premio dell'invito (scelta dell'8 dicembre).
+- Chi ha un posto in una gara futura con più partenze non può correggere il tempo dichiarato: lo impedisce l'app, non il database.
 
 ## Controllo finale prima del merge (9 dicembre, notte)
 
-Rilettura indipendente di tutte le modifiche del 9 dicembre (script 43–46, app, pannello, sito), controllo del database vero (tutte le funzioni e le tabelle usate dall'app esistono, ogni tabella ha le sue protezioni) e giro di circa 50 pagine nel browser a misura di telefono, in italiano e in inglese: nessun problema grave. Corretti una ventina di casi medi o piccoli; quelli nel database sono nello script **47** (eseguito il 9 dicembre, prova a secco 27/27). I limiti rari rimasti sono elencati in `docs/00-per-luca.md`, «Da sapere».
+Rilettura indipendente di tutte le modifiche del 9 dicembre (script 43–46, app, pannello, sito), controllo del database vero (tutte le funzioni e le tabelle usate dall'app esistono, ogni tabella ha le sue protezioni) e giro di circa 50 pagine nel browser a misura di telefono, in italiano e in inglese: nessun problema grave. Corretti una ventina di casi medi o piccoli; quelli nel database sono nello script **47** (eseguito il 9 dicembre, prova a secco 27/27). I limiti rari rimasti sono elencati qui sotto, in «Limiti noti e cose da fare a mano».
 
 Scelte prese correggendo (da confermare):
 - **Pagamento «non arrivato» che arriva dopo**: si può segnare solo se l'iscrizione è chiusa; se l'atleta si è iscritto di nuovo, si segna il pagamento nuovo.
@@ -197,7 +211,7 @@ Da decidere:
 
 Queste cose oggi funzionano in un certo modo perché serviva una scelta per andare avanti. Se la scelta non va bene, si cambia.
 
-- **Regole del punteggio.** Sono in funzione le regole versione 2 di Notion e della guida «Motore rating» (K 60 e 120 nelle prime 3 gare, almeno 5 classificati, pavimento, +5 di benvenuto; XP: prima gara +100, promozione +150, ritirato 30). Vedi `docs/00-per-luca.md`, sezione «Punteggio». Il tutorial diceva «+250 XP dopo la prima gara»: è stato corretto in «Dopo la prima gara sei già alla Tappa 2».
+- **Regole del punteggio.** Sono in funzione le regole versione 2 di Notion e della guida «Motore rating» (K 60 e 120 nelle prime 3 gare, almeno 5 classificati, pavimento, +5 di benvenuto; XP: prima gara +100, promozione +150, ritirato 30). I numeri sono in `docs/01-prodotto-e-regole.md` e nella tabella `game_rules`. Il tutorial diceva «+250 XP dopo la prima gara»: è stato corretto in «Dopo la prima gara sei già alla Tappa 2».
 - **Chi salta la domanda sul passo parte da 250** (decisione del 18 novembre; prima il database dava 300).
 - **Gara pilota: conta il tempo del giro** (staffetta del 31 gennaio, `docs/05`): i posti si ricavano dai tempi, come in ogni gara con i soli tempi. «Tutti da 250» è stato tolto il 9 dicembre sera (regola unica).
 - **La gara pilota muove il rating** (piano del 27 novembre: «i risultati danno il primo rating»), anche se è una gara tra amici senza certificato.
