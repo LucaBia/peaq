@@ -5,7 +5,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import type { Credit } from "@/lib/app/registration";
 import { LEAGUES, leagueColorVar, leagueInk, leagueRange, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
-import { BackHeader, Notice, labelCls, listCls, sectionTitleCls, pageCls } from "./ui";
+import { BackHeader, Notice, labelCls, listCls, sectionTitleCls, pageCls, Bar, staggerCls } from "./ui";
 
 const label = labelCls;
 
@@ -87,7 +87,7 @@ export function LeaguesGuide({ current }: { current?: League | null | undefined 
       <ul className="grid grid-cols-2 gap-3 px-page pb-8 pt-4">
         {LEAGUES.map((l, i) => (
           <li key={l}>
-            <Link to="/app/leagues/$league" params={{ league: l }} className="relative flex aspect-square flex-col justify-between overflow-hidden rounded-card p-4 transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: leagueColorVar(l), color: leagueInk(l) }}>
+            <Link to="/app/leagues/$league" params={{ league: l }} className="relative flex aspect-square flex-col justify-between overflow-hidden rounded-card p-4 press-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: leagueColorVar(l), color: leagueInk(l) }}>
               <Ridge i={i} />
               <div className="relative flex flex-col items-start gap-1.5">
                 <span className="whitespace-nowrap text-body-sm font-semibold">{fmt(g.range, { r: leagueRange(l) })}</span>
@@ -166,7 +166,7 @@ export function StageGuide({ level, xp, credits = [], creditsError = false }: { 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={g.title} to="/app" />
-      <div className="space-y-7 px-page pb-8 pt-2">
+      <div className={cn("space-y-7 px-page pb-8 pt-2", staggerCls)}>
         <section className="relative overflow-hidden rounded-sheet bg-night p-5 text-white">
           <span className="absolute -right-12 -top-16 size-48 rounded-full bg-primary" aria-hidden />
           <span className="absolute right-24 top-6 size-14 rounded-full bg-primary/55" aria-hidden />
@@ -179,9 +179,7 @@ export function StageGuide({ level, xp, credits = [], creditsError = false }: { 
               <p className="text-body-sm text-white/85">{fmt(g.toNext, { n: left, s: level + 1 })}</p>
             </div>
           </div>
-          <div className="relative mt-3 h-2.5 rounded-full bg-white/[0.22]" role="progressbar" aria-valuenow={mine} aria-valuemax={next} aria-label={t.app.xp}>
-            <div className="h-2.5 min-w-2.5 rounded-full bg-white" style={{ width: `${Math.min(100, (mine / next) * 100)}%` }} />
-          </div>
+          <Bar value={mine} max={next} label={t.app.xp} className="relative mt-3 h-2.5 bg-white/[0.22]" fillClassName="bg-white" />
           <p className="relative mt-4 inline-block rounded-box bg-white/[0.14] px-4 py-2 text-body-sm">{nextPrize ? fmt(t.prof.nextPrize, { n: nextPrize.s, prize: nextPrize.t }) : t.prof.allPrizes}</p>
         </section>
 

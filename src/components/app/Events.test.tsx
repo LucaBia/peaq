@@ -171,3 +171,25 @@ describe("race with full signup: label, lobby bar, offered spot (Figma C2, C6, �
     expect(screen.getByText("11 h 42 m")).toBeTruthy();
   });
 });
+
+describe("graphic choices of 10 December: clean photo and the title once", () => {
+  it("poster: the photo has nothing written on it, the words are under it and a long title stays on two lines", async () => {
+    await show(<EventsList events={[race({ id: "long", title: "Gravel Crit Parco Nord · Seconda edizione" })]} />);
+    const poster = screen.getByRole("link", { name: /Gravel Crit Parco Nord · Seconda edizione/ });
+    // The photo is the first thing in the card and holds no text: date, title and details are its siblings below.
+    expect(poster.firstElementChild!.tagName).toBe("IMG");
+    expect(poster.firstElementChild).toHaveAttribute("alt", "");
+    const title = screen.getByRole("heading", { level: 2, name: "Gravel Crit Parco Nord · Seconda edizione" });
+    expect(title.className).toContain("line-clamp-2");
+    expect(poster.className).not.toContain("bg-black");
+  });
+  it("race page: the title is written once, whole, under the photo; the bar holds only the arrow and the menu", async () => {
+    await show(<EventDetail event={night} bib={236} bar={null} />);
+    expect(screen.getAllByText("Night 10K")).toHaveLength(1);
+    const title = screen.getByRole("heading", { level: 1, name: "Night 10K" });
+    expect(title.className).not.toContain("truncate");
+    const bar = screen.getByRole("banner");
+    expect(bar.contains(title)).toBe(false);
+    expect(bar.querySelectorAll("a, button")).toHaveLength(2);
+  });
+});

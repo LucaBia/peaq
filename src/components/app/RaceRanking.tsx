@@ -103,7 +103,7 @@ export function RaceRankingScreen({ event, groups, athleteLinks, club }: { event
         </section>
 
         {club && mine && groups.length > 0 ? <ClubPart club={club} groups={groups} athleteLinks={athleteLinks} orderNote={orderNote} />
-        : groups.length === 0 ? <EmptyState>{t.res.rankEmpty}</EmptyState> : <>
+        : groups.length === 0 ? <EmptyState art="flag">{t.res.rankEmpty}</EmptyState> : <>
           {groups.length > 1 && (
             <div role="group" aria-label={t.res.filter} className="-mx-page flex gap-2 overflow-x-auto px-page [scrollbar-width:none]">
               {[{ key: "all", label: t.res.all }, ...groups.map((g) => ({ key: g.key, label: g.leagues.length ? leaguesLabel(g.leagues, t) : t.res.oneStart }))].map((c) => (
@@ -138,7 +138,7 @@ function ClubPart({ club, groups, athleteLinks, orderNote }: { club: RaceClub; g
       <p className="rounded-full px-4 py-2.5 text-center text-body-sm font-medium" style={{ background: `color-mix(in oklab, ${hex} 9%, white)` }}>
         {[fmt(to.myClubStrip, { name: club.name, n: club.inRace, m: club.members }), club.points != null ? fmt(to.myClubPoints, { p: club.points }) : null].filter(Boolean).join(" · ")}
       </p>
-      {shown.length === 0 ? <EmptyState>{to.myClubNone}</EmptyState> : shown.map((g) => (
+      {shown.length === 0 ? <EmptyState art="flag">{to.myClubNone}</EmptyState> : shown.map((g) => (
         <section key={g.key} className="space-y-2">
           {groups.length > 1 && <h3 className="px-1 pt-1 text-card-title font-medium">{groupName(g, t)}</h3>}
           <RaceList group={g} athleteLinks={athleteLinks} />

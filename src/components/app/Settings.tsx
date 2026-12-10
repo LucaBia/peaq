@@ -10,7 +10,7 @@ import { CERT_SPORTS, docState, latestDoc } from "@/lib/app/documents";
 import { dateParts } from "@/lib/app/events";
 import { useUnits, type Units } from "@/lib/app/units";
 import { cn } from "@/lib/utils";
-import { BackHeader, Notice, PrimaryButton, Sheet, linkCls, listCls, pageCls } from "./ui";
+import { BackHeader, Notice, PrimaryButton, Sheet, linkCls, listCls, pageCls, staggerCls } from "./ui";
 
 type Doc = Pick<DocumentRow, "doc_type" | "status" | "expires_on" | "created_at"> & { sport?: string | null };
 
@@ -126,7 +126,7 @@ export function SettingsScreen({ bib, discipline, documents, email, isAdmin, onL
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.set.title} to="/app" />
-      <div className="space-y-6 px-page pb-8 pt-2">
+      <div className={cn("space-y-6 px-page pb-8 pt-2", staggerCls)}>
         <Group title={t.set.profile}>
           <Row label={t.set.bib} value={bib ? `#${bib}` : "—"} />
           <Row label={t.acc.personal} value={t.acc.personalValue} to="/app/personal" />
@@ -275,7 +275,7 @@ export function HelpScreen() {
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.help.title} to="/app/settings" />
-      <div className="space-y-6 px-page pb-8 pt-2">
+      <div className={cn("space-y-6 px-page pb-8 pt-2", staggerCls)}>
         <Group>
           <Row label={t.help.how} to="/how" />
           <Row label={t.help.faq} to="/app/faq" />

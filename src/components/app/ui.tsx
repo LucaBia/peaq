@@ -1,4 +1,4 @@
-import { createContext, forwardRef, useContext, useId, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useEffect, useId, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { createLink, Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { Check, ChevronDown, ChevronLeft, Eye, EyeOff, Loader2, Search, X } from "lucide-react";
@@ -12,6 +12,9 @@ import { LEAGUES } from "@/lib/app/rating";
  *   focusCls · labelCls · pageTitleCls · sectionTitleCls · iconBtnCls · roundBtnCls · chipCls · linkCls
  *   cardCls · bigCardCls · listCls · rowCls · mainButtonCls · <Tag> · <EmptyState> · <Loading> · <Notice>
  *   <BackHeader> · backHeaderCls · <TabHeader> · pageHeadCls · pageCls
+ * Colour and motion (rules TINT and MOTION of styles.css):
+ *   tintCardCls · tintBandCls · tintStyle · staggerCls · enterCls · pressCls · pressCardCls · <CountUp> · useCountUp · <Bar> · <Confetti>
+ *   <RacePhoto> · <MountainLines> · <EmptyArt> · <RaceBar> · <RaceHead>
  */
 
 /** Focus ring of what can be pressed. */
@@ -40,8 +43,26 @@ export const listCls = "divide-y overflow-hidden rounded-card border";
 export const rowCls = "flex min-h-row items-center justify-between gap-3 px-5 text-card-title hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 /** The box around the header of a page opened from a tab bar (title, switches, filters). */
 export const pageHeadCls = "pt-safe bg-background px-page pb-3";
-/** The content of a page under its header: the page gutter, 16 px between the cards. */
-export const pageCls = "space-y-4 px-page pb-8 pt-2";
+/** The cards of a page come in one after the other (rule `stagger`): on the box that holds them. Still with «Riduci movimento». */
+export const staggerCls = "stagger";
+/** One block comes in alone (rule `enter`). */
+export const enterCls = "enter";
+/** A button that is pressed shrinks a little under the finger (rule `press`). */
+export const pressCls = "press";
+/** A whole card or poster that can be pressed shrinks less (rule `press-card`). */
+export const pressCardCls = "press-card";
+/** The content of a page under its header: the page gutter, 16 px between the cards, which come in one after the other. */
+export const pageCls = cn("space-y-4 px-page pb-8 pt-2", staggerCls);
+/**
+ * Card with a veil of colour (rule `tint-card`): white with 7% of the colour that has a meaning in that card, the
+ * league of the athlete, the colour of the club, a state. Give the colour with `tintStyle(…)` or a `tint-*` class.
+ * Cards with no colour of their own keep `cardCls`. The padding is added where it is used.
+ */
+export const tintCardCls = "tint-card rounded-card border";
+/** With `tintCardCls`: the 8 px band of full colour on top. Put it after the padding (it makes room for the band). */
+export const tintBandCls = "tint-band relative overflow-hidden pt-7";
+/** The colour of a tinted card: `tintStyle(leagueColorVar(league))`, `tintStyle(clubHex(color))`. */
+export const tintStyle = (color: string) => ({ "--tint": color }) as CSSProperties;
 
 /** True inside AppFrame: lets portalled sheets take the athlete look, while sheets opened from the admin panel keep theirs. */
 /** True inside the athlete app and the admin shell: Figma look (Kanit, blue, pill buttons) for sheets, fields and buttons. */
@@ -126,7 +147,7 @@ type ButtonVariant = "primary" | "ghost" | "outline";
  * panel keeps its own look. 64 px high with the text at 20 (Figma; it grows rather than cut a long disabled message; the ghost one is 48 and 16), focus visible.
  */
 const buttonCls = (athlete: boolean, variant: ButtonVariant, link = false) =>
-  cn("flex w-full items-center justify-center gap-2 font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  cn("flex w-full items-center justify-center gap-2 font-semibold disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", pressCls,
     athlete ? "min-h-cta rounded-full px-6 py-2 text-lead leading-tight text-balance" : "h-row rounded-box text-body",
     variant === "primary" && cn("bg-primary text-primary-foreground", athlete ? "disabled:bg-disabled disabled:text-muted-strong" : "disabled:bg-muted disabled:text-muted-foreground"),
     variant === "outline" && (athlete ? "border-[1.5px] border-foreground bg-background disabled:border-border disabled:text-muted-strong" : "border bg-background disabled:opacity-50"),
@@ -385,17 +406,42 @@ export function Segmented<V extends string>({ options, value, onChange, label, l
  * places. Title at 28 px, as in the 182 frames of Figma with the back arrow («Titolo pagina · 28 · Regular»).
  */
 export function BackHeader({ title, to, onBack }: { title: string; to?: string; onBack?: () => void }) {
-  const { t } = useAppLang();
   return (
     <header className={backHeaderCls}>
-      {to ? <Link to={to} aria-label={t.common.back} className={iconBtnCls}><ChevronLeft className="size-6" /></Link>
-        : <button type="button" onClick={onBack} aria-label={t.common.back} className={iconBtnCls}><ChevronLeft className="size-6" /></button>}
+      <BackButton to={to} onBack={onBack} />
       <h1 className={cn(pageTitleCls, "truncate")}>{title}</h1>
     </header>
   );
 }
+/** The back arrow of BackHeader on its own, for <RaceBar>: a link with `to`, else a button. */
+export function BackButton({ to, onBack }: { to?: string | undefined; onBack?: (() => void) | undefined }) {
+  const { t } = useAppLang();
+  return to ? <Link to={to} aria-label={t.common.back} className={iconBtnCls}><ChevronLeft className="size-6" /></Link>
+    : <button type="button" onClick={onBack} aria-label={t.common.back} className={iconBtnCls}><ChevronLeft className="size-6" /></button>;
+}
 /** The row of BackHeader, for the pages that put their own link or a button on the right in it (race, lobby). */
 export const backHeaderCls = "pt-safe flex items-center gap-1 px-2 pb-2";
+
+/**
+ * The top of the page of a race and of its child pages (lobby, check-in, signup, result), «Titolo una volta sola»:
+ * a bar with only the back arrow (`left`) and the «…» or the cross (`right`); the title is under it, whole, in
+ * <RaceHead>, never cut in the bar.
+ */
+export function RaceBar({ left, right }: { left?: ReactNode; right?: ReactNode }) {
+  return <header className={cn(backHeaderCls, "min-h-tap justify-between")}><div className="flex items-center">{left}</div><div className="mr-2 flex items-center">{right}</div></header>;
+}
+/**
+ * Under <RaceBar>: a small blue line (`kicker`: the date on the race page, the race on its child pages) with the state
+ * pill next to it, then the title of the page once and whole, on as many lines as it needs.
+ */
+export function RaceHead({ kicker, pill, title, titleRef, className }: { kicker?: ReactNode; pill?: ReactNode; title: ReactNode; /** To give the focus back to the title (it then takes tabIndex -1). */ titleRef?: React.Ref<HTMLHeadingElement>; className?: string }) {
+  return (
+    <div className={className}>
+      {(kicker || pill) && <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">{kicker && <div className={cn(labelCls, "text-primary")}>{kicker}</div>}{pill}</div>}
+      <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className={cn(pageTitleCls, "mt-1.5 font-semibold outline-none [overflow-wrap:anywhere]")}>{title}</h1>
+    </div>
+  );
+}
 
 /**
  * Title row of a page of the tab bar (Eventi, Classifiche, Club): the title at 28 px on the left, the page's switches
@@ -423,9 +469,148 @@ export function Tag({ tone, className, ...p }: HTMLAttributes<HTMLSpanElement> &
 }
 
 /**
- * What a list or a block says when it has nothing to show. `look="plain"`: grey text centred on the page; `"box"`: in
- * a grey card; `"card"`: in a card with a border.
+ * True only where the app may move: a browser that says the person has not asked for less motion. Where that can't be
+ * known (the automatic tests, an old browser) everything stays still.
  */
-export function EmptyState({ children, look = "plain", className }: { children: ReactNode; look?: "plain" | "box" | "card"; className?: string }) {
-  return <p className={cn("text-muted-foreground", look === "plain" && "px-2 py-6 text-center", look === "box" && "rounded-card bg-muted p-5", look === "card" && "rounded-card border p-5", className)}>{children}</p>;
+export const motionOk = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: no-preference)")?.matches === true;
+
+/** How long an important number takes to climb to its value. */
+export const COUNT_MS = 900;
+/**
+ * The number that climbs (rating, XP): from `from` to `value` in 900 ms, slowing down at the end, once, when it comes
+ * on screen. It gives back `value` at once with «Riduci movimento», in the tests, and after the climb: a later change
+ * of the data shows the new value without counting again.
+ */
+export function useCountUp(value: number, from = 0): number {
+  const [shown, setShown] = useState<number | null>(() => (from !== value && motionOk() ? from : null));
+  const target = useRef(value);
+  target.current = value;
+  useEffect(() => {
+    if (shown === null) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / COUNT_MS);
+      if (p >= 1) { setShown(null); return; }
+      setShown(Math.round(from + (target.current - from) * (1 - (1 - p) ** 3)));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // Once, when the number comes on screen: never again when the data is read again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return shown ?? value;
+}
+/**
+ * An important number that climbs to its value. Screen readers (and the tests) get the true value from the first
+ * moment: while it climbs, the true value is in a hidden text and the moving digits are `aria-hidden`.
+ * `format` writes the number («+185 XP»).
+ */
+export function CountUp({ value, from = 0, format = String, bare }: { value: number; from?: number; format?: (n: number) => string; /** Only the moving digits: where the true value is already said next to them, in a text for screen readers, and these are `aria-hidden`. */ bare?: boolean }) {
+  const n = useCountUp(value, from);
+  if (n === value || bare) return <>{format(n)}</>;
+  return <><span className="sr-only">{format(value)}</span><span aria-hidden>{format(n)}</span></>;
+}
+
+/**
+ * A bar that fills (Stage, spots taken, progress in a league): the fill grows from the left with a small bounce (rule
+ * `bar-fill`), once. With `label` it is a progress bar for screen readers (value and maximum), else it is decorative.
+ * `className` is the track (height, ground), `fillClassName` and `fillStyle` the fill (colour).
+ */
+export function Bar({ value, max = 1, label, className, fillClassName, fillStyle }: { value: number; max?: number; label?: string | undefined; className?: string; fillClassName?: string; fillStyle?: CSSProperties }) {
+  const share = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+  return (
+    <div className={cn("h-2 overflow-hidden rounded-full bg-muted", className)} {...(label ? { role: "progressbar", "aria-valuenow": value, "aria-valuemax": max, "aria-label": label } : { "aria-hidden": true })}>
+      <div className={cn("bar-fill h-full rounded-full bg-foreground", fillClassName)} style={{ width: `${share}%`, ...fillStyle }} />
+    </div>
+  );
+}
+
+const CONFETTI_COLOURS = ["var(--league-valle)", "var(--league-collina)", "var(--league-passo)", "var(--league-cresta)", "var(--league-vetta)", "var(--league-peaq)", "#ffffff"];
+/**
+ * Confetti falling once over the box around it (which must be `relative`): only for a promotion to a new league, in
+ * the result of a race. Decorative; the pieces are invisible until the rule `confetti-piece` moves them, so with
+ * «Riduci movimento» nothing is seen.
+ */
+export function Confetti() {
+  return (
+    <div aria-hidden data-confetti className="pointer-events-none absolute inset-0 overflow-hidden">
+      {Array.from({ length: 30 }, (_, i) => (
+        <span key={i} className="confetti-piece absolute top-0 block h-3 w-2 rounded-mark opacity-0"
+          style={{ left: `${(i * 37) % 100}%`, background: CONFETTI_COLOURS[i % CONFETTI_COLOURS.length], "--confetti-ms": `${900 + (i % 5) * 140}ms`, "--confetti-delay": `${(i % 7) * 45}ms`, "--dx": `${((i * 53) % 60) - 30}px` } as CSSProperties} />
+      ))}
+    </div>
+  );
+}
+
+/** Light mountain lines: the motif of a race with no photo. Takes the colour of the text. Decorative. */
+export function MountainLines({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 360 140" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden className={className}>
+      <path d="M-10 140 L70 60 L110 95 L190 15 L260 90 L300 55 L370 130" />
+      <path d="M-10 150 L60 85 L105 120 L185 45 L255 115 L300 80 L370 150" />
+      <path d="M-10 165 L55 110 L100 142 L180 75 L250 138 L300 105 L370 170" />
+      <path d="M190 15 L175 55 L200 48 L188 80" />
+    </svg>
+  );
+}
+
+/**
+ * The photo of a race, with nothing written on it (the words go under it). `shape`: `photo` 16:10 for the big poster
+ * and the head of the race page, `strip` 3:1 for the small ones. With no photo, or one that does not load: a blue band
+ * with the mountain lines, never an empty black box. Decorative: the name of the race is written next to it.
+ */
+export function RacePhoto({ src, shape = "photo", className }: { src: string | null | undefined; shape?: "photo" | "strip"; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  if (!src || broken) return <div aria-hidden className={cn("relative h-poster-band w-full overflow-hidden bg-primary text-white/40", className)}><MountainLines className="absolute inset-0 size-full" /></div>;
+  return <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} className={cn("w-full bg-muted object-cover", shape === "photo" ? "aspect-photo" : "aspect-photo-strip", className)} />;
+}
+
+export type EmptyArtKind = "peak" | "flag" | "lens";
+/**
+ * The small line drawing of an empty state, three of the same hand: `peak` (a summit with its flag and the sun:
+ * nothing here yet), `flag` (the flag of a finish line: no race, no result), `lens` (a lens over the ridge: nothing
+ * found). Decorative: the words next to it say everything.
+ */
+export function EmptyArt({ kind = "peak", className }: { kind?: EmptyArtKind; className?: string }) {
+  return (
+    <svg viewBox="0 0 160 110" fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-art={kind} className={cn("mx-auto block h-24 w-36 text-foreground", className)}>
+      {kind === "peak" && <>
+        <circle cx="124" cy="26" r="9" stroke="var(--league-collina)" />
+        <path d="M8 100 L62 28 L84 58 L98 42 L152 100 Z" stroke="currentColor" />
+        <path d="M48 47 L60 56 L68 46 L76 52" stroke="currentColor" />
+        <path d="M62 28 V8 L78 13 L62 19" stroke="var(--primary)" fill="var(--primary)" fillOpacity="0.15" />
+      </>}
+      {kind === "flag" && <>
+        <circle cx="30" cy="28" r="9" stroke="var(--league-collina)" />
+        <path d="M6 100 L44 62 L62 78 L80 100" stroke="currentColor" />
+        <path d="M104 100 L128 70 L154 100" stroke="currentColor" />
+        <path d="M92 100 V22" stroke="currentColor" />
+        <path d="M92 24 L132 32 L120 44 L132 56 L92 60 Z" stroke="var(--primary)" fill="var(--primary)" fillOpacity="0.15" />
+      </>}
+      {kind === "lens" && <>
+        <path d="M6 100 L40 56 L56 74 L70 60" stroke="currentColor" />
+        <path d="M128 78 L150 100" stroke="currentColor" />
+        <circle cx="96" cy="50" r="30" stroke="var(--primary)" fill="var(--primary)" fillOpacity="0.08" />
+        <path d="M78 62 L92 40 L100 52 L106 46 L116 62" stroke="currentColor" />
+        <path d="M118 72 L138 92" stroke="var(--primary)" strokeWidth="5" />
+      </>}
+      <path d="M2 100 H158" stroke="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * What a list or a block says when it has nothing to show: the small drawing, then the words, centred. `look="plain"`:
+ * on the page; `"box"`: in a grey card; `"card"`: in a card with a border. `art` chooses the drawing (`peak` unless
+ * said: `flag` for races and results, `lens` for a search); `art={false}` only where there is no room for it.
+ */
+export function EmptyState({ children, look = "plain", className, art = "peak" }: { children: ReactNode; look?: "plain" | "box" | "card"; className?: string; art?: EmptyArtKind | false }) {
+  return (
+    <p className={cn("text-center text-muted-foreground", look === "plain" && "px-2 py-6", look === "box" && "rounded-card bg-muted p-5", look === "card" && "rounded-card border p-5", className)}>
+      {art && <EmptyArt kind={art} className="mb-3" />}
+      {children}
+    </p>
+  );
 }

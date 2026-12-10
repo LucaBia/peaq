@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { ClubEventsTab, clubTint, NextRaceCard, OutingCards } from "./ClubOutings";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
-import { BackHeader, BottomBar, ButtonLink, Loading, Notice, PrimaryButton, Segmented, Sheet, roundBtnCls, iconBtnCls, TabHeader, pageHeadCls, pageCls, Tag, EmptyState } from "./ui";
+import { BackHeader, BottomBar, ButtonLink, Loading, Notice, PrimaryButton, Segmented, Sheet, roundBtnCls, iconBtnCls, TabHeader, pageHeadCls, pageCls, Tag, EmptyState, Bar, staggerCls, EmptyArt } from "./ui";
 
 export type ClubTab = "board" | "events" | "ranking";
 export type PostAction = "delete" | "pin" | "unpin" | "hide";
@@ -35,7 +35,7 @@ const linkBtn = "block rounded-full focus-visible:outline-2 focus-visible:outlin
  * name at 13 px: on a 320 px phone a third is 90 px, and «Nuova uscita» at 14 px (82 px plus padding and border) would
  * go on two lines.
  */
-const quickBtn = "flex min-h-row w-full flex-col items-center justify-center gap-1 rounded-box border-[1.5px] bg-background px-1 py-2 text-center text-body-sm font-medium leading-tight transition-transform hover:bg-muted active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const quickBtn = "flex min-h-row w-full flex-col items-center justify-center gap-1 rounded-box border-[1.5px] bg-background px-1 py-2 text-center text-body-sm font-medium leading-tight transition-transform hover:bg-muted press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** «Altri club», beside the title of the tab's root: opens «Scopri i club». */
 const otherClubsLink = "flex min-h-tap shrink-0 items-center rounded-full border-[1.5px] px-4 text-body font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** A group of the club score drawn after a «+» or «=» (Figma G4), with the sign in front. */
@@ -97,7 +97,7 @@ function RecapCard({ recap, hex }: { recap: ClubRecap; hex: string }) {
   ].filter(Boolean).join(" · ");
   return (
     <li>
-      <Link to="/app/events/$eventId/ranking" params={{ eventId: recap.eventId }} className="flex items-center gap-3 rounded-card p-4 pl-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={clubTint(hex)}>
+      <Link to="/app/events/$eventId/ranking" params={{ eventId: recap.eventId }} className="flex items-center gap-3 tint-card rounded-card border p-4 pl-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={clubTint(hex)}>
         <span className="min-w-0 flex-1">
           <span className={cn(clubLabel, "flex items-center gap-1.5")} style={{ color: hex }}><Flag className="size-3 shrink-0" aria-hidden /><span className="truncate">{tc.recapTag} · {shortDay(recap.startsAt, lang)}</span></span>
           <span className="mt-0.5 block truncate text-card-title font-medium">{recap.title}</span>
@@ -206,11 +206,11 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
         </div>
       )}
 
-      <div className="space-y-4 px-page pb-8">
+      <div className={cn("space-y-4 px-page pb-8", staggerCls)}>
         {manages && (
           <nav aria-label={tc.quick} className="space-y-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-300">
             {!!club.pendingRequests && (
-              <Link to="/app/clubs/$clubId/requests" params={{ clubId: club.id }} className="flex min-h-row items-center gap-3 rounded-card px-4 py-2 text-body font-medium leading-snug transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={clubTint(hex)}>
+              <Link to="/app/clubs/$clubId/requests" params={{ clubId: club.id }} className="flex min-h-row items-center gap-3 tint-card rounded-card border px-4 py-2 text-body font-medium leading-snug press-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={clubTint(hex)}>
                 <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-2 text-body-sm font-semibold text-white tabular-nums" style={{ background: hex }}>{club.pendingRequests}</span>
                 <span className="min-w-0 flex-1">{club.pendingRequests === 1 ? tc.pendingLabel1 : tc.pendingLabelN}</span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -247,7 +247,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           </div>
           <div className="relative bg-black/25 px-5 pb-4 pt-3">
             <p className="truncate text-body-sm font-medium">{strip}</p>
-            <div className="mt-2 h-1.5 rounded-full bg-white/30" aria-hidden><div className="h-1.5 rounded-full bg-white" style={{ width: `${Math.max(0.04, progress) * 100}%` }} /></div>
+            <Bar value={Math.max(0.04, progress)} className="mt-2 h-1.5 bg-white/30" fillClassName="bg-white" />
           </div>
         </section>
 
@@ -263,13 +263,13 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           {isMember ? (
             <>
               {/* Captain and vice invite from the quick actions on top. */}
-              {!manages && <button type="button" onClick={share} disabled={!club.slug} className="flex h-button min-w-28 items-center justify-center rounded-full px-6 text-body font-medium text-white active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: hex }}>{tc.invite}</button>}
+              {!manages && <button type="button" onClick={share} disabled={!club.slug} className="flex h-button min-w-28 items-center justify-center rounded-full px-6 text-body font-medium text-white press disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: hex }}>{tc.invite}</button>}
               {manages && <Link to="/app/clubs/$clubId/manage" params={{ clubId: club.id }} aria-label={tc.manage} className={cn(round, "size-12")}><Settings className="size-5" aria-hidden /></Link>}
             </>
           ) : club.requested ? <span className="flex h-button items-center rounded-full border-[1.5px] px-5 text-body font-medium text-muted-foreground">{tc.requestSent}</span>
             : (
               <button type="button" disabled={inOtherClub || club.entry === "invite" || !!busy} onClick={() => run("join", actions.join)}
-                className="flex h-button items-center justify-center gap-2 rounded-full px-6 text-body font-medium text-white active:scale-[0.98] disabled:bg-disabled disabled:text-muted-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex h-button items-center justify-center gap-2 rounded-full px-6 text-body font-medium text-white press disabled:bg-disabled disabled:text-muted-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 style={inOtherClub || club.entry === "invite" ? undefined : { background: hex }}>
                 {busy === "join" && <Loader2 className="size-5 animate-spin" aria-hidden />}{inOtherClub ? tc.inOtherClub : club.entry === "invite" ? tc.inviteOnlyBtn : club.entry === "open" ? tc.joinClub : tc.askJoin}
               </button>
@@ -300,7 +300,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
             )}
             {!club.boardOpen ? <section className={cn(clubCard, "p-5")}><h3 className="text-card-title font-semibold">{tc.membersOnly}</h3><p className="mt-1 text-body-sm text-muted-foreground">{tc.membersOnlySub}</p></section>
               : !posts ? (onPostsRetry ? <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onPostsRetry}>{t.common.retry}</PrimaryButton></div> : <Spinner />)
-              : feed.length === 0 ? <section className={cn(clubCard, "p-5")}><h3 className="text-card-title font-semibold">{tc.noPosts}</h3><p className="mt-1 text-body-sm text-muted-foreground">{manages ? tc.noPostsCaptain : tc.noPostsMember}</p></section>
+              : feed.length === 0 ? <section className={cn(clubCard, "p-5 text-center")}><EmptyArt className="mb-3" /><h3 className="text-card-title font-semibold">{tc.noPosts}</h3><p className="mt-1 text-body-sm text-muted-foreground">{manages ? tc.noPostsCaptain : tc.noPostsMember}</p></section>
               : (
                 <ul className="space-y-3">
                   {feed.map((item) => (item.kind === "recap" ? <RecapCard key={`recap-${item.recap.eventId}`} recap={item.recap} hex={hex} /> : postItem(item.post)))}
@@ -318,7 +318,7 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
               </Link>
             )}
             {/* dt before dd inside each group (valid definition list); «+» and «=» drawn before the 2nd and 3rd group. */}
-            <section className="rounded-card p-5" style={clubTint(hex)}>
+            <section className="tint-card rounded-card border p-5" style={clubTint(hex)}>
               <dl className="grid grid-cols-3 items-start gap-2">
                 <div className="flex flex-col-reverse"><dt className="text-note text-muted-foreground">{fmt(tc.bestLabel, { n: club.bestRatings })}</dt><dd className="text-section-title font-semibold tabular-nums">{thousands(club.best, lang)}</dd></div>
                 <div className={cn(sign, "before:content-['+']")}><dt className="text-note text-muted-foreground">{club.finishes === 1 ? fmt(tc.finishesLabel1, { pts: club.finishPoints }) : fmt(tc.finishesLabel, { n: club.finishes, pts: club.finishPoints })}</dt><dd className="text-section-title font-semibold tabular-nums">{thousands(club.finishes * club.finishPoints, lang)}</dd></div>
@@ -578,7 +578,7 @@ export function PostScreen({ clubId, busy, error, onPublish }: { clubId: string;
     <>
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">
         <BackHeader title={tc.newPost} to={`/app/clubs/${clubId}`} />
-        <div className="space-y-4 px-page pb-6 pt-2">
+        <div className={cn("space-y-4 px-page pb-6 pt-2", staggerCls)}>
           <div className={cn("rounded-card border-[1.5px] p-4 focus-within:border-foreground", long && "border-destructive")}>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} autoFocus placeholder={tc.postPh} aria-label={tc.newPost} aria-invalid={long || undefined}
               className="block w-full resize-none bg-transparent text-card-title leading-relaxed outline-none placeholder:text-muted-foreground" />
@@ -619,7 +619,7 @@ export function ReportScreen({ clubId, clubName, isPost, busy, error, sent, onSe
     <>
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">
         <BackHeader title={tc.reportTitle} to={`/app/clubs/${clubId}`} />
-        <div className="space-y-4 px-page pb-6 pt-2">
+        <div className={cn("space-y-4 px-page pb-6 pt-2", staggerCls)}>
           <div className="px-2"><h2 id="report-what" className="text-card-title font-medium">{isPost ? tc.reportWhatPost : fmt(tc.reportWhat, { name: clubName })}</h2><p className="mt-1 text-note text-muted-foreground">{tc.reportAnon}</p></div>
           <div role="radiogroup" aria-labelledby="report-what" className={cn(clubCard, "divide-y px-5")}>
             {REPORT_REASONS.map((r) => (
@@ -655,7 +655,7 @@ export function InviteScreen({ invite, busy, error, onJoin }: { invite: ClubInvi
     <>
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">
         {head}
-        <div className="space-y-4 px-page pb-6">
+        <div className={cn("space-y-4 px-page pb-6", staggerCls)}>
           <section className="relative overflow-hidden rounded-card px-6 pb-7 pt-7 text-center" style={clubGradient(invite.color)}>
             <Peaks />
             <Crest name={invite.name} color={invite.color} clubId={invite.id} invert className="relative mx-auto size-20 text-page-title" />

@@ -10,10 +10,11 @@ import type { League } from "@/lib/app/rating";
 import { euros } from "@/lib/app/registration";
 import { EventMenu } from "./EventMenu";
 import { DaySchedule, FriendsRow, NameSheet, PausedBar, PauseBanner, RaceRules, useSignupErrorText } from "./EventExtras";
-import { EventPoster, EventRow, EventsCalendar, EventsSearchView, label, linkButton, photoLabel, photoShade, useEventTag, ViewSwitch, type Around } from "./EventsBrowse";
+import { EventPoster, EventRow, EventsCalendar, EventsSearchView, label, linkButton, useEventTag, ViewSwitch, type Around } from "./EventsBrowse";
 import { LobbyEntry } from "./Lobby";
 import { cn } from "@/lib/utils";
-import { Notice, OptionList, PrimaryButton, Segmented, Sheet, iconBtnCls, roundBtnCls, TabHeader, backHeaderCls, pageTitleCls, mainButtonCls, tagToneCls, EmptyState } from "./ui";
+import { Bar, CountUp, Notice, OptionList, PrimaryButton, Segmented, Sheet, iconBtnCls, roundBtnCls, TabHeader, mainButtonCls, EmptyState, RaceBar, RaceHead, RacePhoto, Tag, cardCls, enterCls, staggerCls, tintBandCls, tintCardCls, tintStyle } from "./ui";
+import { leagueColorVar } from "@/lib/app/rating";
 
 type Sport = "all" | "run" | "bike";
 
@@ -64,21 +65,21 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
           <div className="mt-4"><Segmented label={t.ev.filter} value={sport} onChange={setSport} options={(["all", "run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
           {first || past.length > 0 ? (
             layout === "list" ? (
-              <div className="mt-4 space-y-3 pb-8">
-                {first ? upcoming.map(row) : <EmptyState>{empty}</EmptyState>}
+              <div className={cn("mt-4 space-y-3 pb-8", staggerCls)}>
+                {first ? upcoming.map(row) : <EmptyState art="flag">{empty}</EmptyState>}
                 {onlyPilot}
                 {past.length > 0 && <>{pastTitle}{past.map(row)}</>}
               </div>
             ) : (
-              <div className="mt-4 space-y-3 pb-8">
-                {first ? poster(first, "lg") : <EmptyState>{empty}</EmptyState>}
+              <div className={cn("mt-4 space-y-3 pb-8", staggerCls)}>
+                {first ? poster(first, "lg") : <EmptyState art="flag">{empty}</EmptyState>}
                 {rest.length > 0 && <div className="grid grid-cols-2 gap-3">{rest.map((e) => poster(e, "sm"))}</div>}
                 {onlyPilot}
                 {past.length > 0 && <>{pastTitle}<div className="grid grid-cols-2 gap-3">{past.map((e) => poster(e, "sm"))}</div></>}
               </div>
             )
           ) : !loading && (
-            <p className="flex flex-1 items-center justify-center px-sheet pb-16 text-center text-muted-foreground">{empty}</p>
+            <div className="flex flex-1 items-center justify-center px-sheet pb-16"><EmptyState art="flag" className={enterCls}>{empty}</EmptyState></div>
           )}
         </>
       )}
@@ -87,7 +88,7 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
 }
 
 function Field({ name, children, className }: { name: string; children: ReactNode; className?: string | undefined }) {
-  return <div className={className}><dt className={cn(label, "text-muted-foreground")}>{name}</dt><dd className="mt-0.5 font-semibold leading-snug">{children}</dd></div>;
+  return <div className={className}><dt className={cn(label, "text-muted-foreground")}>{name}</dt><dd className="text-card-title font-medium leading-snug">{children}</dd></div>;
 }
 
 /**
@@ -111,7 +112,6 @@ export type Rsvp = {
 };
 /** The small label under the title of a race: green = I am in, red = sold out, blue = something of mine still open, grey = signup shut. */
 export type Pill = { tone: "success" | "danger" | "info" | "muted"; text: string };
-const pillTone = tagToneCls;
 /** What the page knows about my place: still asking, failed (with a way to retry), or the answer. Never guessed as "closed". */
 export type RsvpProps = { rsvp?: Rsvp | undefined; rsvpLoading?: boolean | undefined; onRsvpRetry?: (() => void) | undefined };
 
@@ -174,39 +174,26 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <header className={cn(backHeaderCls, "items-start")}>
-        <Link to="/app/events" search={back} aria-label={t.ev.backToEvents} className={iconBtnCls}><ChevronLeft className="size-6" /></Link>
-        <div className="min-w-0 flex-1">
-          {/* Regular, as in Figma C2, and the size of the other pages with the back arrow (BackHeader). */}
-          <h1 className={cn(pageTitleCls, "truncate leading-[2.75rem]")}>{e.title}</h1>
-          {/* Rounded like a pill on one line, and still tidy if a long label wraps. */}
-          {shownPill && <p className={cn(label, "-mt-0.5 mb-1 w-fit rounded-full px-2.5 py-1", pillTone(shownPill.tone))}>{shownPill.text}</p>}
-        </div>
-        <button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog" aria-expanded={menu}
-          className={`mr-2 ${roundBtnCls}`}><Ellipsis className="size-5" aria-hidden /></button>
-      </header>
+      <RaceBar
+        left={<Link to="/app/events" search={back} aria-label={t.ev.backToEvents} className={iconBtnCls}><ChevronLeft className="size-6" /></Link>}
+        right={<button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog" aria-expanded={menu} className={roundBtnCls}><Ellipsis className="size-5" aria-hidden /></button>} />
 
-      <div className="flex-1 space-y-6 px-page pb-6 pt-2">
+      <div className={cn("flex-1 space-y-6 px-page pb-6", staggerCls)}>
         {pausedUntil && <PauseBanner until={pausedUntil} />}
         {top}
-        <section className="overflow-hidden rounded-card border">
-          <div className="relative flex h-36 flex-col justify-between bg-black p-5 text-white">
-            <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-            <div className={photoShade} />
-            <p className={cn(photoLabel, "relative")}>{[d ? d.short : t.ev.dateTbd, d?.time, sport].filter(Boolean).join(" · ")}</p>
-            <p className="font-display relative text-figure uppercase leading-none">{e.title}</p>
-          </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-5">
+        {/* «Titolo una volta sola»: the photo with nothing on it, then the date with the state, the whole title, the facts. */}
+        <section className="space-y-4">
+          <RacePhoto src={e.image} className="rounded-card" />
+          <RaceHead title={e.title} kicker={<p>{[d ? d.short : t.ev.dateTbd, d?.time, sport].filter(Boolean).join(" · ")}</p>}
+            pill={shownPill && <Tag tone={shownPill.tone} className="w-auto">{shownPill.text}</Tag>} />
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
             <Field name={t.ev.date}>{d ? d.short : t.ev.dateTbd}</Field>
             <Field name={t.ev.start}>{d ? d.time : t.ev.timeTbd}</Field>
             <Field name={t.ev.place} className={extras.length % 2 === 0 ? "col-span-2" : undefined}>{e.location ?? "—"}</Field>
             {extras.map(([name, value]) => <Field key={name} name={name}>{value}</Field>)}
           </dl>
-          <div className="relative" aria-hidden>
-            <div className="mx-6 border-t-2 border-dashed" />
-            <span className="absolute -left-3 top-1/2 size-6 -translate-y-1/2 rounded-full border bg-background" />
-            <span className="absolute -right-3 top-1/2 size-6 -translate-y-1/2 rounded-full border bg-background" />
-          </div>
+        </section>
+        <section className={cardCls}>
           <dl className="grid grid-cols-[auto_1fr_auto] gap-x-5 p-5">
             {/* Figma C2: the number in the ink blue of the app (Brand/Inchiostro). */}
             <Field name={t.ev.yourBib}><span className="font-display text-figure leading-none text-ink">{bib ? `#${bib}` : "—"}</span></Field>
@@ -214,7 +201,7 @@ export function EventDetail({ event: e, bib, rsvp, rsvpLoading, onRsvpRetry, onB
             {/* «Iscritti» once the spots taken are known (Figma C2), else only the spots of the race. */}
             <Field name={rsvp ? t.ev.entrants : t.ev.spots}>
               {e.capacity == null ? (rsvp ? rsvp.taken : "—") : rsvp ? `${rsvp.taken} / ${e.capacity}` : e.capacity}
-              {e.capacity != null && e.capacity > 0 && rsvp && <span aria-hidden className="mt-1.5 block h-1 w-14 overflow-hidden rounded-full bg-border"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (rsvp.taken / e.capacity) * 100)}%` }} /></span>}
+              {e.capacity != null && e.capacity > 0 && rsvp && <Bar value={rsvp.taken} max={e.capacity} className="mt-1.5 h-1 w-14 bg-border" fillClassName="bg-primary" />}
             </Field>
           </dl>
         </section>
@@ -361,14 +348,14 @@ function ResultCard({ r, eventId }: { r: MyResult; eventId: string }) {
   const headline = r.status === "finished" ? (r.place ? fmt(t.ev.resultPlace, { n: ordinal(r.place, lang) }) : t.ev.resultTitle) : r.status === "dnf" ? t.ev.resultDnf : r.status === "dns" ? t.ev.resultDns : t.ev.resultDsq;
   const raced = r.status === "finished" || r.status === "dnf";
   return (
-    <section className="rounded-card border p-5">
+    <section className={r.leagueAfter ? cn(tintCardCls, "p-5", tintBandCls) : cn(cardCls, "p-5")} style={r.leagueAfter ? tintStyle(leagueColorVar(r.leagueAfter)) : undefined}>
       <p className={cn(label, "text-muted-foreground")}>{t.ev.resultTitle}</p>
       <p className="mt-1 text-section-title font-bold leading-tight">{headline}</p>
       {raced && (
         <dl className="mt-4 grid grid-cols-3 gap-x-4">
-          <Field name={t.ev.resultRating}><span className="tabular-nums">{r.ratingAfter ?? "—"}</span>{delta != null && delta !== 0 && <span className={cn("ml-1.5 text-body-sm tabular-nums", delta > 0 ? "text-success" : "text-destructive")}>{delta > 0 ? `+${delta}` : delta}</span>}</Field>
+          <Field name={t.ev.resultRating}><span className="tabular-nums">{r.ratingAfter != null ? <CountUp value={r.ratingAfter} from={r.ratingBefore ?? r.ratingAfter} /> : "—"}</span>{delta != null && delta !== 0 && <span className={cn("ml-1.5 text-body-sm tabular-nums", delta > 0 ? "text-success" : "text-destructive")}>{delta > 0 ? `+${delta}` : delta}</span>}</Field>
           <Field name={t.ev.resultLeague}>{r.leagueAfter ? t.leagues[r.leagueAfter] : "—"}</Field>
-          <Field name={t.ev.resultXp}><span className="tabular-nums">+{r.xp}</span></Field>
+          <Field name={t.ev.resultXp}><span className="tabular-nums"><CountUp value={r.xp} format={(n) => `+${n}`} /></span></Field>
         </dl>
       )}
       {r.promoted && r.leagueAfter && <p className="mt-3 font-semibold">{fmt(t.ev.resultPromoted, { league: t.leagues[r.leagueAfter] })}</p>}
@@ -395,11 +382,11 @@ function EventSections({ event: e, rsvp, rsvpLoading, result, lobbyInBar, friend
   return (
     <>
       {result ? <ResultCard r={result} eventId={e.id} /> : mine && (
-        <div className="rounded-card bg-success/10 p-5">
+        <div className={cn(tintCardCls, "tint-success p-5", tintBandCls)}>
           <p className={cn(label, "flex items-center gap-1.5")}><Check className="size-4 text-success" aria-hidden />{e.signup === "register" ? t.reg.registeredTag : t.ev.confirmed}</p>
           <p className="mt-1 text-section-title font-bold leading-tight">{mine.name ? fmt(t.ev.confirmedHi, { name: mine.name }) : t.ev.confirmedHiNoName}</p>
           {mine.league && <p className="mt-1 font-semibold">{singleStart(e) ? t.ev.singleStart : fmt(t.ev.confirmedWith, { league: t.leagues[mine.league] })}</p>}
-          <p className="mt-2 text-body-sm text-foreground/80">{hasStarted(e) ? t.ev.resultSoon : mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
+          <p className="mt-2 text-body-sm text-muted-foreground">{hasStarted(e) ? t.ev.resultSoon : mine.status === "checked_in" ? t.ev.checkedIn : d ? fmt(t.ev.confirmedDated, { date: d.full, time: d.time }) : t.ev.confirmedTbd}</p>
         </div>
       )}
       {/* Figma C2: the route right under the ticket, then who is in, the schedule and the information. */}

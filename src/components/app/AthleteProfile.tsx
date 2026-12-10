@@ -6,7 +6,7 @@ import { CalendarDays, Check, ChevronLeft, ChevronRight, Flag, ListOrdered, MapP
 import { Crest } from "./Clubs";
 import { RatingChart, useStatCells } from "./Stats";
 import { ReportReasonForm, reportErrorText } from "./ReportReason";
-import { Notice, PrimaryButton, Segmented, Sheet, bigCardCls, labelCls, sectionTitleCls } from "./ui";
+import { Notice, PrimaryButton, Segmented, Sheet, bigCardCls, labelCls, sectionTitleCls, Bar, tintBandCls, tintCardCls, tintStyle, staggerCls } from "./ui";
 import { useUnits } from "@/lib/app/units";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
@@ -114,7 +114,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
         </div>
       </section>
 
-      <div className="relative -mt-7 space-y-4 rounded-t-sheet bg-background px-4 pb-8">
+      <div className={cn("relative -mt-7 space-y-4 rounded-t-sheet bg-background px-4 pb-8", staggerCls)}>
         <header className="flex flex-col items-center px-1 text-center">
           <BibTile bib={a.bib} name={a.username} league={league} />
           <h1 className="mt-3 max-w-full truncate text-page-title font-bold leading-tight tracking-tight">{a.username}</h1>
@@ -139,7 +139,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
           {!isMe && (
             // The words say the state («Segui» / «Segui già»): no aria-pressed, a toggle must keep the same name.
             <button type="button" onClick={onToggle} disabled={busy}
-              className={cn("mt-5 flex h-button w-full items-center justify-center gap-2 rounded-full text-body font-semibold transition-colors active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              className={cn("mt-5 flex h-button w-full items-center justify-center gap-2 rounded-full text-body font-semibold press disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 a.following ? "bg-muted text-foreground" : "bg-primary text-primary-foreground")}>
               {a.following && <Check className="size-[1.125rem]" aria-hidden />}{a.following ? t.soc.followingBtn : t.soc.follow}
             </button>
@@ -149,9 +149,9 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
         {(error || reported) && <Notice tone={error ? "error" : "success"}>{refused ? t.soc.notAccepting : tooMany ? t.persone31.tooManyFollows : error ? t.soc.actionError : t.soc.reported}</Notice>}
         {sports.length > 1 && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={sports.map((s) => ({ value: s, label: t.ev[s] }))} />}
 
-        {/* The one coloured card of the page: a wash of the league colour, black text on it for every league. */}
+        {/* The one coloured card of the page: the veil and the band of the league (rule `tint-card`), black text on it for every league. */}
         {them && (
-          <section className="rounded-sheet p-5 text-black" style={{ background: tint(them.league, 16) }}>
+          <section className={cn(tintCardCls, "rounded-sheet p-5 text-black", tintBandCls)} style={tintStyle(leagueColorVar(them.league))}>
             <div className="flex min-h-7 items-center justify-between gap-3">
               <h2 className="text-body-sm text-black/65">{sport === "run" ? t.app.runRating : t.app.bikeRating}</h2>
               {rank && a.city && <span className="rounded-full bg-white/85 px-3 py-1 text-note font-semibold">{fmt(t.soc.rankIn, { n: ordinal(rank, lang), city: a.city })}</span>}
@@ -160,7 +160,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
               <span className="text-hero font-light tabular-nums leading-none">{them.rating}</span>
               <span className="rounded-full px-6 py-2.5 text-lead font-medium leading-6" style={{ background: leagueColorVar(them.league), color: leagueInk(them.league) }}>{t.leagues[them.league]}</span>
             </div>
-            <div className="mt-5 h-2.5 rounded-full bg-black/10" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: leagueColorVar(them.league) }} /></div>
+            <Bar value={span} className="mt-5 h-2.5 bg-black/10" fillStyle={{ background: leagueColorVar(them.league) }} />
             <p className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-body-sm">
               <span className="font-semibold">{next ? fmt(LEAGUE_FLOOR[next] - them.rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - them.rating), league: t.leagues[next] }) : t.soc.topLeague}</span>
               {last && last.delta != null && <span className="text-black/65">{fmt(t.soc.lastRace, { n: last.delta === 0 ? t.mieGare.unchanged : `${arrow(last.delta)} ${signed(last.delta)}` })}</span>}
@@ -259,9 +259,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
             <h2 className="text-lead font-bold">{t.app.level} {a.level}</h2>
             {stats?.memberSince && <span className="text-body-sm text-muted-foreground">{fmt(t.soc.since, { d: new Date(stats.memberSince).toLocaleDateString(loc, { month: "long", year: "numeric", timeZone: RACE_TZ }) })}</span>}
           </div>
-          <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={stageXp} aria-valuemax={nextXp} aria-label={t.app.xp}>
-            <div className="h-2 min-w-1 rounded-full bg-foreground" style={{ width: `${Math.min(100, (stageXp / nextXp) * 100)}%` }} />
-          </div>
+          <Bar value={stageXp} max={nextXp} label={t.app.xp} className="mt-3" />
         </section>
       </div>
 

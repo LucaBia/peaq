@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { ScopeTabs } from "./Clubs";
 import { RankingsMountain } from "./RankingsMountain";
-import { ButtonLink, Notice, PrimaryButton, Segmented, chipCls, labelCls, roundBtnCls, TabHeader, pageHeadCls, EmptyState } from "./ui";
+import { ButtonLink, Notice, PrimaryButton, Segmented, chipCls, labelCls, roundBtnCls, TabHeader, pageHeadCls, EmptyState, Bar, EmptyArt } from "./ui";
 
 /** What the list shows: everyone in the city, one league, or «Seguiti» (you and who you follow, from every city). */
 type Filter = League | "all" | "following";
@@ -171,6 +171,7 @@ function RankingsList({ me, sport, all, mine, athleteLinks, filter, onFilter, fo
         <div className="mt-3 rounded-card border p-2">
           <MyRow me={me} sport={sport} />
           <div className="px-page pb-4 pt-6 text-center">
+            <EmptyArt className="mb-3" />
             <h2 className="text-card-title font-medium">{t.rank.emptyTitle}</h2>
             <p className="mt-2 text-body-sm text-muted-foreground">{t.rank.emptySub}</p>
             <ButtonLink to="/app/events" className="mt-5">{t.rank.seePilot}</ButtonLink>
@@ -255,7 +256,7 @@ function MyCard({ me, sport, mine, total }: { me: RankMe; sport: RankSport; mine
         <p className="flex items-baseline gap-2"><span className="text-figure font-medium leading-none tabular-nums">#{mine ? mine.rank : "—"}</span><span className="text-body-sm">{!mine ? t.rank.notRanked : total === 1 ? (sport === "run" ? t.rank.ofRun1 : t.rank.ofBike1) : fmt(sport === "run" ? t.rank.ofRun : t.rank.ofBike, { n: total })}</span></p>
         {mine && <span className="text-page-title font-medium tabular-nums leading-none">{rating}</span>}
       </div>
-      <div className="mt-4 h-1.5 rounded-full bg-white/40"><div className="h-1.5 rounded-full bg-current" style={{ width: mine ? `${progress * 100}%` : 0 }} /></div>
+      <Bar value={mine ? progress : 0} className="mt-4 h-1.5 bg-white/40" fillClassName="bg-current" />
       <p className="mt-2 text-body-sm">{!mine ? (me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : t.rank.firstRace) : next ? fmt(LEAGUE_FLOOR[next] - rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: LEAGUE_FLOOR[next] - rating, league: t.leagues[next] }) : t.rank.topLeague}</p>
     </section>
   );

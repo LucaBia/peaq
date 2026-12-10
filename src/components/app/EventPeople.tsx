@@ -6,7 +6,7 @@ import { initials } from "@/lib/app/lobby";
 import { leagueColorVar, LEAGUE_TEXT, type League } from "@/lib/app/rating";
 import { SOCIAL_OPEN } from "@/lib/app/social";
 import { cn } from "@/lib/utils";
-import { BackHeader, Notice, PrimaryButton, EmptyState } from "./ui";
+import { BackHeader, Notice, PrimaryButton, EmptyState, staggerCls } from "./ui";
 
 /** Which people of «Chi partecipa» are shown: everyone I know, those I follow, the members of my club. */
 export type PeopleFilter = "all" | "following" | "club";
@@ -35,7 +35,7 @@ export function EventPeopleScreen({ event: e, people, taken, onRetry }: { event:
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={tp.title} onBack={() => window.history.back()} />
-      <div className="flex-1 space-y-4 px-page pb-8 pt-1">
+      <div className={cn("flex-1 space-y-4 px-page pb-8 pt-1", staggerCls)}>
         {taken != null && <p className="px-1 text-body-sm text-muted-foreground">{taken === 1 ? fmt(tp.sub1, { race: e.title }) : fmt(tp.sub, { race: e.title, n: taken })}</p>}
         {!people ? (
           <div className="space-y-2"><Notice tone="error">{tp.loadError}</Notice>{onRetry && <PrimaryButton variant="outline" onClick={onRetry}>{t.common.retry}</PrimaryButton>}</div>

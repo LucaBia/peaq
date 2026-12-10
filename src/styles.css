@@ -41,6 +41,28 @@
  *
  * SHADOWS   shadow-raised (a control or a tag lifted from the page) · shadow-floating (a card over a picture, a bar
  *           over the page) · shadow-bar (the bars fixed at the bottom: it goes up)
+ *
+ * PHOTOS    aspect-photo 16:10 (photo of a race: big poster, head of the race page) · aspect-photo-strip 3:1 (photo of
+ *           a small or wide poster) · h-poster-band 64 px (blue band with the mountain lines of a poster with no photo)
+ *           No text over a photo: the words go under it, on the white of the card.
+ *
+ * TINT      tint-card: a white card with a veil of the colour that has a meaning there (league of the athlete, colour
+ *           of the club, state). Give the colour in --tint (style or tint-success / tint-danger / tint-info /
+ *           tint-warning): ground = 7% of it on white, border = 30%. Inside it the grey second line becomes
+ *           muted-strong and the green text success-ink, so both stay over 4.5:1 on every veil.
+ *           tint-band: the 8 px band of full colour on top of a tint-card (the card is relative and hides what
+ *           overflows: `tintBandCls`). Cards with no colour of their own stay white.
+ *
+ * MOTION    (all inside «no-preference»: with «Riduci movimento» nothing below exists and everything stays still)
+ *           enter            a card comes in: fade and 14 px up, 320 ms (--motion-enter), ease-out
+ *           stagger          on the box of the cards of a page: its children `enter` one after the other,
+ *                            60 ms apart (--motion-stagger), the seventh and the following together (360 ms at most)
+ *           press            a button that is pressed shrinks to 94% (--scale-press) in 120 ms (--motion-press)
+ *           press-card       a whole card or poster that is pressed shrinks less, to 98% (--scale-press-card)
+ *           bar-fill         the fill of a bar grows from the left with a small bounce, 900 ms (--motion-bar) after 150 ms
+ *           pop              a tag that changes: from 80% to 100% with a small bounce, 400 ms (--motion-pop)
+ *           confetti-piece   one piece of the confetti of a promotion: falls 240 px turning and fades
+ *           count-up (in ui.tsx, <CountUp>): an important number climbs to its value in 900 ms (COUNT_MS)
  */
 @import "tailwindcss" source(none);
 @source "../src";
@@ -158,6 +180,21 @@
   --shadow-raised: 0 3px 8px rgb(0 0 0 / 0.14);
   --shadow-floating: 0 8px 24px rgb(0 0 0 / 0.22);
   --shadow-bar: 0 -2px 12px rgb(0 0 0 / 0.12);
+
+  --aspect-photo: 16 / 10;
+  --aspect-photo-strip: 3 / 1;
+  --spacing-poster-band: 4rem;
+
+  --motion-enter: 320ms;
+  --motion-stagger: 60ms;
+  --motion-press: 120ms;
+  --motion-bar: 900ms;
+  --motion-bar-delay: 150ms;
+  --motion-pop: 400ms;
+  --scale-press: 0.94;
+  --scale-press-card: 0.98;
+  --tint-ground: 7%;
+  --tint-border: 30%;
 }
 
 :root {
@@ -287,6 +324,50 @@
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 @utility animate-marquee { animation: marquee 28s linear infinite; }
+
+/* A white card with a veil of the colour given in --tint (table at the top: TINT). */
+@utility tint-card {
+  background-color: color-mix(in srgb, var(--tint, transparent) var(--tint-ground), white);
+  border-color: color-mix(in srgb, var(--tint, var(--border)) var(--tint-border), white);
+  --muted-foreground: var(--color-muted-strong);
+  --success: var(--color-success-ink);
+}
+@utility tint-band {
+  &::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 0.5rem; background-color: var(--tint); }
+}
+@utility tint-success { --tint: #15803d; }
+@utility tint-danger { --tint: #b42318; }
+@utility tint-info { --tint: #0c3ef2; }
+@utility tint-warning { --tint: #f58214; }
+
+/* Motion of the athlete app (table at the top: MOTION). Only for who has not asked for less motion: otherwise these
+   rules do not exist, nothing waits for a delay and every card, bar and button is at once as it will stay. The
+   animations fill backwards only: at the end the element is exactly as without them (no new stacking context).
+   The keyframes are called peaq-*: tw-animate-css has its own `enter` and `exit`. */
+@keyframes peaq-enter { 0% { opacity: 0; transform: translateY(14px) scale(0.97); } 70% { opacity: 1; transform: translateY(-2px) scale(1.01); } 100% { opacity: 1; transform: none; } }
+@keyframes peaq-bar-fill { 0% { transform: scaleX(0); } 65% { transform: scaleX(1.08); } 82% { transform: scaleX(0.97); } 100% { transform: scaleX(1); } }
+@keyframes peaq-pop { 0% { transform: scale(0.8); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes peaq-confetti { from { opacity: 1; transform: translate(0, -12px) rotate(0deg); } to { opacity: 0; transform: translate(var(--dx, 0), 240px) rotate(560deg); } }
+/* In the components layer: a utility on the same element (animate-spin, a transform) still wins. */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .enter { animation: peaq-enter var(--motion-enter) ease-out backwards; }
+    .stagger > * { animation: peaq-enter var(--motion-enter) ease-out backwards; }
+    .stagger > :nth-child(2) { animation-delay: calc(var(--motion-stagger) * 1); }
+    .stagger > :nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+    .stagger > :nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+    .stagger > :nth-child(5) { animation-delay: calc(var(--motion-stagger) * 4); }
+    .stagger > :nth-child(6) { animation-delay: calc(var(--motion-stagger) * 5); }
+    .stagger > :nth-child(n + 7) { animation-delay: calc(var(--motion-stagger) * 6); }
+    .press { transition: transform var(--motion-press) ease-out, background-color 150ms, border-color 150ms, color 150ms; }
+    .press:active:not(:disabled) { transform: scale(var(--scale-press)); }
+    .press-card { transition: transform var(--motion-press) ease-out, background-color 150ms, border-color 150ms, color 150ms; }
+    .press-card:active { transform: scale(var(--scale-press-card)); }
+    .bar-fill { transform-origin: left; animation: peaq-bar-fill var(--motion-bar) ease-out var(--motion-bar-delay) backwards; }
+    .pop { animation: peaq-pop var(--motion-pop) ease-out backwards; }
+    .confetti-piece { animation: peaq-confetti var(--confetti-ms, 1000ms) ease-in var(--confetti-delay, 0ms) both; }
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

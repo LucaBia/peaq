@@ -9,17 +9,13 @@ import {
   type EventsLayout, type EventsSearch, type EventTag,
 } from "@/lib/app/eventViews";
 import { cn } from "@/lib/utils";
-import { labelCls, focusCls, roundBtnCls, mainButtonCls, Tag as UiTag, type TagTone, EmptyState } from "@/components/app/ui";
+import { labelCls, focusCls, roundBtnCls, mainButtonCls, pressCardCls, RacePhoto, Tag as UiTag, type TagTone, EmptyState } from "@/components/app/ui";
 
 /**
  * The pieces of the Events tab (Figma C1): the poster and the row of a race, the three round buttons that change the
  * view, the calendar and the search. Events.tsx puts them together.
  */
 export const label = labelCls;
-/** Darker at the top than it was (35%): the big white date sits there, also on a light sky. */
-export const photoShade = "absolute inset-0 bg-gradient-to-b from-black/50 via-black/15 to-black/80";
-/** Small white text over a photo sits on its own dark chip: the shade alone does not reach 4.5:1 on a light photo. */
-export const photoLabel = cn(label, "w-fit rounded-full bg-black/60 px-2.5 py-1 text-white");
 export const km = (m: number, lang: "it" | "en", unit: DistanceUnit = "km") => formatMeters(m, unit, lang);
 
 /** «Su invito» on a poster: white on the app blue, as in Figma C1 (7:1). */
@@ -58,42 +54,37 @@ const focus = focusCls;
  */
 export const linkButton = (variant: "primary" | "outline" = "primary") => mainButtonCls(variant);
 
-/** A race as a poster: the soonest one large, the others in two columns, one wide under the calendar. */
+/**
+ * A race as a poster («Foto pulita»): the photo with nothing on it, and under it, on the white of the card, the date
+ * with the state, the name on two lines at most, then place, time, distance and price. The soonest one large, the
+ * others in two columns, one wide under the calendar. With no photo: the blue band with the mountain lines.
+ */
 export function EventPoster({ event: e, size, tag }: { event: AppEvent; size: "lg" | "sm" | "wide"; tag?: RaceTag | undefined }) {
   const { t, lang } = useAppLang();
   const { units } = useUnits(lang);
   const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
-  const sm = size === "sm", lg = size === "lg";
+  const sm = size === "sm";
   // Figma C1: place · time · distance (or the loop). The sport is a «Bici» chip on bike races: running is the default.
   const length = e.distanceM ? km(e.distanceM, lang, units.distance) : e.lapM ? `${t.ev.lap} ${km(e.lapM, lang, units.distance)}` : null;
   const meta = [e.location, d?.time, length, e.free ? t.ev.free : null].filter(Boolean).join(" · ");
   const chip = tag?.kind && tag.tag ? <Tag kind={tag.kind}>{tag.tag}</Tag> : null;
   return (
-    <Link to="/app/events/$eventId" params={{ eventId: e.id }}
-      className={cn("relative flex flex-col justify-between overflow-hidden bg-black text-white transition-transform active:scale-[0.98]", focus, lg ? "aspect-[10/11] rounded-sheet p-5" : sm ? "aspect-[4/5] rounded-card p-3.5" : "aspect-[17/10] rounded-sheet p-5")}>
-      <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-      <div className={photoShade} />
-      <div className="relative flex items-start justify-between gap-2">
-        {d ? (
-          <div className="flex items-start gap-2">
-            <span className={cn("font-display leading-[0.85]", lg ? "text-[5.5rem]" : sm ? "text-hero" : "text-[4.5rem]")}>{d.day}</span>
-            {/* The weekday is small text: on its own dark chip, like every small label over a photo. */}
-            <span className="pt-1"><span className={cn("font-display block uppercase leading-none", sm ? "text-card-title" : "text-section-title")}>{d.month}</span>{!sm && <span className={cn(photoLabel, "mt-1.5 block")}>{d.weekday}</span>}</span>
-          </div>
-        ) : <span className={photoLabel}>{t.ev.dateTbd}</span>}
-        {/* On a small poster the tag goes above the title: next to the date a long one ("In lista d'attesa") would not fit. */}
-        <span className="flex flex-col items-end gap-1.5">{!sm && chip}{e.inviteOnly && <Badge>{t.ev.inviteOnly}</Badge>}{e.discipline === "bike" && <span className={photoLabel}>{t.ev.bike}</span>}</span>
-      </div>
-      <div className="relative">
-        {sm && chip && <p className="mb-1.5 flex">{chip}</p>}
-        <h2 className={cn("font-display uppercase leading-[0.95]", lg ? "text-[2.75rem]" : sm ? "text-section-title" : "text-figure")}>{e.title}</h2>
-        <p className={cn("mt-2 text-white/90", sm ? "text-note" : "text-body-sm")}>{meta}</p>
+    <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("block overflow-hidden border bg-background", pressCardCls, focus, sm ? "rounded-card" : "rounded-sheet")}>
+      <RacePhoto src={e.image} shape={size === "wide" ? "strip" : "photo"} />
+      <div className={sm ? "p-3" : "p-4"}>
+        {/* On a small poster a long tag ("In lista d'attesa") goes on its own line, over the date. */}
+        <div className="flex min-h-6 flex-wrap-reverse items-center justify-between gap-x-2 gap-y-1.5">
+          <p className={cn(label, "text-primary")}>{d ? d.short : t.ev.dateTbd}</p>
+          {(chip || e.inviteOnly || e.discipline === "bike") && <span className="flex flex-wrap items-center gap-1.5">{chip}{e.inviteOnly && <Badge>{t.ev.inviteOnly}</Badge>}{e.discipline === "bike" && <UiTag tone="soft" className="shrink-0">{t.ev.bike}</UiTag>}</span>}
+        </div>
+        <h2 className={cn("mt-1.5 line-clamp-2 font-semibold leading-tight", sm ? "text-card-title" : "text-section-title")}>{e.title}</h2>
+        <p className={cn("mt-1.5 text-muted-foreground", sm ? "text-note" : "text-body-sm")}>{meta}</p>
       </div>
     </Link>
   );
 }
 
-/** A race as a row of the list (Figma C1 · lista): the photo with the date, then name, when and where, sport and spots, and what it says about me. */
+/** A race as a row of the list (Figma C1 · lista): the photo, clean, then the name, when and where, sport and spots, and what it says about me. */
 export function EventRow({ event: e, tag, summary: s }: { event: AppEvent; tag: RaceTag; summary?: EventSummary | undefined }) {
   const { t, lang } = useAppLang();
   const { units } = useUnits(lang);
@@ -102,16 +93,12 @@ export function EventRow({ event: e, tag, summary: s }: { event: AppEvent; tag: 
     : e.capacity != null ? (e.capacity === 1 ? t.ev.spots1 : fmt(t.ev.spotsN, { n: e.capacity })) : null;
   const facts = [e.discipline === "both" ? t.disc.both : t.ev[e.discipline], e.distanceM ? km(e.distanceM, lang, units.distance) : e.lapM ? `${t.ev.lap} ${km(e.lapM, lang, units.distance)}` : null, spots, e.free ? t.ev.free : null];
   return (
-    <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex items-center gap-3.5 rounded-sheet border-[1.5px] p-3 transition-transform active:scale-[0.99]", focus)}>
-      <span className="relative flex size-[5.75rem] shrink-0 flex-col overflow-hidden rounded-card bg-black px-2.5 py-1.5 text-white">
-        <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-        {/* Dark down to the month too (13px white text): 4.5:1 also on a light photo. */}
-        <span className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/55 to-black/35" />
-        {d && <><span className="font-display relative text-figure leading-none">{d.day}</span><span className="font-display relative text-body-sm uppercase leading-tight">{d.month}</span></>}
-      </span>
+    <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex items-center gap-3.5 rounded-sheet border p-3", pressCardCls, focus)}>
+      <RacePhoto src={e.image} className="size-[5.75rem] shrink-0 rounded-card" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-lead leading-tight">{e.title}</span>
-        <span className="mt-1 block truncate text-body-sm text-muted-foreground">{(d ? [d.weekday, d.time, e.location] : [t.ev.dateTbd, e.location]).filter(Boolean).join(" · ")}</span>
+        {/* The day and the month were written over the photo: now they are here, with the time and the place. */}
+        <span className="mt-1 block truncate text-body-sm text-muted-foreground">{(d ? [d.short, d.time, e.location] : [t.ev.dateTbd, e.location]).filter(Boolean).join(" · ")}</span>
         <span className="block truncate text-body-sm text-muted-foreground">{facts.filter(Boolean).join(" · ")}</span>
         {(tag.tag || tag.note || e.inviteOnly) && (
           <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note">
@@ -202,7 +189,7 @@ export function EventsCalendar({ events, month: asked, onMonth, mine, summaries 
       <section className="space-y-3" aria-live="polite">
         {/* The month is already written on the calendar: only a tapped day gets its own title. */}
         {day && <h2 className={cn(label, "px-2 text-muted-foreground")}>{dayLabel(day, lang)}</h2>}
-        {shown.length > 0 ? shown.map((e) => <EventPoster key={e.id} event={e} size="wide" tag={tagOf(e)} />) : <EmptyState>{t.ev.calEmpty}</EmptyState>}
+        {shown.length > 0 ? shown.map((e) => <EventPoster key={e.id} event={e} size="wide" tag={tagOf(e)} />) : <EmptyState art="flag">{t.ev.calEmpty}</EmptyState>}
       </section>
       {tbd.length > 0 && (
         <section className="space-y-3">
@@ -236,8 +223,8 @@ export function EventsSearchView({ events, q, onQ, mine, summaries }: { events: 
       <div aria-live="polite">
         {!typed ? (
           upcoming.length > 0 ? <div className="grid grid-cols-2 gap-3">{upcoming.map((e) => <EventPoster key={e.id} event={e} size="sm" tag={tagOf(e)} />)}</div>
-            : <EmptyState>{t.ev.emptyAll}</EmptyState>
-        ) : found.length === 0 ? <EmptyState>{fmt(t.ev.searchNone, { q: typed })}</EmptyState> : (
+            : <EmptyState art="flag">{t.ev.emptyAll}</EmptyState>
+        ) : found.length === 0 ? <EmptyState art="lens">{fmt(t.ev.searchNone, { q: typed })}</EmptyState> : (
           <section className="rounded-sheet border-[1.5px] py-2">
             <h2 className={cn(label, "px-5 pb-1 pt-2 text-muted-foreground")}>{t.ev.searchRaces}</h2>
             <ul className="divide-y">

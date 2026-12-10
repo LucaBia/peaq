@@ -1,6 +1,6 @@
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { xpForNextStage, xpInStage } from "@/lib/app/rating";
-import { LeagueBars, PrimaryButton } from "./ui";
+import { LeagueBars, PrimaryButton, Bar } from "./ui";
 
 /**
  * «Nuova Tappa» (Figma N · B7): shown once on the Profile when the athlete has reached a new Stage (notification
@@ -22,9 +22,7 @@ export function StageNoticeScreen({ stage, level, xp, earned, race, busy, onDone
         {earned ? <p className="mt-3 text-card-title font-medium tabular-nums">{race ? fmt(t.prof.stageEarned, { xp: earned, race }) : fmt(t.prof.stageEarnedAny, { xp: earned })}</p> : null}
         {stage === level && (
           <div className="mt-10 w-full max-w-[20.5rem]">
-            <div className="h-2.5 rounded-full bg-muted" role="progressbar" aria-valuenow={stageXp} aria-valuemax={nextXp} aria-label={t.app.xp}>
-              <div className="h-2.5 min-w-1 rounded-full bg-foreground" style={{ width: `${Math.min(100, (stageXp / nextXp) * 100)}%` }} />
-            </div>
+            <Bar value={stageXp} max={nextXp} label={t.app.xp} className="h-2.5" />
             <p className="mt-2.5 text-body-sm tabular-nums text-muted-foreground">{fmt(t.prof.stageToNext, { xp: stageXp, need: nextXp, s: level + 1 })}</p>
           </div>
         )}

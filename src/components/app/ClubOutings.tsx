@@ -13,14 +13,14 @@ import { leagueColorVar, leagueInk, LEAGUE_TEXT } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
 import { clubCard, clubLabel } from "./Clubs";
-import { BackHeader, BottomBar, Field, Loading, Notice, PrimaryButton, Segmented, Sheet, TextInput } from "./ui";
+import { BackHeader, BottomBar, Field, Loading, Notice, PrimaryButton, Segmented, Sheet, TextInput, staggerCls, EmptyArt, tintStyle } from "./ui";
 
 /**
  * The light card in the club colour (Figma G3: the colour at 8%). Here at 4%: on 8% the grey text (#6B7080) of the
  * cards stays under 4.5:1 with every club colour; at 4% it reaches it with all seven, and so does the label in the
  * club colour.
  */
-export const clubTint = (hex: string) => ({ background: `color-mix(in srgb, ${hex} 4%, white)` });
+export const clubTint = tintStyle;
 const tint = clubTint;
 const pill = "flex h-tap min-w-24 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-body font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -53,7 +53,7 @@ export function NextRaceCard({ race, color, who, athleteLinks = true }: { race: 
   const look = list && meIn ? "outline" : meIn || list?.signupOpen ? "full" : "plain";
   const more = list ? list.people.length - WHO_MAX : 0;
   return (
-    <section className="rounded-card p-4 pl-5" style={tint(hex)}>
+    <section className="tint-card rounded-card border p-4 pl-5" style={tint(hex)}>
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className={clubLabel} style={{ color: hex }}>{to.nextRace}</p>
@@ -104,7 +104,7 @@ export function OutingCards({ clubId, color, outings, manages, onGoing, noNew }:
   };
   const newLink = <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} aria-label={to.newOuting} className="-my-2 -mr-2 flex min-h-tap shrink-0 items-center gap-0.5 rounded-full px-2 text-body font-semibold focus-visible:outline-2 focus-visible:outline-ring" style={{ color: hex }}>{to.newShort}<ChevronRight className="size-4" aria-hidden /></Link>;
   if (outings.length === 0) return manages ? (
-    <section className="rounded-card p-4 pl-5" style={tint(hex)}>
+    <section className="tint-card rounded-card border p-4 pl-5" style={tint(hex)}>
       <div className="flex items-start gap-3"><p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{to.none}</p>{newLink}</div>
       <p className="mt-1 text-body-sm text-muted-foreground">{to.noneSub}</p>
     </section>
@@ -115,7 +115,7 @@ export function OutingCards({ clubId, color, outings, manages, onGoing, noNew }:
       {outings.map((o, i) => {
         const off = o.status === "cancelled", started = Date.parse(o.startsAt) <= Date.now();
         return (
-          <section key={o.id} className="rounded-card p-4 pl-5" style={tint(hex)}>
+          <section key={o.id} className="tint-card rounded-card border p-4 pl-5" style={tint(hex)}>
             <div className="flex items-start gap-3">
               <p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{i === 0 ? to.next : to.later}</p>
               {i === 0 && manages && !noNew && newLink}
@@ -167,7 +167,8 @@ export function ClubEventsTab({ clubId, color, events, manages, onGoing }: {
         {manages && <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} className="flex min-h-tap shrink-0 items-center gap-0.5 rounded-full border-[1.5px] px-4 text-body font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.newOuting}<ChevronRight className="size-4" aria-hidden /></Link>}
       </div>
       {events.upcoming.length === 0 ? (
-        <section className={cn(clubCard, "p-5")}>
+        <section className={cn(clubCard, "p-5 text-center")}>
+          <EmptyArt kind="flag" className="mb-3" />
           <h3 className="text-card-title font-semibold">{to.none}</h3>
           <p className="mt-1 text-body-sm text-muted-foreground">{manages ? to.noneSub : member ? to.evNoneMember : to.evNoneVisitor}</p>
         </section>
@@ -176,7 +177,7 @@ export function ClubEventsTab({ clubId, color, events, manages, onGoing }: {
           {events.upcoming.map((e) => {
             const off = e.status === "cancelled", started = Date.parse(e.startsAt) <= Date.now();
             return (
-              <li key={e.id} className="rounded-card p-4 pl-5" style={tint(hex)}>
+              <li key={e.id} className="tint-card rounded-card border p-4 pl-5" style={tint(hex)}>
                 <div className="flex items-start gap-3"><p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{to.evVisitorTag}</p>{off && tag}</div>
                 <h3 className={cn("mt-0.5 break-words text-card-title font-medium", off && "text-muted-foreground line-through")}>{e.title}</h3>
                 <p className="text-body-sm text-muted-foreground">{[outingWhen(e.startsAt, lang), t.ev[e.sport]].join(" · ")}</p>
@@ -238,7 +239,7 @@ export function OutingForm({ clubId, clubSport, initial, editing, busy, error, o
     <>
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">
         <BackHeader title={editing ? to.editTitle : to.newTitle} {...(back ? { to: back } : { onBack: () => window.history.back() })} />
-        <div className="space-y-4 px-page pb-6 pt-1">
+        <div className={cn("space-y-4 px-page pb-6 pt-1", staggerCls)}>
           <Field id="outing-title" label={to.what}><TextInput id="outing-title" value={v.title} maxLength={OUTING_TITLE_MAX} placeholder={to.whatPh} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field id="outing-when" label={to.when} error={need === "past" || need === "far" ? to.need[need] : null}>
             <TextInput id="outing-when" type="datetime-local" value={v.when} invalid={need === "past" || need === "far"} onChange={(e) => set({ when: e.target.value })} />
@@ -288,7 +289,7 @@ export function OutingScreen({ outing, meId, athleteLinks = true, onGoing, onCan
           <div className="min-w-0 flex-1"><BackHeader title={outing.title} to={`/app/clubs/${outing.clubId}`} /></div>
           {outing.canManage && <button type="button" onClick={() => { setError(null); setSheet("options"); }} aria-label={to.options} className="mt-[env(safe-area-inset-top)] flex size-tap shrink-0 items-center justify-center rounded-full border-[1.5px] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>}
         </div>
-        <div className="space-y-4 px-page pb-8">
+        <div className={cn("space-y-4 px-page pb-8", staggerCls)}>
           <div className="px-2">
             <p className="text-body text-muted-foreground">{[outingWhen(outing.startsAt, lang), outing.meetingPoint].join(" · ")}</p>
             {outing.details && <p className="mt-0.5 text-body">{outing.details}</p>}

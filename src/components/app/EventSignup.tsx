@@ -17,7 +17,7 @@ import { PhotoConsent, type Pill } from "./Events";
 import { LobbyEntry } from "./Lobby";
 import { CalendarSheet } from "./AddToCalendar";
 import { NameFields, PausedBar, PauseBanner, useSignupErrorText } from "./EventExtras";
-import { BackHeader, Checkbox, Field, Notice, PrimaryButton, Sheet, TextInput, labelCls, cardCls, sectionTitleCls, mainButtonCls } from "./ui";
+import { BackButton, Bar, RaceBar, RaceHead, staggerCls, tintBandCls, tintCardCls, Checkbox, Field, Notice, PrimaryButton, Sheet, TextInput, labelCls, cardCls, sectionTitleCls, mainButtonCls } from "./ui";
 
 /**
  * Full signup to a race (Figma C3–C5 and C7; database docs/sql/19): the bar under the race page, the signup form with
@@ -90,7 +90,7 @@ export function OfferCard({ reg: r, onExpire }: { reg: Registration; /** Called 
       <div className={card}>
         <p className={cn(label, "text-muted-foreground")}>{t.ev.offerTime}</p>
         <p className="mt-1 text-figure font-semibold leading-none tabular-nums">{fmt(t.ev.offerLeft, { h: left.hours, m: left.minutes })}</p>
-        <div aria-hidden className="mt-4 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-foreground" style={{ width: `${left.fraction * 100}%` }} /></div>
+        <Bar value={left.fraction} className="mt-4 h-1.5 bg-border" />
       </div>
       <p className="px-1 text-body text-muted-foreground">{fmt(t.ev.offerBody, when(r.offeredUntil))}</p>
     </section>
@@ -299,9 +299,10 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <BackHeader title={tr.title} onBack={onBack} />
+      <RaceBar left={<BackButton onBack={onBack} />} />
+      <RaceHead className="px-page pb-2" title={tr.title} />
       <form className="flex flex-1 flex-col" noValidate onSubmit={(ev) => { ev.preventDefault(); if (!missing && !saving && !pausedUntil) onSubmit({ league, emergencyName: emName, emergencyPhone: emPhone, useFree: freeOn, photos, ...(codeApplied ? { code: okCheck.code } : {}), ...(needName ? { name: { first: first.trim(), last: last.trim() } } : {}) }); }}>
-        <div className="flex-1 space-y-4 px-page pb-6 pt-2">
+        <div className={cn("flex-1 space-y-4 px-page pb-6 pt-2", staggerCls)}>
           {pausedUntil && <PauseBanner until={pausedUntil} />}
           <section className={cn(card, "flex items-start justify-between gap-4")}>
             <div className="min-w-0">
@@ -404,10 +405,12 @@ function SignupResult({ event: e, reg: r, name, bib, league, done, onBack }: { e
   const [calendar, setCalendar] = useState(false);
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <BackHeader title={pay ? tr.payTag : wait ? tr.waitTag : tr.doneTag} onBack={onBack} />
-      <div className="flex-1 space-y-4 px-page pb-6 pt-2">
-        <section className={cn("rounded-sheet p-6", pay ? "bg-primary text-primary-foreground" : wait ? "bg-muted" : "bg-success text-white")}>
-          <p className={cn(label, "flex items-center gap-1.5")}>{!pay && !wait && <Check className="size-4" aria-hidden />}{pay ? tr.payTag : wait ? tr.waitTag : tr.doneTag}</p>
+      <RaceBar left={<BackButton onBack={onBack} />} />
+      <RaceHead className="px-page pb-2" title={pay ? tr.payTag : wait ? tr.waitTag : tr.doneTag} />
+      <div className={cn("flex-1 space-y-4 px-page pb-6 pt-2", staggerCls)}>
+        {/* The state as a veil of its colour (blue: something still open; green: done), with the band on top. */}
+        <section className={cn(tintCardCls, "rounded-sheet p-6", tintBandCls, pay || wait ? "tint-info" : "tint-success")}>
+          <p className={cn(label, "flex items-center gap-1.5")}>{!pay && !wait && <Check className="size-4 text-success" aria-hidden />}{pay ? tr.payTag : wait ? tr.waitTag : tr.doneTag}</p>
           <p className="mt-2 text-figure font-medium leading-[1.08]">{pay ? tr.payTitle : wait ? tr.waitTitle : name ? fmt(tr.doneTitle, { name }) : tr.doneTitleNoName}</p>
         </section>
         <section className={card}>

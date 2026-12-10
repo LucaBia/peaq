@@ -9,7 +9,8 @@ import { capital, daysTo, lobbyPhrase, spotHeld, type MyUpcoming } from "@/lib/a
 import { cn } from "@/lib/utils";
 import { Counters } from "./Athletes";
 import { Crest } from "./Clubs";
-import { ButtonLink, Loading, Notice, PrimaryButton, Segmented, labelCls, cardCls, focusCls, listCls, sectionTitleCls, Tag, EmptyState } from "./ui";
+import { Bar, ButtonLink, CountUp, EmptyArt, Loading, Notice, PrimaryButton, RacePhoto, Segmented, labelCls, cardCls, focusCls, listCls, pressCardCls, sectionTitleCls, staggerCls, Tag, EmptyState, tintBandCls, tintCardCls, tintStyle } from "./ui";
+import { clubHex } from "@/lib/app/clubs";
 
 type Sport = "run" | "bike";
 export type ProfileRating = { discipline: string; rating: number; league: string; provisional: boolean; placement_races_completed: number; placement_races_required: number };
@@ -72,18 +73,19 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
         {r && <p className={cn(label, "relative mt-1.5 inline-block rounded-full bg-white px-3 py-1 text-black")}>{t.leagues[league]} · {t.ev[sport]}</p>}
       </section>
 
-      <div className="relative -mt-6 space-y-3 rounded-t-sheet bg-background px-4 pb-8 pt-4">
+      <div className={cn("relative -mt-6 space-y-3 rounded-t-sheet bg-background px-4 pb-8 pt-4", staggerCls)}>
         {sports.length > 1 && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={sports.map((s) => ({ value: s, label: t.ev[s] }))} />}
 
         {r ? (
-          <Link to="/app/stats" className={card}>
+          // The veil and the band of my league: the colour that has a meaning on this card.
+          <Link to="/app/stats" className={cn(tintCardCls, "block p-5 transition-[filter] hover:brightness-[0.98]", tintBandCls, focusCls)} style={tintStyle(leagueColorVar(league))}>
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</span>
               <span className="flex items-center gap-0.5 font-medium">{t.prof.stats}<ChevronRight className="size-4" aria-hidden /></span>
             </div>
             <div className="mt-1 flex items-center justify-between gap-3">
               {/* In the colour of the league as in Figma B1: the dark shade of the light leagues, readable on white. */}
-              <span className="text-hero font-light tabular-nums leading-none" style={{ color: LEAGUE_TEXT[league] }}>{r.rating}{r.provisional && <span className="text-muted-foreground">?</span>}</span>
+              <span className="text-hero font-light tabular-nums leading-none" style={{ color: LEAGUE_TEXT[league] }}><CountUp value={r.rating} from={Math.max(0, r.rating - 50)} />{r.provisional && <span className="text-muted-foreground">?</span>}</span>
               <span className="rounded-full px-6 py-2.5 text-lead font-medium leading-6" style={{ background: leagueColorVar(league), color: ink }}>{t.leagues[league]}</span>
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 text-body-sm">
@@ -101,16 +103,14 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
             <span className="text-page-title font-medium leading-tight">{t.app.level} {level}</span>
             <span className="text-body-sm tabular-nums text-muted-foreground">{stageXp} / {nextXp} {t.app.xp}</span>
           </div>
-          <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={stageXp} aria-valuemax={nextXp} aria-label={t.app.xp}>
-            <div className="h-2 min-w-1 rounded-full bg-foreground" style={{ width: `${Math.min(100, (stageXp / nextXp) * 100)}%` }} />
-          </div>
+          <Bar value={stageXp} max={nextXp} label={t.app.xp} className="mt-3" />
           <p className="mt-3 text-note text-muted-foreground">{nextPrize ? fmt(t.prof.nextPrize, { n: nextPrize.s, prize: nextPrize.t }) : t.prof.allPrizes}</p>
         </Link>
 
         <Counters items={[{ n: racesDone, label: t.soc.races }, { n: followers, label: t.soc.followers, ...(socialLinks && { to: "followers" as const }) }, { n: following, label: t.soc.following, ...(socialLinks && { to: "following" as const }) }]} />
 
         {club !== undefined && (
-          <Link to={club ? "/app/clubs/$clubId" : "/app/club"} params={club ? { clubId: club.id } : {}} className="flex min-h-row items-center gap-3 rounded-card border px-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <Link to={club ? "/app/clubs/$clubId" : "/app/club"} params={club ? { clubId: club.id } : {}} className={cn("flex min-h-row items-center gap-3 rounded-card border px-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", club ? "tint-card" : "transition-colors hover:bg-muted/50")} style={club ? tintStyle(clubHex(club.color)) : undefined}>
             {club && <Crest name={club.name} color={club.color} clubId={club.id} className="size-8 text-label" />}
             <span className="min-w-0 flex-1 truncate">{club ? <><span className="text-body-sm text-muted-foreground">{t.club.profileLine} · </span><span className="font-semibold">{club.name}</span></> : <span className="font-medium">{t.club.profileNone}</span>}</span>
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -142,7 +142,8 @@ function NextRaces({ races, any, mine, racesDone, onRetry }: {
   if (races.length === 0) {
     const first = racesDone === 0 && !any;
     return (
-      <section className="mt-3 rounded-sheet border p-5">
+      <section className="mt-3 rounded-sheet border p-5 text-center">
+        <EmptyArt kind="flag" className="mb-3" />
         <h2 className="font-light text-muted-foreground">{t.mieGare.firstLabel}</h2>
         <p className="mt-1 text-section-title">{first ? t.mieGare.firstTitle : t.mieGare.noneTitle}</p>
         <p className="mt-2 font-light">{first ? t.mieGare.firstSub : t.mieGare.noneSub}</p>
@@ -191,25 +192,28 @@ function NextCard({ e, my, now }: { e: AppEvent; my: MyUpcoming; now: number }) 
   const chip = days === 0 ? t.mieGare.today : days === 1 ? t.mieGare.tomorrow : days != null && days > 1 ? fmt(t.mieGare.inDays, { n: days }) : null;
   const open = lobbyPhaseAt(e.startsAt, now) === "open";
   const note = [my.league ? (singleStart(e) ? t.ev.singleStart : fmt(t.mieGare.startWith, { league: t.leagues[my.league] })) : null, lobbyPhrase(t, lang, e.startsAt, now)].filter(Boolean).join(" · ");
-  const pill = "flex shrink-0 items-center gap-0.5 rounded-full bg-white px-4 text-body font-medium text-primary";
+  const pill = "flex shrink-0 items-center gap-0.5 rounded-full bg-primary px-4 text-body font-medium text-primary-foreground";
   return (
-    <div className="relative rounded-sheet bg-primary p-5 text-white">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-note font-medium uppercase tracking-label text-white/90">{t.mieGare.next}</p>
-        {chip && <Tag className="shrink-0 bg-white/20">{chip}</Tag>}
-      </div>
-      <Link to="/app/events/$eventId" params={{ eventId: e.id }}
-        className="mt-1 block truncate text-page-title font-medium leading-tight outline-none after:absolute after:inset-0 after:rounded-sheet focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring">{e.title}</Link>
-      <div className="mt-1 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-body font-light text-white/90">{when(e)}</p>
-          {note && <p className="mt-1 text-body-sm text-white/90">{capital(note)}</p>}
+    // The same language as the posters of Events («Foto pulita»): the photo with nothing on it, the words under it.
+    <div className={cn("relative overflow-hidden rounded-sheet border bg-background", pressCardCls)}>
+      <RacePhoto src={e.image} shape="strip" />
+      <div className="p-4">
+        <div className="flex min-h-6 items-center justify-between gap-3">
+          <p className={cn(label, "text-primary")}>{t.mieGare.next}</p>
+          {chip && <Tag tone="info" className="shrink-0">{chip}</Tag>}
         </div>
-        {open ? (
-          // White focus ring: the blue one of the app would disappear on the blue card.
-          <Link to="/app/events/$eventId/lobby" params={{ eventId: e.id }} aria-label={`${t.mieGare.lobby} · ${e.title}`}
-            className={cn(pill, "relative z-10 min-h-tap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white")}>{t.mieGare.lobby}<ChevronRight className="size-4" aria-hidden /></Link>
-        ) : <span aria-hidden className={cn(pill, "min-h-9")}>{t.mieGare.info}<ChevronRight className="size-4" /></span>}
+        <Link to="/app/events/$eventId" params={{ eventId: e.id }}
+          className="mt-1.5 line-clamp-2 text-section-title font-semibold leading-tight outline-none after:absolute after:inset-0 after:rounded-sheet focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring">{e.title}</Link>
+        <div className="mt-1.5 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-body-sm text-muted-foreground">{when(e)}</p>
+            {note && <p className="mt-1 text-body-sm">{capital(note)}</p>}
+          </div>
+          {open ? (
+            <Link to="/app/events/$eventId/lobby" params={{ eventId: e.id }} aria-label={`${t.mieGare.lobby} · ${e.title}`}
+              className={cn(pill, "relative z-10 min-h-tap", focusCls)}>{t.mieGare.lobby}<ChevronRight className="size-4" aria-hidden /></Link>
+          ) : <span aria-hidden className="flex shrink-0 items-center gap-0.5 text-body font-medium text-primary">{t.mieGare.info}<ChevronRight className="size-4" /></span>}
+        </div>
       </div>
     </div>
   );

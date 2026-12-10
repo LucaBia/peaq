@@ -11,7 +11,7 @@ import {
 } from "@/lib/app/clubs";
 import { fmt, ordinal, useAppLang, type AppDict } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
-import { BackHeader, BottomBar, ButtonLink, Field, Notice, OptionList, PrimaryButton, SearchBox, Segmented, SelectButton, Sheet, TextInput, labelCls, cardCls, TabHeader, pageHeadCls, Tag } from "./ui";
+import { BackHeader, BottomBar, ButtonLink, Field, Notice, OptionList, PrimaryButton, SearchBox, Segmented, SelectButton, Sheet, TextInput, labelCls, cardCls, TabHeader, pageHeadCls, Tag, Bar, staggerCls, EmptyArt } from "./ui";
 
 export const clubLabel = labelCls;
 export const clubCard = cardCls;
@@ -123,7 +123,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
         </div>
       </div>
 
-      <div className="space-y-4 px-page pb-8">
+      <div className={cn("space-y-4 px-page pb-8", staggerCls)}>
         {error && <Notice tone="error">{tc.err[error]}</Notice>}
         {mine ? (myRow ? <MyClubCard club={myRow} detail={detail} sport={sport} />
           : <Link to="/app/clubs/$clubId" params={{ clubId: mine.id }} className={cn(clubCard, "flex min-h-row items-center gap-3 p-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
@@ -132,7 +132,8 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
               <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
             </Link>)
         : mine === null && (
-          <section className={cn(clubCard, "p-5")}>
+          <section className={cn(clubCard, "p-5 text-center")}>
+            <EmptyArt className="mb-3" />
             <h2 className="text-lead font-medium">{tc.noClubTitle}</h2>
             <p className="mt-1 text-body-sm text-muted-foreground">{tc.noClubSub}</p>
             <ButtonLink to="/app/clubs/new" className="mt-4 h-button text-body">{tc.createCta}</ButtonLink>
@@ -142,7 +143,7 @@ export function ClubsScreen({ city, sport, onSport, clubs, weekRanks, mine, deta
         {!clubs ? (onRetry ? <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onRetry}>{t.common.retry}</PrimaryButton></div>
           : <div className="flex justify-center py-10"><Loader2 className="size-7 animate-spin text-muted-foreground" aria-label={t.common.loading} /></div>)
         : clubs.length === 0 ? (
-          <div className="px-sheet py-10 text-center"><h2 className="text-card-title font-medium">{tc.empty}</h2><p className="mt-2 text-body-sm text-muted-foreground">{fmt(tc.emptySub, { n: minMembers })}</p></div>
+          <div className="px-sheet py-10 text-center"><EmptyArt className="mb-3" /><h2 className="text-card-title font-medium">{tc.empty}</h2><p className="mt-2 text-body-sm text-muted-foreground">{fmt(tc.emptySub, { n: minMembers })}</p></div>
         ) : (
           <>
             <div className="px-2 pt-1">
@@ -415,7 +416,7 @@ export function ClubCreated({ name, color, members, minMembers, clubId, city, on
     <>
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">
         <header className="pt-safe px-sheet pb-2"><h1 className="pt-3 text-section-title font-medium tracking-tight">{tc.title}</h1></header>
-        <div className="space-y-4 px-page pb-6">
+        <div className={cn("space-y-4 px-page pb-6", staggerCls)}>
           <section className="relative overflow-hidden rounded-card px-6 pb-8 pt-8 text-center" style={clubGradient(color)}>
             <Peaks />
             <span className="relative mx-auto flex size-20 items-center justify-center rounded-full bg-white" style={{ color: clubHex(color) }}><Check className="size-10" strokeWidth={3} aria-hidden /></span>
@@ -424,9 +425,7 @@ export function ClubCreated({ name, color, members, minMembers, clubId, city, on
           </section>
           <section className={cn(clubCard, "p-5")}>
             <div className="flex items-baseline justify-between gap-3"><p className={cn(clubLabel, "text-muted-foreground")}>{tc.createdProgress}</p><p className="font-semibold tabular-nums">{Math.min(members, minMembers)} / {minMembers}</p></div>
-            <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={Math.min(members, minMembers)} aria-valuemax={minMembers} aria-label={tc.createdProgress}>
-              <div className="h-2 rounded-full" style={{ width: `${Math.min(1, members / minMembers) * 100}%`, background: clubHex(color) }} />
-            </div>
+            <Bar value={Math.min(members, minMembers)} max={minMembers} label={tc.createdProgress} className="mt-3" fillStyle={{ background: clubHex(color) }} />
           </section>
           {extrasNotSaved && <Notice>{tc.extrasNotSaved}</Notice>}
           {shareState && <Notice tone={shareState === "failed" ? "error" : "success"}>{shareState === "failed" ? tc.shareFailed : tc.copied}</Notice>}

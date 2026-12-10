@@ -224,7 +224,7 @@ export function SportsScreen({ discipline, rated, perf, correctable = [], held =
       <div role="radiogroup" aria-label={t.acc.sports} className="space-y-3">
         {(["run", "bike", "both"] as const).map((d) => (
           <button key={d} type="button" role="radio" aria-checked={sel === d} onClick={() => { setSel(d); setMsg(null); }}
-            className={cn("flex min-h-[6.75rem] w-full items-center justify-between gap-4 rounded-sheet border-[1.5px] px-6 text-left transition-all active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", sel === d ? "border-foreground ring-[2.5px] ring-inset ring-foreground" : "hover:border-muted-foreground")}>
+            className={cn("flex min-h-[6.75rem] w-full items-center justify-between gap-4 rounded-sheet border-[1.5px] px-6 text-left press-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", sel === d ? "border-foreground ring-[2.5px] ring-inset ring-foreground" : "hover:border-muted-foreground")}>
             <span><span className="block text-page-title leading-tight">{t.ob.d[d].t}</span><span className="block text-body text-muted-foreground">{t.ob.d[d].s}</span></span>
             {sel === d && <Check className="size-7 shrink-0" aria-hidden />}
           </button>

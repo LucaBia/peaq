@@ -3,7 +3,7 @@ import { dateParts, matchesSport, RACE_TZ, singleStart } from "@/lib/app/events"
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus, CalendarX, ChevronRight, DoorOpen, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
-import { BackHeader, ButtonLink, Segmented, bigCardCls, labelCls, listCls, sectionTitleCls, pageCls, Tag } from "./ui";
+import { BackHeader, ButtonLink, Segmented, bigCardCls, labelCls, listCls, sectionTitleCls, pageCls, Tag, Bar, CountUp, EmptyArt, EmptyState, enterCls, staggerCls, tintBandCls, tintStyle } from "./ui";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import type { AppNotification } from "@/lib/app/account";
@@ -72,7 +72,7 @@ export function RacesScreen({ upcoming, results, mine = {}, extra }: {
       <div className={pageCls}>
         <Segmented label={t.races.title} value={tab} onChange={setTab} options={[{ value: "next", label: t.races.next }, { value: "done", label: t.races.done }]} />
         {twoSports && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} />}
-        {tab === "next" ? (nextShown.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-tap items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></p> : (
+        {tab === "next" ? (nextShown.length === 0 ? <EmptyState art="flag">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-tap items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></EmptyState> : (
           <ul className={listCls}>
             {nextShown.map((e) => {
               const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
@@ -105,7 +105,7 @@ export function RacesScreen({ upcoming, results, mine = {}, extra }: {
               );
             })}
           </ul>
-        )) : doneShown.length === 0 ? <p className="px-1 text-muted-foreground">{t.races.noneDone}</p> : (
+        )) : doneShown.length === 0 ? <EmptyState art="flag">{t.races.noneDone}</EmptyState> : (
           <>
             {/* Number on top, word below (Figma «Card Riepilogo»), read as «Gare 10». */}
             <dl className={cn("grid rounded-card border p-2 text-center", xpEarned != null ? "grid-cols-3" : "grid-cols-2")}>
@@ -251,14 +251,14 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
         {bib != null && <div className="px-sheet pt-1"><Bib number={bib} username={username} discipline={sport} league={league} /><p className="mt-3 text-center text-body-sm text-muted-foreground">{s.bibNote}</p></div>}
 
         {r && (
-          <section className={card}>
+          <section className={cn(card, "tint-card", tintBandCls)} style={tintStyle(leagueColorVar(league))}>
             <p className="text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</p>
             <div className="mt-1 flex items-center justify-between gap-3">
-              <span className="text-hero font-light tabular-nums leading-none">{r.rating}</span>
+              <span className="text-hero font-light tabular-nums leading-none"><CountUp value={r.rating} from={Math.max(0, r.rating - 50)} /></span>
               <span className="rounded-full px-6 py-2.5 text-lead font-medium leading-6" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{t.leagues[league]}</span>
             </div>
             <p className="mt-4">{next ? fmt(LEAGUE_FLOOR[next] - r.rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</p>
-            <div className="mt-2 h-2.5 rounded-full bg-border" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: `var(--league-${league})` }} /></div>
+            <Bar value={span} className="mt-2 h-2.5 bg-black/10" fillStyle={{ background: `var(--league-${league})` }} />
           </section>
         )}
 
@@ -271,7 +271,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
               </div>
             )}
           </div>
-          {shown.length > 0 ? <RatingChart key={`${sport}${last5}`} points={shown} /> : <p className="mt-3 text-body text-muted-foreground">{s.chartEmpty}</p>}
+          {shown.length > 0 ? <RatingChart key={`${sport}${last5}`} points={shown} /> : <EmptyState className="pb-0 pt-3 text-body">{s.chartEmpty}</EmptyState>}
         </section>
 
         <h2 className={`${sectionTitleCls} px-1 pt-3`}>{s.racesTitle}</h2>
@@ -351,7 +351,7 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   if (known.length > 0) return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
-      <div className="mb-8 mt-2 space-y-5 px-page">
+      <div className={cn("mb-8 mt-2 space-y-5 px-page", staggerCls)}>
         {groups.map(([label, list]) => (
           <section key={label}>
             <h2 className="px-4 pb-2">{label}</h2>
@@ -365,7 +365,7 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-sheet pb-10 text-center">
-        <div className="mb-4 flex gap-1" aria-hidden>{LEAGUES.map((l) => <span key={l} className="h-1.5 w-7 rounded-full" style={{ background: `var(--league-${l})` }} />)}</div>
+        <EmptyArt className={cn("mb-2", enterCls)} />
         <h2 className="text-section-title font-bold">{t.inbox.emptyTitle}</h2>
         <p className="text-body text-muted-foreground">{t.inbox.emptySub}</p>
       </div>

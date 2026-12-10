@@ -1,7 +1,8 @@
+import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { eventsService } from "@/lib/app/events";
 import { useAppLang } from "@/lib/app/i18n";
-import { BackHeader, cardCls, labelCls as label, sectionTitleCls, pageCls } from "./ui";
+import { BackHeader, cardCls, labelCls as label, sectionTitleCls, pageCls, staggerCls } from "./ui";
 
 const sectionCls = `${cardCls} p-5`;
 const labelCls = `${label} text-muted-foreground`;
@@ -33,7 +34,7 @@ export function GeneralRulesScreen({ raceId }: { raceId?: string | undefined } =
       <BackHeader title={r.title} onBack={() => window.history.back()} />
       <p className="px-5 text-body text-muted-foreground">{r.sub}</p>
       {raceId && <ThisRaceRules raceId={raceId} />}
-      <div className="space-y-4 px-page pb-4 pt-4">
+      <div className={cn("space-y-4 px-page pb-4 pt-4", staggerCls)}>
         {r.sections.map((x) => <section key={x.t} className={sectionCls}><h2 className="text-card-title font-semibold">{x.t}</h2><p className="mt-1 text-body text-muted-foreground">{x.d}</p></section>)}
       </div>
       <section aria-labelledby="rules-pilot" className={pageCls}>

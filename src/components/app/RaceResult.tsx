@@ -13,7 +13,7 @@ import { AthleteLink } from "./Athletes";
 import { Bib } from "./Bib";
 import { RacePhotosCard } from "./RacePhotos";
 import { athletesLabel, cap, groupName, HiddenNote, RaceList } from "./RaceRanking";
-import { BackHeader, ButtonLink, Notice, bigCardCls, focusCls, iconBtnCls, pageCls } from "./ui";
+import { BackHeader, Bar, ButtonLink, Confetti, CountUp, Notice, RaceBar, RaceHead, bigCardCls, focusCls, iconBtnCls, pageCls, tintBandCls, tintStyle } from "./ui";
 
 const card = `${bigCardCls} p-5`;
 const ring = focusCls;
@@ -96,10 +96,9 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <header className="pt-safe flex items-center justify-between gap-2 pb-2 pl-sheet pr-2">
-        <h1 ref={heading} tabIndex={-1} className="truncate text-page-title font-normal tracking-tight outline-none">{t.res.title}</h1>
-        <Link to="/app/events/$eventId" params={{ eventId: e.id }} aria-label={t.res.backToRace} className={cn(iconBtnCls, ring)}><X className="size-6" aria-hidden /></Link>
-      </header>
+      {/* As on the race page: the bar with only the cross, the title under it, whole. */}
+      <RaceBar right={<Link to="/app/events/$eventId" params={{ eventId: e.id }} aria-label={t.res.backToRace} className={cn(iconBtnCls, "-mr-2", ring)}><X className="size-6" aria-hidden /></Link>} />
+      <RaceHead className="px-page pb-2" title={t.res.title} titleRef={heading} />
 
       <div className={pageCls}>
         <section className={cn("rounded-sheet p-5", medal ? cn(medal.bg, "text-gold-ink") : "border-[1.5px]")}>
@@ -136,11 +135,11 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
         {raced && mine && <Podium group={mine} />}
 
         {raced && r.ratingAfter != null && (
-          <section className={cn(card, promoted && "border-transparent")} style={promoted ? { background: leagueColorVar(promoted), color: leagueInk(promoted) } : undefined}>
+          <section className={cn(card, promoted ? "border-transparent" : r.leagueAfter && cn("tint-card", tintBandCls))} style={promoted ? { background: leagueColorVar(promoted), color: leagueInk(promoted) } : r.leagueAfter ? tintStyle(leagueColorVar(r.leagueAfter)) : undefined}>
             <h2 className={cn("text-body font-light", !promoted && "text-muted-foreground")}>{r.sport === "run" ? t.app.runRating : t.app.bikeRating}</h2>
             {r.rated && r.ratingBefore != null && delta != null ? (
               <div className="mt-1 flex items-center justify-between gap-3">
-                <p className="text-5xl font-medium leading-none tabular-nums"><span className="sr-only">{fmt(t.res.ratingFromTo, { a: r.ratingBefore, b: r.ratingAfter })}</span><span aria-hidden>{r.ratingBefore} <span className="font-light">→</span> {r.ratingAfter}</span></p>
+                <p className="text-5xl font-medium leading-none tabular-nums"><span className="sr-only">{fmt(t.res.ratingFromTo, { a: r.ratingBefore, b: r.ratingAfter })}</span><span aria-hidden>{r.ratingBefore} <span className="font-light">→</span> <CountUp bare value={r.ratingAfter} from={r.ratingBefore} /></span></p>
                 {/* On the colour of the new league the change sits in a white pill (black text, or the league colour on Cresta and PEAQ). */}
                 <span className={cn("shrink-0 rounded-full px-5 py-2 text-lead font-medium tabular-nums", promoted ? "bg-white" : "bg-primary text-primary-foreground")}
                   style={promoted ? { color: promoted === "cresta" || promoted === "peaq" ? `var(--league-${promoted})` : "#000000" } : undefined}>{signed(delta)}</span>
@@ -183,7 +182,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
         {raced && (
           <section className={card}>
             <h2 className="text-body font-light text-muted-foreground">{t.res.xpTitle}</h2>
-            <p className="mt-0.5 text-figure font-medium leading-tight tabular-nums">{fmt(t.res.xpTotal, { n: r.xp })}</p>
+            <p className="mt-0.5 text-figure font-medium leading-tight tabular-nums"><CountUp value={r.xp} format={(n) => fmt(t.res.xpTotal, { n })} /></p>
             {r.xpLines.length > 0 && (
               <ul className="mt-3 space-y-1.5 text-body">
                 {r.xpLines.map((l) => <li key={l.k} className="flex items-baseline justify-between gap-3"><span>{xpLabel(l)}</span><span className="font-medium tabular-nums">+{l.xp}</span></li>)}
@@ -195,7 +194,7 @@ export function RaceResultScreen({ event: e, result: r, bib, username, groups, c
                   <span className="font-medium">{fmt(t.res.stage, { n: r.stage.stage })}{r.stage.up && <> <span aria-hidden>▲</span> {t.res.stageUp}</>}</span>
                   {r.stage.progress && <span className="text-body-sm text-muted-foreground tabular-nums">{fmt(t.res.stageXp, { a: r.stage.progress.have, b: r.stage.progress.need })}</span>}
                 </span>
-                {r.stage.progress && <span className="mt-1.5 block h-2.5 rounded-full bg-border" aria-hidden><span className="block h-2.5 min-w-2.5 rounded-full bg-foreground" style={{ width: `${Math.min(1, r.stage.progress.have / r.stage.progress.need) * 100}%` }} /></span>}
+                {r.stage.progress && <Bar value={r.stage.progress.have} max={r.stage.progress.need} className="mt-1.5 h-2.5 bg-border" />}
               </Link>
             )}
           </section>
@@ -237,7 +236,7 @@ function ClubCard({ club, groups }: { club: RaceClub; groups: RaceGroup[] | unde
   const mates = (groups ?? []).flatMap((g) => g.rows).filter((r) => ids.has(r.userId) && !r.me && r.status === "finished" && r.place != null)
     .sort((a, b) => a.place! - b.place! || a.username.localeCompare(b.username));
   return (
-    <section className={cn(card, "space-y-1.5")}>
+    <section className={cn(card, "tint-card space-y-1.5", tintBandCls)} style={tintStyle(clubHex(club.color))}>
       <div className="flex items-center gap-3">
         <span aria-hidden className="size-9 shrink-0 rounded-mark" style={{ background: clubHex(club.color) }} />
         <div className="min-w-0 flex-1">
@@ -319,9 +318,11 @@ export function LeagueChange({ kind, league, rating, bib, username, sport, onClo
       {up && <div className="pointer-events-none absolute inset-0 overflow-hidden motion-safe:animate-in motion-safe:slide-in-from-top-6 motion-safe:duration-700" aria-hidden>
         {CONFETTI.filter(([, , , color]) => !dark || color === "#ffffff").map(([left, top, turn, color], i) => <span key={i} className="absolute h-1.5 w-3.5 rounded-full" style={{ left, top, rotate: `${turn}deg`, background: color, opacity: dark && i % 2 ? 0.6 : 1 }} />)}
       </div>}
+      {/* Only a promotion has the falling confetti; with «Riduci movimento» the still ones above are all there is. */}
+      {up && <Confetti />}
       <div className="relative flex justify-end"><button type="button" onClick={onClose} aria-label={t.common.close} className="flex size-tap items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-current"><X className="size-6" aria-hidden /></button></div>
       <div className="relative px-2 pt-6">
-        <p className="text-body-sm font-semibold uppercase tracking-label"><span aria-hidden>{up ? "▲" : "▼"} </span>{up ? t.res.promotedTag : t.res.relegatedTag}</p>
+        <p className={cn("w-fit text-body-sm font-semibold uppercase tracking-label", up && "pop")}><span aria-hidden>{up ? "▲" : "▼"} </span>{up ? t.res.promotedTag : t.res.relegatedTag}</p>
         <h1 id="league-change-title" className={cn("mt-1 whitespace-pre-line font-semibold leading-[1.06] tracking-tight", up && league === "peaq" ? "text-[clamp(2.25rem,11vw,2.875rem)]" : "text-[clamp(3rem,15vw,4rem)]")}>
           {up && league === "peaq" ? t.res.reachedPeaq : fmt(t.res.youAreIn, { league: t.leagues[league] })}
         </h1>
@@ -335,7 +336,7 @@ export function LeagueChange({ kind, league, rating, bib, username, sport, onClo
       )}
       {line && <p className="relative mt-5 px-2 text-section-title font-semibold leading-tight">{line}</p>}
       <div className="relative mt-auto pt-8">
-        <button type="button" autoFocus onClick={onClose} className="flex h-cta w-full items-center justify-center rounded-full text-section-title font-medium transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        <button type="button" autoFocus onClick={onClose} className="flex h-cta w-full items-center justify-center rounded-full text-section-title font-medium press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
           style={dark ? { background: "#ffffff", color: `var(--league-${league})` } : { background: "#000000", color: "#ffffff" }}>{t.res.continue}</button>
       </div>
     </div>
@@ -366,7 +367,7 @@ export function CityMoveScreen({ event: e, result: r, move, today, userId, athle
               <span className="shrink-0 rounded-full bg-white px-3 py-1 text-body-sm font-medium text-black">{t.leagues[league]}</span>
             </div>
             <p className="mt-1 text-figure font-medium leading-none tabular-nums">{places(move)}</p>
-            <div className="mt-4 h-1.5 rounded-full bg-white/40" aria-hidden><div className="h-1.5 min-w-1.5 rounded-full bg-current" style={{ width: `${leagueSpan(league, r.ratingAfter) * 100}%` }} /></div>
+            <Bar value={leagueSpan(league, r.ratingAfter)} className="mt-4 h-1.5 bg-white/40" fillClassName="bg-current" />
             <div className="mt-2 flex items-baseline justify-between gap-3 text-body-sm">
               {/* Figma E5: «… · promosso in Vetta» after a promotion, otherwise the points to the next league. */}
               <p>{r.ratingBefore != null && r.ratingBefore !== r.ratingAfter ? `${t.res.ratingCol} ${r.ratingBefore} › ${r.ratingAfter}` : fmt(t.res.ratingLine, { n: r.ratingAfter })} · {r.move === "up" ? fmt(t.res.promotedTo, { league: t.leagues[league] }) : toNext(league, r.ratingAfter, t)}</p>

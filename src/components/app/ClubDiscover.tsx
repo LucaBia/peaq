@@ -8,7 +8,7 @@ import { CLUB_SEARCH_MIN, cleanClubSearch, clubError, clubHex, clubsService, typ
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
-import { ButtonLink, Notice, PrimaryButton, Segmented, iconBtnCls, TabHeader, pageHeadCls, pageTitleCls, Tag } from "./ui";
+import { ButtonLink, Notice, PrimaryButton, Segmented, iconBtnCls, TabHeader, pageHeadCls, pageTitleCls, Tag, staggerCls, EmptyArt } from "./ui";
 
 /** The longest text the search sends: the longest name of a club. */
 const SEARCH_MAX = 40;
@@ -70,16 +70,15 @@ function ClubSearch({ value, onChange, short }: { value: string; onChange: (v: s
  * No text sits on the cover: a photo gives no sure contrast. The whole card opens the page of the club (the link is the
  * name, stretched over the card); the button stays above it.
  */
-function ClubCard({ club, sport, showCity, mine, busyId, onJoin, index }: {
-  club: DiscoverClub; sport: RankSport; showCity: boolean; mine: MyClub | null | undefined; busyId?: string | null | undefined; onJoin: (c: DiscoverClub) => void; index: number;
+function ClubCard({ club, sport, showCity, mine, busyId, onJoin }: {
+  club: DiscoverClub; sport: RankSport; showCity: boolean; mine: MyClub | null | undefined; busyId?: string | null | undefined; onJoin: (c: DiscoverClub) => void;
 }) {
   const { t } = useAppLang();
   const tc = t.club;
   const hex = clubHex(club.color);
   const joinLabel = club.entry === "open" ? tc.join : tc.askJoin;
   return (
-    <li className={cn(clubCard, "relative overflow-hidden bg-background transition-transform has-[a:active]:scale-[0.99] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:fill-mode-both motion-safe:duration-300")}
-      style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}>
+    <li className={cn(clubCard, "relative overflow-hidden bg-background transition-transform has-[a:active]:scale-[0.99]")}>
       <div className="relative aspect-[5/2] overflow-hidden" style={club.coverPath ? undefined : clubGradient(club.color)}>
         {club.coverPath ? <img src={clubCoverUrl(club.coverPath)} alt={fmt(tc.coverAlt, { name: club.name })} loading="lazy" className="size-full bg-muted object-cover" draggable={false} /> : <Peaks className="h-16" />}
       </div>
@@ -107,7 +106,7 @@ function ClubCard({ club, sport, showCity, mine, busyId, onJoin, index }: {
           {mine === null && (club.requested ? <span className="whitespace-nowrap text-body-sm font-medium text-muted-foreground">{tc.requestSent}</span>
             : club.entry !== "invite" && (
               <button type="button" disabled={busyId != null} onClick={() => onJoin(club)} aria-label={`${joinLabel}: ${club.name}`}
-                className="relative z-10 flex min-h-tap min-w-24 shrink-0 items-center justify-center rounded-full px-4 text-body-sm font-medium text-white transition-transform active:scale-[0.97] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="relative z-10 flex min-h-tap min-w-24 shrink-0 items-center justify-center rounded-full px-4 text-body-sm font-medium text-white press disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 style={{ background: hex }}>
                 {busyId === club.id ? <Loader2 className="size-4 animate-spin" aria-hidden /> : joinLabel}
               </button>
@@ -141,8 +140,8 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
   const searching = searchable && typed.length >= CLUB_SEARCH_MIN;
   const short = searchable && typed.length > 0 && typed.length < CLUB_SEARCH_MIN;
   const cards = (list: DiscoverClub[], showCity: boolean) => (
-    <ul className="space-y-3">
-      {list.map((c, i) => <ClubCard key={c.id} club={c} sport={sport} showCity={showCity} mine={mine} busyId={busyId} onJoin={onJoin} index={i} />)}
+    <ul className={cn("space-y-3", staggerCls)}>
+      {list.map((c) => <ClubCard key={c.id} club={c} sport={sport} showCity={showCity} mine={mine} busyId={busyId} onJoin={onJoin} />)}
     </ul>
   );
   const failed = (retry: () => void) => <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={retry}>{t.common.retry}</PrimaryButton></div>;
@@ -165,12 +164,13 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
         {searchable && <ClubSearch value={query} onChange={onQuery} short={short} />}
       </div>
 
-      <div className="space-y-4 px-page pb-8">
+      <div className={cn("space-y-4 px-page pb-8", staggerCls)}>
         {error && <Notice tone="error">{tc.err[error]}</Notice>}
         {searching ? (
           !results ? (onResultsRetry ? failed(onResultsRetry) : <CardSkeletons label={tc.searchStatus} />)
           : results.length === 0 ? (
             <div role="status" className="px-sheet py-10 text-center">
+              <EmptyArt kind="lens" className="mb-3" />
               <h2 className="text-card-title font-medium">{tc.searchEmpty}</h2>
               <p className="mt-2 text-body-sm text-muted-foreground">{tc.searchEmptySub}</p>
               {mine === null && <ButtonLink to="/app/clubs/new" variant="outline" className="mt-5">{tc.createCta}</ButtonLink>}
@@ -184,6 +184,7 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
         ) : !clubs ? (onRetry ? failed(onRetry) : <CardSkeletons label={t.common.loading} />)
         : clubs.length === 0 ? (
           <div className="px-sheet py-10 text-center">
+            <EmptyArt className="mb-3" />
             <h2 className="text-card-title font-medium">{tc.discoverEmpty}</h2>
             {mine === null && (
               <>
@@ -195,7 +196,7 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
         ) : (
           <>
             {mine === null && (
-              <Link to="/app/clubs/new" className={cn(clubCard, "flex min-h-row items-center gap-3 px-4 py-3 transition-transform hover:bg-muted/50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
+              <Link to="/app/clubs/new" className={cn(clubCard, "flex min-h-row items-center gap-3 px-4 py-3 transition-transform hover:bg-muted/50 press-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground" aria-hidden><Plus className="size-5" /></span>
                 <span className="min-w-0 flex-1"><span className="block text-card-title font-medium">{tc.createCta}</span><span className="block text-body-sm text-muted-foreground">{fmt(tc.discoverCreateSub, { n: minMembers })}</span></span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />

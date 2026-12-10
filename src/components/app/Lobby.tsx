@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { Bib } from "./Bib";
 import { EventMenu } from "./EventMenu";
 import { SUPPORT_EMAIL } from "./Settings";
-import { ButtonLink, Notice, PrimaryButton, Segmented, Sheet, labelCls, cardCls, iconBtnCls, roundBtnCls, sectionTitleCls, backHeaderCls, pageTitleCls } from "./ui";
+import { Bar, ButtonLink, EmptyState, Notice, PrimaryButton, RaceBar, RaceHead, Segmented, Sheet, labelCls, cardCls, focusCls, iconBtnCls, roundBtnCls, sectionTitleCls, staggerCls, tintBandCls, tintCardCls } from "./ui";
 
 /** The sections of the lobby, as in Figma D1: «Gara» is race day, with the code for the check-in. */
 export type LobbyTab = "chat" | "briefing" | "grids" | "race";
@@ -48,45 +48,28 @@ function useWhen() {
   return (iso: string | number) => { const p = dateParts(new Date(iso).toISOString(), lang); return { date: `${p.day} ${p.month}`, time: p.time }; };
 }
 
-function Header({ eventId, title, event }: { eventId: string; title: string; /** With the race: the "…" menu of its page, top right (Figma D1). */ event?: AppEvent | null | undefined }) {
-  const { t } = useAppLang();
-  const [menu, setMenu] = useState(false);
-  return (
-    <header className={backHeaderCls}>
-      <Link to="/app/events/$eventId" params={{ eventId }} aria-label={t.lobby.backToEvent} className={iconBtnCls}><ChevronLeft className="size-6" /></Link>
-      <h1 className={cn(pageTitleCls, "min-w-0 flex-1 truncate")}>{title}</h1>
-      {event && (
-        <>
-          <button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog" aria-expanded={menu}
-            className={`mr-2 ${roundBtnCls}`}><Ellipsis className="size-5" aria-hidden /></button>
-          <EventMenu event={event} open={menu} onOpenChange={setMenu} />
-        </>
-      )}
-    </header>
-  );
-}
-
-/** The race in one line (start time, name, city): a tap goes back to its page. */
-function EventPill({ eventId, state }: { eventId: string; state: LobbyState }) {
+/**
+ * The top of the lobby and of the check-in, as on the race page («Titolo una volta sola»): the bar with only the arrow
+ * and the «…», then the race in one small line (name, start time, city: a tap goes back to its page) and the title of
+ * the page, whole. The name of the race is no longer cut in a pill.
+ */
+function Header({ eventId, title, event, state }: { eventId: string; title: string; /** With the race: the "…" menu of its page, top right (Figma D1). */ event?: AppEvent | null | undefined; state: LobbyState }) {
   const { t } = useAppLang();
   const when = useWhen();
-  const place = state.city ?? state.location;
-  const cancelled = state.phase === "cancelled";
-  const body = (
+  const [menu, setMenu] = useState(false);
+  const race = [state.title, state.startsAt ? when(state.startsAt).time : t.ev.timeTbd, state.city ?? state.location].filter(Boolean).join(" · ");
+  return (
     <>
-      <span className="shrink-0 font-medium tabular-nums">{state.startsAt ? when(state.startsAt).time : t.ev.timeTbd}</span>
-      {/* Figma D1: the «i» next to the name says that a tap opens the race page. */}
-      <span className="flex min-w-0 items-center justify-center gap-1.5">
-        <span className="truncate text-lead font-semibold uppercase">{state.title}</span>
-        {!cancelled && <Info className="size-4 shrink-0" aria-hidden />}
-      </span>
-      <span className="max-w-[30%] shrink-0 truncate text-right font-medium uppercase">{place ?? ""}</span>
+      <RaceBar
+        left={<Link to="/app/events/$eventId" params={{ eventId }} aria-label={t.lobby.backToEvent} className={iconBtnCls}><ChevronLeft className="size-6" /></Link>}
+        right={event && <button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog" aria-expanded={menu} className={roundBtnCls}><Ellipsis className="size-5" aria-hidden /></button>} />
+      {event && <EventMenu event={event} open={menu} onOpenChange={setMenu} />}
+      <RaceHead className="px-page pb-2" title={title}
+        // A cancelled race has no page any more. Figma D1: the «i» says that a tap opens the race page.
+        kicker={state.phase === "cancelled" ? <p>{race}</p>
+          : <Link to="/app/events/$eventId" params={{ eventId }} className={cn("-my-2 inline-flex min-h-tap items-center gap-1.5 text-left underline-offset-4 hover:underline", focusCls)}><span>{race}</span><Info className="size-4 shrink-0" aria-hidden /></Link>} />
     </>
   );
-  const cls = "flex min-h-button items-center justify-between gap-3 rounded-full border-2 px-5";
-  // A cancelled race has no page any more.
-  return cancelled ? <div className={cls}>{body}</div>
-    : <Link to="/app/events/$eventId" params={{ eventId }} className={cn(cls, "hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>{body}</Link>;
 }
 
 function Tile({ n, unit, accent }: { n: number; unit: string; accent?: boolean }) {
@@ -134,7 +117,7 @@ function CountdownCard({ state, min, entriesClosed }: { state: LobbyState; min?:
           <p className="mt-1 text-note text-muted-foreground">{t.lobby.registered}</p>
         </div>
       </div>
-      {share != null && <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-2 rounded-full bg-primary" style={{ width: `${share}%` }} /></div>}
+      {share != null && <Bar value={share} max={100} className="mt-3" fillClassName="bg-primary" />}
       {(reached || entriesClosed) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-label font-medium">
           {reached && <p className="flex items-center gap-1.5 text-success-ink"><span aria-hidden className="size-2 rounded-full bg-success" />{fmt(t.gara.brief.minReached, { n: min! })}</p>}
@@ -157,9 +140,8 @@ export function LobbyScreen({ eventId, state, event, me, tab, onTab }: {
   const open = state.phase === "open";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <Header eventId={eventId} title={t.lobby.title} event={open ? event : null} />
-      <div className={cn("flex flex-1 flex-col gap-2 px-2.5 pt-1", !(open && tab === "chat") && "pb-6")}>
-        <EventPill eventId={eventId} state={state} />
+      <Header eventId={eventId} title={t.lobby.title} event={open ? event : null} state={state} />
+      <div className={cn("flex flex-1 flex-col gap-2 px-2.5 pt-1", staggerCls, !(open && tab === "chat") && "pb-6")}>
         {state.phase === "cancelled" ? <Cancelled state={state} />
         : state.phase === "not_registered" ? <Closed title={t.lobby.notRegisteredTitle} body={t.lobby.notRegistered} eventId={eventId} />
         : state.phase === "closed" ? <Closed title={t.lobby.closedTitle} body={t.lobby.closedSub} eventId={eventId} />
@@ -193,9 +175,8 @@ export function CheckinScreen({ eventId, state, me, single = false }: { eventId:
   const when = useWhen();
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <Header eventId={eventId} title={t.lobby.checkinTitle} />
-      <div className="flex flex-1 flex-col gap-2 px-2.5 pb-6 pt-1">
-        <EventPill eventId={eventId} state={state} />
+      <Header eventId={eventId} title={t.lobby.checkinTitle} state={state} />
+      <div className={cn("flex flex-1 flex-col gap-2 px-2.5 pb-6 pt-1", staggerCls)}>
         {state.phase === "cancelled" ? <Cancelled state={state} />
         : state.phase === "not_registered" ? <Closed title={t.lobby.notRegisteredTitle} body={t.lobby.notRegistered} eventId={eventId} />
         : state.phase === "closed" ? <Closed title={t.lobby.closedTitle} body={t.lobby.closedSub} eventId={eventId} />
@@ -222,7 +203,7 @@ function Cancelled({ state }: { state: LobbyState }) {
   const { t } = useAppLang();
   return (
     <>
-      <div role="alert" className="rounded-card border border-destructive p-5">
+      <div role="alert" className={cn(tintCardCls, "tint-danger p-5", tintBandCls)}>
         <h2 className="text-section-title font-bold uppercase tracking-tight text-destructive">{t.lobby.cancelledTitle}</h2>
         <p className="mt-1 text-body-sm">{t.lobby.cancelledBody}</p>
         {state.refund && <p className="mt-2 text-body-sm font-medium">{t.lobby.cancelledRefund}</p>}
@@ -298,7 +279,7 @@ function ChatTab({ eventId }: { eventId: string }) {
         {pinned && <Announcement m={pinned} time={when(pinned.at).time} />}
         {list.isError && !list.data ? <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={() => list.refetch()}>{t.common.retry}</PrimaryButton></div>
         : list.isLoading ? <p className="py-8 text-center text-body-sm text-muted-foreground">{t.common.loading}</p>
-        : items.length === 0 ? <p className="py-8 text-center text-body-sm text-muted-foreground">{t.lobby.empty}</p>
+        : items.length === 0 ? <EmptyState className="py-8 text-body-sm">{t.lobby.empty}</EmptyState>
         : (
           <ol className="space-y-3">
             {items.map((it) => {
@@ -468,7 +449,7 @@ function GridsTab({ eventId }: { eventId: string }) {
   return (
     <div className="space-y-3">
       <p className="px-3.5 pt-1 text-body-sm text-muted-foreground">{pilot ? t.lobby.gridsIntroPilot : t.lobby.gridsIntro}</p>
-      {list.length === 0 ? <p className="py-6 text-center text-body-sm text-muted-foreground">{t.lobby.gridsEmpty}</p>
+      {list.length === 0 ? <EmptyState art="flag" className="text-body-sm">{t.lobby.gridsEmpty}</EmptyState>
         : list.map((g) => <GridCard key={g.number} grid={g} mine={g.number === mine} open={open === g.number} only={list.filter((x) => x.number !== 0).length === 1} onToggle={() => setPicked(open === g.number ? null : g.number)} />)}
     </div>
   );

@@ -27,7 +27,7 @@ export function DisciplineStep() {
             const on = sel === d;
             return (
               <button key={d} type="button" role="radio" aria-checked={on} onClick={() => setSel(d)}
-                className={cn("flex min-h-[8.125rem] w-full items-center justify-between gap-4 rounded-sheet border-[1.5px] px-8 text-left transition-all duration-200 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                className={cn("flex min-h-[8.125rem] w-full items-center justify-between gap-4 rounded-sheet border-[1.5px] px-8 text-left transition-all duration-200 press-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   on ? "border-foreground ring-[2.5px] ring-inset ring-foreground" : "hover:border-muted-foreground")}>
                 <span><span className="block text-figure font-light leading-tight">{t.ob.d[d].t}</span><span className="block">{t.ob.d[d].s}</span></span>
                 {on && <Check className="size-7 shrink-0 animate-in zoom-in-50 duration-200" aria-hidden />}

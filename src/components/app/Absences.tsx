@@ -4,7 +4,7 @@ import { useAppLang } from "@/lib/app/i18n";
 import { activePause, type Absences } from "@/lib/app/registration";
 import { cn } from "@/lib/utils";
 import { useShortDay } from "./EventExtras";
-import { BackHeader, ButtonLink, Notice, PrimaryButton, EmptyState } from "./ui";
+import { BackHeader, ButtonLink, Notice, PrimaryButton, EmptyState, staggerCls } from "./ui";
 
 /**
  * «Gare saltate» (Figma N · B5 – Avviso assenze, 1485:20475): how many races I missed without cancelling in the last
@@ -20,7 +20,7 @@ export function AbsencesScreen({ absences: a, onRetry }: { absences: Absences | 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={ta.title} onBack={() => window.history.back()} />
-      <div className="flex-1 space-y-4 px-page pb-6 pt-2">
+      <div className={cn("flex-1 space-y-4 px-page pb-6 pt-2", staggerCls)}>
         {!a ? (
           <div className="space-y-2"><Notice tone="error">{ta.loadError}</Notice>{onRetry && <PrimaryButton variant="outline" onClick={onRetry}>{t.common.retry}</PrimaryButton>}</div>
         ) : a.count === 0 ? <EmptyState look="card">{ta.none}</EmptyState> : (

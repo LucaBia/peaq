@@ -6,7 +6,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { initials } from "@/lib/app/lobby";
 import { NAME_MAX, nameProblem } from "@/lib/app/registration";
 import { cn } from "@/lib/utils";
-import { Field, PrimaryButton, Sheet, TextInput, labelCls, mainButtonCls } from "./ui";
+import { Field, PrimaryButton, Sheet, TextInput, labelCls, mainButtonCls, tintBandCls, tintCardCls } from "./ui";
 
 /**
  * Pieces of the race page added with docs/sql/30: the pause after two races missed, first and last name at the first
@@ -20,12 +20,12 @@ export function useShortDay() {
   return (iso: string) => { const d = dateParts(iso, lang); return `${d.weekday.slice(0, 3)} ${d.day} ${d.month}`; };
 }
 
-/** Figma «Iscrizioni in pausa» (1485:20518): the orange card above the race, with a link to «Gare saltate». Colours of Figma. */
+/** Figma «Iscrizioni in pausa» (1485:20518): the orange card above the race, with a link to «Gare saltate». The orange of the state as a veil, with the band on top. */
 export function PauseBanner({ until }: { until: string }) {
   const { t } = useAppLang();
   const day = useShortDay();
   return (
-    <section role="status" className="rounded-card border border-[#f28c1a] bg-[#fdeedd] p-5">
+    <section role="status" className={cn(tintCardCls, "tint-warning p-5", tintBandCls)}>
       <h2 className="text-card-title font-medium">{fmt(t.gare30.pause.title, { date: day(until) })}</h2>
       <p className="mt-0.5 text-body-sm">{t.gare30.pause.body}</p>
       <Link to="/app/absences" className="mt-1 inline-flex min-h-tap items-center gap-0.5 text-body font-medium text-primary underline-offset-4 hover:underline">{t.gare30.pause.why}<ChevronRight className="size-4" aria-hidden /></Link>
