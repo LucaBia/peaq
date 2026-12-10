@@ -58,7 +58,7 @@ export function EventOverview({ event, hasResults, onTab, onDuplicated, extra }:
     <div className="space-y-6">
       {event.status === "cancelled" && <Notice tone="error">{to.cancelled}</Notice>}
 
-      <ol aria-label={to.stepsLabel} className="flex gap-0 overflow-x-auto rounded-[14px] border bg-background p-5">
+      <ol aria-label={to.stepsLabel} className="flex gap-0 overflow-x-auto rounded-2xl border bg-background p-5">
         {steps.map((s, i) => (
           <li key={s.key} aria-current={s.state === "current" ? "step" : undefined} className="min-w-28 flex-1">
             <div className="flex items-center">

@@ -37,7 +37,7 @@ export function Leagues() {
               <input type="range" min={0} max={1000} step={1} value={rating} onChange={(e) => setRating(Number(e.target.value))} aria-label={t.leagues.rating} aria-valuetext={`${rating} · ${a.leagues[league]}`} className="h-tap w-full cursor-pointer" style={{ accentColor: `var(--league-${league})` }} />
               <div className="flex justify-between text-note tabular-nums text-muted-foreground" aria-hidden><span>0</span><span>1000</span></div>
             </div>
-            <p className="mt-6 text-2xl font-medium leading-snug">{a.guide.leagues.tag[league]}</p>
+            <p className="mt-6 text-section-title font-medium leading-snug">{a.guide.leagues.tag[league]}</p>
           </div>
 
           <div data-reveal="0.1" className="flex flex-col justify-end rounded-sheet bg-background p-6 shadow-[0_24px_60px_-40px_rgb(0_0_0/0.35)] sm:p-8">

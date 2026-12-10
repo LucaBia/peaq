@@ -65,7 +65,7 @@ function Upload({ eventId, onDone }: { eventId: string; onDone: () => void }) {
   }
 
   return (
-    <section className="rounded-[14px] border bg-background p-5">
+    <section className="rounded-2xl border bg-background p-5">
       <h2 className="text-lg font-normal">{ta.title}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{ta.intro}</p>
       <input ref={input} type="file" accept="image/jpeg,image/webp" multiple hidden onChange={(e) => { const f = Array.from(e.target.files ?? []); if (f.length) void send(f); }} />
@@ -74,7 +74,7 @@ function Upload({ eventId, onDone }: { eventId: string; onDone: () => void }) {
           {busy ? fmt(ta.uploading, { done: busy.done, n: busy.n }) : ta.pick}
         </button>
       </div>
-      <div role="status" className="mt-3 text-sm text-[#166534]">{ok > 0 ? (ok === 1 ? ta.uploaded1 : fmt(ta.uploaded, { n: ok })) : ""}</div>
+      <div role="status" className="mt-3 text-sm text-success-ink">{ok > 0 ? (ok === 1 ? ta.uploaded1 : fmt(ta.uploaded, { n: ok })) : ""}</div>
       {problems.length > 0 && <div className="mt-2 space-y-2">{problems.map((p) => <Notice key={p} tone="error">{p}</Notice>)}</div>}
     </section>
   );

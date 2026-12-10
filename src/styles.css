@@ -1,7 +1,9 @@
 /*
  * PEAQ design rules: the one place for sizes, radii, heights, gutters, colours and shadows of the athlete app and the
  * site. Use these names in the classes; do not write a measure by hand (text-[…], rounded-[…], #hex, shadow-[…]).
- * The admin panel and src/components/ui keep Tailwind's own scale. `cn` knows these names (src/lib/utils.ts).
+ * The admin panel keeps Tailwind's own scale for text (xs, sm, base, lg, 3xl) and two radii (xl for fields and rows,
+ * 2xl for cards and tables), and takes colours and big numbers from here. src/components/ui keeps Tailwind's scale.
+ * `cn` knows these names (src/lib/utils.ts).
  *
  * TEXT (Kanit; weight is a suggestion, add font-* in the class)       size / line     weight
  *   text-giant          bib number, day on a poster, Stage            80 px / 1       900 italic (font-display)

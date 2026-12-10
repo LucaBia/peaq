@@ -175,7 +175,7 @@ export function EventResults({ event }: { event: AdminEvent }) {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-[14px] border bg-background p-5">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border bg-background p-5">
         <div className="min-w-0 max-w-xl space-y-3">
           <div>
             <span className="flex flex-wrap gap-2">

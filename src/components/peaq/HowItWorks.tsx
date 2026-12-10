@@ -38,7 +38,7 @@ export function HowItWorks() {
                 <figcaption className="absolute inset-x-4 bottom-4 sm:inset-x-5 sm:bottom-5">
                   <p className="font-display text-[clamp(1.5rem,7.5vw,2.25rem)] uppercase leading-none sm:text-5xl">{name}</p>
                   <p className="mt-3 flex flex-wrap items-center gap-2 text-body-sm">
-                    <span>{meta}</span><span className="text-2xl font-light tabular-nums leading-none">{rating}</span>
+                    <span>{meta}</span><span className="text-section-title font-light tabular-nums leading-none">{rating}</span>
                     <span className="rounded-full px-2.5 py-1 text-note font-semibold text-black" style={{ background: `var(--league-${league})`, color: league === "cresta" ? "white" : "black" }}>{appDict[lang].leagues[league]}</span>
                   </p>
                 </figcaption>

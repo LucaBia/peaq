@@ -128,7 +128,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   const cell = (label: string, value: ReactNode, sub?: string) => (
     <div className="flex flex-col gap-2.5">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="order-first text-[28px] font-normal tabular-nums leading-none">{value}</p>
+      <p className="order-first text-page-title font-normal tabular-nums leading-none">{value}</p>
       {sub && <p className="-mt-2 text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
@@ -136,7 +136,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
   return (
     <>
       <div className="mb-6 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] border bg-background p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-background p-5">
           {!choose && !register ? (
             <p className="text-sm text-muted-foreground">{tr.noSignup}</p>
           ) : (
@@ -157,7 +157,7 @@ export function EventRoster({ event }: { event: AdminEvent }) {
             </>
           )}
         </div>
-        <div className={cn("grid gap-4 rounded-[14px] border bg-background p-5", register ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
+        <div className={cn("grid gap-4 rounded-2xl border bg-background p-5", register ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
           {cell(tr.confirmed, <>{inside.length}{event.capacity != null && <span className="text-lg text-muted-foreground"> / {event.capacity}</span>}</>, event.capacity != null ? fmt(tr.spots, { n: event.capacity }) : tr.noLimit)}
           {/* Full signup: who has paid, who still has to, who waits for a spot; a spot is taken also by who has to pay or holds an offer. */}
           {register && <>

@@ -19,7 +19,7 @@ export function Community() {
             <div className="flex -space-x-3" aria-hidden>
               {LEAGUES.slice(0, 5).map((l, i) => <span key={l} className="grid size-14 place-items-center rounded-full border-4 border-muted text-body-sm font-semibold" style={{ background: `var(--league-${l})`, color: l === "cresta" ? "white" : "black", borderColor: "var(--muted)" }}>{["EB", "MT", "SM", "LF", "GN"][i]}</span>)}
             </div>
-            <h3 className="mt-7 text-3xl font-semibold">{c.club.t}</h3>
+            <h3 className="mt-7 text-page-title font-semibold">{c.club.t}</h3>
             <p className="mt-3 text-card-title text-muted-foreground">{c.club.d}</p>
             <ul className="mt-6 space-y-2.5">
               {c.club.items.map((x) => <li key={x} className="flex items-center gap-3"><Check className="size-5 shrink-0 text-primary" aria-hidden />{x}</li>)}
@@ -28,7 +28,7 @@ export function Community() {
           <article data-reveal="0.1" className="relative overflow-hidden rounded-sheet bg-primary p-6 text-white sm:p-9">
             <span className="absolute -bottom-24 -right-16 size-72 rounded-full bg-white/10" aria-hidden />
             <div className="relative">
-              <h3 className="text-3xl font-semibold">{c.invite.t}</h3>
+              <h3 className="text-page-title font-semibold">{c.invite.t}</h3>
               <p className="mt-3 text-card-title text-white/85">{c.invite.d}</p>
               <div className="mt-7 space-y-2">
                 <p className="flex items-center justify-between gap-3 rounded-card bg-white p-4 text-black"><span className="text-body-sm font-medium uppercase tracking-label text-black/60">{c.invite.you}</span><span className="text-right font-semibold">{c.invite.youGet}</span></p>

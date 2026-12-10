@@ -151,7 +151,7 @@ function EventScreen({ eventId }: { eventId: string }) {
           <p className="mt-1 text-sm text-muted-foreground">{[e.date_tbd ? te.dateTbd : when(e.starts_at, lang), e.location, choose ? (signupIsOpen(e) ? tr.open : tr.closed) : register ? (signupIsOpen(e) ? tr.regOpen : tr.regClosed) : null].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base text-primary hover:bg-[#ebf0ff]"><ExternalLink className="size-4" aria-hidden />{te.viewInApp}</Link>}
+          {e.status === "published" && <Link to="/app/events/$eventId" params={{ eventId: e.id }} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base text-primary hover:bg-primary-soft"><ExternalLink className="size-4" aria-hidden />{te.viewInApp}</Link>}
           {e.status !== "published" && <button type="button" disabled={busy} onClick={() => ask(te.delConfirm, () => del.mutate(), true)} className={ghostDanger}>{te.del}</button>}
           {e.status === "published" && <button type="button" disabled={held || hasResults || counting} onClick={() => void askCancel(e)} className={ghostDanger}>{te.cancel}</button>}
           {e.status === "published" && <button type="button" disabled={held || hasResults} onClick={() => ask(te.unpublishConfirm, () => setStatus.mutate("draft"))} className={btnOutline}>{te.unpublish}</button>}

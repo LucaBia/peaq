@@ -95,7 +95,7 @@ function Announce({ eventId, onSent }: { eventId: string; onSent: () => void }) 
     if (!missing && !send.isPending) send.mutate();
   }
   return (
-    <form onSubmit={submit} className="rounded-[14px] border bg-background p-5">
+    <form onSubmit={submit} className="rounded-2xl border bg-background p-5">
       <label htmlFor={id} className="text-lg font-normal">{ta.newTitle}</label>
       <textarea id={id} value={body} onChange={(e) => { setBody(e.target.value); setSent(false); send.reset(); }} rows={5} placeholder={ta.newPlaceholder}
         className="mt-3 block w-full resize-y rounded-xl border bg-muted/50 p-4 text-sm outline-none placeholder:text-muted-foreground focus:border-foreground" />
@@ -103,7 +103,7 @@ function Announce({ eventId, onSent }: { eventId: string; onSent: () => void }) 
       <div className="mt-3"><Toggle id={`${id}-pin`} checked={pin} onChange={setPin} label={ta.pin} sub={ta.pinHint} /></div>
       {send.isError && <div className="mt-3"><Notice tone="error">{t.admin.saveError}</Notice></div>}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-        <span role="status" className="text-sm text-[#166534]">{sent ? ta.sent : ""}</span>
+        <span role="status" className="text-sm text-success-ink">{sent ? ta.sent : ""}</span>
         <button type="submit" disabled={!!missing || send.isPending} className={btnPrimary}>{missing ?? ta.send}</button>
       </div>
     </form>

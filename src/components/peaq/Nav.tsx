@@ -51,7 +51,7 @@ export function Nav() {
       {open && (
         <div className={cn(wrap, "pb-6 pt-2 animate-in fade-in slide-in-from-top-2 duration-200 lg:hidden")}>
           <ul>
-            {links.map(([h, l]) => <li key={h}><a href={h} onClick={() => setOpen(false)} className="flex min-h-row items-center border-b text-2xl font-medium">{l}</a></li>)}
+            {links.map(([h, l]) => <li key={h}><a href={h} onClick={() => setOpen(false)} className="flex min-h-row items-center border-b text-section-title font-medium">{l}</a></li>)}
           </ul>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <LangSwitch />

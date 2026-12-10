@@ -173,12 +173,12 @@ export function RaceDayPhone({ event }: { event: AdminEvent }) {
     <div className="mx-auto max-w-md">
       {/* Figma F7m: «‹ Admin» in blue, then «Check-in» at 28 px Regular and the 28 px count. */}
       <Link to="/admin/events/$eventId" params={{ eventId: event.id }} className={backCls}><ChevronLeft className="size-4" aria-hidden />{ta.back}</Link>
-      <h1 className="text-[28px] font-normal leading-tight">{ta.phoneTitle}</h1>
+      <h1 className="text-page-title font-normal leading-tight">{ta.phoneTitle}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{[event.title, event.date_tbd ? null : day(event.starts_at, lang)].filter(Boolean).join(" · ")}</p>
 
-      <div className="mt-4 flex items-center justify-between gap-4 rounded-[14px] border bg-background p-5">
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border bg-background p-5">
         <div>
-          <p className="text-[28px] font-bold tabular-nums leading-none">{stats.present} / {stats.total}</p>
+          <p className="text-page-title font-bold tabular-nums leading-none">{stats.present} / {stats.total}</p>
           <p className="mt-1.5 text-xs text-muted-foreground">{ta.present}</p>
         </div>
         <div className="h-2 w-2/5 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-2 rounded-full bg-primary" style={{ width: `${share}%` }} /></div>
@@ -195,7 +195,7 @@ export function RaceDayPhone({ event }: { event: AdminEvent }) {
         : (
           <ul className="space-y-2">
             {rows.map((r) => (
-              <li key={r.user_id} className="flex items-center gap-3 rounded-[14px] border bg-background px-4 py-3">
+              <li key={r.user_id} className="flex items-center gap-3 rounded-2xl border bg-background px-4 py-3">
                 <span className="w-14 shrink-0 font-semibold tabular-nums">{r.bib_number != null ? `#${r.bib_number}` : "—"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{r.username ?? "—"}</span>
@@ -247,15 +247,15 @@ function ScanSheet({ event, open, onClose, onChanged }: { event: AdminEvent; ope
         {result ? (
           // Figma F7n: the athlete of the code, big enough to compare with the person in front of the desk.
           <>
-            <div className="rounded-[14px] border p-5 text-center">
-              <p className="text-[64px] font-bold tabular-nums leading-none">{result.bib_number != null ? `#${result.bib_number}` : "—"}</p>
-              <p className="mt-2 text-[28px] font-normal leading-tight">{result.username ?? "—"}</p>
+            <div className="rounded-2xl border p-5 text-center">
+              <p className="text-hero font-bold tabular-nums leading-none">{result.bib_number != null ? `#${result.bib_number}` : "—"}</p>
+              <p className="mt-2 text-page-title font-normal leading-tight">{result.username ?? "—"}</p>
               <p className="mt-2 flex flex-wrap items-center justify-center gap-2 text-sm">
                 {result.league && <LeagueChip league={result.league}>{t.leagues[result.league]}</LeagueChip>}
                 {result.start_at && <span>{fmt(ta.startsAtTime, { time: time(result.start_at) })}</span>}
               </p>
             </div>
-            <div role="status" className={cn("rounded-2xl p-4 text-center font-semibold", result.already ? "bg-amber-500/15 text-amber-900" : "bg-success/10 text-[#166534]")}>
+            <div role="status" className={cn("rounded-2xl p-4 text-center font-semibold", result.already ? "bg-amber-500/15 text-amber-900" : "bg-success/10 text-success-ink")}>
               {result.already ? (result.checked_in_at ? fmt(ta.scanAlready, { time: time(result.checked_in_at) }) : ta.scanAlreadyNoTime) : ta.scanOk}
             </div>
             <button type="button" disabled={busy} onClick={reset} className={cn(btnPrimary, "min-h-14 w-full text-base")}>{ta.scanNext}</button>

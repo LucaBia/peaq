@@ -25,7 +25,7 @@ export function Stages() {
             ))}
           </ol>
           <div data-reveal className="mt-12 grid gap-6 lg:grid-cols-[0.6fr_1.4fr]">
-            <h3 className="text-2xl font-semibold">{t.stages.earnTitle}</h3>
+            <h3 className="text-section-title font-semibold">{t.stages.earnTitle}</h3>
             {/* Only the values written in the product decisions: the bonuses are still to be confirmed. */}
             <ul className="grid gap-x-10 sm:grid-cols-2">
               {g.earn.slice(0, 4).map((e) => <li key={e.t} className="flex items-baseline justify-between gap-4 py-2.5" style={{ borderBottom: "1px solid rgb(255 255 255 / 0.16)" }}><span className="text-white/85">{e.t}</span><span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{e.v}</span></li>)}

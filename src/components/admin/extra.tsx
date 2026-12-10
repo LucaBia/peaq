@@ -36,20 +36,20 @@ export function Stat({ label, value, sub, to, badge }: { label: string; value: R
     <>
       <span className="text-sm text-muted-foreground">{label}</span>
       <span className="order-first flex items-start justify-between gap-2">
-        <span data-stat-value className="text-[28px] font-normal tabular-nums leading-none">{value}</span>
+        <span data-stat-value className="text-page-title font-normal tabular-nums leading-none">{value}</span>
         {badge}
       </span>
       {sub && <span className="-mt-2 text-xs text-muted-foreground">{sub}</span>}
     </>
   );
-  const cls = "flex flex-col gap-2.5 rounded-[14px] border bg-background p-5";
+  const cls = "flex flex-col gap-2.5 rounded-2xl border bg-background p-5";
   return to ? <Link to={to} className={cn(cls, "transition-colors hover:border-foreground")}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 /** A white card with its title (18 px Regular, as in Figma) and, when given, a line under the title. */
 export function Card({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-[14px] border bg-background", className)}>
+    <section className={cn("rounded-2xl border bg-background", className)}>
       <header className="border-b px-5 py-4">
         <h2 className="text-lg font-normal">{title}</h2>
         {sub && <p className="mt-0.5 text-sm text-muted-foreground">{sub}</p>}
@@ -105,7 +105,7 @@ export function TabBar<T extends string>({ value, onChange, options, label }: { 
     <div role="group" aria-label={label} className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}
-          className={cn("min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-[15px] transition-colors", value === o.value ? "border-primary font-normal text-primary" : "border-transparent hover:text-primary")}>
+          className={cn("min-h-11 shrink-0 whitespace-nowrap border-b-2 px-3 text-base transition-colors", value === o.value ? "border-primary font-normal text-primary" : "border-transparent hover:text-primary")}>
           {o.label}
         </button>
       ))}
@@ -148,9 +148,9 @@ export function PickList<V extends string>({ label, options, value, onSelect, di
       {options.map((o) => (
         <li key={o.value}>
           <button type="button" aria-pressed={value === undefined ? undefined : value === o.value} disabled={disabled} onClick={() => onSelect(o.value)}
-            className={cn("flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left hover:bg-muted disabled:opacity-60", value === o.value && "bg-[#ebf0ff]")}>
+            className={cn("flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left hover:bg-muted disabled:opacity-60", value === o.value && "bg-primary-soft")}>
             {/* On the pale blue of the chosen row the usual grey stops at 4.3:1: a darker grey there. */}
-            <span className="min-w-0"><span className="block truncate text-base">{o.label}</span>{o.sub && <span className={cn("block truncate text-sm", value === o.value ? "text-[#4a4f5c]" : "text-muted-foreground")}>{o.sub}</span>}</span>
+            <span className="min-w-0"><span className="block truncate text-base">{o.label}</span>{o.sub && <span className={cn("block truncate text-sm", value === o.value ? "text-muted-strong" : "text-muted-foreground")}>{o.sub}</span>}</span>
             {value === o.value && <Check className="size-5 shrink-0 text-primary" aria-hidden />}
           </button>
         </li>

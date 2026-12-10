@@ -24,14 +24,14 @@ function LegalBody({ doc, skipTitle }: { doc: LegalDoc; skipTitle?: boolean }) {
       <div lang="it" className="space-y-4">
       {legalBlocks(doc).slice(skipTitle ? 1 : 0).map((b, k) => {
         switch (b.type) {
-          case "h1": return <h1 key={k} className="pt-2 text-[2rem] font-bold leading-tight tracking-tight">{b.text}</h1>;
-          case "h2": return <h2 key={k} className="pt-6 text-xl font-bold tracking-tight">{inline(b.text)}</h2>;
-          case "h3": return <h3 key={k} className="pt-2 text-[1.0625rem] font-semibold">{inline(b.text)}</h3>;
-          case "quote": return <blockquote key={k} className="whitespace-pre-line rounded-3xl bg-muted p-5">{inline(b.text)}</blockquote>;
+          case "h1": return <h1 key={k} className="pt-2 text-figure font-bold leading-tight tracking-tight">{b.text}</h1>;
+          case "h2": return <h2 key={k} className="pt-6 text-lead font-bold tracking-tight">{inline(b.text)}</h2>;
+          case "h3": return <h3 key={k} className="pt-2 text-card-title font-semibold">{inline(b.text)}</h3>;
+          case "quote": return <blockquote key={k} className="whitespace-pre-line rounded-card bg-muted p-5">{inline(b.text)}</blockquote>;
           case "ul": return <ul key={k} className="list-disc space-y-1.5 pl-5">{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ul>;
           case "ol": return <ol key={k} className="list-decimal space-y-1.5 pl-5">{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ol>;
           case "table": return (
-            <div key={k} className="overflow-x-auto rounded-2xl border">
+            <div key={k} className="overflow-x-auto rounded-box border">
               <table className="w-full text-left text-sm">
                 <thead className="bg-muted"><tr>{b.head.map((c, j) => <th key={j} className="p-3 font-semibold">{inline(c)}</th>)}</tr></thead>
                 <tbody className="divide-y">{b.rows.map((r, j) => <tr key={j}>{r.map((c, i) => <td key={i} className="p-3 align-top">{inline(c)}</td>)}</tr>)}</tbody>
@@ -65,7 +65,7 @@ export function TermsLabel() {
     <>
       {before}{link("terms", terms)}{between}{link("privacy", privacy)}{after}
       <Sheet open={doc !== null} onOpenChange={(o) => { if (!o) setDoc(null); }} title={first?.type === "h1" ? first.text : t.legal[last]}>
-        <div className="space-y-4 px-6 text-[0.9375rem] leading-relaxed text-foreground">
+        <div className="space-y-4 px-sheet text-body leading-relaxed text-foreground">
           <LegalBody doc={last} skipTitle />
           {/* Sticks to the very bottom of the sheet, covering its safe-area padding so no text shows under the button. */}
           <div className="sticky bg-background pt-3" style={{ bottom: "calc(-1 * max(env(safe-area-inset-bottom), 1rem))", paddingBottom: "max(env(safe-area-inset-bottom), 1rem)" }}><PrimaryButton type="button" onClick={() => setDoc(null)}>{t.common.close}</PrimaryButton></div>

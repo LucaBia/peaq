@@ -28,7 +28,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   ] as const;
   // As in Figma: 16 px, black and light; the page you are on in blue (Regular) on pale blue.
   const linkCls =
-    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-base text-foreground transition-colors hover:bg-muted data-[status=active]:bg-[#ebf0ff] data-[status=active]:font-normal data-[status=active]:text-primary";
+    "flex min-h-11 items-center gap-3 rounded-xl px-3 text-base text-foreground transition-colors hover:bg-muted data-[status=active]:bg-primary-soft data-[status=active]:font-normal data-[status=active]:text-primary";
   // The search of the whole panel (Figma «Admin» F17): the text goes to its own page, which keeps it in the address.
   const [q, setQ] = useState("");
   function search() {
@@ -71,7 +71,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
               </div>
             ))}
           </nav>
-          <div className="mt-6 flex flex-col gap-1 border-t pt-4 md:mt-auto">
+          <div className="mt-2 flex gap-1 border-t pt-2 md:mt-auto md:flex-col md:pt-4">
             <Link to="/app" className={linkCls}>
               <ArrowLeft className="size-5 shrink-0" aria-hidden />
               <span className="whitespace-nowrap">{t.admin.backToApp}</span>
@@ -126,7 +126,7 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
         tone === "neutral" && "bg-muted text-muted-foreground",
-        tone === "success" && "bg-success/12 text-[#166534]",
+        tone === "success" && "bg-success/12 text-success-ink",
         // amber-800, not 700: on the pale amber the 700 stops at 4.46:1, under the 4.5:1 of the rule.
         tone === "warning" && "bg-amber-500/15 text-amber-800",
         tone === "danger" && "bg-destructive/12 text-destructive",

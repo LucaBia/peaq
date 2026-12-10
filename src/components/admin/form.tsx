@@ -12,7 +12,7 @@ export const labelAbove = "mb-1.5 flex items-baseline justify-between gap-2 text
 
 export function Section({ title, sub, children, className }: { title: string; sub?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-[14px] border bg-background", className)}>
+    <section className={cn("rounded-2xl border bg-background", className)}>
       <header className="border-b px-5 py-4">
         <h2 className="text-lg font-normal">{title}</h2>
         {sub && <p className="mt-0.5 text-sm text-muted-foreground">{sub}</p>}
@@ -71,7 +71,7 @@ export function Choice<T extends string>({ labelledBy, value, onChange, options 
           onClick={() => onChange(o.value)}
           className={cn(
             "min-h-11 flex-1 rounded-xl border px-4 text-sm font-medium transition-colors",
-            value === o.value ? "border-primary bg-[#ebf0ff] text-primary" : "bg-background hover:border-foreground",
+            value === o.value ? "border-primary bg-primary-soft text-primary" : "bg-background hover:border-foreground",
           )}
         >
           {o.label}
@@ -94,11 +94,11 @@ export function ChoiceCards<T extends string>({ labelledBy, value, onChange, opt
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn("rounded-xl border p-4 text-left transition-colors", value === o.value ? "border-primary bg-[#ebf0ff]" : "bg-background hover:border-foreground")}
+          className={cn("rounded-xl border p-4 text-left transition-colors", value === o.value ? "border-primary bg-primary-soft" : "bg-background hover:border-foreground")}
         >
           <span className={cn("block text-sm font-semibold", value === o.value && "text-primary")}>{o.label}</span>
           {/* On the pale blue of the chosen card the usual grey stops at 4.3:1: a darker grey there. */}
-          <span className={cn("mt-1 block text-xs", value === o.value ? "text-[#4a4f5c]" : "text-muted-foreground")}>{o.sub}</span>
+          <span className={cn("mt-1 block text-xs", value === o.value ? "text-muted-strong" : "text-muted-foreground")}>{o.sub}</span>
         </button>
       ))}
     </div>

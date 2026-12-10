@@ -423,7 +423,7 @@ function Waves({ waves, onChange }: { waves: Draft["waves"]; onChange: (w: Draft
       ))}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onChange([...waves, { leagues: [], time: "" }])} disabled={waves.length >= LEAGUES.length} className={btnOutline}><Plus className="size-4" aria-hidden />{te.waveAdd}</button>
-        {waves.length === 0 && <button type="button" onClick={() => onChange(PILOT_STARTS.map((l) => ({ leagues: [l], time: "" })))} className="inline-flex min-h-11 items-center rounded-full px-4 text-base font-medium text-primary hover:bg-[#ebf0ff]">{te.wavePreset}</button>}
+        {waves.length === 0 && <button type="button" onClick={() => onChange(PILOT_STARTS.map((l) => ({ leagues: [l], time: "" })))} className="inline-flex min-h-11 items-center rounded-full px-4 text-base font-medium text-primary hover:bg-primary-soft">{te.wavePreset}</button>}
       </div>
     </div>
   );

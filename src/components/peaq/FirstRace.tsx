@@ -23,7 +23,7 @@ export function FirstRace() {
         </div>
         <div>
           <p data-reveal className={`${eyebrowCls} text-primary`}>{f.eyebrow}</p>
-          <p data-reveal className="mt-4 text-2xl font-medium leading-snug md:text-page-title">{f.text}</p>
+          <p data-reveal className="mt-4 text-section-title font-medium leading-snug md:text-page-title">{f.text}</p>
           <div data-reveal="0.1" className="mt-6 flex flex-wrap gap-2">
             {f.facts.map((x) => <span key={x} className="rounded-full border border-border px-5 py-2.5 font-semibold">{x}</span>)}
           </div>
