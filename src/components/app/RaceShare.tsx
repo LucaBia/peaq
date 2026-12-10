@@ -7,7 +7,7 @@ import { clock, shareFileName, signed, type MyRaceResult, type RaceGroup } from 
 import { loadSharePhoto, renderShareCard, type ShareCard, type SharePhoto } from "@/lib/app/shareImage";
 import { cn } from "@/lib/utils";
 import { leaguesLabel } from "./RaceRanking";
-import { BackHeader, Notice, PrimaryButton } from "./ui";
+import { BackHeader, Notice, PrimaryButton, mainButtonCls } from "./ui";
 
 /** What is written on the shared image, in the app's language: race and date, my bib, my place in my start, rating and XP. Never other athletes. */
 export function shareCard(e: AppEvent, r: MyRaceResult, me: { bib: number | null; username: string }, group: RaceGroup | undefined, t: AppDict, lang: "it" | "en"): ShareCard {
@@ -81,23 +81,22 @@ export function RaceShareScreen({ card, title }: { card: ShareCard; /** The race
     // Closing the share sheet is not an error; anything else (an in-app browser that refuses) leaves the link and the hint.
     try { await navigator.share({ files: [img.file], title: said, text: said }); } catch (err) { if ((err as { name?: string } | null)?.name !== "AbortError") setBlocked(true); }
   }
-  const link = "flex h-14 w-full items-center justify-center rounded-full text-lg font-semibold transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-  const thumb = "flex size-[3.75rem] shrink-0 items-center justify-center overflow-hidden rounded-2xl border-[1.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const thumb = "flex size-[3.75rem] shrink-0 items-center justify-center overflow-hidden rounded-box border-[1.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   const chosen = "border-[3px] border-primary";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.res.shareTitle} onBack={() => window.history.back()} />
-      <div className="flex flex-1 flex-col gap-4 px-4 pb-8 pt-2">
+      <div className="flex flex-1 flex-col gap-4 px-page pb-8 pt-2">
         <div className="mx-auto w-[62%] max-w-64">
-          {img ? <img src={img.url} alt={fmt(t.res.shareAlt, { text: said })} className="block aspect-[9/16] w-full rounded-3xl border-[1.5px] shadow-[0_20px_44px_-22px_rgb(0_0_0/0.4)]" />
-            : <div className="flex aspect-[9/16] w-full flex-col items-center justify-center gap-3 rounded-3xl border-[1.5px] px-4 text-center text-sm text-muted-foreground" role="status">{!failed && <><Loader2 className="size-7 animate-spin" aria-hidden />{t.res.shareWait}</>}</div>}
+          {img ? <img src={img.url} alt={fmt(t.res.shareAlt, { text: said })} className="block aspect-[9/16] w-full rounded-card border-[1.5px] shadow-floating" />
+            : <div className="flex aspect-[9/16] w-full flex-col items-center justify-center gap-3 rounded-card border-[1.5px] px-4 text-center text-body-sm text-muted-foreground" role="status">{!failed && <><Loader2 className="size-7 animate-spin" aria-hidden />{t.res.shareWait}</>}</div>}
         </div>
 
         {/* The versions: my bib, my photo (once picked), and the button that picks or changes the photo. */}
         <div className="space-y-2">
           <div role="group" aria-label={ts.pick} className="flex justify-center gap-3">
             <button type="button" aria-pressed={variant === "bib"} aria-label={ts.bib} onClick={() => setVariant("bib")} className={cn(thumb, variant === "bib" && chosen)}>
-              <span aria-hidden className="h-5 w-9 rounded-md" style={{ background: leagueColorVar(card.bib.league) }} />
+              <span aria-hidden className="h-5 w-9 rounded-mark" style={{ background: leagueColorVar(card.bib.league) }} />
             </button>
             {photo && (
               <button type="button" aria-pressed={variant === "photo"} aria-label={ts.photo} onClick={() => setVariant("photo")} className={cn(thumb, variant === "photo" && chosen)}>
@@ -109,8 +108,8 @@ export function RaceShareScreen({ card, title }: { card: ShareCard; /** The race
             </button>
             <input ref={picker} type="file" accept="image/*" className="hidden" tabIndex={-1} aria-hidden onChange={(ev) => void pick(ev)} />
           </div>
-          <p className="text-center text-[0.8125rem] text-muted-foreground">{ts.pick}</p>
-          {photo && <p className="text-center text-xs text-muted-foreground">{ts.photoNote}</p>}
+          <p className="text-center text-body-sm text-muted-foreground">{ts.pick}</p>
+          {photo && <p className="text-center text-note text-muted-foreground">{ts.photoNote}</p>}
           {photoFailed && <Notice tone="error">{ts.photoError}</Notice>}
         </div>
 
@@ -118,9 +117,9 @@ export function RaceShareScreen({ card, title }: { card: ShareCard; /** The race
         {img && (
           <div className="mt-auto space-y-2">
             {blocked && <Notice>{t.res.saveHint}</Notice>}
-            {canShare && <><PrimaryButton className="bg-foreground text-background" onClick={share}>{t.res.shareCta}</PrimaryButton><p className="text-center text-[0.8125rem] text-muted-foreground">{ts.apps}</p></>}
-            <a href={img.url} download={name} className={cn(link, canShare ? "h-11 text-base text-primary underline-offset-4 hover:underline" : "bg-primary text-primary-foreground")}>{t.res.save}</a>
-            {!blocked && <p className="px-2 text-center text-[0.8125rem] text-muted-foreground">{t.res.saveHint}</p>}
+            {canShare && <><PrimaryButton className="bg-foreground text-background" onClick={share}>{t.res.shareCta}</PrimaryButton><p className="text-center text-body-sm text-muted-foreground">{ts.apps}</p></>}
+            <a href={img.url} download={name} className={mainButtonCls(canShare ? "ghost" : "primary")}>{t.res.save}</a>
+            {!blocked && <p className="px-2 text-center text-body-sm text-muted-foreground">{t.res.saveHint}</p>}
           </div>
         )}
       </div>

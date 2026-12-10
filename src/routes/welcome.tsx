@@ -34,20 +34,20 @@ function Welcome() {
     <AppFrame>
       <div className="flex flex-1 flex-col items-center justify-center gap-5">
         <LogoSymbol className="w-40 animate-in zoom-in-95 fade-in duration-500" />
-        <p className="text-lg text-muted-foreground animate-in fade-in fill-mode-both delay-500 duration-700">{t.welcome.tagline}</p>
+        <p className="text-card-title text-muted-foreground animate-in fade-in fill-mode-both delay-500 duration-700">{t.welcome.tagline}</p>
       </div>
     </AppFrame>
   );
   return (
     <AppFrame>
-      <div className="pt-safe flex justify-end px-4"><LangSwitch /></div>
-      <div className="flex flex-1 flex-col justify-center px-6 animate-in fade-in duration-500">
+      <div className="pt-safe flex justify-end px-page"><LangSwitch /></div>
+      <div className="flex flex-1 flex-col justify-center px-sheet animate-in fade-in duration-500">
         <LogoSymbol className="w-24 self-start" />
         <div className="mt-8 flex gap-1" aria-hidden>{LEAGUES.map((l) => <span key={l} className="h-1.5 w-7 rounded-full" style={{ background: `var(--league-${l})` }} />)}</div>
         <h1 className="mt-4 whitespace-pre-line text-5xl font-bold leading-[1.1] tracking-tight">{t.welcome.title}</h1>
-        <p className="mt-4 text-lg text-muted-foreground">{t.welcome.sub}</p>
+        <p className="mt-4 text-card-title text-muted-foreground">{t.welcome.sub}</p>
       </div>
-      <div className="pb-safe space-y-3 px-4">
+      <div className="pb-safe space-y-3 px-page">
         <ButtonLink to="/signup" search={{}}>{t.auth.signup}</ButtonLink>
         <ButtonLink to="/auth" search={{}} variant="outline">{t.auth.login}</ButtonLink>
       </div>

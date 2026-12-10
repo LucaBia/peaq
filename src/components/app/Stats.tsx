@@ -3,7 +3,7 @@ import { dateParts, matchesSport, RACE_TZ, singleStart } from "@/lib/app/events"
 import { Link } from "@tanstack/react-router";
 import { CalendarPlus, CalendarX, ChevronRight, DoorOpen, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
 import { Bib } from "./Bib";
-import { BackHeader, ButtonLink, Segmented } from "./ui";
+import { BackHeader, ButtonLink, Segmented, bigCardCls, labelCls, listCls, sectionTitleCls, pageCls, Tag } from "./ui";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, LEAGUE_TEXT, LEAGUES, leagueColorVar, leagueInk, nextLeague, type League } from "@/lib/app/rating";
 import type { AppNotification } from "@/lib/app/account";
@@ -17,8 +17,8 @@ import {
 import { useUnits } from "@/lib/app/units";
 import { cn } from "@/lib/utils";
 
-const card = "rounded-[1.75rem] border-[1.5px] p-5";
-const cap = "text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground";
+const card = `${bigCardCls} p-5`;
+const cap = `${labelCls} text-muted-foreground`;
 
 const clock = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(s % 60).padStart(2, "0")}`; };
 /** Best finishing time for each race distance. */
@@ -63,17 +63,17 @@ export function RacesScreen({ upcoming, results, mine = {}, extra }: {
   const doneShown = twoSports ? results.filter((r) => r.sport === sport) : results;
   const { races, podiums } = summarize(doneShown, [], null);
   const xpEarned = extra ? doneShown.reduce((sum, r) => sum + ((r.eventId && extra[r.eventId]?.xp) || 0), 0) : null;
-  const row = "flex min-h-16 items-center gap-3.5 px-4 py-3";
+  const row = "flex min-h-row items-center gap-3.5 px-4 py-3";
   const link = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
-  const title = "block truncate text-[1.0625rem] font-medium", meta = "block text-[0.8125rem] text-muted-foreground";
+  const title = "block truncate text-card-title font-medium", meta = "block text-body-sm text-muted-foreground";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.races.title} to="/app" />
-      <div className="space-y-4 px-4 pb-8 pt-2">
+      <div className={pageCls}>
         <Segmented label={t.races.title} value={tab} onChange={setTab} options={[{ value: "next", label: t.races.next }, { value: "done", label: t.races.done }]} />
         {twoSports && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} />}
-        {tab === "next" ? (nextShown.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></p> : (
-          <ul className="divide-y overflow-hidden rounded-3xl border">
+        {tab === "next" ? (nextShown.length === 0 ? <p className="px-1 text-muted-foreground">{t.app.noMyRaces} <Link to="/app/events" className="inline-flex min-h-tap items-center font-semibold text-foreground underline underline-offset-4">{t.app.seeEvents}</Link></p> : (
+          <ul className={listCls}>
             {nextShown.map((e) => {
               const d = e.startsAt ? dateParts(e.startsAt, lang) : null;
               const my = mine[e.id], status = my?.status, open = mineLabel(status);
@@ -86,16 +86,16 @@ export function RacesScreen({ upcoming, results, mine = {}, extra }: {
               return (
                 <li key={e.id}>
                   <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn(row, "min-h-24", link)}>
-                    <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-muted leading-none">
-                      {d ? <><span className="text-2xl font-bold tabular-nums">{d.day}</span><span className="mt-1 text-[0.6875rem] font-bold uppercase text-muted-foreground">{d.month}</span></> : <span className="text-2xl font-bold" aria-hidden>?</span>}
+                    <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-box bg-muted leading-none">
+                      {d ? <><span className="text-section-title font-bold tabular-nums">{d.day}</span><span className="mt-1 text-label font-bold uppercase text-muted-foreground">{d.month}</span></> : <span className="text-section-title font-bold" aria-hidden>?</span>}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={title}>{e.title}</span>
                       <span className={meta}>{line.filter(Boolean).join(" · ")}</span>
                       {(tag || note) && (
                         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                          {tag && <span className={cn("rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em]", open ? "bg-primary text-primary-foreground" : "bg-success text-white")}>{tag}</span>}
-                          {note && <span className="text-xs font-light">{capital(note)}</span>}
+                          {tag && <Tag tone={open ? "info" : "success"}>{tag}</Tag>}
+                          {note && <span className="text-note font-light">{capital(note)}</span>}
                         </span>
                       )}
                     </span>
@@ -108,15 +108,15 @@ export function RacesScreen({ upcoming, results, mine = {}, extra }: {
         )) : doneShown.length === 0 ? <p className="px-1 text-muted-foreground">{t.races.noneDone}</p> : (
           <>
             {/* Number on top, word below (Figma «Card Riepilogo»), read as «Gare 10». */}
-            <dl className={cn("grid rounded-3xl border p-2 text-center", xpEarned != null ? "grid-cols-3" : "grid-cols-2")}>
+            <dl className={cn("grid rounded-card border p-2 text-center", xpEarned != null ? "grid-cols-3" : "grid-cols-2")}>
               {([[t.stats.races, races], [t.stats.podiums, podiums], ...(xpEarned != null ? [[t.res.xpTitle, xpEarned] as const] : [])] as const).map(([label, n]) => (
-                <div key={label} className="flex min-h-14 flex-col-reverse items-center justify-center"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="text-2xl leading-tight tabular-nums">{n.toLocaleString(loc)}</dd></div>
+                <div key={label} className="flex min-h-row flex-col-reverse items-center justify-center"><dt className="text-body-sm text-muted-foreground">{label}</dt><dd className="text-section-title leading-tight tabular-nums">{n.toLocaleString(loc)}</dd></div>
               ))}
             </dl>
             {byMonth(doneShown).map((g) => (
               <section key={g.key || "tbd"}>
                 <h2 className="px-4 pb-2">{month(g.at)}</h2>
-                <ul className="divide-y overflow-hidden rounded-3xl border">
+                <ul className={listCls}>
                   {g.items.map((r, i) => {
                     const place = r.status === "finished" ? r.position : null;
                     const x = r.eventId ? extra?.[r.eventId] : undefined;
@@ -124,7 +124,7 @@ export function RacesScreen({ upcoming, results, mine = {}, extra }: {
                       r.status !== "finished" ? t.races.status[r.status as "dnf"] ?? r.status : null, x && x.xp > 0 ? fmt(t.res.xpTotal, { n: x.xp }) : null];
                     const inner = <>
                       {/* Who retired or didn't start has a dash here and the word in the line below. */}
-                      <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? ordinal(place, lang) : "–"}</span>
+                      <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-body font-bold tabular-nums", place != null && place <= 3 ? "bg-foreground text-background" : "bg-muted")}>{place != null ? ordinal(place, lang) : "–"}</span>
                       <span className="min-w-0 flex-1"><span className={title}>{r.eventTitle ?? "—"}</span><span className={meta}>{line.filter(Boolean).join(" · ")}</span></span>
                       {x && (r.status === "finished" || r.status === "dnf") && <RatingMove race={x} />}
                     </>;
@@ -158,11 +158,11 @@ function RatingMove({ race: x }: { race: MyRace }) {
     x.league ? fmt(t.mieGare.inLeague, { league: t.leagues[x.league] }) : null].filter(Boolean).join(", ");
   return (
     <span className="shrink-0 text-right">
-      <span aria-hidden className="block text-[0.6875rem] font-light uppercase tracking-[0.08em] text-muted-foreground">{t.mieGare.rating}</span>
+      <span aria-hidden className="block text-label font-light uppercase tracking-label text-muted-foreground">{t.mieGare.rating}</span>
       {delta != null
-        ? <span aria-hidden className={cn("block text-xl font-medium leading-tight tabular-nums", delta > 0 ? "text-success" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>{signed(delta)}</span>
-        : <span aria-hidden className="block text-sm leading-tight text-muted-foreground">{t.mieGare.unchanged}</span>}
-      {x.league && <span aria-hidden className="block text-xs font-light tabular-nums" style={{ color: LEAGUE_TEXT[x.league] }}>{t.leagues[x.league]} · {delta != null ? `${x.ratingBefore} › ${x.ratingAfter}` : x.ratingAfter}</span>}
+        ? <span aria-hidden className={cn("block text-lead font-medium leading-tight tabular-nums", delta > 0 ? "text-success" : delta < 0 ? "text-destructive" : "text-muted-foreground")}>{signed(delta)}</span>
+        : <span aria-hidden className="block text-body-sm leading-tight text-muted-foreground">{t.mieGare.unchanged}</span>}
+      {x.league && <span aria-hidden className="block text-note font-light tabular-nums" style={{ color: LEAGUE_TEXT[x.league] }}>{t.leagues[x.league]} · {delta != null ? `${x.ratingBefore} › ${x.ratingAfter}` : x.ratingAfter}</span>}
       <span className="sr-only">{said}</span>
     </span>
   );
@@ -183,7 +183,7 @@ export function RatingChart({ points }: { points: RatingPoint[] }) {
       <svg viewBox="0 0 360 160" className="mt-3 w-full" role="group" aria-label={t.stats.chart}>
         {/* Each threshold with the league that starts there, in its colour readable on white (Figma B2: «Cresta» above 500). */}
         {LEAGUES.filter((l) => LEAGUE_FLOOR[l] > lo && LEAGUE_FLOOR[l] < hi).map((l) => (
-          <g key={l} aria-hidden><line x1="0" x2="360" y1={y(LEAGUE_FLOOR[l])} y2={y(LEAGUE_FLOOR[l])} stroke="#b9bdc7" strokeWidth="1.5" strokeDasharray="4 4" /><text x="2" y={y(LEAGUE_FLOOR[l]) - 4} fontSize="11" fill={LEAGUE_TEXT[l]}>{t.leagues[l]}</text><text x="358" y={y(LEAGUE_FLOOR[l]) - 4} textAnchor="end" fontSize="11" fill="#6b7080">{LEAGUE_FLOOR[l]}</text></g>
+          <g key={l} aria-hidden><line x1="0" x2="360" y1={y(LEAGUE_FLOOR[l])} y2={y(LEAGUE_FLOOR[l])} className="stroke-input" strokeWidth="1.5" strokeDasharray="4 4" /><text x="2" y={y(LEAGUE_FLOOR[l]) - 4} fontSize="11" fill={LEAGUE_TEXT[l]}>{t.leagues[l]}</text><text x="358" y={y(LEAGUE_FLOOR[l]) - 4} textAnchor="end" fontSize="11" className="fill-muted-foreground">{LEAGUE_FLOOR[l]}</text></g>
         ))}
         <polyline points={points.map((q, i) => `${x(i)},${y(q.rating)}`).join(" ")} fill="none" stroke="black" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden />
         {points.map((q, i) => <circle key={i} cx={x(i)} cy={y(q.rating)} r={sel === i ? 6 : 4} fill={sel === i ? "var(--primary)" : "black"} aria-hidden />)}
@@ -195,8 +195,8 @@ export function RatingChart({ points }: { points: RatingPoint[] }) {
             className="cursor-pointer outline-none focus-visible:stroke-primary focus-visible:[stroke-width:2]" />
         ))}
       </svg>
-      <div className="flex justify-between text-xs text-muted-foreground"><span>{day(points[0]!.at)}</span>{points.length > 1 && <span>{day(points.at(-1)!.at)}</span>}</div>
-      <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">{p ? <span className="text-foreground">{p.eventTitle ?? "—"} · {day(p.at)} · <strong>{p.rating}</strong> ({p.delta > 0 ? "+" : ""}{p.delta})</span> : <>╌ {t.stats.threshold} · {t.stats.tap}</>}</p>
+      <div className="flex justify-between text-note text-muted-foreground"><span>{day(points[0]!.at)}</span>{points.length > 1 && <span>{day(points.at(-1)!.at)}</span>}</div>
+      <p className="mt-3 text-body-sm text-muted-foreground" aria-live="polite">{p ? <span className="text-foreground">{p.eventTitle ?? "—"} · {day(p.at)} · <strong>{p.rating}</strong> ({p.delta > 0 ? "+" : ""}{p.delta})</span> : <>╌ {t.stats.threshold} · {t.stats.tap}</>}</p>
     </div>
   );
 }
@@ -242,55 +242,55 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
   const records = bestTimes(results.filter((x) => x.sport === sport));
   const span = next ? (r ? Math.min(1, Math.max(0, (r.rating - LEAGUE_FLOOR[league]) / (LEAGUE_FLOOR[next] - LEAGUE_FLOOR[league]))) : 0) : 1;
   const cells = useStatCells(sport, st, r?.rating ?? null, all);
-  const link = "flex min-h-11 items-center gap-1 font-medium underline-offset-4 hover:underline";
+  const link = "flex min-h-tap items-center gap-1 font-medium underline-offset-4 hover:underline";
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={s.title} to="/app" />
-      <div className="space-y-4 px-4 pb-8 pt-2">
+      <div className={pageCls}>
         {sports.length > 1 && <Segmented label={t.rank.sport} value={sport} onChange={setSport} options={sports.map((x) => ({ value: x, label: t.ev[x] }))} />}
-        {bib != null && <div className="px-6 pt-1"><Bib number={bib} username={username} discipline={sport} league={league} /><p className="mt-3 text-center text-[0.8125rem] text-muted-foreground">{s.bibNote}</p></div>}
+        {bib != null && <div className="px-sheet pt-1"><Bib number={bib} username={username} discipline={sport} league={league} /><p className="mt-3 text-center text-body-sm text-muted-foreground">{s.bibNote}</p></div>}
 
         {r && (
           <section className={card}>
             <p className="text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</p>
             <div className="mt-1 flex items-center justify-between gap-3">
-              <span className="text-7xl font-light tabular-nums leading-none">{r.rating}</span>
-              <span className="rounded-full px-6 py-2.5 text-xl font-medium leading-6" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{t.leagues[league]}</span>
+              <span className="text-hero font-light tabular-nums leading-none">{r.rating}</span>
+              <span className="rounded-full px-6 py-2.5 text-lead font-medium leading-6" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{t.leagues[league]}</span>
             </div>
             <p className="mt-4">{next ? fmt(LEAGUE_FLOOR[next] - r.rating === 1 ? t.rank.toNext1 : t.rank.toNext, { n: Math.max(0, LEAGUE_FLOOR[next] - r.rating), league: t.leagues[next] }) : t.rank.topLeague}</p>
-            <div className="mt-2 h-2.5 rounded-full bg-[#e0e0e0]" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: `var(--league-${league})` }} /></div>
+            <div className="mt-2 h-2.5 rounded-full bg-border" aria-hidden><div className="h-2.5 min-w-2.5 rounded-full" style={{ width: `${span * 100}%`, background: `var(--league-${league})` }} /></div>
           </section>
         )}
 
         <section className={card}>
           <div className="flex items-start justify-between gap-3">
-            <div><h2 className="text-[0.9375rem] text-muted-foreground">{s.chart}</h2>{all.length > 0 && <p className="mt-1 font-medium">{fmt(shown.length === 1 ? s.chartDelta1 : s.chartDelta, { n: `${gain > 0 ? "+" : ""}${gain}`, k: shown.length })}</p>}</div>
+            <div><h2 className="text-body text-muted-foreground">{s.chart}</h2>{all.length > 0 && <p className="mt-1 font-medium">{fmt(shown.length === 1 ? s.chartDelta1 : s.chartDelta, { n: `${gain > 0 ? "+" : ""}${gain}`, k: shown.length })}</p>}</div>
             {all.length > 5 && (
               <div role="group" aria-label={s.chart} className="flex gap-1.5">
-                {([[true, s.last5], [false, s.all]] as const).map(([v, l]) => <button key={l} type="button" onClick={() => setLast5(v)} aria-pressed={last5 === v} className={cn("min-h-11 rounded-full border-[1.5px] px-4 text-sm font-medium", last5 === v ? "border-foreground bg-foreground text-background" : "border-border")}>{l}</button>)}
+                {([[true, s.last5], [false, s.all]] as const).map(([v, l]) => <button key={l} type="button" onClick={() => setLast5(v)} aria-pressed={last5 === v} className={cn("min-h-tap rounded-full border-[1.5px] px-4 text-body-sm font-medium", last5 === v ? "border-foreground bg-foreground text-background" : "border-border")}>{l}</button>)}
               </div>
             )}
           </div>
-          {shown.length > 0 ? <RatingChart key={`${sport}${last5}`} points={shown} /> : <p className="mt-3 text-[0.9375rem] text-muted-foreground">{s.chartEmpty}</p>}
+          {shown.length > 0 ? <RatingChart key={`${sport}${last5}`} points={shown} /> : <p className="mt-3 text-body text-muted-foreground">{s.chartEmpty}</p>}
         </section>
 
-        <h2 className="px-1 pt-3 text-2xl font-bold tracking-tight">{s.racesTitle}</h2>
+        <h2 className={`${sectionTitleCls} px-1 pt-3`}>{s.racesTitle}</h2>
         <section className={cn(card, "grid grid-cols-2 gap-x-4 gap-y-5")}>
-          {cells.map(([label, value, note]) => <div key={label}><p className={cap}>{label}</p><p className="mt-1 text-[1.625rem] font-medium leading-tight tabular-nums">{value}</p>{note && <p className="truncate text-[0.8125rem] text-muted-foreground">{note}</p>}</div>)}
-          {st.races === 0 && <p className="col-span-2 border-t pt-4 text-[0.9375rem] text-muted-foreground">{s.empty}</p>}
+          {cells.map(([label, value, note]) => <div key={label}><p className={cap}>{label}</p><p className="mt-1 text-page-title font-medium leading-tight tabular-nums">{value}</p>{note && <p className="truncate text-body-sm text-muted-foreground">{note}</p>}</div>)}
+          {st.races === 0 && <p className="col-span-2 border-t pt-4 text-body text-muted-foreground">{s.empty}</p>}
         </section>
         {st.races === 0 && <ButtonLink to="/app/events">{t.inbox.find}</ButtonLink>}
         {/* Right under the numbers, as in Figma B2. */}
-        <Link to="/app/races" className={cn(link, "px-1 text-[0.9375rem] text-primary")}>{t.races.all}<ChevronRight className="size-4" aria-hidden /></Link>
+        <Link to="/app/races" className={cn(link, "px-1 text-body text-primary")}>{t.races.all}<ChevronRight className="size-4" aria-hidden /></Link>
         {records.length > 0 && (
           <section>
-            <h2 className="px-1 text-[1.375rem] font-bold tracking-tight">{s.records}</h2>
-            <ul className={cn(card, "mt-3 divide-y py-2")}>{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{u.distance(x.km, u.units.distance === "km" ? 3 : 2)}</span><span className="min-w-0 flex-1 truncate text-[0.9375rem]">{[x.title, x.at && shortDay(x.at, lang)].filter(Boolean).join(" · ")}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
+            <h2 className={`${sectionTitleCls} px-1`}>{s.records}</h2>
+            <ul className={cn(card, "mt-3 divide-y py-2")}>{records.map((x) => <li key={x.km} className="flex items-baseline justify-between gap-3 py-2.5"><span className="font-medium">{u.distance(x.km, u.units.distance === "km" ? 3 : 2)}</span><span className="min-w-0 flex-1 truncate text-body">{[x.title, x.at && shortDay(x.at, lang)].filter(Boolean).join(" · ")}</span><span className="tabular-nums">{clock(x.ms)}</span></li>)}</ul>
           </section>
         )}
 
         <nav className="space-y-1 px-1 pt-2">
-          <Link to="/app/leagues" className={cn(link, "text-[0.9375rem] text-primary")}>{s.leagues}<ChevronRight className="size-4" aria-hidden /></Link>
+          <Link to="/app/leagues" className={cn(link, "text-body text-primary")}>{s.leagues}<ChevronRight className="size-4" aria-hidden /></Link>
           <Link to="/app/rating" className={link}>{s.how}<ChevronRight className="size-4" aria-hidden /></Link>
         </nav>
       </div>
@@ -318,17 +318,17 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
     // Lobby open and new races open for registration (docs/sql/37).
     || n.kind === "lobby_open" || n.kind === "new_race");
   const groups = ([[t.inbox.today, known.filter((n) => isToday(n.created_at))], [t.inbox.earlier, known.filter((n) => !isToday(n.created_at))]] as const).filter(([, list]) => list.length > 0);
-  const row = "flex min-h-16 items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  const row = "flex min-h-row items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
   const item = (n: AppNotification) => {
     const result = n.kind === "race_result", offer = n.kind === "waitlist_offer", stage = n.kind === "new_stage", message = n.kind === "event_message";
     const card = n.kind === "membership_done" ? "done" : n.kind === "membership_rejected" ? "rejected" : null;
     const absence = n.kind === "absence_warning" || n.kind === "absence_pause";
     const lobby = n.kind === "lobby_open", newRace = n.kind === "new_race";
     const inner = <>
-      <span className={cn("grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold", result || offer || stage || message || card || absence || lobby || newRace ? "bg-muted" : "bg-primary text-white")} aria-hidden>{lobby ? <DoorOpen className="size-5" /> : newRace ? <CalendarPlus className="size-5" /> : card ? <IdCard className="size-5" /> : absence ? <CalendarX className="size-5" /> : message ? <Megaphone className="size-5" /> : result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
+      <span className={cn("grid size-tap shrink-0 place-items-center rounded-full text-body-sm font-semibold", result || offer || stage || message || card || absence || lobby || newRace ? "bg-muted" : "bg-primary text-white")} aria-hidden>{lobby ? <DoorOpen className="size-5" /> : newRace ? <CalendarPlus className="size-5" /> : card ? <IdCard className="size-5" /> : absence ? <CalendarX className="size-5" /> : message ? <Megaphone className="size-5" /> : result ? <Flag className="size-5" /> : offer ? <Ticket className="size-5" /> : stage ? <Trophy className="size-5" /> : (n.actor_username ?? "?").slice(0, 2).toUpperCase()}</span>
       <span className="min-w-0 flex-1">
-        <span className="block">{lobby ? (n.event_title ? fmt(t.inbox.lobbyOpen, { race: n.event_title }) : t.inbox.lobbyOpenAny) : newRace ? (n.event_title ? fmt(t.inbox.newRace, { race: n.event_title }) : t.inbox.newRaceAny) : card ? (card === "done" ? t.persone31.membershipDone : t.persone31.membershipRejected) : absence ? (n.kind === "absence_pause" ? t.gare30.inbox.pause : n.event_title ? fmt(t.gare30.inbox.warning, { race: n.event_title }) : t.gare30.inbox.warningAny) : message ? <><span className="block font-medium">{n.event_title ? fmt(t.inbox.message, { race: n.event_title }) : t.inbox.messageAny}</span><span className="block whitespace-pre-line text-[0.9375rem]">{n.body}</span></> : stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
-        <span className="block text-[0.8125rem] text-muted-foreground">{when(n.created_at)}</span>
+        <span className="block">{lobby ? (n.event_title ? fmt(t.inbox.lobbyOpen, { race: n.event_title }) : t.inbox.lobbyOpenAny) : newRace ? (n.event_title ? fmt(t.inbox.newRace, { race: n.event_title }) : t.inbox.newRaceAny) : card ? (card === "done" ? t.persone31.membershipDone : t.persone31.membershipRejected) : absence ? (n.kind === "absence_pause" ? t.gare30.inbox.pause : n.event_title ? fmt(t.gare30.inbox.warning, { race: n.event_title }) : t.gare30.inbox.warningAny) : message ? <><span className="block font-medium">{n.event_title ? fmt(t.inbox.message, { race: n.event_title }) : t.inbox.messageAny}</span><span className="block whitespace-pre-line text-body">{n.body}</span></> : stage ? t.inbox.stage : offer ? (n.event_title ? fmt(t.inbox.offer, { race: n.event_title }) : t.inbox.offerAny) : result ? (n.event_title ? fmt(t.inbox.result, { race: n.event_title }) : t.inbox.resultAny) : fmt(t.inbox.follower, { name: n.actor_username ?? "—" })}</span>
+        <span className="block text-body-sm text-muted-foreground">{when(n.created_at)}</span>
       </span>
       {/* The dot is only a colour: screen readers get the word, read as part of the row. */}
       {n.unread && <span className="size-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">{t.inbox.unread}</span></span>}
@@ -351,11 +351,11 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   if (known.length > 0) return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
-      <div className="mb-8 mt-2 space-y-5 px-4">
+      <div className="mb-8 mt-2 space-y-5 px-page">
         {groups.map(([label, list]) => (
           <section key={label}>
             <h2 className="px-4 pb-2">{label}</h2>
-            <ul className="divide-y overflow-hidden rounded-3xl border">{list.map(item)}</ul>
+            <ul className={listCls}>{list.map(item)}</ul>
           </section>
         ))}
       </div>
@@ -364,13 +364,13 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-10 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-sheet pb-10 text-center">
         <div className="mb-4 flex gap-1" aria-hidden>{LEAGUES.map((l) => <span key={l} className="h-1.5 w-7 rounded-full" style={{ background: `var(--league-${l})` }} />)}</div>
-        <h2 className="text-2xl font-bold">{t.inbox.emptyTitle}</h2>
-        <p className="text-[0.9375rem] text-muted-foreground">{t.inbox.emptySub}</p>
+        <h2 className="text-section-title font-bold">{t.inbox.emptyTitle}</h2>
+        <p className="text-body text-muted-foreground">{t.inbox.emptySub}</p>
       </div>
       {/* No link to the notification switches here: they are for the phone app's push and don't change this list. */}
-      <div className="pb-safe space-y-2 px-4">
+      <div className="pb-safe space-y-2 px-page">
         <ButtonLink to="/app/events">{t.inbox.find}</ButtonLink>
       </div>
     </main>

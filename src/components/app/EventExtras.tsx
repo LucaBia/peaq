@@ -6,7 +6,7 @@ import { fmt, useAppLang } from "@/lib/app/i18n";
 import { initials } from "@/lib/app/lobby";
 import { NAME_MAX, nameProblem } from "@/lib/app/registration";
 import { cn } from "@/lib/utils";
-import { Field, PrimaryButton, Sheet, TextInput } from "./ui";
+import { Field, PrimaryButton, Sheet, TextInput, labelCls, mainButtonCls } from "./ui";
 
 /**
  * Pieces of the race page added with docs/sql/30: the pause after two races missed, first and last name at the first
@@ -25,10 +25,10 @@ export function PauseBanner({ until }: { until: string }) {
   const { t } = useAppLang();
   const day = useShortDay();
   return (
-    <section role="status" className="rounded-3xl border border-[#f28c1a] bg-[#fdeedd] p-5">
-      <h2 className="text-[1.0625rem] font-medium">{fmt(t.gare30.pause.title, { date: day(until) })}</h2>
-      <p className="mt-0.5 text-sm">{t.gare30.pause.body}</p>
-      <Link to="/app/absences" className="mt-1 inline-flex min-h-11 items-center gap-0.5 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.gare30.pause.why}<ChevronRight className="size-4" aria-hidden /></Link>
+    <section role="status" className="rounded-card border border-[#f28c1a] bg-[#fdeedd] p-5">
+      <h2 className="text-card-title font-medium">{fmt(t.gare30.pause.title, { date: day(until) })}</h2>
+      <p className="mt-0.5 text-body-sm">{t.gare30.pause.body}</p>
+      <Link to="/app/absences" className="mt-1 inline-flex min-h-tap items-center gap-0.5 text-body font-medium text-primary underline-offset-4 hover:underline">{t.gare30.pause.why}<ChevronRight className="size-4" aria-hidden /></Link>
     </section>
   );
 }
@@ -42,9 +42,9 @@ export function PausedBar({ until, label }: { until: string; /** What the button
   const day = useShortDay();
   return (
     <>
-      <p className="text-center text-xs text-muted-foreground">{fmt(t.gare30.pause.again, { date: day(until) })}</p>
+      <p className="text-center text-note text-muted-foreground">{fmt(t.gare30.pause.again, { date: day(until) })}</p>
       <button type="button" disabled aria-label={`${label} · ${fmt(t.gare30.pause.off, { date: day(until) })}`}
-        className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#eef0f4] px-4 text-center text-base font-semibold text-[#4a4f5c]">{label}</button>
+        className={cn(mainButtonCls(), "text-center")}>{label}</button>
     </>
   );
 }
@@ -77,7 +77,7 @@ export function NameSheet({ open, onOpenChange, onDone, saving }: { open: boolea
   }
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={tn.title}>
-      <form onSubmit={submit} noValidate className="space-y-3 px-6 pb-2">
+      <form onSubmit={submit} noValidate className="space-y-3 px-sheet pb-2">
         <p className="text-muted-foreground">{tn.body}</p>
         <NameFields first={first} last={last} onFirst={setFirst} onLast={setLast} idPrefix="name-sheet" />
         <PrimaryButton type="submit" loading={!!saving} disabled={!!problem}>{problem === "first" ? tn.needFirst : problem === "last" ? tn.needLast : tn.save}</PrimaryButton>
@@ -99,15 +99,15 @@ export function FriendsRow({ event: e, friends, taken }: { event: AppEvent; frie
   // of the app is 4.4:1, so the second line is a darker grey.
   return (
     <Link to="/app/events/$eventId/people" params={{ eventId: e.id }}
-      className="flex min-h-16 items-center gap-3 rounded-3xl bg-[#eef2ff] px-5 py-3 hover:bg-[#e3e9ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      className="flex min-h-row items-center gap-3 rounded-card bg-primary-soft px-5 py-3 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       <span aria-hidden className="flex shrink-0 -space-x-2">
         {n > 0 ? friends.slice(0, 3).map((p) => (
-          <span key={p.userId} className="flex size-9 items-center justify-center rounded-full border-2 border-[#eef2ff] bg-background text-[0.6875rem] font-semibold">{initials(p.username)}</span>
+          <span key={p.userId} className="flex size-9 items-center justify-center rounded-full border-2 border-primary-soft bg-background text-label font-semibold">{initials(p.username)}</span>
         )) : <span className="flex size-10 items-center justify-center rounded-full bg-background text-primary"><Users className="size-5" /></span>}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block tabular-nums">{taken == null ? tp.row : taken === 1 ? t.ev.signed1 : fmt(t.ev.signedN, { n: taken })}</span>
-        <span className="block text-sm text-[#4a4f5c]">{n === 0 ? tp.rowNone : n === 1 ? tp.rowFriends1 : fmt(tp.rowFriendsN, { n })}</span>
+        <span className="block text-body-sm text-muted-strong">{n === 0 ? tp.rowNone : n === 1 ? tp.rowFriends1 : fmt(tp.rowFriendsN, { n })}</span>
       </span>
       <ChevronRight className="size-5 shrink-0" aria-hidden />
     </Link>
@@ -115,7 +115,7 @@ export function FriendsRow({ event: e, friends, taken }: { event: AppEvent; frie
 }
 
 /** Figma C2: the sections of the race page have small grey labels («PROGRAMMA», «INFORMAZIONI»). */
-const sectionLabel = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground";
+const sectionLabel = `${labelCls} text-muted-foreground`;
 
 /** «Programma della giornata» (docs/sql/30): the admin's free text, one line per moment, in a card as in Figma C2. */
 export function DaySchedule({ event: e }: { event: Pick<AppEvent, "daySchedule"> }) {
@@ -124,7 +124,7 @@ export function DaySchedule({ event: e }: { event: Pick<AppEvent, "daySchedule">
   return (
     <section>
       <h2 className={cn(sectionLabel, "px-1")}>{t.gare30.schedule.title}</h2>
-      <p className="mt-2 whitespace-pre-line rounded-3xl border px-5 py-4 text-sm leading-relaxed">{e.daySchedule}</p>
+      <p className="mt-2 whitespace-pre-line rounded-card border px-5 py-4 text-body-sm leading-relaxed">{e.daySchedule}</p>
     </section>
   );
 }
@@ -135,7 +135,7 @@ export function RaceRules({ event: e }: { event: Pick<AppEvent, "raceRules"> }) 
   return (
     <section className="px-1">
       {e.raceRules && <><h2 className={sectionLabel}>{t.gare30.rules.title}</h2><p className="mt-2 whitespace-pre-line">{e.raceRules}</p></>}
-      <Link to="/app/rules" className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">{t.gare30.rules.general}<ChevronRight className="size-4" aria-hidden /></Link>
+      <Link to="/app/rules" className="mt-1 inline-flex min-h-tap items-center gap-1 text-body-sm font-semibold underline-offset-4 hover:underline">{t.gare30.rules.general}<ChevronRight className="size-4" aria-hidden /></Link>
     </section>
   );
 }

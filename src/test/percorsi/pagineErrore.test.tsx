@@ -17,9 +17,9 @@ describe("pagine d'errore · pulsante principale da 64 px", () => {
     await mostra(<NonTrovata />);
     const casa = screen.getByRole("link", { name: "Torna alla pagina iniziale" });
     expect(casa.getAttribute("href")).toBe("/");
-    expect(casa.className).toContain("min-h-16");
-    expect(casa.className).toContain("text-xl");
-    expect(casa.className).not.toContain("h-14");
+    expect(casa.className).toContain("min-h-cta");
+    expect(casa.className).toContain("text-lead");
+    expect(casa.className).not.toContain("h-row");
   });
 
   it("errore del server: «Riprova» alto 4rem con il testo a 1,25rem", () => {

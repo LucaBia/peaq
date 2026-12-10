@@ -10,13 +10,13 @@ import { CERT_SPORTS, docState, latestDoc } from "@/lib/app/documents";
 import { dateParts } from "@/lib/app/events";
 import { useUnits, type Units } from "@/lib/app/units";
 import { cn } from "@/lib/utils";
-import { BackHeader, Notice, PrimaryButton, Sheet } from "./ui";
+import { BackHeader, Notice, PrimaryButton, Sheet, linkCls, listCls, pageCls } from "./ui";
 
 type Doc = Pick<DocumentRow, "doc_type" | "status" | "expires_on" | "created_at"> & { sport?: string | null };
 
 /** A card of rows with its title above (Figma B4: 16 px, black). */
 function Group({ title, children }: { title?: string; children: ReactNode }) {
-  return <section>{title && <h2 className="px-4 pb-2 text-base text-foreground">{title}</h2>}<div className="divide-y overflow-hidden rounded-3xl border">{children}</div></section>;
+  return <section>{title && <h2 className="px-4 pb-2 text-body text-foreground">{title}</h2>}<div className={listCls}>{children}</div></section>;
 }
 
 /** The address of «Scrivici una email» and «Segnala un problema» (Figma B4.12): in the v1 help is by email only. */
@@ -27,10 +27,10 @@ const insetFocus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focu
 
 /** One line of a settings list: a link when it has `to`, an outside link (email) when it has `href`, a button when it has `onClick`, plain information otherwise. */
 function Row({ label, value, to, search, href, onClick }: { label: string; value?: ReactNode; to?: string; search?: Record<string, string>; href?: string; onClick?: () => void }) {
-  const cls = "flex min-h-[3.75rem] w-full items-center gap-3 px-5 py-2 text-left";
+  const cls = "flex min-h-row w-full items-center gap-3 px-5 py-2 text-left";
   const tap = cn("hover:bg-muted/50", insetFocus);
   // Figma B4 and B4.12: the name 18 px Regular, the value 14 px grey.
-  const inner = <><span className="flex-1 text-lg font-medium">{label}</span>{value != null && <span className="max-w-[55%] truncate text-sm text-muted-foreground">{value}</span>}{(to || href || onClick) && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}</>;
+  const inner = <><span className="flex-1 text-card-title font-medium">{label}</span>{value != null && <span className="max-w-[55%] truncate text-body-sm text-muted-foreground">{value}</span>}{(to || href || onClick) && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}</>;
   if (href) return <a href={href} onClick={onClick} className={cn(cls, tap)}>{inner}</a>;
   return to ? <Link to={to} search={search as never} className={cn(cls, tap)}>{inner}</Link> : onClick ? <button type="button" onClick={onClick} className={cn(cls, tap)}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
@@ -50,13 +50,13 @@ function DeleteBlocked({ races, onOpen }: { races: DeleteBlockRace[] | null; onO
     <>
       <Notice><strong className="block pb-0.5 font-medium text-foreground">{tb.title}</strong>{races?.length === 0 ? fmt(tb.hidden, { email: SUPPORT_EMAIL }) : tb.body}</Notice>
       {races && races.length > 0 && (
-        <ul aria-label={tb.list} className="divide-y overflow-hidden rounded-3xl border">
+        <ul aria-label={tb.list} className={listCls}>
           {races.map((r) => (
             <li key={r.id}>
-              <Link to="/app/events/$eventId" params={{ eventId: r.id }} onClick={onOpen} className={cn("flex min-h-[3.75rem] items-center gap-3 px-5 py-2 hover:bg-muted/50", insetFocus)}>
+              <Link to="/app/events/$eventId" params={{ eventId: r.id }} onClick={onOpen} className={cn("flex min-h-row items-center gap-3 px-5 py-2 hover:bg-muted/50", insetFocus)}>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-medium">{r.title}</span>
-                  <span className="block text-sm text-muted-foreground">{r.startsAt ? dateParts(r.startsAt, lang).short : t.ev.dateTbd} · {tag(r)}</span>
+                  <span className="block truncate text-body font-medium">{r.title}</span>
+                  <span className="block text-body-sm text-muted-foreground">{r.startsAt ? dateParts(r.startsAt, lang).short : t.ev.dateTbd} · {tag(r)}</span>
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
@@ -126,7 +126,7 @@ export function SettingsScreen({ bib, discipline, documents, email, isAdmin, onL
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.set.title} to="/app" />
-      <div className="space-y-6 px-4 pb-8 pt-2">
+      <div className="space-y-6 px-page pb-8 pt-2">
         <Group title={t.set.profile}>
           <Row label={t.set.bib} value={bib ? `#${bib}` : "—"} />
           <Row label={t.acc.personal} value={t.acc.personalValue} to="/app/personal" />
@@ -147,27 +147,27 @@ export function SettingsScreen({ bib, discipline, documents, email, isAdmin, onL
           <Row label={t.set.help} to="/app/help" />
           {isAdmin && <Row label={t.set.admin} to="/admin" />}
         </Group>
-        <button type="button" onClick={() => setConfirm(true)} className="flex min-h-[3.75rem] w-full items-center justify-center rounded-3xl border text-lg font-medium text-destructive hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.set.logout}</button>
+        <button type="button" onClick={() => setConfirm(true)} className="flex min-h-row w-full items-center justify-center rounded-card border text-card-title font-medium text-destructive hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.set.logout}</button>
         {/* An admin can't delete the account (the database refuses): the reason takes the place of the button. */}
-        {isAdmin ? <p className="px-4 text-center text-sm text-muted-foreground">{t.set.deleteAdmin}</p>
-          : onDelete && <button type="button" onClick={askDelete} className="mx-auto flex min-h-11 items-center px-3 text-sm underline-offset-4 hover:underline">{t.set.delete}</button>}
+        {isAdmin ? <p className="px-4 text-center text-body-sm text-muted-foreground">{t.set.deleteAdmin}</p>
+          : onDelete && <button type="button" onClick={askDelete} className="mx-auto flex min-h-tap items-center px-3 text-body-sm underline-offset-4 hover:underline">{t.set.delete}</button>}
       </div>
       <Sheet open={del !== null} onOpenChange={(o) => { if (!o && del !== "busy") setDel(null); }} title={t.set.deleteTitle}>
-        <div className="space-y-3 px-6 pb-2">
+        <div className="space-y-3 px-sheet pb-2">
           <p className="pb-2 text-muted-foreground">{t.set.deleteBody}</p>
           {futureBlock && <DeleteBlocked races={blocks?.races ?? null} onOpen={() => setDel(null)} />}
           {refundBlock && <Notice><strong className="block pb-0.5 font-medium text-foreground">{tb.refundTitle}</strong>{fmt(tb.refundBody, { email: SUPPORT_EMAIL })}</Notice>}
           {del === "admin" && <Notice tone="error">{t.set.deleteAdmin}</Notice>}
           {del === "error" && <Notice tone="error">{t.common.networkError}</Notice>}
           {/* Turned off, the button says what is missing (rule 6). */}
-          <PrimaryButton onClick={remove} loading={del === "busy"} disabled={del === "admin" || futureBlock || refundBlock} className="bg-destructive text-white disabled:bg-[#eef0f4] disabled:text-[#4a4f5c]">
+          <PrimaryButton onClick={remove} loading={del === "busy"} disabled={del === "admin" || futureBlock || refundBlock} className="bg-destructive text-white disabled:bg-disabled disabled:text-muted-strong">
             {futureBlock ? tb.button : refundBlock ? tb.refundButton : t.set.delete}
           </PrimaryButton>
           <PrimaryButton variant="outline" disabled={del === "busy"} onClick={() => setDel(null)}>{t.set.deleteKeep}</PrimaryButton>
         </div>
       </Sheet>
       <Sheet open={confirm} onOpenChange={setConfirm} title={t.set.logoutTitle}>
-        <div className="space-y-3 px-6 pb-2">
+        <div className="space-y-3 px-sheet pb-2">
           <p className="pb-2 text-muted-foreground">{t.set.logoutSub}</p>
           {/* Figma «B4 – Conferma Log out»: the confirmation is black, not blue. */}
           <PrimaryButton onClick={onLogout} className="bg-foreground text-background">{t.set.logout}</PrimaryButton>
@@ -194,17 +194,17 @@ export function NotificationsScreen({ prefs, error, saving, onChange }: { prefs:
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.set.notifications} to="/app/settings" />
-      <div className="space-y-3 px-4 pb-8 pt-2">
-        <div className="divide-y overflow-hidden rounded-3xl border">
+      <div className={pageCls}>
+        <div className={listCls}>
           {/* Figma B4.6: one row every 64 px, the name 16 px Regular; the whole row is the switch's label, so it is all tappable. */}
           {rows.map(([k, l]) => (
-            <label key={k} htmlFor={k} className="flex min-h-16 cursor-pointer items-center justify-between gap-4 px-5 text-base font-medium">
+            <label key={k} htmlFor={k} className="flex min-h-row cursor-pointer items-center justify-between gap-4 px-5 text-body font-medium">
               {l}<Switch id={k} checked={k === "new_races" ? prefs.new_races && prefs.new_events : prefs[k]} disabled={saving} onCheckedChange={(v) => onChange(k === "new_races" ? { ...prefs, new_races: v, new_events: v } : { ...prefs, [k]: v })} />
             </label>
           ))}
         </div>
         {/* The switches are for the phone notifications only; inside the app the alerts always show (P27, 9 December). */}
-        <p className="px-4 text-sm text-muted-foreground">{t.set.notif.inApp}</p>
+        <p className="px-4 text-body-sm text-muted-foreground">{t.set.notif.inApp}</p>
         {error && <Notice tone="error">{t.common.networkError}</Notice>}
       </div>
     </main>
@@ -221,10 +221,10 @@ export function UnitsScreen() {
   const { units, setUnits } = useUnits(lang);
   const group = <K extends keyof Units>(key: K, title: string, options: readonly (readonly [Units[K], string])[]) => (
     <section>
-      <h2 className="px-4 pb-2 text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground">{title}</h2>
-      <div role="radiogroup" aria-label={title} className="divide-y overflow-hidden rounded-3xl border">
+      <h2 className="px-4 pb-2 text-label font-medium uppercase tracking-label text-muted-foreground">{title}</h2>
+      <div role="radiogroup" aria-label={title} className={listCls}>
         {options.map(([v, name]) => (
-          <button key={v} type="button" role="radio" aria-checked={units[key] === v} onClick={() => setUnits({ ...units, [key]: v })} className={cn("flex min-h-[3.75rem] w-full items-center justify-between gap-3 px-5 text-left text-[1.0625rem] font-medium hover:bg-muted/50", insetFocus)}>
+          <button key={v} type="button" role="radio" aria-checked={units[key] === v} onClick={() => setUnits({ ...units, [key]: v })} className={cn("flex min-h-row w-full items-center justify-between gap-3 px-5 text-left text-card-title font-medium hover:bg-muted/50", insetFocus)}>
             {name}{units[key] === v && <Check className="size-5 text-primary" aria-hidden />}
           </button>
         ))}
@@ -234,10 +234,10 @@ export function UnitsScreen() {
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={tu.title} to="/app/settings" />
-      <div className="space-y-5 px-4 pb-8 pt-2">
+      <div className={pageCls}>
         {group("distance", tu.distance, [["km", tu.km], ["mi", tu.mi]] as const)}
         {group("weight", tu.weight, [["kg", tu.kg], ["lb", tu.lb]] as const)}
-        <p className="px-4 text-sm text-muted-foreground">{tu.hint}</p>
+        <p className="px-4 text-body-sm text-muted-foreground">{tu.hint}</p>
       </div>
     </main>
   );
@@ -249,16 +249,16 @@ export function LanguageScreen() {
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.set.language} to="/app/settings" />
-      <div className="px-4 pb-8 pt-2">
-        <div role="radiogroup" aria-label={t.set.language} className="divide-y overflow-hidden rounded-3xl border">
+      <div className="px-page pb-8 pt-2">
+        <div role="radiogroup" aria-label={t.set.language} className={listCls}>
           {/* Each name in its own language (`lang`), so a screen reader says «English» in English also in the Italian app. */}
           {([["it", "Italiano"], ["en", "English"]] as const).map(([l, name]) => (
-            <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={cn("flex min-h-[3.75rem] w-full items-center justify-between gap-3 px-5 text-left text-[1.0625rem] font-medium hover:bg-muted/50", insetFocus)}>
+            <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => setLang(l)} className={cn("flex min-h-row w-full items-center justify-between gap-3 px-5 text-left text-card-title font-medium hover:bg-muted/50", insetFocus)}>
               <span lang={l}>{name}</span>{lang === l && <Check className="size-5 text-primary" aria-hidden />}
             </button>
           ))}
         </div>
-        <p className="px-4 pt-3 text-[0.8125rem] text-muted-foreground">{t.set.langHint}</p>
+        <p className="px-4 pt-3 text-body-sm text-muted-foreground">{t.set.langHint}</p>
       </div>
     </main>
   );
@@ -275,7 +275,7 @@ export function HelpScreen() {
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.help.title} to="/app/settings" />
-      <div className="space-y-6 px-4 pb-8 pt-2">
+      <div className="space-y-6 px-page pb-8 pt-2">
         <Group>
           <Row label={t.help.how} to="/how" />
           <Row label={t.help.faq} to="/app/faq" />
@@ -299,17 +299,17 @@ export function HelpScreen() {
 export function FaqScreen() {
   const { t } = useAppLang();
   const mail = () => { toast(fmt(t.help.mailToast, { email: SUPPORT_EMAIL })); };
-  const link = "inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const link = linkCls;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.faq.title} to="/app/help" />
-      <div className="space-y-2.5 px-4 pb-8 pt-2">
+      <div className={pageCls}>
         {t.faq.items.map((x, i) => (
-          <details key={x.q} open={i === 0} className="group rounded-[1.25rem] border px-5 open:border-foreground">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium [&::-webkit-details-marker]:hidden">
+          <details key={x.q} open={i === 0} className="group rounded-card border px-5 open:border-foreground">
+            <summary className="flex min-h-row cursor-pointer list-none items-center justify-between gap-3 py-3 font-medium [&::-webkit-details-marker]:hidden">
               {x.q}<Plus className="size-5 shrink-0 group-open:hidden" aria-hidden /><Minus className="hidden size-5 shrink-0 group-open:block" aria-hidden />
             </summary>
-            <p className="pb-4 text-sm text-muted-foreground">{x.a}</p>
+            <p className="pb-4 text-body-sm text-muted-foreground">{x.a}</p>
             {i === 0 && <Link to="/app/rating" className={cn(link, "-mt-2 mb-2")}>{t.faq.more}<ChevronRight className="size-4" aria-hidden /></Link>}
           </details>
         ))}

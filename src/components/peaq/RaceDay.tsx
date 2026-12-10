@@ -24,13 +24,13 @@ export function RaceDay() {
             return (
               <li key={s.t} data-reveal={i * 0.08} className="relative flex gap-4 md:block">
                 <span className="relative grid size-14 shrink-0 place-items-center rounded-full bg-foreground text-background"><Icon className="size-6" aria-hidden /></span>
-                <div><h3 className="text-xl font-semibold md:mt-5">{s.t}</h3><p className="mt-1.5 text-muted-foreground">{s.d}</p></div>
+                <div><h3 className="text-lead font-semibold md:mt-5">{s.t}</h3><p className="mt-1.5 text-muted-foreground">{s.d}</p></div>
               </li>
             );
           })}
         </ol>
         <ul className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {t.raceDay.rules.map((r, i) => <li key={r} data-reveal={i * 0.06} className="flex gap-3 rounded-3xl bg-muted p-5"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{r}</li>)}
+          {t.raceDay.rules.map((r, i) => <li key={r} data-reveal={i * 0.06} className="flex gap-3 rounded-card bg-muted p-5"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{r}</li>)}
         </ul>
       </div>
     </section>

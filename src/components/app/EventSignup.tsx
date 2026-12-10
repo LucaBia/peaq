@@ -17,22 +17,22 @@ import { PhotoConsent, type Pill } from "./Events";
 import { LobbyEntry } from "./Lobby";
 import { CalendarSheet } from "./AddToCalendar";
 import { NameFields, PausedBar, PauseBanner, useSignupErrorText } from "./EventExtras";
-import { BackHeader, Checkbox, Field, Notice, PrimaryButton, Sheet, TextInput } from "./ui";
+import { BackHeader, Checkbox, Field, Notice, PrimaryButton, Sheet, TextInput, labelCls, cardCls, sectionTitleCls, mainButtonCls } from "./ui";
 
 /**
  * Full signup to a race (Figma C3–C5 and C7; database docs/sql/19): the bar under the race page, the signup form with
  * the emergency contact, what comes after (signed up, payment awaited, waiting list) and the cancel sheet.
  * Everything here is drawn from `event_registration`: the rules are the database's.
  */
-const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
-const card = "rounded-3xl border p-5";
+const label = labelCls;
+const card = `${cardCls} p-5`;
 /** Sits just above the tab bar of the app layout (3.5rem + its bottom safe area + 1px border), like the bar of the free confirmation. */
-const barCls = "sticky z-20 space-y-2 border-t bg-background/95 px-4 py-3 backdrop-blur";
+const barCls = "sticky z-20 space-y-2 border-t bg-background/95 px-page py-3 backdrop-blur";
 const barStyle = { bottom: "calc(3.5rem + max(env(safe-area-inset-bottom), 1rem) + 1px)" };
 /** A switched-off button that says why: the colours of «Pulsante spento» (docs/04-design.md), as PrimaryButton when off. */
-const offCls = "flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#eef0f4] px-4 text-center text-base font-semibold text-[#4a4f5c]";
+const offCls = cn(mainButtonCls(), "text-center");
 /** A link that looks like the main button: the payment page is another site and opens in a new tab. */
-const payCls = "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground transition-all active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const payCls = mainButtonCls();
 
 /** Day and time of a deadline, in Italian time: "sab 13 nov" and "09:00", the short date of Figma (C3, C7). */
 function useWhen() {
@@ -86,13 +86,13 @@ export function OfferCard({ reg: r, onExpire }: { reg: Registration; /** Called 
   const left = offerLeft(r.offeredUntil, now);
   return (
     <section className="space-y-3">
-      <h2 className="px-1 text-xl font-bold tracking-tight">{t.ev.offerTitle}</h2>
+      <h2 className={`${sectionTitleCls} px-1`}>{t.ev.offerTitle}</h2>
       <div className={card}>
         <p className={cn(label, "text-muted-foreground")}>{t.ev.offerTime}</p>
-        <p className="mt-1 text-[2.5rem] font-semibold leading-none tabular-nums">{fmt(t.ev.offerLeft, { h: left.hours, m: left.minutes })}</p>
+        <p className="mt-1 text-figure font-semibold leading-none tabular-nums">{fmt(t.ev.offerLeft, { h: left.hours, m: left.minutes })}</p>
         <div aria-hidden className="mt-4 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-foreground" style={{ width: `${left.fraction * 100}%` }} /></div>
       </div>
-      <p className="px-1 text-[0.9375rem] text-muted-foreground">{fmt(t.ev.offerBody, when(r.offeredUntil))}</p>
+      <p className="px-1 text-body text-muted-foreground">{fmt(t.ev.offerBody, when(r.offeredUntil))}</p>
     </section>
   );
 }
@@ -164,7 +164,7 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
         // What the cancel did is said only while nothing new has happened: once signed up again, the bar speaks of that.
         : outcome && (state === "open" || state === "full" || bar.off) ? <Notice tone="success">{outcome}</Notice> : null}
       {/* On the waiting list the note is white on black, as in Figma. */}
-      {note && (state === "waiting" || state === "waiting_closed" ? <p role="status" className="rounded-2xl bg-foreground p-4 text-sm text-background">{note}</p> : <Notice>{note}</Notice>)}
+      {note && (state === "waiting" || state === "waiting_closed" ? <p role="status" className="rounded-box bg-foreground p-4 text-body-sm text-background">{note}</p> : <Notice>{note}</Notice>)}
       {off && <button type="button" disabled className={offCls}>{off}</button>}
       {paused ? <PausedBar until={pausedUntil!} label={bar.primary === "waitlist" ? tr.waitlist : bar.primary === "accept" ? tr.accept : tr.signup} /> : <>
         {bar.primary === "signup" && <PrimaryButton disabled={saving} onClick={onStart}>{r.priceCents > 0 ? fmt(tr.signupPrice, { p: euros(price.cents, lang) }) : tr.signup}</PrimaryButton>}
@@ -178,7 +178,7 @@ export function RegisterBar({ event: e, reg: r, loading, onRetry, saving, left, 
           {bar.secondary === "leave" ? tr.leave : bar.secondary === "decline" ? tr.decline : tr.cancel}
         </PrimaryButton>
       )}
-      {state === "open" && !paused && <p className="text-center text-xs text-muted-foreground">{fmt(tr.closesNote, when(r.closesAt))}</p>}
+      {state === "open" && !paused && <p className="text-center text-note text-muted-foreground">{fmt(tr.closesNote, when(r.closesAt))}</p>}
       {sheet}
     </div>
   );
@@ -200,7 +200,7 @@ function CancelSheet({ event: e, reg: r, open, onOpenChange, saving, onYes }: { 
     : info.kind === "refund" ? (deadline ? fmt(tr.cancelRefund, { ...deadline, p }) : fmt(tr.cancelRefundTbd, { p })) : info.kind === "no_refund" && deadline ? fmt(tr.cancelNoRefund, deadline) : tr.cancelNothing;
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={info.kind === "leave" ? tr.leaveTitle : info.kind === "decline" ? tr.declineTitle : tr.cancelTitle}>
-      <div className="space-y-3 px-6 pb-2">
+      <div className="space-y-3 px-sheet pb-2">
         <div className="text-muted-foreground">
           <p>{[e.title, d?.short, d?.time].filter(Boolean).join(" · ")}</p>
           <p className="mt-1 text-foreground">{body}</p>
@@ -301,14 +301,14 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={tr.title} onBack={onBack} />
       <form className="flex flex-1 flex-col" noValidate onSubmit={(ev) => { ev.preventDefault(); if (!missing && !saving && !pausedUntil) onSubmit({ league, emergencyName: emName, emergencyPhone: emPhone, useFree: freeOn, photos, ...(codeApplied ? { code: okCheck.code } : {}), ...(needName ? { name: { first: first.trim(), last: last.trim() } } : {}) }); }}>
-        <div className="flex-1 space-y-3 px-4 pb-6 pt-2">
+        <div className="flex-1 space-y-4 px-page pb-6 pt-2">
           {pausedUntil && <PauseBanner until={pausedUntil} />}
           <section className={cn(card, "flex items-start justify-between gap-4")}>
             <div className="min-w-0">
-              <h2 className="text-xl font-medium leading-tight">{e.title}</h2>
-              <p className="mt-1 text-[0.8125rem] text-muted-foreground">{[d ? d.short : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
+              <h2 className="text-lead font-medium leading-tight">{e.title}</h2>
+              <p className="mt-1 text-body-sm text-muted-foreground">{[d ? d.short : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
             </div>
-            <p className="shrink-0 text-xl font-medium tabular-nums">{r.priceCents > 0 ? euros(r.priceCents, lang) : tr.freeRace}</p>
+            <p className="shrink-0 text-lead font-medium tabular-nums">{r.priceCents > 0 ? euros(r.priceCents, lang) : tr.freeRace}</p>
           </section>
 
           <section className={card}>
@@ -317,7 +317,7 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
               <div role="group" aria-label={tr.leagueChoose} className="mt-2 flex flex-wrap gap-2">
                 {options.map((l) => (
                   <button key={l} type="button" aria-pressed={league === l} onClick={() => setPick(l)}
-                    className={cn("min-h-11 rounded-full border-[1.5px] px-5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", league === l ? "border-foreground bg-foreground text-background" : "border-border")}>{t.leagues[l]}</button>
+                    className={cn("min-h-tap rounded-full border-[1.5px] px-5 text-body-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", league === l ? "border-foreground bg-foreground text-background" : "border-border")}>{t.leagues[l]}</button>
                 ))}
               </div>
             ) : (
@@ -327,15 +327,15 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
                 {league ? (singleStart(e) ? t.ev.singleStart : rating != null ? fmt(e.discipline === "bike" ? tr.leagueRatingBike : tr.leagueRating, { league: t.leagues[league], n: rating }) : t.leagues[league]) : t.ev.noOwnStart}
               </p>
             )}
-            <p className="mt-3 border-t pt-3 text-sm"><span className="text-muted-foreground">{tr.bib}: </span><span className="font-semibold tabular-nums">{bib ? `#${bib}` : tr.noBib}</span></p>
+            <p className="mt-3 border-t pt-3 text-body-sm"><span className="text-muted-foreground">{tr.bib}: </span><span className="font-semibold tabular-nums">{bib ? `#${bib}` : tr.noBib}</span></p>
             {/* Figma C3: small starts are merged once signups close, so the times of a race with several starts come later. */}
-            {e.waves.length > 1 && <p className="mt-2 text-sm text-muted-foreground">{tr.timesLater}</p>}
+            {e.waves.length > 1 && <p className="mt-2 text-body-sm text-muted-foreground">{tr.timesLater}</p>}
           </section>
 
           {needName && (
             <section className="space-y-2 pt-2">
               <h2 className={cn(label, "px-1 text-muted-foreground")}>{t.gare30.name.title}</h2>
-              <p className="px-1 text-sm text-muted-foreground">{t.gare30.name.body}</p>
+              <p className="px-1 text-body-sm text-muted-foreground">{t.gare30.name.body}</p>
               <NameFields first={first} last={last} onFirst={setFirst} onLast={setLast} idPrefix="reg-name" />
             </section>
           )}
@@ -353,30 +353,30 @@ export function SignupScreen({ event: e, reg: r, mode, bib, name, ratings, own, 
           <section className={cn(card, "space-y-2 py-3")}>
             <PhotoConsent id="reg-photos" checked={photos} onChange={setPhotos} />
             {rules && (
-              <div className="flex min-h-11 items-center justify-between gap-3 border-t pt-2">
+              <div className="flex min-h-tap items-center justify-between gap-3 border-t pt-2">
                 <Checkbox id="reg-rules" checked={accepted} onChange={setAccepted}><span className="text-foreground">{tr.rules}</span></Checkbox>
-                <Link to="/app/rules" search={{ gara: e.id }} onClick={keepDraft} className="inline-flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium text-primary underline-offset-4 hover:underline">{tr.rulesRead}<ChevronRight className="size-4" aria-hidden /></Link>
+                <Link to="/app/rules" search={{ gara: e.id }} onClick={keepDraft} className="inline-flex min-h-tap shrink-0 items-center gap-0.5 text-body-sm font-medium text-primary underline-offset-4 hover:underline">{tr.rulesRead}<ChevronRight className="size-4" aria-hidden /></Link>
               </div>
             )}
           </section>
 
           {/* Figma C3: the cancel deadline right after the boxes, before the total. */}
-          {!waitlist && price.cents > 0 && <p className="px-1 text-xs text-muted-foreground">{r.refundUntil ? fmt(refundPast ? tr.refundPassed : tr.refundUntil, when(r.refundUntil)) : tr.refundTbd}</p>}
+          {!waitlist && price.cents > 0 && <p className="px-1 text-note text-muted-foreground">{r.refundUntil ? fmt(refundPast ? tr.refundPassed : tr.refundUntil, when(r.refundUntil)) : tr.refundTbd}</p>}
 
           {canUseFree && (
-            <label htmlFor="reg-free" className={cn(card, "flex min-h-16 cursor-pointer items-center justify-between gap-4 py-3")}>
-              <span><span className="block font-medium">{tr.useFree}</span><span className="block text-xs text-muted-foreground">{r.freeCredits === 1 ? tr.useFreeSub1 : fmt(tr.useFreeSubN, { n: r.freeCredits })}</span></span>
+            <label htmlFor="reg-free" className={cn(card, "flex min-h-row cursor-pointer items-center justify-between gap-4 py-3")}>
+              <span><span className="block font-medium">{tr.useFree}</span><span className="block text-note text-muted-foreground">{r.freeCredits === 1 ? tr.useFreeSub1 : fmt(tr.useFreeSubN, { n: r.freeCredits })}</span></span>
               <Switch id="reg-free" checked={wantFree} disabled={saving} onCheckedChange={setWantFree} />
             </label>
           )}
 
           <section className={card}>
-            <div className="flex items-baseline justify-between gap-4 text-[1.0625rem] font-medium">
+            <div className="flex items-baseline justify-between gap-4 text-card-title font-medium">
               <span>{codeApplied ? t.gara.code.total : price.credit === "free" ? tr.totalFree : price.credit === "half_price" ? tr.totalHalf : tr.total}</span>
               <span className="tabular-nums">{euros(price.cents, lang)}</span>
             </div>
-            {waitlist ? <p className="mt-1 text-sm text-muted-foreground">{tr.totalWait}</p>
-              : price.credit === "half_price" && <p className="mt-1 text-sm text-muted-foreground">{fmt(tr.halfAuto, { p: euros(price.cents, lang), full: euros(r.priceCents, lang) })}</p>}
+            {waitlist ? <p className="mt-1 text-body-sm text-muted-foreground">{tr.totalWait}</p>
+              : price.credit === "half_price" && <p className="mt-1 text-body-sm text-muted-foreground">{fmt(tr.halfAuto, { p: euros(price.cents, lang), full: euros(r.priceCents, lang) })}</p>}
           </section>
           {codesOn && <CodeBox eventId={e.id} priceCents={r.priceCents} freeOn={freeOn} check={check} onCheck={setCheck} disabled={saving} />}
         </div>
@@ -405,25 +405,25 @@ function SignupResult({ event: e, reg: r, name, bib, league, done, onBack }: { e
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={pay ? tr.payTag : wait ? tr.waitTag : tr.doneTag} onBack={onBack} />
-      <div className="flex-1 space-y-4 px-4 pb-6 pt-2">
-        <section className={cn("rounded-[1.75rem] p-6", pay ? "bg-primary text-primary-foreground" : wait ? "bg-muted" : "bg-success text-white")}>
+      <div className="flex-1 space-y-4 px-page pb-6 pt-2">
+        <section className={cn("rounded-sheet p-6", pay ? "bg-primary text-primary-foreground" : wait ? "bg-muted" : "bg-success text-white")}>
           <p className={cn(label, "flex items-center gap-1.5")}>{!pay && !wait && <Check className="size-4" aria-hidden />}{pay ? tr.payTag : wait ? tr.waitTag : tr.doneTag}</p>
-          <p className="mt-2 text-[2rem] font-medium leading-[1.08]">{pay ? tr.payTitle : wait ? tr.waitTitle : name ? fmt(tr.doneTitle, { name }) : tr.doneTitleNoName}</p>
+          <p className="mt-2 text-figure font-medium leading-[1.08]">{pay ? tr.payTitle : wait ? tr.waitTitle : name ? fmt(tr.doneTitle, { name }) : tr.doneTitleNoName}</p>
         </section>
         <section className={card}>
-          <h2 className="text-xl font-medium leading-tight">{e.title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{[d ? d.short : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
+          <h2 className="text-lead font-medium leading-tight">{e.title}</h2>
+          <p className="mt-1 text-body-sm text-muted-foreground">{[d ? d.short : t.ev.dateTbd, d?.time, e.location].filter(Boolean).join(" · ")}</p>
           <dl className="mt-4 grid grid-cols-2 gap-4 border-t pt-4">
             <div><dt className={cn(label, "text-muted-foreground")}>{tr.startWith}</dt><dd className="mt-0.5 flex items-center gap-2 font-semibold">{league && !singleStart(e) && <span className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--league-${league})` }} aria-hidden />}{league ? (singleStart(e) ? t.ev.singleStart : t.leagues[league]) : "—"}</dd></div>
             <div><dt className={cn(label, "text-muted-foreground")}>{tr.bibShort}</dt><dd className="mt-0.5 font-semibold tabular-nums">{bib ? `#${bib}` : "—"}</dd></div>
           </dl>
         </section>
-        <p className="px-1 text-[0.9375rem] text-muted-foreground">
+        <p className="px-1 text-body text-muted-foreground">
           {pay ? fmt(tr.payBody, { p }) : wait ? tr.waitBody : `${tr.doneBody} ${t.gara.after.lobby}`}
           {/* PEAQ sends no receipt: the payment goes through the external link, whose service sends it. */}
           {pay && ` ${t.gara.after.receipt}`}
         </p>
-        {r.code && r.codeCents != null && !wait && <p className="px-1 text-sm text-muted-foreground">{fmt(t.gara.code.used, { code: r.code, p: euros(r.codeCents, lang) })}</p>}
+        {r.code && r.codeCents != null && !wait && <p className="px-1 text-body-sm text-muted-foreground">{fmt(t.gara.code.used, { code: r.code, p: euros(r.codeCents, lang) })}</p>}
         {done.photosFailed && <Notice tone="error">{tr.photosError}</Notice>}
         {!wait && <InviteCard />}
       </div>
@@ -431,7 +431,7 @@ function SignupResult({ event: e, reg: r, name, bib, league, done, onBack }: { e
         {pay && <PayLink url={r.paymentUrl}>{fmt(tr.payPrice, { p })}</PayLink>}
         <PrimaryButton variant={pay ? "ghost" : "primary"} onClick={onBack}>{tr.toEvent}</PrimaryButton>
         {/* Figma C5: «Aggiungi al calendario» under the button, once there is a spot (not on the waiting list). */}
-        {!wait && e.startsAt && <button type="button" onClick={() => setCalendar(true)} className="mx-auto flex min-h-11 items-center px-3 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{t.gare30.calendar.add}</button>}
+        {!wait && e.startsAt && <button type="button" onClick={() => setCalendar(true)} className="mx-auto flex min-h-tap items-center px-3 text-body-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{t.gare30.calendar.add}</button>}
       </div>
       <CalendarSheet event={e} open={calendar} onOpenChange={setCalendar} />
     </main>
@@ -451,7 +451,7 @@ function CodeBox({ eventId, priceCents, freeOn, check, onCheck, disabled }: {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const link = "mx-auto flex min-h-11 items-center gap-0.5 px-2 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring";
+  const link = "mx-auto flex min-h-tap items-center gap-0.5 px-2 text-body-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring";
   function apply() {
     if (busy || !isCodeShape(text)) return;
     setBusy(true); setFailed(false);
@@ -496,9 +496,9 @@ function InviteCard() {
   const { t } = useAppLang();
   const ta = t.gara.after;
   return (
-    <Link to="/app/invite" className="flex min-h-16 items-center justify-between gap-4 rounded-3xl bg-[#ebf0ff] p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-      <span className="min-w-0"><span className="block text-xl font-medium">{ta.inviteTitle}</span><span className="mt-1 block text-[0.8125rem] text-[#4a4f5c]">{ta.inviteBody}</span></span>
-      <span className="inline-flex shrink-0 items-center text-sm font-semibold text-primary">{ta.invite}<ChevronRight className="size-4" aria-hidden /></span>
+    <Link to="/app/invite" className="flex min-h-row items-center justify-between gap-4 rounded-card bg-primary-soft p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <span className="min-w-0"><span className="block text-lead font-medium">{ta.inviteTitle}</span><span className="mt-1 block text-body-sm text-muted-strong">{ta.inviteBody}</span></span>
+      <span className="inline-flex shrink-0 items-center text-body-sm font-semibold text-primary">{ta.invite}<ChevronRight className="size-4" aria-hidden /></span>
     </Link>
   );
 }

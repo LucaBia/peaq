@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { StatsScreen } from "@/components/app/Stats";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { Notice, PrimaryButton, Loading } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { statsService } from "@/lib/app/stats";
@@ -17,7 +16,7 @@ function Page() {
   const { t } = useAppLang();
   const q = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
   const stats = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id) });
-  if (q.isLoading || stats.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
+  if (q.isLoading || stats.isLoading) return <Loading page />;
   // Not read is not "no races yet": the empty numbers are only for an athlete who really has not raced.
   if (!q.data || !stats.data) return (
     <div className="flex flex-1 flex-col justify-center gap-4 p-6">

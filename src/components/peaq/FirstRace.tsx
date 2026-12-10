@@ -2,7 +2,7 @@ import { useRef } from "react";
 import raceImg from "@/assets/hero-runner.jpg";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { useReveal, wrap } from "./core";
+import { useReveal, wrap, eyebrowCls } from "./core";
 
 /** The first PEAQ race (the pilot, invite only) as a poster, and the first two cities. */
 export function FirstRace() {
@@ -10,20 +10,20 @@ export function FirstRace() {
   const { t } = useLang();
   const f = t.first;
   useReveal(ref);
-  const pillCls = "rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.08em]";
+  const pillCls = "rounded-full px-3.5 py-1.5 text-note font-semibold uppercase tracking-label";
   return (
     <section ref={ref} className="pb-20 md:pb-28">
       <div className={cn(wrap, "grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14")}>
-        <div data-reveal className="group relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-[2rem] bg-black p-5 text-white sm:aspect-[16/11] sm:p-8 lg:aspect-[4/3]">
+        <div data-reveal className="group relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-sheet bg-black p-5 text-white sm:aspect-[16/11] sm:p-8 lg:aspect-[4/3]">
           <img src={raceImg} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[70%_center] transition-transform duration-1000 group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/85" />
           <div className="relative flex flex-wrap gap-2"><span className={cn(pillCls, "bg-white text-black")}>{f.invite}</span><span className={cn(pillCls, "bg-black/50 backdrop-blur")}>{f.date}</span></div>
           {/* The section's heading (it had none): the title of the poster. */}
-          <div className="relative"><h2 className="font-display text-[clamp(2.75rem,9vw,5.5rem)] uppercase leading-[0.9]">{f.title}</h2><p className="mt-3 text-lg">{f.place}</p></div>
+          <div className="relative"><h2 className="font-display text-[clamp(2.75rem,9vw,5.5rem)] uppercase leading-[0.9]">{f.title}</h2><p className="mt-3 text-card-title">{f.place}</p></div>
         </div>
         <div>
-          <p data-reveal className="text-[0.8125rem] font-medium uppercase tracking-[0.12em] text-primary">{f.eyebrow}</p>
-          <p data-reveal className="mt-4 text-2xl font-medium leading-snug md:text-[1.75rem]">{f.text}</p>
+          <p data-reveal className={`${eyebrowCls} text-primary`}>{f.eyebrow}</p>
+          <p data-reveal className="mt-4 text-2xl font-medium leading-snug md:text-page-title">{f.text}</p>
           <div data-reveal="0.1" className="mt-6 flex flex-wrap gap-2">
             {f.facts.map((x) => <span key={x} className="rounded-full border border-border px-5 py-2.5 font-semibold">{x}</span>)}
           </div>

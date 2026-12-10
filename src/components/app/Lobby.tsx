@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { Bib } from "./Bib";
 import { EventMenu } from "./EventMenu";
 import { SUPPORT_EMAIL } from "./Settings";
-import { ButtonLink, Notice, PrimaryButton, Segmented, Sheet } from "./ui";
+import { ButtonLink, Notice, PrimaryButton, Segmented, Sheet, labelCls, cardCls, iconBtnCls, roundBtnCls, sectionTitleCls, backHeaderCls, pageTitleCls } from "./ui";
 
 /** The sections of the lobby, as in Figma D1: «Gara» is race day, with the code for the check-in. */
 export type LobbyTab = "chat" | "briefing" | "grids" | "race";
@@ -30,8 +30,8 @@ const LOBBY_TABS: readonly LobbyTab[] = ["chat", "briefing", "grids", "race"];
 /** `ownLeague`: my league in the sport of the race, from my rating; a race with one start shows it on the bib instead of the league the start is filed under. */
 export type LobbyMe = { userId: string; username: string; bib: number | null; discipline: EventDiscipline; ownLeague?: League | null };
 
-const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
-const card = "rounded-3xl border p-4";
+const label = labelCls;
+const card = `${cardCls} p-4`;
 /** Just above the tab bar of the app layout (3.5rem + its bottom safe area + 1px border), like the bar of the race page. */
 const ABOVE_NAV = "calc(3.5rem + max(env(safe-area-inset-bottom), 1rem) + 1px)";
 const stateKey = (eventId: string) => ["lobby", "state", eventId] as const;
@@ -52,13 +52,13 @@ function Header({ eventId, title, event }: { eventId: string; title: string; /**
   const { t } = useAppLang();
   const [menu, setMenu] = useState(false);
   return (
-    <header className="pt-safe flex items-center gap-1 px-2 pb-2">
-      <Link to="/app/events/$eventId" params={{ eventId }} aria-label={t.lobby.backToEvent} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" /></Link>
-      <h1 className="min-w-0 flex-1 truncate text-[1.75rem] font-normal tracking-tight">{title}</h1>
+    <header className={backHeaderCls}>
+      <Link to="/app/events/$eventId" params={{ eventId }} aria-label={t.lobby.backToEvent} className={iconBtnCls}><ChevronLeft className="size-6" /></Link>
+      <h1 className={cn(pageTitleCls, "min-w-0 flex-1 truncate")}>{title}</h1>
       {event && (
         <>
           <button type="button" onClick={() => setMenu(true)} aria-label={t.ev.menu} aria-haspopup="dialog" aria-expanded={menu}
-            className="mr-2 flex size-11 shrink-0 items-center justify-center rounded-full border bg-background shadow-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><Ellipsis className="size-5" aria-hidden /></button>
+            className={`mr-2 ${roundBtnCls}`}><Ellipsis className="size-5" aria-hidden /></button>
           <EventMenu event={event} open={menu} onOpenChange={setMenu} />
         </>
       )}
@@ -77,13 +77,13 @@ function EventPill({ eventId, state }: { eventId: string; state: LobbyState }) {
       <span className="shrink-0 font-medium tabular-nums">{state.startsAt ? when(state.startsAt).time : t.ev.timeTbd}</span>
       {/* Figma D1: the «i» next to the name says that a tap opens the race page. */}
       <span className="flex min-w-0 items-center justify-center gap-1.5">
-        <span className="truncate text-xl font-semibold uppercase">{state.title}</span>
+        <span className="truncate text-lead font-semibold uppercase">{state.title}</span>
         {!cancelled && <Info className="size-4 shrink-0" aria-hidden />}
       </span>
       <span className="max-w-[30%] shrink-0 truncate text-right font-medium uppercase">{place ?? ""}</span>
     </>
   );
-  const cls = "flex min-h-13 items-center justify-between gap-3 rounded-full border-2 px-5";
+  const cls = "flex min-h-button items-center justify-between gap-3 rounded-full border-2 px-5";
   // A cancelled race has no page any more.
   return cancelled ? <div className={cls}>{body}</div>
     : <Link to="/app/events/$eventId" params={{ eventId }} className={cn(cls, "hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>{body}</Link>;
@@ -91,9 +91,9 @@ function EventPill({ eventId, state }: { eventId: string; state: LobbyState }) {
 
 function Tile({ n, unit, accent }: { n: number; unit: string; accent?: boolean }) {
   return (
-    <span className={cn("flex h-[3.125rem] w-[3.375rem] flex-col items-center justify-center rounded-xl", accent ? "bg-primary text-primary-foreground" : "bg-foreground text-background")}>
-      <span className="text-2xl font-bold leading-7 tabular-nums">{String(n).padStart(2, "0")}</span>
-      <span className={cn("-mt-1 text-[0.6875rem] font-medium uppercase leading-3 tracking-[0.1em]", !accent && "opacity-80")}>{unit}</span>
+    <span className={cn("flex h-[3.125rem] w-[3.375rem] flex-col items-center justify-center rounded-box", accent ? "bg-primary text-primary-foreground" : "bg-foreground text-background")}>
+      <span className="text-section-title font-bold leading-7 tabular-nums">{String(n).padStart(2, "0")}</span>
+      <span className={cn("-mt-1 text-label font-medium uppercase leading-3 tracking-[0.1em]", !accent && "opacity-80")}>{unit}</span>
     </span>
   );
 }
@@ -115,7 +115,7 @@ function CountdownCard({ state, min, entriesClosed }: { state: LobbyState; min?:
   const share = state.capacity ? Math.min(100, Math.round((state.taken / state.capacity) * 100)) : null;
   const reached = minReached(min, state.taken);
   return (
-    <section className="rounded-[2rem] border px-6 py-4">
+    <section className="rounded-sheet border px-6 py-4">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className={cn(label, "text-muted-foreground")}>{e ? t.gara.day.inRaceFor : c.started ? t.lobby.started : t.lobby.startsIn}</p>
@@ -123,21 +123,21 @@ function CountdownCard({ state, min, entriesClosed }: { state: LobbyState; min?:
             <div className="mt-2 flex gap-1.5" role="timer" aria-label={`${t.gara.day.inRaceFor} ${e.hours}:${String(e.minutes).padStart(2, "0")}`}>
               <Tile n={e.hours} unit={t.lobby.hours} /><Tile n={e.minutes} unit={t.lobby.minutes} /><Tile n={e.seconds} unit={t.lobby.seconds} accent />
             </div>
-          ) : c.started ? <p className="mt-1 text-2xl font-bold leading-tight">{fmt(t.lobby.startedAt, { time: when(target).time })}</p> : (
+          ) : c.started ? <p className="mt-1 text-section-title font-bold leading-tight">{fmt(t.lobby.startedAt, { time: when(target).time })}</p> : (
             <div className="mt-2 flex gap-1.5" role="timer" aria-label={fmt(t.lobby.timer, { h: c.hours, m: c.minutes })}>
               <Tile n={c.hours} unit={t.lobby.hours} /><Tile n={c.minutes} unit={t.lobby.minutes} /><Tile n={c.seconds} unit={t.lobby.seconds} accent />
             </div>
           )}
         </div>
         <div className="text-right">
-          <p className="text-[1.625rem] font-medium leading-none tabular-nums">{state.taken}{state.capacity != null && ` / ${state.capacity}`}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{t.lobby.registered}</p>
+          <p className="text-page-title font-medium leading-none tabular-nums">{state.taken}{state.capacity != null && ` / ${state.capacity}`}</p>
+          <p className="mt-1 text-note text-muted-foreground">{t.lobby.registered}</p>
         </div>
       </div>
       {share != null && <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-2 rounded-full bg-primary" style={{ width: `${share}%` }} /></div>}
       {(reached || entriesClosed) && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[0.6875rem] font-medium">
-          {reached && <p className="flex items-center gap-1.5 text-[#166534]"><span aria-hidden className="size-2 rounded-full bg-success" />{fmt(t.gara.brief.minReached, { n: min! })}</p>}
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-label font-medium">
+          {reached && <p className="flex items-center gap-1.5 text-success-ink"><span aria-hidden className="size-2 rounded-full bg-success" />{fmt(t.gara.brief.minReached, { n: min! })}</p>}
           {entriesClosed && <p className="text-muted-foreground">{t.lobby.entriesClosed}</p>}
         </div>
       )}
@@ -210,7 +210,7 @@ function Closed({ title, body, eventId }: { title: string; body: string; eventId
   const { t } = useAppLang();
   return (
     <div className={cn(card, "space-y-3")}>
-      <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+      <h2 className={sectionTitleCls}>{title}</h2>
       <p className="text-muted-foreground">{body}</p>
       <ButtonLink to="/app/events/$eventId" params={{ eventId }} variant="outline">{t.lobby.backToEvent}</ButtonLink>
     </div>
@@ -222,10 +222,10 @@ function Cancelled({ state }: { state: LobbyState }) {
   const { t } = useAppLang();
   return (
     <>
-      <div role="alert" className="rounded-3xl border border-destructive p-5">
-        <h2 className="text-2xl font-bold uppercase tracking-tight text-destructive">{t.lobby.cancelledTitle}</h2>
-        <p className="mt-1 text-sm">{t.lobby.cancelledBody}</p>
-        {state.refund && <p className="mt-2 text-sm font-medium">{t.lobby.cancelledRefund}</p>}
+      <div role="alert" className="rounded-card border border-destructive p-5">
+        <h2 className="text-section-title font-bold uppercase tracking-tight text-destructive">{t.lobby.cancelledTitle}</h2>
+        <p className="mt-1 text-body-sm">{t.lobby.cancelledBody}</p>
+        {state.refund && <p className="mt-2 text-body-sm font-medium">{t.lobby.cancelledRefund}</p>}
       </div>
       <div className="mt-auto pt-4"><ButtonLink to="/app/events">{t.lobby.findAnother}</ButtonLink></div>
     </>
@@ -238,11 +238,11 @@ function Cancelled({ state }: { state: LobbyState }) {
 function Announcement({ m, time }: { m: LobbyMessage; time: string }) {
   const { t } = useAppLang();
   return (
-    <div className={cn("rounded-2xl border-l-[5px] px-4 py-2.5", m.pinned ? "border-destructive bg-destructive/10" : "border-foreground bg-muted")}>
-      <p className={cn("flex items-center gap-1 text-[0.6875rem] font-medium uppercase tracking-[0.04em]", m.pinned ? "text-destructive" : "text-muted-foreground")}>
+    <div className={cn("rounded-box border-l-[5px] px-4 py-2.5", m.pinned ? "border-destructive bg-destructive/10" : "border-foreground bg-muted")}>
+      <p className={cn("flex items-center gap-1 text-label font-medium uppercase tracking-[0.04em]", m.pinned ? "text-destructive" : "text-muted-foreground")}>
         {m.pinned && <Pin className="size-3" aria-hidden />}{[m.pinned ? t.lobby.pinned : null, t.lobby.organiser, m.pinned ? null : time].filter(Boolean).join(" · ")}
       </p>
-      <p className="mt-0.5 whitespace-pre-wrap break-words text-sm">{m.body}</p>
+      <p className="mt-0.5 whitespace-pre-wrap break-words text-body-sm">{m.body}</p>
     </div>
   );
 }
@@ -294,41 +294,41 @@ function ChatTab({ eventId }: { eventId: string }) {
   return (
     <>
       <div className="flex-1 space-y-3 px-1.5 pb-4">
-        <p className="text-center text-[0.6875rem] text-muted-foreground">{t.lobby.chatNote}</p>
+        <p className="text-center text-label text-muted-foreground">{t.lobby.chatNote}</p>
         {pinned && <Announcement m={pinned} time={when(pinned.at).time} />}
         {list.isError && !list.data ? <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={() => list.refetch()}>{t.common.retry}</PrimaryButton></div>
-        : list.isLoading ? <p className="py-8 text-center text-sm text-muted-foreground">{t.common.loading}</p>
-        : items.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{t.lobby.empty}</p>
+        : list.isLoading ? <p className="py-8 text-center text-body-sm text-muted-foreground">{t.common.loading}</p>
+        : items.length === 0 ? <p className="py-8 text-center text-body-sm text-muted-foreground">{t.lobby.empty}</p>
         : (
           <ol className="space-y-3">
             {items.map((it) => {
               if (it.kind === "day") {
                 const rel = relativeDay(it.day, now);
-                return <li key={`day-${it.day}`} className="flex justify-center"><span className="rounded-full bg-muted px-3 py-0.5 text-[0.6875rem] text-muted-foreground">{rel ? t.lobby[rel] : when(it.at).date}</span></li>;
+                return <li key={`day-${it.day}`} className="flex justify-center"><span className="rounded-full bg-muted px-3 py-0.5 text-label text-muted-foreground">{rel ? t.lobby[rel] : when(it.at).date}</span></li>;
               }
               const m = it.message, time = dateParts(m.at, lang).time;
               if (m.announcement) return <li key={m.id}><Announcement m={m} time={time} /></li>;
               if (m.mine) return (
                 <li key={m.id} className="flex flex-col items-end">
-                  <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-primary px-3 py-2 text-sm text-primary-foreground">{m.body}</p>
-                  <span className="mt-0.5 text-[0.6875rem] text-muted-foreground">{time}</span>
+                  <p className="max-w-[80%] whitespace-pre-wrap break-words rounded-box bg-primary px-3 py-2 text-body-sm text-primary-foreground">{m.body}</p>
+                  <span className="mt-0.5 text-label text-muted-foreground">{time}</span>
                 </li>
               );
               const name = m.username ?? "—";
               return (
                 <li key={m.id} className="flex items-start gap-2.5">
-                  <span aria-hidden className={cn("mt-5 flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-medium", !m.league && "bg-muted")} style={m.league ? { background: leagueColorVar(m.league), color: leagueInk(m.league) } : undefined}>{initials(m.username)}</span>
+                  <span aria-hidden className={cn("mt-5 flex size-9 shrink-0 items-center justify-center rounded-full text-note font-medium", !m.league && "bg-muted")} style={m.league ? { background: leagueColorVar(m.league), color: leagueInk(m.league) } : undefined}>{initials(m.username)}</span>
                   <div className="min-w-0 max-w-[80%]">
-                    <div className="flex h-6 items-center gap-1 text-[0.6875rem] text-muted-foreground">
+                    <div className="flex h-6 items-center gap-1 text-label text-muted-foreground">
                       {SOCIAL_OPEN && m.authorId
                         ? <Link to="/app/athletes/$userId" params={{ userId: m.authorId }} className="relative font-medium text-foreground before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']">{name}</Link>
                         : <span className="font-medium text-foreground">{name}</span>}
                       <span>{[m.league ? t.leagues[m.league] : null, time].filter(Boolean).join(" · ")}</span>
                       <button type="button" onClick={() => { setSheetError(false); setTarget(m); }} aria-label={fmt(t.lobby.menuOf, { name })}
-                        className="-my-3 flex size-11 items-center justify-center rounded-full text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>
+                        className="-my-3 flex size-tap items-center justify-center rounded-full text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>
                     </div>
-                    <p className="w-fit max-w-full whitespace-pre-wrap break-words rounded-2xl bg-muted px-3 py-2 text-sm">{m.body}</p>
-                    {m.reported && <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{t.lobby.reportedMark}</p>}
+                    <p className="w-fit max-w-full whitespace-pre-wrap break-words rounded-box bg-muted px-3 py-2 text-body-sm">{m.body}</p>
+                    {m.reported && <p className="mt-0.5 text-label text-muted-foreground">{t.lobby.reportedMark}</p>}
                   </div>
                 </li>
               );
@@ -342,9 +342,9 @@ function ChatTab({ eventId }: { eventId: string }) {
         {err && <Notice tone="error">{t.lobby.errors[err]}{err === "privateProfile" && <> <Link to="/app/privacy" className="font-semibold underline underline-offset-2">{t.lobby.openPrivacy}</Link></>}</Notice>}
         <div className="flex items-center gap-3">
           <input value={text} onChange={(e) => { setText(e.target.value); if (send.isError) send.reset(); }} maxLength={MESSAGE_MAX} placeholder={t.lobby.write} aria-label={t.lobby.write} enterKeyHint="send" autoComplete="off"
-            className="h-11 min-w-0 flex-1 rounded-full bg-muted px-5 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring" />
+            className="h-tap min-w-0 flex-1 rounded-full bg-muted px-5 text-body outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring" />
           <button type="submit" disabled={!text.trim() || send.isPending} aria-label={text.trim() ? t.lobby.send : t.lobby.writeFirst} title={text.trim() ? t.lobby.send : t.lobby.writeFirst}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform active:scale-95 disabled:bg-[#eef0f4] disabled:text-[#4a4f5c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><ArrowUp className="size-5" aria-hidden /></button>
+            className="flex size-tap shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform active:scale-95 disabled:bg-disabled disabled:text-muted-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><ArrowUp className="size-5" aria-hidden /></button>
         </div>
       </form>
 
@@ -353,7 +353,7 @@ function ChatTab({ eventId }: { eventId: string }) {
         {reasons ? (
           <ReportReasonForm name={target?.username ?? ""} busy={busy === "report"} error={sheetError ? t.soc.actionError : null}
             onSend={(reason, details) => act("report", reason, details)} onCancel={() => { setReasons(false); setSheetError(false); }} />
-        ) : <div className="space-y-3 px-6 pb-2">
+        ) : <div className="space-y-3 px-sheet pb-2">
           <p className="text-muted-foreground">{t.lobby.sheetBody}</p>
           {sheetError && <Notice tone="error">{t.soc.actionError}</Notice>}
           <PrimaryButton className="bg-destructive text-white" loading={busy === "report"} disabled={!!busy || !!target?.reported} onClick={() => setReasons(true)}>{target?.reported ? t.lobby.alreadyReported : t.lobby.report}</PrimaryButton>
@@ -376,16 +376,16 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
   const chips = [event?.distanceM ? km(event.distanceM) : null, event?.laps ? (event.laps === 1 ? t.lobby.lap1 : fmt(t.lobby.lapsN, { n: event.laps })) : null, event?.lapM ? fmt(t.ev.lapValue, { n: event.lapM }) : null].filter((x): x is string => !!x);
   const cap = cn(label, "text-muted-foreground");
   const social = socialLinks();
-  const pillCls = "flex min-h-11 items-center justify-center gap-1 rounded-full border px-3 text-center text-[0.9375rem] font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const pillCls = "flex min-h-tap items-center justify-center gap-1 rounded-full border px-3 text-center text-body font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
     <div className="space-y-2">
       {meeting && (
         <section className={cn(card, "flex items-center gap-3")}>
-          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#ebf0ff] text-primary"><MapPin className="size-5" /></span>
+          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"><MapPin className="size-5" /></span>
           <div className="min-w-0 flex-1"><h2 className={cap}>{t.lobby.meeting}</h2><p className="font-medium leading-snug">{meeting}</p></div>
           {/* The maps of the phone in a new tab: no map inside the app (another site, with its cookies). */}
           <a href={mapsUrl(meeting, state.city, isAppleDevice())} target="_blank" rel="noopener noreferrer" aria-label={fmt(t.gara.brief.mapLabel, { place: meeting })}
-            className="inline-flex min-h-11 shrink-0 items-center gap-0.5 px-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{t.gara.brief.map}<ChevronRight className="size-4" aria-hidden /></a>
+            className="inline-flex min-h-tap shrink-0 items-center gap-0.5 px-1 text-body-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{t.gara.brief.map}<ChevronRight className="size-4" aria-hidden /></a>
         </section>
       )}
       {(starts.length > 0 || state.startsAt) && (
@@ -394,10 +394,10 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
           <ol className="mt-2 space-y-2">
             {starts.length > 0 ? starts.map((w) => (
               <li key={w.leagues.join("-")} className="flex items-baseline gap-3">
-                <span className="w-14 shrink-0 text-xl font-bold tabular-nums">{when(w.startsAt!).time}</span>
-                <span className="text-sm text-muted-foreground">{starts.length === 1 ? t.ev.singleStart : w.leagues.map((l) => t.leagues[l]).join(` ${t.lobby.and} `)}</span>
+                <span className="w-14 shrink-0 text-lead font-bold tabular-nums">{when(w.startsAt!).time}</span>
+                <span className="text-body-sm text-muted-foreground">{starts.length === 1 ? t.ev.singleStart : w.leagues.map((l) => t.leagues[l]).join(` ${t.lobby.and} `)}</span>
               </li>
-            )) : <li className="flex items-baseline gap-3"><span className="w-14 shrink-0 text-xl font-bold tabular-nums text-primary">{when(state.startsAt!).time}</span><span className="text-sm text-muted-foreground">{t.ev.start}</span></li>}
+            )) : <li className="flex items-baseline gap-3"><span className="w-14 shrink-0 text-lead font-bold tabular-nums text-primary">{when(state.startsAt!).time}</span><span className="text-body-sm text-muted-foreground">{t.ev.start}</span></li>}
           </ol>
         </section>
       )}
@@ -420,8 +420,8 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
       )}
       {(tour || chips.length > 0) && (
         <section className={cn(card, "flex flex-wrap items-center justify-between gap-3")}>
-          <div><h2 className={cap}>{t.ev.route}</h2>{chips.length > 0 && <p className="mt-1.5 flex flex-wrap gap-1.5">{chips.map((c) => <span key={c} className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium">{c}</span>)}</p>}</div>
-          {tour && <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-foreground px-4 text-sm font-medium text-background">{t.ev.routeOpen}<ExternalLink className="size-4" aria-hidden /></a>}
+          <div><h2 className={cap}>{t.ev.route}</h2>{chips.length > 0 && <p className="mt-1.5 flex flex-wrap gap-1.5">{chips.map((c) => <span key={c} className="rounded-full bg-muted px-2.5 py-0.5 text-body-sm font-medium">{c}</span>)}</p>}</div>
+          {tour && <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-tap items-center gap-1.5 rounded-full bg-foreground px-4 text-body-sm font-medium text-background">{t.ev.routeOpen}<ExternalLink className="size-4" aria-hidden /></a>}
         </section>
       )}
       {social.length > 0 && (
@@ -430,7 +430,7 @@ function BriefingTab({ eventId, state, event }: { eventId: string; state: LobbyS
           <ul className="flex flex-wrap gap-1.5">
             {social.map((l) => (
               <li key={l.network}>
-                <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-tap items-center gap-1.5 rounded-full border px-3.5 text-body-sm font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                   <span aria-hidden className="size-2 rounded-full" style={{ background: SOCIAL_DOT[l.network] }} />{t.gara.brief.social[l.network]}
                 </a>
               </li>
@@ -461,14 +461,14 @@ function GridsTab({ eventId }: { eventId: string }) {
   const mine = list.find((g) => g.athletes.some((a) => a.me))?.number ?? null;
   const open = picked === undefined ? mine : picked;
   if (grids.isError && !grids.data) return <div className="space-y-2"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={() => grids.refetch()}>{t.common.retry}</PrimaryButton></div>;
-  if (grids.isLoading) return <p className="py-8 text-center text-sm text-muted-foreground">{t.common.loading}</p>;
+  if (grids.isLoading) return <p className="py-8 text-center text-body-sm text-muted-foreground">{t.common.loading}</p>;
   // The pilot relay: the teams are drawn on the day. The rating is the one of the profile, as in every race (one rule
   // for all, decided on 9 December).
   const pilot = isPilotRelay({ id: eventId });
   return (
     <div className="space-y-3">
-      <p className="px-3.5 pt-1 text-[0.8125rem] text-muted-foreground">{pilot ? t.lobby.gridsIntroPilot : t.lobby.gridsIntro}</p>
-      {list.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{t.lobby.gridsEmpty}</p>
+      <p className="px-3.5 pt-1 text-body-sm text-muted-foreground">{pilot ? t.lobby.gridsIntroPilot : t.lobby.gridsIntro}</p>
+      {list.length === 0 ? <p className="py-6 text-center text-body-sm text-muted-foreground">{t.lobby.gridsEmpty}</p>
         : list.map((g) => <GridCard key={g.number} grid={g} mine={g.number === mine} open={open === g.number} only={list.filter((x) => x.number !== 0).length === 1} onToggle={() => setPicked(open === g.number ? null : g.number)} />)}
     </div>
   );
@@ -494,48 +494,48 @@ function GridCard({ grid: g, mine, open, only = false, onToggle }: { grid: Grid;
     <section>
       <h2>
         <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} style={tint}
-          className={cn("flex min-h-16 w-full items-center justify-between gap-3 rounded-[2rem] px-6 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", dark, mine && "border-[3px] border-foreground", mine && !single && "ring-2 ring-primary")}>
+          className={cn("flex min-h-cta w-full items-center justify-between gap-3 rounded-sheet px-6 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", dark, mine && "border-[3px] border-foreground", mine && !single && "ring-2 ring-primary")}>
           <span className="min-w-0">
-            <span className="flex items-center gap-1.5 text-xs">
+            <span className="flex items-center gap-1.5 text-note">
               {!single && g.leagues.map((l) => <span key={l} aria-hidden className="size-2.5 rounded-full" style={{ background: leagueColorVar(l) }} />)}
               {[g.number > 0 ? fmt(t.lobby.startN, { n: g.number }) : null, time].filter(Boolean).join(" · ")}
             </span>
-            <span className="block truncate text-lg font-medium leading-tight">{name}</span>
+            <span className="block truncate text-card-title font-medium leading-tight">{name}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-2 text-sm">
+          <span className="flex shrink-0 items-center gap-2 text-body-sm">
             {/* The number alone would say nothing to a screen reader: the pill reads «2 atleti che segui partono qui». */}
-            {friends > 0 && <span role="img" aria-label={followingText} className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-xs font-medium text-foreground"><Users className="size-3.5" aria-hidden />{friends}</span>}
+            {friends > 0 && <span role="img" aria-label={followingText} className="inline-flex items-center gap-1 rounded-full bg-background px-2 py-0.5 text-note font-medium text-foreground"><Users className="size-3.5" aria-hidden />{friends}</span>}
             <span>{g.total === 1 ? t.lobby.athletes1 : fmt(t.lobby.athletesN, { n: g.total })}{mine && ` · ${t.lobby.you}`}</span>
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
           </span>
         </button>
       </h2>
       {open && (
-        <div id={id} className="mt-2 rounded-3xl border p-3">
-          {friends > 0 && <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-medium text-[#166534]"><Users className="size-3.5" aria-hidden />{followingText}</p>}
-          <p className={cn("rounded-[0.625rem] px-3 py-2 text-center text-[0.8125rem] font-semibold uppercase tracking-[0.08em]", dark)} style={tint}>{time ? fmt(t.lobby.startAt, { time }) : t.lobby.startTbd}</p>
+        <div id={id} className="mt-2 rounded-card border p-3">
+          {friends > 0 && <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-note font-medium text-success-ink"><Users className="size-3.5" aria-hidden />{followingText}</p>}
+          <p className={cn("rounded-[0.625rem] px-3 py-2 text-center text-body-sm font-semibold uppercase tracking-label", dark)} style={tint}>{time ? fmt(t.lobby.startAt, { time }) : t.lobby.startTbd}</p>
           {/* The chequered start line. */}
           <div aria-hidden className="mt-1 h-7 border bg-[repeating-conic-gradient(#111_0_25%,#fff_0_50%)] bg-[length:1.75rem_1.75rem]" />
           {g.athletes.length > 0 && (g.positions ? (
             // Figma D1 «Griglie»: two per row, the right one a little behind; each place says its number (P1, P2…).
-            <ol className="relative grid grid-cols-2 gap-x-6 gap-y-3 rounded-b-2xl bg-[#f4f5f8] px-4 pb-10 pt-4 before:absolute before:inset-y-3 before:left-1/2 before:border-l-2 before:border-dashed before:border-border before:content-['']">
+            <ol className="relative grid grid-cols-2 gap-x-6 gap-y-3 rounded-b-box bg-muted px-4 pb-10 pt-4 before:absolute before:inset-y-3 before:left-1/2 before:border-l-2 before:border-dashed before:border-border before:content-['']">
               {g.athletes.map((a) => (
                 <li key={a.userId} className={cn("relative flex flex-col items-center", a.position != null && a.position % 2 === 0 && "translate-y-6")}
                   style={a.position != null ? { gridColumn: a.position % 2 === 0 ? 2 : 1, gridRow: gridRow(a.position) } : undefined}>
-                  {a.position != null && <span className="mb-1 w-full border-t-2 border-x-2 border-border pt-0.5 pl-1.5 text-[0.6875rem] font-semibold text-muted-foreground" aria-hidden>{fmt(t.gare30.grid.pos, { n: a.position })}</span>}
+                  {a.position != null && <span className="mb-1 w-full border-t-2 border-x-2 border-border pt-0.5 pl-1.5 text-label font-semibold text-muted-foreground" aria-hidden>{fmt(t.gare30.grid.pos, { n: a.position })}</span>}
                   <span className="sr-only">{a.position != null ? fmt(t.gare30.grid.posOf, { n: a.position, name: a.me ? t.lobby.you : a.username }) : null}</span>
                   <GridTile a={a} league={only && a.rating != null ? leagueFor(a.rating) : a.league ?? single} />
                 </li>
               ))}
             </ol>
           ) : (
-            <ul className="grid grid-cols-3 gap-x-2 gap-y-4 rounded-b-2xl bg-[#f4f5f8] px-2 py-4">
+            <ul className="grid grid-cols-3 gap-x-2 gap-y-4 rounded-b-box bg-muted px-2 py-4">
               {g.athletes.map((a) => <li key={a.userId} className="flex justify-center"><GridTile a={a} league={only && a.rating != null ? leagueFor(a.rating) : a.league ?? single} /></li>)}
             </ul>
           ))}
           {/* Figma D1 «Griglie»: my row and place, in a dark pill under the grid. */}
-          {where && <p className="mx-auto mt-3 w-fit rounded-full bg-[#0a1f7a] px-4 py-2 text-center text-sm font-medium text-white">{where}</p>}
-          {hidden > 0 && <p className="mt-2 px-1 text-xs text-muted-foreground">{hidden === 1 ? t.lobby.hidden1 : fmt(t.lobby.hiddenN, { n: hidden })}</p>}
+          {where && <p className="mx-auto mt-3 w-fit rounded-full bg-ink px-4 py-2 text-center text-body-sm font-medium text-white">{where}</p>}
+          {hidden > 0 && <p className="mt-2 px-1 text-note text-muted-foreground">{hidden === 1 ? t.lobby.hidden1 : fmt(t.lobby.hiddenN, { n: hidden })}</p>}
         </div>
       )}
     </section>
@@ -550,18 +550,18 @@ function GridTile({ a, league }: { a: GridAthlete; league: League | null }) {
     <>
       <span className="block w-[4.25rem] overflow-hidden rounded-[0.625rem] border bg-background" style={a.me && league ? { background: band, color: leagueInk(league), borderColor: "transparent" } : undefined}>
         <span aria-hidden className="block h-2.5" style={{ background: band }} />
-        <span className={cn("font-display block pb-1 text-center text-[1.375rem] leading-8", !a.me && "text-[#0a1f7a]")}>{a.bib ?? "—"}</span>
+        <span className={cn("font-display block pb-1 text-center text-section-title leading-8", !a.me && "text-ink")}>{a.bib ?? "—"}</span>
       </span>
-      <span className="mt-1 flex max-w-full items-center justify-center gap-1 text-xs font-medium">
+      <span className="mt-1 flex max-w-full items-center justify-center gap-1 text-note font-medium">
         {a.following && !a.me && <span className="size-1.5 shrink-0 rounded-full bg-success" role="img" aria-label={t.lobby.followed} />}
         <span className="truncate">{a.me ? t.lobby.you : a.username}</span>
       </span>
-      {a.rating != null && <span className="block text-[0.6875rem] text-muted-foreground tabular-nums">{a.rating}</span>}
+      {a.rating != null && <span className="block text-label text-muted-foreground tabular-nums">{a.rating}</span>}
     </>
   );
   const cls = "flex w-full min-w-0 flex-col items-center text-center";
   return SOCIAL_OPEN && !a.me
-    ? <Link to="/app/athletes/$userId" params={{ userId: a.userId }} className={cn(cls, "rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>{body}</Link>
+    ? <Link to="/app/athletes/$userId" params={{ userId: a.userId }} className={cn(cls, "rounded-box focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>{body}</Link>
     : <div className={cls}>{body}</div>;
 }
 
@@ -572,7 +572,7 @@ export function Qr({ value, label }: { value: string; label: string }) {
   const { size, d } = useMemo(() => qrPath(value), [value]);
   const m = 4;
   return (
-    <svg role="img" aria-label={label} viewBox={`${-m} ${-m} ${size + 2 * m} ${size + 2 * m}`} shapeRendering="crispEdges" className="mx-auto block w-full max-w-60 rounded-xl">
+    <svg role="img" aria-label={label} viewBox={`${-m} ${-m} ${size + 2 * m} ${size + 2 * m}`} shapeRendering="crispEdges" className="mx-auto block w-full max-w-60 rounded-box">
       <rect x={-m} y={-m} width={size + 2 * m} height={size + 2 * m} fill="#fff" />
       <path d={d} fill="#000" />
     </svg>
@@ -582,10 +582,10 @@ export function Qr({ value, label }: { value: string; label: string }) {
 /** A step already done: green, with a tick, its time or place, and an optional action on the right. */
 function DoneRow({ title, sub, action }: { title: string; sub?: string | null | undefined; action?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-success/10 px-4 py-2">
+    <div className="flex items-center gap-3 rounded-box bg-success/10 px-4 py-2">
       <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white"><Check className="size-4" /></span>
       {/* The grey of the app on this green reaches only 4.3:1: the line under the title is black. */}
-      <div className="min-w-0 flex-1"><p className="font-semibold text-[#166534]">{title}</p>{sub && <p className="text-xs text-foreground">{sub}</p>}</div>
+      <div className="min-w-0 flex-1"><p className="font-semibold text-success-ink">{title}</p>{sub && <p className="text-note text-foreground">{sub}</p>}</div>
       {action}
     </div>
   );
@@ -594,8 +594,8 @@ function DoneRow({ title, sub, action }: { title: string; sub?: string | null | 
 function Step({ n, title, sub }: { n: number; title: string; sub?: string }) {
   return (
     <div className="flex items-start gap-3 text-left">
-      <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{n}</span>
-      <div><h2 className="text-lg font-bold leading-7 tracking-tight">{title}</h2>{sub && <p className="text-sm text-muted-foreground">{sub}</p>}</div>
+      <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-body-sm font-bold text-primary-foreground">{n}</span>
+      <div><h2 className="text-card-title font-bold leading-7 tracking-tight">{title}</h2>{sub && <p className="text-body-sm text-muted-foreground">{sub}</p>}</div>
     </div>
   );
 }
@@ -642,7 +642,7 @@ export function RaceDayPanel({ eventId, state, me, single = false }: { eventId: 
   const qr = my.code ? (
     <>
       <div className="mt-4"><Qr value={checkinPayload(my.code)} label={fmt(t.lobby.qrLabel, { name })} /></div>
-      {me?.bib != null && <p className="mt-2 text-center text-sm font-medium text-muted-foreground">{fmt(t.lobby.bibLine, { n: me.bib, name })}</p>}
+      {me?.bib != null && <p className="mt-2 text-center text-body-sm font-medium text-muted-foreground">{fmt(t.lobby.bibLine, { n: me.bib, name })}</p>}
     </>
   ) : null;
   return (
@@ -651,9 +651,9 @@ export function RaceDayPanel({ eventId, state, me, single = false }: { eventId: 
         {me?.bib != null && <Bib number={me.bib} username={me.username} discipline={me.discipline} league={league} />}
         <div className="min-w-0">
           <h2 className={cn(label, "text-muted-foreground")}>{t.lobby.yourStart}</h2>
-          <p className="text-[2.5rem] font-bold leading-tight tabular-nums">{startAt ? when(startAt).time : "—"}</p>
+          <p className="text-figure font-bold leading-tight tabular-nums">{startAt ? when(startAt).time : "—"}</p>
           {my.league && <p className="font-medium">{single ? t.ev.singleStart : fmt(t.lobby.leagueOf, { league: t.leagues[my.league] })}</p>}
-          {(state.meetingPoint ?? state.location) && <p className="text-xs text-muted-foreground">{state.meetingPoint ?? state.location}</p>}
+          {(state.meetingPoint ?? state.location) && <p className="text-note text-muted-foreground">{state.meetingPoint ?? state.location}</p>}
         </div>
       </section>
 
@@ -661,34 +661,34 @@ export function RaceDayPanel({ eventId, state, me, single = false }: { eventId: 
         my.code ? (
           <>
             <section className={cn(card, "p-5")}><Step n={1} title={t.lobby.step1} sub={t.lobby.step1Sub} />{qr}</section>
-            <p className="px-4 pt-2 text-center text-sm font-medium">{t.lobby.handsOff}</p>
+            <p className="px-4 pt-2 text-center text-body-sm font-medium">{t.lobby.handsOff}</p>
           </>
         ) : <Notice>{t.lobby.noCode}</Notice>
       ) : my.status === "checked_in" && step !== "over" ? (
         <>
           <div role="status">
             <DoneRow title={t.lobby.checkedIn} sub={my.checkedInAt ? fmt(t.lobby.checkedInAt, { time: when(my.checkedInAt).time }) : null}
-              action={my.code && <button type="button" aria-expanded={show} onClick={() => setShow(!show)} className="min-h-11 shrink-0 text-sm font-medium text-[#166534] underline-offset-4 hover:underline">{show ? t.lobby.hideCode : t.lobby.showCode}</button>} />
+              action={my.code && <button type="button" aria-expanded={show} onClick={() => setShow(!show)} className="min-h-tap shrink-0 text-body-sm font-medium text-success-ink underline-offset-4 hover:underline">{show ? t.lobby.hideCode : t.lobby.showCode}</button>} />
           </div>
           {show && <section className={cn(card, "pt-1")}>{qr}</section>}
-          {step === "to_start" ? <section className="rounded-3xl border-2 border-primary p-5"><Step n={2} title={t.lobby.step2} /><p className="mt-2 text-sm">{t.lobby.step2Body}</p></section> : (
+          {step === "to_start" ? <section className="rounded-card border-2 border-primary p-5"><Step n={2} title={t.lobby.step2} /><p className="mt-2 text-body-sm">{t.lobby.step2Body}</p></section> : (
             <>
               <DoneRow title={td.atStart} sub={atStartSub} />
               {step === "ready" && !ready
-                ? <section className="rounded-3xl border-2 border-primary p-5"><Step n={3} title={td.ready} /><p className="mt-2 text-sm">{readyBody}</p></section>
+                ? <section className="rounded-card border-2 border-primary p-5"><Step n={3} title={td.ready} /><p className="mt-2 text-body-sm">{readyBody}</p></section>
                 : <DoneRow title={td.ready} sub={readyDone} />}
-              {step === "ready" && ready && <p className="px-4 pt-2 text-center text-lg font-bold text-[#166534]">{name ? fmt(td.seeYou, { name }) : td.seeYouNoName}</p>}
-              {step === "running" && <p className="px-4 pt-2 text-center text-lg font-bold text-[#166534]">{td.resultsAfter}</p>}
+              {step === "ready" && ready && <p className="px-4 pt-2 text-center text-card-title font-bold text-success-ink">{name ? fmt(td.seeYou, { name }) : td.seeYouNoName}</p>}
+              {step === "running" && <p className="px-4 pt-2 text-center text-card-title font-bold text-success-ink">{td.resultsAfter}</p>}
             </>
           )}
           {startAt && (step === "ready" || step === "running") && (
             <div className="sticky z-20 -mx-2.5 space-y-2 border-t bg-background/95 px-4 py-3 backdrop-blur" style={{ bottom: ABOVE_NAV }}>
-              <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#166534]"><span aria-hidden className="size-2 rounded-full bg-success" />
+              <p className="flex items-center justify-center gap-1.5 text-note font-medium text-success-ink"><span aria-hidden className="size-2 rounded-full bg-success" />
                 {step === "running" ? (relay ? fmt(td.relayGone, { time: when(startAt).time }) : lg ? fmt(td.leagueGone, { league: lg, time: when(startAt).time }) : fmt(td.anyGone, { time: when(startAt).time }))
                   : relay ? fmt(td.relayAt, { time: when(startAt).time }) : lg ? fmt(td.leagueAt, { league: lg, time: when(startAt).time }) : fmt(td.anyAt, { time: when(startAt).time })}</p>
               {step === "ready" && !ready
                 ? <PrimaryButton onClick={() => setReady(true)}><Flag className="size-5" aria-hidden />{readyCta}</PrimaryButton>
-                : <p role="status" className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-success px-4 text-lg font-semibold text-white"><Check className="size-5" aria-hidden />{step === "running" ? td.running : td.allSet}</p>}
+                : <p role="status" className="flex min-h-cta w-full items-center justify-center gap-2 rounded-full bg-success px-6 py-2 text-lead font-semibold leading-tight text-white"><Check className="size-5" aria-hidden />{step === "running" ? td.running : td.allSet}</p>}
             </div>
           )}
         </>
@@ -715,10 +715,10 @@ export function LobbyEntry({ eventId, startsAt, status }: { eventId: string; sta
   if (!status || !["confirmed", "checked_in", "finished", "dnf"].includes(status)) return null;
   const phase = lobbyPhaseAt(startsAt, Date.now());
   if (phase === "closed") return null;
-  const pill = "flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  const pill = "flex min-h-button items-center justify-center gap-2 rounded-full px-4 text-body font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   if (phase !== "open") {
     const w = lobbyWindow(startsAt);
-    return <button type="button" disabled className={cn(pill, "w-full cursor-not-allowed bg-[#eef0f4] text-[#4a4f5c]")}>{w ? fmt(t.lobby.opensOn, when(w.opensAt)) : t.lobby.opensTbd}</button>;
+    return <button type="button" disabled className={cn(pill, "w-full cursor-not-allowed bg-disabled text-muted-strong")}>{w ? fmt(t.lobby.opensOn, when(w.opensAt)) : t.lobby.opensTbd}</button>;
   }
   const checkin = status === "confirmed" || status === "checked_in";
   return (

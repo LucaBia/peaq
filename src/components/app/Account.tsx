@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { accountService, detailsProblem, inviteLink, type Details, type Privacy } from "@/lib/app/account";
 import { PerfFields, StartEstimate } from "./onboarding/PerformanceStep";
-import { BackHeader, Field, Loading, Notice, OptionList, PasswordInput, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput } from "./ui";
+import { BackHeader, Field, Loading, Notice, OptionList, PasswordInput, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput, rowCls, listCls, pageCls } from "./ui";
 import { athleteService, errorCode, lockedDay, type Discipline, type Performance } from "@/lib/app/athlete";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { countryName } from "@/lib/app/countries";
@@ -25,8 +25,8 @@ function Page({ title, children, action, onSubmit }: { title: string; children: 
   return (
     <form onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(); }} noValidate className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={title} to="/app/settings" />
-      <div className="flex-1 space-y-3 px-4 pb-6 pt-2">{children}</div>
-      <div className="pb-safe sticky bottom-0 bg-background/95 px-4 pt-3 backdrop-blur">{action}</div>
+      <div className="flex-1 space-y-4 px-page pb-6 pt-2">{children}</div>
+      <div className="pb-safe sticky bottom-0 bg-background/95 px-page pt-3 backdrop-blur">{action}</div>
     </form>
   );
 }
@@ -79,19 +79,19 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: c
   return (
     <>
       <Page title={t.acc.personal} onSubmit={save} action={<PrimaryButton type="submit" disabled={!!missing} loading={saving}>{missing ?? t.acc.save}</PrimaryButton>}>
-        <Field id="username" label={t.ob.p.username} status={<span className="text-[0.8125rem] normal-case tracking-normal text-muted-foreground">{t.acc.locked}</span>}><TextInput id="username" value={username} disabled readOnly className="text-muted-foreground" /></Field>
+        <Field id="username" label={t.ob.p.username} status={<span className="text-body-sm normal-case tracking-normal text-muted-foreground">{t.acc.locked}</span>}><TextInput id="username" value={username} disabled readOnly className="text-muted-foreground" /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field id="first" label={t.acc.firstName}><TextInput id="first" autoComplete="given-name" maxLength={60} value={det.first} onChange={(e) => setDet({ ...det, first: e.target.value })} /></Field>
           <Field id="last" label={t.acc.lastName}><TextInput id="last" autoComplete="family-name" maxLength={60} value={det.last} onChange={(e) => setDet({ ...det, last: e.target.value })} /></Field>
         </div>
-        <p className="px-1 text-sm text-muted-foreground">{t.acc.nameNote}</p>
+        <p className="px-1 text-body-sm text-muted-foreground">{t.acc.nameNote}</p>
         <Field id="dob" label={t.ob.p.dob} error={dob && !dobOk ? t.ob.p.dobErr : null}><TextInput id="dob" type="date" autoComplete="bday" min="1900-01-01" value={dob} invalid={!!dob && !dobOk} onChange={(e) => setDob(e.target.value)} /></Field>
         <Field id="gender" label={t.ob.p.gender}><SelectButton id="gender" placeholder={t.ob.p.choose} value={gender ? t.ob.p.genders[gender as keyof typeof t.ob.p.genders] : undefined} onClick={() => setSheet("gender")} /></Field>
         {/* Changed less than 6 months ago (docs/sql/31): the city shows, locked, with the day it can change again. */}
         {cityLockedUntil ? (
-          <Field id="city" label={t.ob.p.city} hint={t.persone31.cityRule} status={<span className="text-[0.8125rem] normal-case tracking-normal text-muted-foreground">{fmt(t.persone31.cityLockedShort, { d: longDay(cityLockedUntil) })}</span>}><TextInput id="city" value={city.label} disabled readOnly className="text-muted-foreground" /></Field>
+          <Field id="city" label={t.ob.p.city} hint={t.persone31.cityRule} status={<span className="text-body-sm normal-case tracking-normal text-muted-foreground">{fmt(t.persone31.cityLockedShort, { d: longDay(cityLockedUntil) })}</span>}><TextInput id="city" value={city.label} disabled readOnly className="text-muted-foreground" /></Field>
         ) : <Field id="city" label={t.ob.p.city} hint={t.persone31.cityRule}><SelectButton id="city" placeholder={t.ob.p.choose} value={city.label || undefined} onClick={() => { setQ(""); setSheet("city"); }} /></Field>}
-        <h2 className="px-1 pt-3 text-sm text-muted-foreground">{t.acc.emergency}</h2>
+        <h2 className="px-1 pt-3 text-body-sm text-muted-foreground">{t.acc.emergency}</h2>
         <Field id="em-name" label={t.acc.emName}><TextInput id="em-name" maxLength={120} value={det.emName} onChange={(e) => setDet({ ...det, emName: e.target.value })} /></Field>
         <Field id="em-phone" label={t.acc.emPhone} error={bad === "phone" && phoneLeft ? t.acc.errPhone : null}><TextInput id="em-phone" type="tel" inputMode="tel" maxLength={30} value={det.emPhone} invalid={bad === "phone" && phoneLeft} onChange={(e) => setDet({ ...det, emPhone: e.target.value })} onBlur={() => setPhoneLeft(true)} /></Field>
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
@@ -102,7 +102,7 @@ export function PersonalScreen({ username, dob: dob0, gender: gender0, cityId: c
       <Sheet open={sheet === "city"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.city}>
         <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCity} />
         {cities.isLoading ? <Loading />
-          : cities.isError ? <div className="px-6"><Notice tone="error">{t.common.networkError}</Notice></div>
+          : cities.isError ? <div className="px-sheet"><Notice tone="error">{t.common.networkError}</Notice></div>
           : <OptionList options={(cities.data ?? []).map((c) => ({ value: c.id, label: c.name, sub: [c.region, countryName(c.country_code, lang)].filter(Boolean).join(" · ") }))}
               value={city.id} onSelect={(v) => { const c = cities.data!.find((x) => x.id === v)!; setCity({ id: v, label: `${c.name}${c.region ? `, ${c.region}` : ""}` }); setSheet(null); }} />}
       </Sheet>
@@ -224,17 +224,17 @@ export function SportsScreen({ discipline, rated, perf, correctable = [], held =
       <div role="radiogroup" aria-label={t.acc.sports} className="space-y-3">
         {(["run", "bike", "both"] as const).map((d) => (
           <button key={d} type="button" role="radio" aria-checked={sel === d} onClick={() => { setSel(d); setMsg(null); }}
-            className={cn("flex min-h-[6.75rem] w-full items-center justify-between gap-4 rounded-[1.75rem] border-[1.5px] px-6 text-left transition-all active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", sel === d ? "border-foreground ring-[2.5px] ring-inset ring-foreground" : "hover:border-muted-foreground")}>
-            <span><span className="block text-[1.625rem] leading-tight">{t.ob.d[d].t}</span><span className="block text-[0.9375rem] text-muted-foreground">{t.ob.d[d].s}</span></span>
+            className={cn("flex min-h-[6.75rem] w-full items-center justify-between gap-4 rounded-sheet border-[1.5px] px-6 text-left transition-all active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", sel === d ? "border-foreground ring-[2.5px] ring-inset ring-foreground" : "hover:border-muted-foreground")}>
+            <span><span className="block text-page-title leading-tight">{t.ob.d[d].t}</span><span className="block text-body text-muted-foreground">{t.ob.d[d].s}</span></span>
             {sel === d && <Check className="size-7 shrink-0" aria-hidden />}
           </button>
         ))}
       </div>
-      <p className="px-1 text-[0.8125rem] text-muted-foreground">{t.acc.sportsNote}</p>
+      <p className="px-1 text-body-sm text-muted-foreground">{t.acc.sportsNote}</p>
       {(added.length > 0 || fixes.length > 0) && (
         <>
-          <h2 className="px-1 pt-3 text-xl font-medium">{t.acc.levelTitle}</h2>
-          <p className="px-1 text-[0.9375rem] text-muted-foreground">{added.length > 0 ? t.acc.levelNote : t.acc.fixNote}</p>
+          <h2 className="px-1 pt-3 text-lead font-medium">{t.acc.levelTitle}</h2>
+          <p className="px-1 text-body text-muted-foreground">{added.length > 0 ? t.acc.levelNote : t.acc.fixNote}</p>
           <PerfFields value={value} onChange={(x) => { setInput((v) => ({ ...v, ...x })); setMsg(null); }} showRun={addRun || fixRun} showBike={addBike || fixBike} />
           <StartEstimate value={value} showRun={addRun || fixRun} showBike={addBike || fixBike} />
         </>
@@ -293,7 +293,7 @@ export function PasswordScreen({ email }: { email: string }) {
       <Field id="pw-now" label={t.acc.pwNow}><PasswordInput id="pw-now" autoComplete="current-password" value={now} onChange={(e) => setNow(e.target.value)} /></Field>
       <Field id="pw-new" label={t.acc.pwNew} hint={t.auth.pwRules}><PasswordInput id="pw-new" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
       <Field id="pw-new2" label={t.acc.pwRepeat}><PasswordInput id="pw-new2" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></Field>
-      <button type="button" onClick={reset} disabled={busy !== null} className="flex min-h-11 items-center gap-1 px-1 text-left text-[0.8125rem] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.pwForgot}<ChevronRight className="size-4 shrink-0" aria-hidden /></button>
+      <button type="button" onClick={reset} disabled={busy !== null} className="flex min-h-tap items-center gap-1 px-1 text-left text-body-sm font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.pwForgot}<ChevronRight className="size-4 shrink-0" aria-hidden /></button>
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
     </Page>
   );
@@ -316,10 +316,10 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
   // Figma B4.11: who sees what in the first card, the data and the legal texts in the second, then the photo consent on its own.
   const switches = [["public_profile", t.acc.pPublic, t.acc.pPublicHint], ["show_in_rankings", t.acc.pRank, t.acc.pRankHint], ["accept_followers", t.acc.pFollow, ""]] as const;
   // The focus ring is drawn inside the row: the card around it cuts off whatever is drawn outside.
-  const row = "flex min-h-[3.75rem] items-center justify-between gap-3 px-5 text-[1.0625rem] font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  const row = `${rowCls} font-medium`;
   const switchRow = (id: string, label: string, hint: string, sw: ReactNode) => (
-    <label key={id} htmlFor={id} className="flex min-h-16 cursor-pointer items-center justify-between gap-4 px-5 py-2.5">
-      <span><span className="block font-medium">{label}</span>{hint && <span className="block text-xs text-muted-foreground">{hint}</span>}</span>{sw}
+    <label key={id} htmlFor={id} className="flex min-h-row cursor-pointer items-center justify-between gap-4 px-5 py-2.5">
+      <span><span className="block font-medium">{label}</span>{hint && <span className="block text-note text-muted-foreground">{hint}</span>}</span>{sw}
     </label>
   );
   const again = (r: Retry) => <PrimaryButton type="button" variant="outline" loading={r.busy} onClick={r.run}>{t.common.retry}</PrimaryButton>;
@@ -332,9 +332,9 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.acc.privacy} to="/app/settings" />
-      <div className="space-y-4 px-4 pb-8 pt-2">
+      <div className={pageCls}>
         {privacy && (
-          <div className="divide-y overflow-hidden rounded-3xl border">
+          <div className={listCls}>
             {switches.map(([k, label, hint]) => switchRow(k, label, hint,
               <Switch id={k} checked={privacy[k]} disabled={saving} onCheckedChange={(v) => onPrivacy?.({ ...privacy, [k]: v })} />))}
             {nextRace && switchRow("show_next_race", t.persone31.nextRaceSwitch, t.persone31.nextRaceHint,
@@ -344,7 +344,7 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
         {(error || retry) && <Notice tone="error">{t.common.networkError}</Notice>}
         {retry && again(retry)}
         {(onDownload || legalVisible) && (
-          <div className="divide-y overflow-hidden rounded-3xl border">
+          <div className={listCls}>
             {onDownload && <button type="button" onClick={download} disabled={dl === "busy"} aria-busy={dl === "busy"} className={cn(row, "w-full text-left disabled:opacity-60")}>{t.acc.download}{dl === "busy" ? <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden /> : <ChevronRight className="size-5 text-muted-foreground" aria-hidden />}</button>}
             {legalVisible && <Link to={LEGAL_PATH.privacy} className={row}>{t.acc.privacyPolicy}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>}
             {legalVisible && <Link to={LEGAL_PATH.terms} className={row}>{t.acc.terms}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>}
@@ -355,17 +355,17 @@ export function PrivacyScreen({ privacy, saving, error, onPrivacy, retry, blocke
         {dl === "error" && <Notice tone="error">{t.common.networkError}</Notice>}
         {privacy && <div>{switchRow("photo_consent", t.acc.pPhoto, t.acc.pPhotoHint,
           <Switch id="photo_consent" checked={privacy.photo_consent} disabled={saving} onCheckedChange={(v) => onPrivacy?.({ ...privacy, photo_consent: v })} />)}</div>}
-        <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.acc.privacyNow}</p>
+        <p className="px-1 text-body text-muted-foreground">{t.acc.privacyNow}</p>
         {(blocked.length > 0 || blockedRetry) && (
           <section>
-            <h2 className="px-4 pb-2 pt-2 text-sm text-muted-foreground">{t.acc.blocked}</h2>
+            <h2 className="px-4 pb-2 pt-2 text-body-sm text-muted-foreground">{t.acc.blocked}</h2>
             {blocked.length > 0 && (
-              <ul className="divide-y overflow-hidden rounded-3xl border">
+              <ul className={listCls}>
                 {blocked.map((a) => (
-                  <li key={a.userId} className="flex min-h-14 items-center justify-between gap-3 px-5">
-                    <span className="truncate text-[1.0625rem]">{a.username}{a.bib != null && <span className="ml-2 text-sm text-muted-foreground">#{a.bib}</span>}</span>
+                  <li key={a.userId} className="flex min-h-row items-center justify-between gap-3 px-5">
+                    <span className="truncate text-card-title">{a.username}{a.bib != null && <span className="ml-2 text-body-sm text-muted-foreground">#{a.bib}</span>}</span>
                     {/* «Sblocca elenab»: with several athletes in the list, every button says whom it unblocks. */}
-                    <button type="button" onClick={() => onUnblock?.(a.userId)} disabled={unblockingId === a.userId} aria-label={fmt(t.acc.unblockName, { name: a.username })} className="min-h-11 shrink-0 px-2 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.unblock}</button>
+                    <button type="button" onClick={() => onUnblock?.(a.userId)} disabled={unblockingId === a.userId} aria-label={fmt(t.acc.unblockName, { name: a.username })} className="min-h-tap shrink-0 px-2 text-body font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">{t.acc.unblock}</button>
                   </li>
                 ))}
               </ul>
@@ -393,16 +393,16 @@ export function InviteScreen({ code }: { code: string }) {
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.acc.invite} to="/app/settings" />
-      <div className="flex flex-1 flex-col gap-4 px-4 pb-8 pt-2">
-        <p className="px-2 text-[0.9375rem]">{t.acc.inviteBody}</p>
-        <section className="flex items-center gap-2 rounded-3xl border-[1.5px] py-3 pl-6 pr-2">
+      <div className="flex flex-1 flex-col gap-4 px-page pb-8 pt-2">
+        <p className="px-2 text-body">{t.acc.inviteBody}</p>
+        <section className="flex items-center gap-2 rounded-card border-[1.5px] py-3 pl-6 pr-2">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[0.6875rem] font-medium uppercase tracking-[0.08em] text-muted-foreground">{t.acc.inviteLink}</h2>
-            <p className="mt-1 select-all break-all text-lg font-medium">{link}</p>
+            <h2 className="text-label font-medium uppercase tracking-label text-muted-foreground">{t.acc.inviteLink}</h2>
+            <p className="mt-1 select-all break-all text-card-title font-medium">{link}</p>
           </div>
-          {canShare && <button type="button" onClick={copy} aria-label={t.acc.copy} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full px-3 text-[0.8125rem] text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">{t.acc.copyShort}</button>}
+          {canShare && <button type="button" onClick={copy} aria-label={t.acc.copy} className="flex min-h-tap min-w-tap shrink-0 items-center justify-center rounded-full px-3 text-body-sm text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">{t.acc.copyShort}</button>}
         </section>
-        <p className="px-2 text-[0.8125rem] text-muted-foreground">{t.acc.inviteNote}</p>
+        <p className="px-2 text-body-sm text-muted-foreground">{t.acc.inviteNote}</p>
         <div className="mt-auto pt-4">
           {canShare
             ? <PrimaryButton type="button" onClick={() => { navigator.share({ url: link, text: t.acc.inviteShare }).catch(() => {}); }}><Share2 className="size-5" aria-hidden />{t.acc.share}</PrimaryButton>

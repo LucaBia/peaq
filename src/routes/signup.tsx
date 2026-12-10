@@ -83,7 +83,7 @@ function Signup() {
             </Field>
             <div>
               <Checkbox id="terms" checked={terms} onChange={setTerms}><TermsLabel /></Checkbox>
-              {submitted && errs.terms && <p role="alert" className="mt-2 text-sm text-destructive">{errs.terms}</p>}
+              {submitted && errs.terms && <p role="alert" className="mt-2 text-body-sm text-destructive">{errs.terms}</p>}
             </div>
             {err && <Notice tone="error">{err}</Notice>}
             {/* The same box counts for Apple and Google: their buttons stay off until it is ticked. */}
@@ -92,7 +92,7 @@ function Signup() {
         </Body>
         <BottomBar>
           <PrimaryButton type="submit" loading={loading}>{t.auth.signupCta}</PrimaryButton>
-          <p className="pb-1 text-center text-[0.9375rem] text-muted-foreground">{t.auth.haveAccount} <Link to="/auth" className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">{t.auth.login}</Link></p>
+          <p className="pb-1 text-center text-body text-muted-foreground">{t.auth.haveAccount} <Link to="/auth" className="inline-flex min-h-tap items-center font-medium text-primary underline-offset-4 hover:underline">{t.auth.login}</Link></p>
         </BottomBar>
       </form>
     </AuthScreen>

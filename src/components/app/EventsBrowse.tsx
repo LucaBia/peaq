@@ -9,12 +9,13 @@ import {
   type EventsLayout, type EventsSearch, type EventTag,
 } from "@/lib/app/eventViews";
 import { cn } from "@/lib/utils";
+import { labelCls, focusCls, roundBtnCls, mainButtonCls, Tag as UiTag, type TagTone, EmptyState } from "@/components/app/ui";
 
 /**
  * The pieces of the Events tab (Figma C1): the poster and the row of a race, the three round buttons that change the
  * view, the calendar and the search. Events.tsx puts them together.
  */
-export const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
+export const label = labelCls;
 /** Darker at the top than it was (35%): the big white date sits there, also on a light sky. */
 export const photoShade = "absolute inset-0 bg-gradient-to-b from-black/50 via-black/15 to-black/80";
 /** Small white text over a photo sits on its own dark chip: the shade alone does not reach 4.5:1 on a light photo. */
@@ -23,7 +24,7 @@ export const km = (m: number, lang: "it" | "en", unit: DistanceUnit = "km") => f
 
 /** «Su invito» on a poster: white on the app blue, as in Figma C1 (7:1). */
 function Badge({ children }: { children: ReactNode }) {
-  return <span className={cn(label, "rounded-full bg-primary px-2.5 py-1 text-primary-foreground")}>{children}</span>;
+  return <UiTag tone="info" className="w-auto">{children}</UiTag>;
 }
 
 /** My registrations and the numbers of the races (docs/sql/24), by race id: both optional, the views work without. */
@@ -32,9 +33,9 @@ export type Around = { mine?: Record<string, MyReg> | undefined; summaries?: Rec
 export type RaceTag = { kind: EventTag | null; tag: string | null; note: string | null };
 
 // Green = I am in, red = sold out, blue = something of mine still open (to pay, waiting list, offered spot). Always white text.
-const tagTone: Record<EventTag, string> = { in: "bg-success text-white", full: "bg-[#e1232d] text-white", toPay: "bg-primary text-primary-foreground", waiting: "bg-primary text-primary-foreground", offered: "bg-primary text-primary-foreground" };
+const tagTone: Record<EventTag, TagTone> = { in: "success", full: "danger", toPay: "info", waiting: "info", offered: "info" };
 function Tag({ kind, children }: { kind: EventTag; children: ReactNode }) {
-  return <span className={cn(label, "w-fit shrink-0 rounded-full px-2.5 py-1", tagTone[kind])}>{children}</span>;
+  return <UiTag tone={tagTone[kind]} className="shrink-0">{children}</UiTag>;
 }
 
 export function useEventTag({ mine, summaries }: Around) {
@@ -50,13 +51,12 @@ export function useEventTag({ mine, summaries }: Around) {
   };
 }
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const focus = focusCls;
 /**
  * A link drawn like the main button of the athlete app (PrimaryButton): a button inside a link would be two controls
  * in one for a screen reader. Primary = blue, outline = black border.
  */
-export const linkButton = (variant: "primary" | "outline" = "primary") => cn("flex h-14 w-full items-center justify-center gap-2 rounded-full text-lg font-semibold transition-all active:scale-[0.98]", focus,
-  variant === "primary" ? "bg-primary text-primary-foreground" : "border-[1.5px] border-foreground bg-background");
+export const linkButton = (variant: "primary" | "outline" = "primary") => mainButtonCls(variant);
 
 /** A race as a poster: the soonest one large, the others in two columns, one wide under the calendar. */
 export function EventPoster({ event: e, size, tag }: { event: AppEvent; size: "lg" | "sm" | "wide"; tag?: RaceTag | undefined }) {
@@ -70,15 +70,15 @@ export function EventPoster({ event: e, size, tag }: { event: AppEvent; size: "l
   const chip = tag?.kind && tag.tag ? <Tag kind={tag.kind}>{tag.tag}</Tag> : null;
   return (
     <Link to="/app/events/$eventId" params={{ eventId: e.id }}
-      className={cn("relative flex flex-col justify-between overflow-hidden bg-black text-white transition-transform active:scale-[0.98]", focus, lg ? "aspect-[10/11] rounded-[1.75rem] p-5" : sm ? "aspect-[4/5] rounded-3xl p-3.5" : "aspect-[17/10] rounded-[1.75rem] p-5")}>
+      className={cn("relative flex flex-col justify-between overflow-hidden bg-black text-white transition-transform active:scale-[0.98]", focus, lg ? "aspect-[10/11] rounded-sheet p-5" : sm ? "aspect-[4/5] rounded-card p-3.5" : "aspect-[17/10] rounded-sheet p-5")}>
       <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
       <div className={photoShade} />
       <div className="relative flex items-start justify-between gap-2">
         {d ? (
           <div className="flex items-start gap-2">
-            <span className={cn("font-display leading-[0.85]", lg ? "text-[5.5rem]" : sm ? "text-6xl" : "text-[4.5rem]")}>{d.day}</span>
+            <span className={cn("font-display leading-[0.85]", lg ? "text-[5.5rem]" : sm ? "text-hero" : "text-[4.5rem]")}>{d.day}</span>
             {/* The weekday is small text: on its own dark chip, like every small label over a photo. */}
-            <span className="pt-1"><span className={cn("font-display block uppercase leading-none", sm ? "text-lg" : "text-2xl")}>{d.month}</span>{!sm && <span className={cn(photoLabel, "mt-1.5 block")}>{d.weekday}</span>}</span>
+            <span className="pt-1"><span className={cn("font-display block uppercase leading-none", sm ? "text-card-title" : "text-section-title")}>{d.month}</span>{!sm && <span className={cn(photoLabel, "mt-1.5 block")}>{d.weekday}</span>}</span>
           </div>
         ) : <span className={photoLabel}>{t.ev.dateTbd}</span>}
         {/* On a small poster the tag goes above the title: next to the date a long one ("In lista d'attesa") would not fit. */}
@@ -86,8 +86,8 @@ export function EventPoster({ event: e, size, tag }: { event: AppEvent; size: "l
       </div>
       <div className="relative">
         {sm && chip && <p className="mb-1.5 flex">{chip}</p>}
-        <h2 className={cn("font-display uppercase leading-[0.95]", lg ? "text-[2.75rem]" : sm ? "text-2xl" : "text-[2.25rem]")}>{e.title}</h2>
-        <p className={cn("mt-2 text-white/90", sm ? "text-xs" : "text-sm")}>{meta}</p>
+        <h2 className={cn("font-display uppercase leading-[0.95]", lg ? "text-[2.75rem]" : sm ? "text-section-title" : "text-figure")}>{e.title}</h2>
+        <p className={cn("mt-2 text-white/90", sm ? "text-note" : "text-body-sm")}>{meta}</p>
       </div>
     </Link>
   );
@@ -102,19 +102,19 @@ export function EventRow({ event: e, tag, summary: s }: { event: AppEvent; tag: 
     : e.capacity != null ? (e.capacity === 1 ? t.ev.spots1 : fmt(t.ev.spotsN, { n: e.capacity })) : null;
   const facts = [e.discipline === "both" ? t.disc.both : t.ev[e.discipline], e.distanceM ? km(e.distanceM, lang, units.distance) : e.lapM ? `${t.ev.lap} ${km(e.lapM, lang, units.distance)}` : null, spots, e.free ? t.ev.free : null];
   return (
-    <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex items-center gap-3.5 rounded-[1.75rem] border-[1.5px] p-3 transition-transform active:scale-[0.99]", focus)}>
-      <span className="relative flex size-[5.75rem] shrink-0 flex-col overflow-hidden rounded-[1.25rem] bg-black px-2.5 py-1.5 text-white">
+    <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex items-center gap-3.5 rounded-sheet border-[1.5px] p-3 transition-transform active:scale-[0.99]", focus)}>
+      <span className="relative flex size-[5.75rem] shrink-0 flex-col overflow-hidden rounded-card bg-black px-2.5 py-1.5 text-white">
         <img src={e.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
         {/* Dark down to the month too (13px white text): 4.5:1 also on a light photo. */}
         <span className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/55 to-black/35" />
-        {d && <><span className="font-display relative text-[2.5rem] leading-none">{d.day}</span><span className="font-display relative text-[0.8125rem] uppercase leading-tight">{d.month}</span></>}
+        {d && <><span className="font-display relative text-figure leading-none">{d.day}</span><span className="font-display relative text-body-sm uppercase leading-tight">{d.month}</span></>}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xl leading-tight">{e.title}</span>
-        <span className="mt-1 block truncate text-sm text-muted-foreground">{(d ? [d.weekday, d.time, e.location] : [t.ev.dateTbd, e.location]).filter(Boolean).join(" · ")}</span>
-        <span className="block truncate text-sm text-muted-foreground">{facts.filter(Boolean).join(" · ")}</span>
+        <span className="block truncate text-lead leading-tight">{e.title}</span>
+        <span className="mt-1 block truncate text-body-sm text-muted-foreground">{(d ? [d.weekday, d.time, e.location] : [t.ev.dateTbd, e.location]).filter(Boolean).join(" · ")}</span>
+        <span className="block truncate text-body-sm text-muted-foreground">{facts.filter(Boolean).join(" · ")}</span>
         {(tag.tag || tag.note || e.inviteOnly) && (
-          <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note">
             {tag.kind && tag.tag && <Tag kind={tag.kind}>{tag.tag}</Tag>}
             {tag.note ?? (e.inviteOnly && !tag.tag ? t.ev.inviteOnly : null)}
           </span>
@@ -132,7 +132,7 @@ export function ViewSwitch({ layout, view, onLayout, onView }: { layout: EventsL
   const { t } = useAppLang();
   // What the first button shows next: the other layout while browsing, the layout in use from the calendar or the search.
   const next: EventsLayout = view ? layout : layout === "cards" ? "list" : "cards";
-  const round = (on: boolean) => cn("flex size-11 items-center justify-center rounded-full border shadow-sm transition-colors", focus, on ? "border-foreground bg-foreground text-background" : "bg-background");
+  const round = (on: boolean) => cn(roundBtnCls, on && "border-foreground bg-foreground text-background hover:bg-foreground");
   return (
     <div role="group" aria-label={t.ev.viewLabel} className="flex gap-2">
       <button type="button" onClick={() => (view ? onView(undefined) : onLayout(next))} aria-label={next === "list" ? t.ev.viewList : t.ev.viewCards} className={round(false)}>
@@ -162,22 +162,22 @@ export function EventsCalendar({ events, month: asked, onMonth, mine, summaries 
   const byDay = racesByDay(events), today = raceDay(Date.now());
   const shown = day ? byDay[day] ?? [] : Object.keys(byDay).filter((d) => monthOf(d) === month).sort().flatMap((d) => byDay[d]!);
   const tbd = events.filter((e) => e.startsAt === null);
-  const arrow = cn("flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:text-[#9aa0ad] disabled:hover:bg-transparent", focus);
+  const arrow = cn("flex size-tap items-center justify-center rounded-full hover:bg-muted disabled:text-control disabled:hover:bg-transparent", focus);
   return (
     <div className="mt-4 space-y-4 pb-8">
-      <section className="rounded-[1.75rem] border-[1.5px] px-2 pb-4 pt-2">
+      <section className="rounded-sheet border-[1.5px] px-2 pb-4 pt-2">
         <div className="flex items-center justify-between">
           <button type="button" onClick={() => onMonth(shiftMonth(month, -1))} disabled={month <= range.min} aria-label={t.ev.calPrev} className={arrow}><ChevronLeft className="size-5" aria-hidden /></button>
-          <h2 aria-live="polite" className="text-xl font-medium">{monthLabel(month, lang)}</h2>
+          <h2 aria-live="polite" className="text-lead font-medium">{monthLabel(month, lang)}</h2>
           <button type="button" onClick={() => onMonth(shiftMonth(month, 1))} disabled={month >= range.max} aria-label={t.ev.calNext} className={arrow}><ChevronRight className="size-5" aria-hidden /></button>
         </div>
-        <div className="mt-1 grid grid-cols-7 justify-items-center text-xs text-muted-foreground" aria-hidden>{weekdayInitials(lang).map((w, i) => <span key={i} className="py-1.5">{w}</span>)}</div>
+        <div className="mt-1 grid grid-cols-7 justify-items-center text-note text-muted-foreground" aria-hidden>{weekdayInitials(lang).map((w, i) => <span key={i} className="py-1.5">{w}</span>)}</div>
         <div className="grid grid-cols-7 justify-items-center gap-y-1">
           {monthWeeks(month).flat().map((d, i) => {
             if (!d) return <span key={i} />;
             const races = byDay[d] ?? [], isMine = races.some((e) => tagOf(e).kind === "in");
             const sports = (["run", "bike"] as const).filter((s) => races.some((e) => e.discipline === s || e.discipline === "both"));
-            const circle = cn("flex size-11 items-center justify-center rounded-full text-[0.9375rem] tabular-nums",
+            const circle = cn("flex size-tap items-center justify-center rounded-full text-body tabular-nums",
               isMine ? "bg-foreground font-semibold text-background" : d === today ? "border-[1.5px] border-foreground" : d < today && "text-muted-foreground");
             const names = races.map((e) => `${e.title} (${e.discipline === "both" ? t.disc.both : t.ev[e.discipline]})`).join(", ");
             return (
@@ -191,7 +191,7 @@ export function EventsCalendar({ events, month: asked, onMonth, mine, summaries 
             );
           })}
         </div>
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-3 text-xs text-muted-foreground">
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-3 text-note text-muted-foreground">
           <li className="flex items-center gap-1.5"><span className={cn("size-2 rounded-full", dot.run)} aria-hidden />{t.ev.calRun}</li>
           <li className="flex items-center gap-1.5"><span className={cn("size-2 rounded-full", dot.bike)} aria-hidden />{t.ev.calBike}</li>
           <li className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-foreground" aria-hidden />{t.ev.calIn}</li>
@@ -202,7 +202,7 @@ export function EventsCalendar({ events, month: asked, onMonth, mine, summaries 
       <section className="space-y-3" aria-live="polite">
         {/* The month is already written on the calendar: only a tapped day gets its own title. */}
         {day && <h2 className={cn(label, "px-2 text-muted-foreground")}>{dayLabel(day, lang)}</h2>}
-        {shown.length > 0 ? shown.map((e) => <EventPoster key={e.id} event={e} size="wide" tag={tagOf(e)} />) : <p className="px-2 py-4 text-center text-muted-foreground">{t.ev.calEmpty}</p>}
+        {shown.length > 0 ? shown.map((e) => <EventPoster key={e.id} event={e} size="wide" tag={tagOf(e)} />) : <EmptyState>{t.ev.calEmpty}</EmptyState>}
       </section>
       {tbd.length > 0 && (
         <section className="space-y-3">
@@ -230,15 +230,15 @@ export function EventsSearchView({ events, q, onQ, mine, summaries }: { events: 
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input type="search" autoFocus enterKeyHint="search" autoComplete="off" value={text} maxLength={60} onChange={(ev) => change(ev.target.value)} placeholder={t.ev.searchPlaceholder} aria-label={t.ev.searchPlaceholder}
-          className="h-12 w-full rounded-full bg-muted pl-12 pr-12 text-base outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring [&::-webkit-search-cancel-button]:hidden" />
-        {text && <button type="button" onClick={() => change("")} aria-label={t.ev.searchClear} className={cn("absolute right-0.5 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground", focus)}><X className="size-5" aria-hidden /></button>}
+          className="h-button w-full rounded-full bg-muted pl-12 pr-12 text-body outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring [&::-webkit-search-cancel-button]:hidden" />
+        {text && <button type="button" onClick={() => change("")} aria-label={t.ev.searchClear} className={cn("absolute right-0.5 top-1/2 flex size-tap -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-foreground", focus)}><X className="size-5" aria-hidden /></button>}
       </div>
       <div aria-live="polite">
         {!typed ? (
           upcoming.length > 0 ? <div className="grid grid-cols-2 gap-3">{upcoming.map((e) => <EventPoster key={e.id} event={e} size="sm" tag={tagOf(e)} />)}</div>
-            : <p className="px-2 py-6 text-center text-muted-foreground">{t.ev.emptyAll}</p>
-        ) : found.length === 0 ? <p className="px-2 py-6 text-center text-muted-foreground">{fmt(t.ev.searchNone, { q: typed })}</p> : (
-          <section className="rounded-[1.75rem] border-[1.5px] py-2">
+            : <EmptyState>{t.ev.emptyAll}</EmptyState>
+        ) : found.length === 0 ? <EmptyState>{fmt(t.ev.searchNone, { q: typed })}</EmptyState> : (
+          <section className="rounded-sheet border-[1.5px] py-2">
             <h2 className={cn(label, "px-5 pb-1 pt-2 text-muted-foreground")}>{t.ev.searchRaces}</h2>
             <ul className="divide-y">
               {found.map((e) => {
@@ -247,9 +247,9 @@ export function EventsSearchView({ events, q, onQ, mine, summaries }: { events: 
                 const when = !d ? [t.ev.dateTbd] : isUpcoming(e) ? [d.short, d.time] : [d.full];
                 return (
                   <li key={e.id}>
-                    <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex min-h-14 flex-col justify-center px-5 py-2.5 hover:bg-muted/50", focus)}>
-                      <span className="truncate text-[1.0625rem] font-medium">{e.title}</span>
-                      <span className="truncate text-sm text-muted-foreground">{[...when, e.location, tagOf(e).tag].filter(Boolean).join(" · ")}</span>
+                    <Link to="/app/events/$eventId" params={{ eventId: e.id }} className={cn("flex min-h-row flex-col justify-center px-5 py-2.5 hover:bg-muted/50", focus)}>
+                      <span className="truncate text-card-title font-medium">{e.title}</span>
+                      <span className="truncate text-body-sm text-muted-foreground">{[...when, e.location, tagOf(e).tag].filter(Boolean).join(" · ")}</span>
                     </Link>
                   </li>
                 );

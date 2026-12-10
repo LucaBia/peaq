@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Loader2, X } from "lucide-react";
-import { Body, BottomBar, Field, Notice, OptionList, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput, Title } from "../ui";
+import { Body, BottomBar, Field, Notice, OptionList, PrimaryButton, SearchBox, SelectButton, Sheet, TextInput, Title, Loading } from "../ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { accountService } from "@/lib/app/account";
 import { athleteService, errorCode } from "@/lib/app/athlete";
@@ -65,10 +65,10 @@ export function PersonalStep() {
     } finally { setSaving(false); }
   }
 
-  const uStatus = { idle: null, checking: <span className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />{t.ob.p.checking}</span>,
-    ok: <span className="flex items-center gap-1 text-xs font-medium text-success"><Check className="size-3" />{t.ob.p.available}</span>,
-    taken: <span className="flex items-center gap-1 text-xs font-medium text-destructive"><X className="size-3" />{t.ob.p.taken}</span>,
-    invalid: <span className="text-xs font-medium text-destructive">{t.ob.p.invalidUser}</span>, error: null }[uState];
+  const uStatus = { idle: null, checking: <span className="flex items-center gap-1 text-note text-muted-foreground"><Loader2 className="size-3 animate-spin" />{t.ob.p.checking}</span>,
+    ok: <span className="flex items-center gap-1 text-note font-medium text-success"><Check className="size-3" />{t.ob.p.available}</span>,
+    taken: <span className="flex items-center gap-1 text-note font-medium text-destructive"><X className="size-3" />{t.ob.p.taken}</span>,
+    invalid: <span className="text-note font-medium text-destructive">{t.ob.p.invalidUser}</span>, error: null }[uState];
 
   return (
     <>
@@ -107,11 +107,11 @@ export function PersonalStep() {
       </Sheet>
       <Sheet open={sheet === "city"} onOpenChange={(o) => !o && setSheet(null)} title={t.ob.p.city}>
         <SearchBox value={q} onChange={setQ} placeholder={t.ob.p.searchCity} />
-        {cities.isLoading ? <div role="status" className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-muted-foreground" /><span className="sr-only">{t.common.loading}</span></div>
-          : cities.isError ? <div className="px-6"><Notice tone="error">{t.common.networkError}</Notice></div>
+        {cities.isLoading ? <Loading />
+          : cities.isError ? <div className="px-sheet"><Notice tone="error">{t.common.networkError}</Notice></div>
           : <OptionList options={(cities.data ?? []).map((c) => ({ value: c.id, label: c.name, sub: [c.region, countryName(c.country_code, lang)].filter(Boolean).join(" · ") }))}
               value={draft.cityId} onSelect={(v) => { const c = cities.data!.find((x) => x.id === v)!; setDraft({ cityId: v, cityLabel: `${c.name}${c.region ? `, ${c.region}` : ""}` }); setSheet(null); }} />}
-        <p className="px-6 pb-6 pt-3 text-[0.8125rem] text-muted-foreground">{t.ob.p.cityHint}</p>
+        <p className="px-sheet pb-6 pt-3 text-body-sm text-muted-foreground">{t.ob.p.cityHint}</p>
       </Sheet>
     </>
   );

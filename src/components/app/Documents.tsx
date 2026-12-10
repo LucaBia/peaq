@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronRight, Paperclip, ShieldCheck, Trash2 } from "lucide-react";
-import { BackHeader, Checkbox, Field, Notice, OptionList, PrimaryButton, SelectButton, Sheet, TextInput } from "./ui";
+import { BackHeader, Checkbox, Field, Notice, OptionList, PrimaryButton, SelectButton, Sheet, TextInput, bigCardCls, linkCls as link, pageCls } from "./ui";
 import { MembershipFlow, StatusCard, useDay } from "./Membership";
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { athleteService, type DocumentRow } from "@/lib/app/athlete";
@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 const ORGS = ["FIDAL", "UISP", "CSI", "FCI", "RUNCARD", "OTHER"] as const;
 const orgLabel = (o: string | null | undefined) => (o === "RUNCARD" ? "Runcard" : !o || o === "OTHER" ? "—" : o);
 const okFile = (f: File) => f.size <= 10 * 1024 * 1024 && ["application/pdf", "image/jpeg", "image/png"].includes(f.type);
-const box = "rounded-[1.75rem] border-[1.5px] p-5";
-const linkCls = "inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const box = `${bigCardCls} p-5`;
+const linkCls = cn(link, "text-body");
 
 function FilePick({ file, onFile, id }: { file: File | null; onFile: (f: File | null) => void; id: string }) {
   const { t } = useAppLang();
@@ -23,7 +23,7 @@ function FilePick({ file, onFile, id }: { file: File | null; onFile: (f: File | 
     <>
       {/* Out of the Tab order and hidden from screen readers: the button below is the one control, with its name. */}
       <input ref={ref} id={id} type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
-      <button type="button" onClick={() => ref.current?.click()} className="flex min-h-14 w-full items-center gap-3 rounded-3xl border-[1.5px] border-dashed px-5 py-2 text-left text-sm hover:bg-muted">
+      <button type="button" onClick={() => ref.current?.click()} className="flex min-h-row w-full items-center gap-3 rounded-card border-[1.5px] border-dashed px-5 py-2 text-left text-body-sm hover:bg-muted">
         <Paperclip className="size-5 shrink-0 text-muted-foreground" /><span className={file ? "truncate" : "text-muted-foreground"}>{file?.name ?? t.ob.doc.file}</span>
       </button>
     </>
@@ -93,7 +93,7 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
   const startPeaq = () => { if (onPeaq) onPeaq(); else { openForm(null); setPeaqHere(true); } };
 
   const removeBtn = (d: DocumentRow) => d.status === "pending" && (
-    <button type="button" onClick={() => remove(d)} className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline"><Trash2 className="size-4" aria-hidden />{t.ob.doc.remove}</button>
+    <button type="button" onClick={() => remove(d)} className="mt-2 inline-flex min-h-tap items-center gap-2 text-body-sm font-medium hover:underline"><Trash2 className="size-4" aria-hidden />{t.ob.doc.remove}</button>
   );
 
   // ── Medical certificate, one card per sport (Figma C3).
@@ -120,7 +120,7 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
         <p className="font-medium">{fmt(td.uploadTitle, { sport: td.sportName[sport] })}</p>
         <FilePick id={`file-${sport}`} file={file} onFile={setFile} />
         <Field id={`exp-${sport}`} label={td.expiry}><TextInput id={`exp-${sport}`} type="date" value={exp} onChange={(e) => setExp(e.target.value)} /></Field>
-        <ul className="space-y-1.5 px-1 text-[0.9375rem]">{[...td.rules, ...(sport === "run" ? [td.rulesBike] : [])].map((r) => <li key={r} className="flex gap-2.5"><span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />{r}</li>)}</ul>
+        <ul className="space-y-1.5 px-1 text-body">{[...td.rules, ...(sport === "run" ? [td.rulesBike] : [])].map((r) => <li key={r} className="flex gap-2.5"><span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden />{r}</li>)}</ul>
         <Checkbox id={`ok-${sport}`} checked={ok} onChange={setOk}>{t.ob.doc.consentMed}</Checkbox>
         <PrimaryButton onClick={add} disabled={!!need} loading={busy}>{need ?? td.upload}</PrimaryButton>
         <PrimaryButton variant="ghost" onClick={() => openForm(null)} disabled={busy}>{td.cancel}</PrimaryButton>
@@ -130,7 +130,7 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
   const medical = (
     <div className="space-y-3">
       {CERT_SPORTS.map(certCard)}
-      <p className="px-1 text-[0.9375rem] text-muted-foreground">{td.medInfo}</p>
+      <p className="px-1 text-body text-muted-foreground">{td.medInfo}</p>
     </div>
   );
 
@@ -158,14 +158,14 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
   };
   const peaqOffer = peaqAvailable ? (
     <button type="button" onClick={startPeaq} className={cn(box, "flex w-full items-center justify-between gap-3 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
-      <span><span className="block text-xl font-medium">{td.peaqTitle}</span><span className="mt-1 block text-[0.8125rem] text-muted-foreground">{td.peaqSub}</span></span>
-      <span className="flex shrink-0 items-center text-[0.9375rem] font-medium text-primary">{refused ? td.reqAgain : td.peaqCta}<ChevronRight className="size-4" aria-hidden /></span>
+      <span><span className="block text-lead font-medium">{td.peaqTitle}</span><span className="mt-1 block text-body-sm text-muted-foreground">{td.peaqSub}</span></span>
+      <span className="flex shrink-0 items-center text-body font-medium text-primary">{refused ? td.reqAgain : td.peaqCta}<ChevronRight className="size-4" aria-hidden /></span>
     </button>
   ) : membership.data ? (
     // Not active yet: the dashed border and «In arrivo» say it, at full contrast (with opacity the grey text fell to 2.8:1).
     <section className={cn(box, "border-dashed")}>
-      <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-medium">{t.profilo.peaq.soon}</h2><span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{t.common.comingSoon}</span></div>
-      <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{t.profilo.peaq.soonSub}</p>
+      <div className="flex items-center justify-between gap-3"><h2 className="text-lead font-medium">{t.profilo.peaq.soon}</h2><span className="rounded-full bg-muted px-3 py-1 text-note font-semibold">{t.common.comingSoon}</span></div>
+      <p className="mt-0.5 text-body-sm text-muted-foreground">{t.profilo.peaq.soonSub}</p>
     </section>
   ) : null;
   const otherLink = form === "card" ? <div className={box}>{cardForm()}</div>
@@ -177,7 +177,7 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
     <div className="space-y-3">
       {waiting && (
         <StatusCard label={td.reqLabel} title={td.reqReceived} badge={td.reqWaiting} tone="waiting" foot={fmt(td.reqOn, { d: day(req.created_at) })}>
-          <button type="button" onClick={() => setWithdraw("ask")} className="mt-2 inline-flex min-h-11 items-center text-sm font-medium hover:underline">{td.reqWithdraw}</button>
+          <button type="button" onClick={() => setWithdraw("ask")} className="mt-2 inline-flex min-h-tap items-center text-body-sm font-medium hover:underline">{td.reqWithdraw}</button>
         </StatusCard>
       )}
       {refused && <StatusCard label={td.reqLabel} title={td.reqRejected} badge={td.reqRejectedBadge} tone="rejected" alert foot={refused.reject_reason ? fmt(td.why, { r: refused.reject_reason }) : null} />}
@@ -192,20 +192,20 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
       )}
       {!waiting && (cs === "approved" ? (
         <>
-          <p className="px-1 text-[0.9375rem]">{td.activeInfo}</p>
+          <p className="px-1 text-body">{td.activeInfo}</p>
           {form === "card" ? <div className={box}>{cardForm()}</div> : <PrimaryButton variant="outline" onClick={() => openForm("card")}>{td.replaceCard}</PrimaryButton>}
         </>
       ) : cs === "expired" || cs === "no_expiry" ? (
         <>
-          <p className="px-1 text-[0.9375rem]">{cs === "no_expiry" ? td.cardNoExpiryInfo : td.expiredCardInfo}</p>
+          <p className="px-1 text-body">{cs === "no_expiry" ? td.cardNoExpiryInfo : td.expiredCardInfo}</p>
           {form === "card" ? <div className={box}>{cardForm()}</div> : <PrimaryButton variant="outline" onClick={() => openForm("card")}>{td.uploadNewCard}</PrimaryButton>}
           {peaqOffer}
         </>
       ) : cs === "pending" ? null : (
         <>
-          {!cardDoc && !refused && <p className="px-1 text-[0.9375rem]">{td.cardInfo}</p>}
+          {!cardDoc && !refused && <p className="px-1 text-body">{td.cardInfo}</p>}
           {peaqOffer}
-          {!cardDoc && <p className="px-1 text-sm text-muted-foreground">{td.later}</p>}
+          {!cardDoc && <p className="px-1 text-body-sm text-muted-foreground">{td.later}</p>}
           {otherLink}
         </>
       ))}
@@ -223,10 +223,10 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
     : { sub: t.ob.doc.membershipSub, done: null };
   const head = (k: "medical" | "card", title: string, sub: string, done: string | null, action: string) => (
     <button type="button" onClick={() => { setOpen(open === k ? null : k); openForm(null); setPeaqHere(false); }} aria-expanded={open === k}
-      className="flex min-h-11 w-full items-center justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-      <span><span className="block text-xl font-medium">{title}</span><span className="block text-[0.8125rem] text-muted-foreground">{sub}</span></span>
-      {done ? <span className="flex shrink-0 items-center gap-1 text-[0.9375rem] font-medium text-[#15803d]"><Check className="size-4" aria-hidden />{done}</span>
-        : <span className="flex shrink-0 items-center text-[0.9375rem] font-medium text-primary">{action}<ChevronRight className={cn("size-4 transition-transform", open === k && "rotate-90")} aria-hidden /></span>}
+      className="flex min-h-tap w-full items-center justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+      <span><span className="block text-lead font-medium">{title}</span><span className="block text-body-sm text-muted-foreground">{sub}</span></span>
+      {done ? <span className="flex shrink-0 items-center gap-1 text-body font-medium text-success"><Check className="size-4" aria-hidden />{done}</span>
+        : <span className="flex shrink-0 items-center text-body font-medium text-primary">{action}<ChevronRight className={cn("size-4 transition-transform", open === k && "rotate-90")} aria-hidden /></span>}
     </button>
   );
 
@@ -246,18 +246,18 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
         </>
       ) : (
         <>
-          {only !== "card" && (only ? medical : <section className="space-y-3"><h2 className="px-1 text-[1.375rem] font-medium">{td.medTitle}</h2>{medical}</section>)}
-          {only !== "medical" && (only ? cardPart : <section className="space-y-3"><h2 className="px-1 pt-2 text-[1.375rem] font-medium">{td.cardTitle}</h2>{cardPart}</section>)}
+          {only !== "card" && (only ? medical : <section className="space-y-3"><h2 className="px-1 text-section-title font-medium">{td.medTitle}</h2>{medical}</section>)}
+          {only !== "medical" && (only ? cardPart : <section className="space-y-3"><h2 className="px-1 pt-2 text-section-title font-medium">{td.cardTitle}</h2>{cardPart}</section>)}
         </>
       )}
-      <p className="flex gap-2 px-1 text-sm text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{t.ob.doc.privacy}</p>
+      <p className="flex gap-2 px-1 text-body-sm text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />{t.ob.doc.privacy}</p>
       {err && <Notice tone="error">{err}</Notice>}
 
       <Sheet open={orgSheet} onOpenChange={setOrgSheet} title={t.ob.doc.org}>
         <OptionList options={ORGS.map((o) => ({ value: o, label: orgLabel(o) }))} value={org} onSelect={(v) => { setOrg(v); setOrgSheet(false); }} />
       </Sheet>
       <Sheet open={withdraw !== null} onOpenChange={(o) => { if (!o && withdraw !== "busy") setWithdraw(null); }} title={td.reqWithdraw}>
-        <div className="space-y-3 px-6 pb-2">
+        <div className="space-y-3 px-sheet pb-2">
           <p className="pb-2 text-muted-foreground">{td.reqWithdrawAsk}</p>
           <PrimaryButton onClick={withdrawRequest} loading={withdraw === "busy"}>{td.reqWithdrawYes}</PrimaryButton>
           <PrimaryButton variant="outline" disabled={withdraw === "busy"} onClick={() => setWithdraw(null)}>{td.reqKeep}</PrimaryButton>
@@ -270,7 +270,7 @@ export function DocumentsForm({ userId, initial, onDocs, only, compact, onPeaq }
 /** The friendly-races note of Figma A9c: none of this is needed for them. */
 export function FriendlyNote() {
   const { t } = useAppLang();
-  return <p className="rounded-3xl bg-primary/[0.07] p-4 text-[0.9375rem] text-primary"><strong>{t.ob.doc.friendly[0]}</strong>{t.ob.doc.friendly[1]}</p>;
+  return <p className="rounded-card bg-primary-soft p-4 text-body text-primary"><strong>{t.ob.doc.friendly[0]}</strong>{t.ob.doc.friendly[1]}</p>;
 }
 
 /**
@@ -284,15 +284,15 @@ export function DocumentsScreen({ userId, documents, onDocs, doc }: { userId: st
   if (doc === "peaq") return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.profilo.peaq.title} onBack={toCard} />
-      <div className="flex flex-1 flex-col px-4 pb-8 pt-2"><MembershipFlow userId={userId} page onDone={toCard} /></div>
+      <div className="flex flex-1 flex-col px-page pb-8 pt-2"><MembershipFlow userId={userId} page onDone={toCard} /></div>
     </main>
   );
   const title = doc === "medical" ? t.profilo.doc.medTitle : doc === "card" ? t.profilo.doc.cardTitle : t.set.documents;
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={title} to="/app/settings" />
-      <div className="space-y-4 px-4 pb-8 pt-2">
-        {!doc && <p className="px-1 text-[0.9375rem] text-muted-foreground">{t.set.documentsSub}</p>}
+      <div className={pageCls}>
+        {!doc && <p className="px-1 text-body text-muted-foreground">{t.set.documentsSub}</p>}
         {/* Also on the two pages opened from Settings: the pilot and the friendly races need neither (docs/05). */}
         <FriendlyNote />
         <DocumentsForm userId={userId} initial={documents} onDocs={onDocs} only={doc} onPeaq={() => nav({ to: "/app/documents", search: { doc: "peaq" } })} />

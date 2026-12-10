@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Loader2, Search, Settings, Shield } from "lucide-react";
+import { Bell, Search, Settings, Shield } from "lucide-react";
 import { OfflineBar, ProfileScreen } from "@/components/app/Profile";
 import { StageNoticeScreen } from "@/components/app/StageNotice";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { Notice, PrimaryButton, Loading } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { currentUserIsAdmin } from "@/lib/admin/api";
@@ -56,13 +56,13 @@ function Profile() {
   // Who arrived from an invite link gets linked to who invited them, once.
   useEffect(() => { accountService.redeemInvite(); }, []);
 
-  if (q.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
+  if (q.isLoading) return <Loading page />;
   // Without anything read there is only the error. With data read before (the app was open, then the connection went)
   // the Profile stays, with «Sei offline» and the time of the data (Figma B1 · Offline).
   if (!q.data?.profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
 
   const { profile: p, ratings, progression } = q.data;
-  const icon = "flex size-11 items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-current";
+  const icon = "flex size-tap items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-current";
   const unread = (inbox.data ?? []).filter((n) => n.unread).length;
   const offline = !online || q.isError || q.fetchStatus === "paused";
   const retry = () => { void q.refetch(); next.retry(); void inbox.refetch(); if (SOCIAL_OPEN) void social.refetch(); };
@@ -90,7 +90,7 @@ function Profile() {
         <Link to="/app/inbox" aria-label={unread ? `${t.inbox.title}, ${fmt(unread === 1 ? t.inbox.unread1 : t.inbox.unreadN, { n: unread })}` : t.inbox.title} className={`${icon} relative`}>
           <Bell className="size-6" />
           {/* Black with a light ring: readable on every league colour of the header (red on Cresta would disappear). */}
-          {unread > 0 && <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-xs font-semibold leading-none text-white tabular-nums ring-2 ring-white/70" aria-hidden>{unread > 99 ? "99+" : unread}</span>}
+          {unread > 0 && <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-note font-semibold leading-none text-white tabular-nums ring-2 ring-white/70" aria-hidden>{unread > 99 ? "99+" : unread}</span>}
         </Link>
         <Link to="/app/settings" aria-label={t.set.title} className={icon}><Settings className="size-6" /></Link>
       </>} />

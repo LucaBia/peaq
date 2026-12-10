@@ -46,7 +46,7 @@ describe("documenti · certificato medico, uno per sport", () => {
     expect(within(atletica).getByRole("heading").textContent).toBe("Valido fino al 14 mar 2099");
     expect(atletica.textContent).toContain("Approvato");
     // Il verde di Figma sul suo fondo chiaro arriva a 4,4:1: il testo usa il verde più scuro (6,2:1).
-    expect(within(atletica).getByText("Approvato").className).toContain("text-[#166534]");
+    expect(within(atletica).getByText("Approvato").className).toContain("text-success-ink");
     expect(within(atletica).getByRole("button", { name: /Sostituisci certificato/ })).toBeTruthy();
     const ciclismo = screen.getByText("Certificato agonistico · Ciclismo").closest("section")!;
     expect(within(ciclismo).getByRole("heading").textContent).toBe("Da caricare");

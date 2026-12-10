@@ -1,10 +1,47 @@
-import { createContext, forwardRef, useContext, useId, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useId, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { createLink, Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { Check, ChevronDown, ChevronLeft, Eye, EyeOff, Loader2, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppLang } from "@/lib/app/i18n";
 import { LEAGUES } from "@/lib/app/rating";
+
+/*
+ * The common pieces of the athlete app. The measures come from the rules of src/styles.css (table at its top); the
+ * classes below put them together once, so that a page does not rebuild a title, a card or a row by hand:
+ *   focusCls · labelCls · pageTitleCls · sectionTitleCls · iconBtnCls · roundBtnCls · chipCls · linkCls
+ *   cardCls · bigCardCls · listCls · rowCls · mainButtonCls · <Tag> · <EmptyState> · <Loading> · <Notice>
+ *   <BackHeader> · backHeaderCls · <TabHeader> · pageHeadCls · pageCls
+ */
+
+/** Focus ring of what can be pressed. */
+export const focusCls = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** Upper-case label, 11 px: above a block, a state, a column («Etichetta» of Figma). The colour is added where it is used. */
+export const labelCls = "text-label font-semibold uppercase tracking-label";
+/** Title of a page: 28 Regular («Titolo pagina» of Figma). */
+export const pageTitleCls = "text-page-title font-normal tracking-tight";
+/** Title of a section inside a page: 22 Medium («Titolo sezione» of Figma). */
+export const sectionTitleCls = "text-section-title font-semibold tracking-tight";
+/** Round 44 px button with only an icon, no border: back arrow, close. */
+export const iconBtnCls = "flex size-tap shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
+/** Round 44 px button with a border: the «…» menu, the view switches. */
+export const roundBtnCls = cn("flex size-tap shrink-0 items-center justify-center rounded-full border bg-background transition-colors hover:bg-muted", focusCls);
+/** Filter chip (leagues, groups): a 44 px pill with a border; the chosen one adds its own colours. */
+export const chipCls = cn("min-h-tap shrink-0 rounded-full border px-4 text-body-sm font-medium transition-colors", focusCls);
+/** Blue text link inside a page, 44 px high. */
+export const linkCls = cn("inline-flex min-h-tap items-center gap-1 text-body-sm font-medium text-primary underline-offset-4 hover:underline", focusCls);
+/** Card: 24 px corners, thin border. The padding is added where it is used (p-5 for text, p-4 for rows). */
+export const cardCls = "rounded-card border";
+/** Big card: 28 px corners, 1.5 px border (numbers of the Profile, result of a race, documents, choices of the sign-up). */
+export const bigCardCls = "rounded-sheet border-[1.5px]";
+/** A list in a card: rows divided by a line. */
+export const listCls = "divide-y overflow-hidden rounded-card border";
+/** Row of a list that can be pressed (settings, menus): 56 px, name on the left, arrow or value on the right. */
+export const rowCls = "flex min-h-row items-center justify-between gap-3 px-5 text-card-title hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+/** The box around the header of a page opened from a tab bar (title, switches, filters). */
+export const pageHeadCls = "pt-safe bg-background px-page pb-3";
+/** The content of a page under its header: the page gutter, 16 px between the cards. */
+export const pageCls = "space-y-4 px-page pb-8 pt-2";
 
 /** True inside AppFrame: lets portalled sheets take the athlete look, while sheets opened from the admin panel keep theirs. */
 /** True inside the athlete app and the admin shell: Figma look (Kanit, blue, pill buttons) for sheets, fields and buttons. */
@@ -14,7 +51,7 @@ export const AthleteTheme = createContext(false);
 export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-secondary sm:flex sm:items-center sm:justify-center sm:py-8 theme-app theme-athlete">
-      <div className="theme-app theme-athlete relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background sm:min-h-[min(860px,calc(100dvh-4rem))] sm:overflow-hidden sm:rounded-[2rem] sm:border sm:shadow-xl">
+      <div className="theme-app theme-athlete relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-background sm:min-h-[min(860px,calc(100dvh-4rem))] sm:overflow-hidden sm:rounded-sheet sm:border sm:shadow-xl">
         <AthleteTheme.Provider value>{children}</AthleteTheme.Provider>
       </div>
     </div>
@@ -24,10 +61,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
 export function LangSwitch() {
   const { lang, setLang, t } = useAppLang();
   return (
-    <div role="group" aria-label={t.common.language} className="flex rounded-full border p-0.5 text-xs font-medium">
+    <div role="group" aria-label={t.common.language} className="flex rounded-full border p-0.5 text-note font-medium">
       {(["it", "en"] as const).map((l) => (
         <button key={l} type="button" lang={l} aria-label={l === "it" ? "IT, italiano" : "EN, English"} onClick={() => setLang(l)} aria-pressed={lang === l}
-          className={cn("relative min-h-8 min-w-11 rounded-full px-3 uppercase transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{l}</button>
+          className={cn("relative min-h-8 min-w-tap rounded-full px-3 uppercase transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{l}</button>
       ))}
     </div>
   );
@@ -35,16 +72,16 @@ export function LangSwitch() {
 
 export function TopBar({ onBack, backTo, right, children }: { onBack?: (() => void) | undefined; backTo?: string | undefined; right?: ReactNode; children?: ReactNode }) {
   const { t } = useAppLang();
-  const cls = "-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
+  const cls = cn(iconBtnCls, "-ml-2");
   return (
-    <header className="pt-safe sticky top-0 z-20 bg-background/95 px-4 pb-2 backdrop-blur">
-      <div className="flex h-11 items-center justify-between gap-3">
+    <header className="pt-safe sticky top-0 z-20 bg-background/95 px-page pb-2 backdrop-blur">
+      <div className="flex h-tap items-center justify-between gap-3">
         <div className="w-11">
           {onBack ? <button type="button" onClick={onBack} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></button>
             : backTo ? <Link to={backTo} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></Link> : null}
         </div>
         <div className="flex-1">{children}</div>
-        <div className="flex min-w-11 justify-end">{right}</div>
+        <div className="flex min-w-tap justify-end">{right}</div>
       </div>
     </header>
   );
@@ -69,18 +106,18 @@ export function Title({ children, sub, className, bars }: { children: ReactNode;
     <div className={cn("mb-7", className)}>
       {bars && <LeagueBars className="mb-4" />}
       <h1 className="whitespace-pre-line text-[clamp(2rem,9.2vw,2.5rem)] font-bold leading-[1.12] tracking-tight">{children}</h1>
-      {sub && <p className="mt-2 text-base text-muted-foreground">{sub}</p>}
+      {sub && <p className="mt-2 text-body text-muted-foreground">{sub}</p>}
     </div>
   );
 }
 
 export function Body({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn("flex-1 px-6 pb-6 pt-4 animate-in fade-in slide-in-from-right-4 duration-300", className)}>{children}</main>;
+  return <main className={cn("flex-1 px-sheet pb-6 pt-4 animate-in fade-in slide-in-from-right-4 duration-300", className)}>{children}</main>;
 }
 
 /** Bottom action area that stays reachable above the keyboard. */
 export function BottomBar({ children }: { children: ReactNode }) {
-  return <div className="pb-safe sticky bottom-0 z-20 mt-auto space-y-2 bg-background/95 px-6 pt-3 backdrop-blur">{children}</div>;
+  return <div className="pb-safe sticky bottom-0 z-20 mt-auto space-y-2 bg-background/95 px-sheet pt-3 backdrop-blur">{children}</div>;
 }
 
 type ButtonVariant = "primary" | "ghost" | "outline";
@@ -90,10 +127,16 @@ type ButtonVariant = "primary" | "ghost" | "outline";
  */
 const buttonCls = (athlete: boolean, variant: ButtonVariant, link = false) =>
   cn("flex w-full items-center justify-center gap-2 font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-    athlete ? "min-h-16 rounded-full px-6 py-2 text-xl leading-tight text-balance" : "h-14 rounded-2xl text-base",
-    variant === "primary" && cn("bg-primary text-primary-foreground", athlete ? "disabled:bg-[#eef0f4] disabled:text-[#4a4f5c]" : "disabled:bg-muted disabled:text-muted-foreground"),
-    variant === "outline" && (athlete ? "border-[1.5px] border-foreground bg-background disabled:border-border disabled:text-[#4a4f5c]" : "border bg-background disabled:opacity-50"),
-    variant === "ghost" && (athlete ? cn("min-h-12 text-base font-medium text-primary disabled:text-muted-foreground", link ? "hover:underline" : "enabled:hover:underline") : "h-12 text-muted-foreground hover:text-foreground disabled:opacity-50"));
+    athlete ? "min-h-cta rounded-full px-6 py-2 text-lead leading-tight text-balance" : "h-row rounded-box text-body",
+    variant === "primary" && cn("bg-primary text-primary-foreground", athlete ? "disabled:bg-disabled disabled:text-muted-strong" : "disabled:bg-muted disabled:text-muted-foreground"),
+    variant === "outline" && (athlete ? "border-[1.5px] border-foreground bg-background disabled:border-border disabled:text-muted-strong" : "border bg-background disabled:opacity-50"),
+    variant === "ghost" && (athlete ? cn("min-h-button text-body font-medium text-primary disabled:text-muted-foreground", link ? "hover:underline" : "enabled:hover:underline") : "h-button text-muted-foreground hover:text-foreground disabled:opacity-50"));
+
+/**
+ * The look of the main button of the athlete app for what is neither a PrimaryButton nor a router link: a link to
+ * another site (payment, download), a button that is always off and says why. 64 px, text at 20, like the others.
+ */
+export const mainButtonCls = (variant: ButtonVariant = "primary") => buttonCls(true, variant, true);
 
 export const PrimaryButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; variant?: ButtonVariant }>(
   ({ loading, disabled, children, className, variant = "primary", ...p }, ref) => {
@@ -142,27 +185,27 @@ export function Field({ label, error, hint, status, children, id, labelAbove }: 
   const live = <span aria-live="polite">{status}</span>;
   if (labelAbove || !athlete) return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between"><label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">{label}</label>{live}</div>
+      <div className="flex items-baseline justify-between"><label id={`${id}-label`} htmlFor={id} className="text-body-sm font-medium">{label}</label>{live}</div>
       <FieldDesc.Provider value={desc}>{children}</FieldDesc.Provider>
-      {error ? <p id={`${id}-err`} role="alert" className="text-sm text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="text-sm text-muted-foreground">{hint}</p> : null}
+      {error ? <p id={`${id}-err`} role="alert" className="text-body-sm text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="text-body-sm text-muted-foreground">{hint}</p> : null}
     </div>
   );
   return (
     <div className="space-y-2">
       <div className="relative">
         <div className="pointer-events-none absolute inset-x-5 top-3 z-10 flex items-center justify-between gap-3 leading-none">
-          <label id={`${id}-label`} htmlFor={id} className={cn("text-[0.6875rem] font-medium uppercase tracking-[0.08em]", error ? "text-destructive" : "text-muted-foreground")}>{label}</label>{live}
+          <label id={`${id}-label`} htmlFor={id} className={cn("text-label font-medium uppercase tracking-label", error ? "text-destructive" : "text-muted-foreground")}>{label}</label>{live}
         </div>
         <FieldDesc.Provider value={desc}><FieldInset.Provider value>{children}</FieldInset.Provider></FieldDesc.Provider>
       </div>
-      {error ? <p id={`${id}-err`} role="alert" className="px-1 text-[0.8125rem] text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="px-1 text-[0.8125rem] text-muted-foreground">{hint}</p> : null}
+      {error ? <p id={`${id}-err`} role="alert" className="px-1 text-body-sm text-destructive">{error}</p> : hint ? <p id={`${id}-hint`} className="px-1 text-body-sm text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
 
 export const inputCls = (invalid?: boolean, ok?: boolean, inset?: boolean) =>
   cn("w-full border bg-background outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground",
-    inset ? "h-[4.5rem] rounded-3xl border-[1.5px] px-5 pb-2 pt-7 text-lg" : "h-14 rounded-2xl px-4 text-base",
+    inset ? "h-[4.5rem] rounded-card border-[1.5px] px-5 pb-2 pt-7 text-card-title" : "h-row rounded-box px-4 text-body",
     invalid && "border-destructive focus:border-destructive", ok && "border-success focus:border-success");
 
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; ok?: boolean }>(
@@ -186,8 +229,8 @@ export function PasswordInput(p: InputHTMLAttributes<HTMLInputElement> & { inval
     <div className="relative">
       <TextInput {...p} type={show ? "text" : "password"} className={athlete ? "pr-28" : "pr-14"} />
       <button type="button" onClick={() => setShow(!show)} aria-label={show ? t.auth.hide : t.auth.show}
-        className={cn("absolute top-1/2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring",
-          athlete ? "right-3 px-2 text-sm font-normal text-primary hover:underline" : "right-2 size-12 text-muted-foreground hover:text-foreground")}>
+        className={cn("absolute top-1/2 flex min-h-tap min-w-tap -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring",
+          athlete ? "right-3 px-2 text-body-sm font-normal text-primary hover:underline" : "right-2 size-12 text-muted-foreground hover:text-foreground")}>
         {athlete ? (show ? t.common.hide : t.common.show) : show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
       </button>
     </div>
@@ -226,11 +269,11 @@ export function Sheet({ open, onOpenChange, title, children }: { open: boolean; 
     <Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-foreground/40" />
-        <Drawer.Content aria-describedby={undefined} className={cn("theme-app fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-[430px] flex-col rounded-t-[1.75rem] bg-background outline-none", athlete && "theme-athlete")}>
+        <Drawer.Content aria-describedby={undefined} className={cn("theme-app fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] max-w-[430px] flex-col rounded-t-sheet bg-background outline-none", athlete && "theme-athlete")}>
           <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-border" aria-hidden />
-          <div className="flex items-center justify-between gap-2 pb-1 pl-6 pr-3 pt-2">
-            <Drawer.Title className="text-[1.375rem] font-semibold"><span id={titleId}>{title}</span></Drawer.Title>
-            <Drawer.Close aria-label={t.common.close} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><X className="size-5" /></Drawer.Close>
+          <div className="flex items-center justify-between gap-2 pb-1 pl-sheet pr-3 pt-2">
+            <Drawer.Title className="text-section-title font-semibold"><span id={titleId}>{title}</span></Drawer.Title>
+            <Drawer.Close aria-label={t.common.close} className="flex size-tap shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><X className="size-5" /></Drawer.Close>
           </div>
           <SheetTitle.Provider value={titleId}><div className="pb-safe flex-1 overflow-y-auto">{children}</div></SheetTitle.Provider>
         </Drawer.Content>
@@ -246,7 +289,7 @@ export function Sheet({ open, onOpenChange, title, children }: { open: boolean; 
 export function OptionList<V extends string>({ options, value, onSelect }: { options: { value: V; label: ReactNode; sub?: ReactNode }[]; value?: V | null | undefined; onSelect: (v: V) => void }) {
   const { t } = useAppLang();
   const sheetTitle = useContext(SheetTitle);
-  if (!options.length) return <p role="status" className="px-6 py-8 text-center text-muted-foreground">{t.common.noResults}</p>;
+  if (!options.length) return <p role="status" className="px-sheet py-8 text-center text-muted-foreground">{t.common.noResults}</p>;
   const tabStop = Math.max(0, options.findIndex((o) => o.value === value));
   const move = (e: KeyboardEvent<HTMLUListElement>) => {
     const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=option]")];
@@ -261,8 +304,8 @@ export function OptionList<V extends string>({ options, value, onSelect }: { opt
       {options.map((o, i) => (
         <li key={o.value} role="none">
           <button type="button" role="option" aria-selected={value === o.value} tabIndex={i === tabStop ? 0 : -1} onClick={() => onSelect(o.value)}
-            className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left hover:bg-muted">
-            <span><span className="block text-base">{o.label}</span>{o.sub && <span className="block text-sm text-muted-foreground">{o.sub}</span>}</span>
+            className="flex min-h-row w-full items-center justify-between gap-3 rounded-box px-4 py-2 text-left hover:bg-muted">
+            <span><span className="block text-body">{o.label}</span>{o.sub && <span className="block text-body-sm text-muted-foreground">{o.sub}</span>}</span>
             {value === o.value && <Check className="size-5" aria-hidden />}
           </button>
         </li>
@@ -273,11 +316,11 @@ export function OptionList<V extends string>({ options, value, onSelect }: { opt
 
 export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <div className="sticky top-0 bg-background px-6 pb-3">
+    <div className="sticky top-0 bg-background px-sheet pb-3">
       <div className="relative">
         <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input autoFocus value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder}
-          className="h-12 w-full rounded-xl bg-muted pl-12 pr-4 text-base outline-none focus:ring-2 focus:ring-ring" />
+          className="h-button w-full rounded-box bg-muted pl-12 pr-4 text-body outline-none focus:ring-2 focus:ring-ring" />
       </div>
     </div>
   );
@@ -290,9 +333,9 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
  */
 export function Checkbox({ checked, onChange, children, id }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; id: string }) {
   return (
-    <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm text-foreground">
+    <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-body-sm text-foreground">
       <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span aria-hidden className={cn("relative flex size-5 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors before:absolute before:-inset-3 before:content-[''] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+      <span aria-hidden className={cn("relative flex size-5 shrink-0 items-center justify-center rounded-mark border-[1.5px] transition-colors before:absolute before:-inset-3 before:content-[''] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
         checked ? "border-primary bg-primary text-primary-foreground" : "border-control bg-background")}>
         {checked && <Check className="size-3.5" strokeWidth={3} />}
       </span>
@@ -317,7 +360,7 @@ export function Loading({ page, className }: { page?: boolean; className?: strin
 }
 
 export function Notice({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "error" | "success" }) {
-  return <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-2xl p-4 text-sm", tone === "muted" && "bg-muted text-muted-foreground", tone === "error" && "bg-destructive/10 text-destructive", tone === "success" && "bg-success/10 text-[#166534]")}>{children}</div>;
+  return <div role={tone === "error" ? "alert" : "status"} className={cn("rounded-box p-4 text-body-sm", tone === "muted" && "bg-muted text-muted-foreground", tone === "error" && "bg-destructive/10 text-destructive", tone === "success" && "bg-success/10 text-success-ink")}>{children}</div>;
 }
 
 /**
@@ -329,7 +372,7 @@ export function Segmented<V extends string>({ options, value, onChange, label, l
     <div role="group" aria-label={label} className={cn("grid rounded-full p-1", look === "white" ? "border bg-background" : "bg-muted")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value}
-          className={cn("min-h-11 rounded-full text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", value === o.value ? "bg-foreground text-background" : "text-foreground")}>
+          className={cn("min-h-tap rounded-full text-body-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", value === o.value ? "bg-foreground text-background" : "text-foreground")}>
           {o.label}
         </button>
       ))}
@@ -343,12 +386,46 @@ export function Segmented<V extends string>({ options, value, onChange, label, l
  */
 export function BackHeader({ title, to, onBack }: { title: string; to?: string; onBack?: () => void }) {
   const { t } = useAppLang();
-  const cls = "flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
   return (
-    <header className="pt-safe flex items-center gap-1 px-2 pb-2">
-      {to ? <Link to={to} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></Link>
-        : <button type="button" onClick={onBack} aria-label={t.common.back} className={cls}><ChevronLeft className="size-6" /></button>}
-      <h1 className="truncate text-[1.75rem] font-normal tracking-tight">{title}</h1>
+    <header className={backHeaderCls}>
+      {to ? <Link to={to} aria-label={t.common.back} className={iconBtnCls}><ChevronLeft className="size-6" /></Link>
+        : <button type="button" onClick={onBack} aria-label={t.common.back} className={iconBtnCls}><ChevronLeft className="size-6" /></button>}
+      <h1 className={cn(pageTitleCls, "truncate")}>{title}</h1>
     </header>
   );
+}
+/** The row of BackHeader, for the pages that put their own link or a button on the right in it (race, lobby). */
+export const backHeaderCls = "pt-safe flex items-center gap-1 px-2 pb-2";
+
+/**
+ * Title row of a page of the tab bar (Eventi, Classifiche, Club): the title at 28 px on the left, the page's switches
+ * on the right. It goes inside a `pageHeadCls` box, so that the four tabs start at the same height.
+ */
+export function TabHeader({ title, children, titleClassName }: { title: ReactNode; children?: ReactNode; titleClassName?: string }) {
+  return (
+    <div className="flex min-h-tap items-center gap-2 pl-2 pt-4">
+      <h1 className={cn(pageTitleCls, "flex-1", titleClassName)}>{title}</h1>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Small state pill (ISCRITTO, ESAURITO, a role): upper-case label on a colour. `tone` gives the colours of the states
+ * that are the same everywhere (docs/04: registered green, full red, waiting list blue; grey = shut, soft = a neutral
+ * note); with no tone, give the colours in className or style.
+ */
+const TAG_TONES = { success: "bg-success text-white", danger: "bg-league-cresta text-white", info: "bg-primary text-primary-foreground", muted: "bg-muted-foreground text-white", soft: "bg-muted text-foreground" } as const;
+export type TagTone = keyof typeof TAG_TONES;
+export const tagToneCls = (tone: TagTone) => TAG_TONES[tone];
+export function Tag({ tone, className, ...p }: HTMLAttributes<HTMLSpanElement> & { tone?: TagTone }) {
+  return <span className={cn(labelCls, "w-fit rounded-full px-2.5 py-1", tone && TAG_TONES[tone], className)} {...p} />;
+}
+
+/**
+ * What a list or a block says when it has nothing to show. `look="plain"`: grey text centred on the page; `"box"`: in
+ * a grey card; `"card"`: in a card with a border.
+ */
+export function EmptyState({ children, look = "plain", className }: { children: ReactNode; look?: "plain" | "box" | "card"; className?: string }) {
+  return <p className={cn("text-muted-foreground", look === "plain" && "px-2 py-6 text-center", look === "box" && "rounded-card bg-muted p-5", look === "card" && "rounded-card border p-5", className)}>{children}</p>;
 }

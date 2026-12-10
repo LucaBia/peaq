@@ -72,7 +72,7 @@ function Verify() {
       <BottomBar>
         {!ask && <PrimaryButton onClick={confirmed} loading={busy}>{t.auth.confirmed}</PrimaryButton>}
         <PrimaryButton variant={ask ? "primary" : "ghost"} onClick={resend} loading={ask && busy} disabled={wait > 0 || busy}>{wait > 0 ? fmt(t.auth.resendWait, { s: wait }) : t.auth.resend}</PrimaryButton>
-        <Link to="/signup" search={{ email }} className="flex min-h-11 items-center justify-center text-sm text-muted-foreground hover:text-foreground">{t.auth.changeEmail}</Link>
+        <Link to="/signup" search={{ email }} className="flex min-h-tap items-center justify-center text-body-sm text-muted-foreground hover:text-foreground">{t.auth.changeEmail}</Link>
       </BottomBar>
     </AuthScreen>
   );

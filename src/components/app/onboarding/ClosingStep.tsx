@@ -13,7 +13,7 @@ export function ClosingStep({ onDone }: { onDone: () => void }) {
   const go = useRef(() => {}); go.current = () => { if (!gone.current) { gone.current = true; onDone(); } };
   useEffect(() => { const id = setTimeout(() => go.current(), 2400); return () => clearTimeout(id); }, []);
   return (
-    <main onClick={() => go.current()} className="flex flex-1 flex-col items-center justify-center gap-10 px-6 pb-16 text-center">
+    <main onClick={() => go.current()} className="flex flex-1 flex-col items-center justify-center gap-10 px-sheet pb-16 text-center">
       <LogoSymbol className="w-36 animate-in zoom-in-95 fade-in duration-500 motion-reduce:animate-none" />
       <h1 className="whitespace-pre-line text-[clamp(2.25rem,10vw,2.75rem)] font-bold leading-[1.12] tracking-tight animate-in fade-in slide-in-from-bottom-2 fill-mode-both delay-300 duration-700 motion-reduce:animate-none">{t.ob.closing.title}</h1>
     </main>

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { openWhileSuspended, SuspendedScreen } from "@/components/app/Suspended";
 import { TabBar } from "@/components/app/TabBar";
-import { AppFrame, Body, BottomBar, Checkbox, Notice, PrimaryButton, Title } from "@/components/app/ui";
+import { AppFrame, Body, BottomBar, Checkbox, Notice, PrimaryButton, Title, rowCls, listCls } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { accountService } from "@/lib/app/account";
@@ -65,13 +65,13 @@ function LegalGate({ onAccepted }: { onAccepted: () => void }) {
     setBusy(true); setErr(false);
     try { await accountService.acceptLegal(LEGAL_VERSION); onAccepted(); } catch { setErr(true); setBusy(false); }
   }
-  const row = "flex min-h-14 items-center justify-between gap-3 px-5 text-[1.0625rem] hover:bg-muted/50";
+  const row = rowCls;
   return (
     <>
       <Body>
         <Title sub={t.legal.gateSub}>{t.legal.gateTitle}</Title>
         <div className="space-y-5">
-          <div className="divide-y overflow-hidden rounded-3xl border">
+          <div className={listCls}>
             <Link to={LEGAL_PATH.terms} className={row}>{t.acc.terms}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>
             <Link to={LEGAL_PATH.privacy} className={row}>{t.acc.privacyPolicy}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></Link>
           </div>

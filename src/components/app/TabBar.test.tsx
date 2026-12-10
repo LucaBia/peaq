@@ -57,7 +57,7 @@ describe("barra in basso", () => {
     expect(bar.className).toContain("flex");
     expect(bar.className).not.toContain("grid-cols");
     for (const a of voci()) {
-      for (const c of ["flex-auto", "whitespace-nowrap", "min-w-11", "min-h-12", "text-lg"]) expect(a.className.split(" "), `${a.textContent}: ${c}`).toContain(c);
+      for (const c of ["flex-auto", "whitespace-nowrap", "min-w-tap", "min-h-button", "text-card-title"]) expect(a.className.split(" "), `${a.textContent}: ${c}`).toContain(c);
     }
   });
 });

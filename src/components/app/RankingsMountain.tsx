@@ -6,13 +6,14 @@ import { initials, pointsToPass, type RankEntry, type RankMe, type RankSport } f
 import { LEAGUE_FLOOR, LEAGUES, leagueRange, nextLeague, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 import { AthleteLink } from "./Athletes";
+import { labelCls } from "@/components/app/ui";
 
 const TOP_DOWN = [...LEAGUES].reverse(); // PEAQ on the summit, Valle at the foot
 const ROW = 58; // height of one athlete on the trail
 const INK = "#0a1f7a", BLUE = "#0c3ef2", FOLLOW = "#1a8f3c"; // green of «lo segui»: 3:1 on white
 const MEDAL = ["#f2b600", "#aeb6c4", "#c98a4b"]; // gold, silver, bronze of Figma E4 · Montagna
-const label = "text-[0.6875rem] font-semibold uppercase tracking-[0.08em]";
-const pill = "flex h-[1.875rem] items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 text-xs shadow-[0_3px_8px_rgba(0,0,0,0.16)]";
+const label = labelCls;
+const pill = "flex h-[1.875rem] items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 text-note shadow-raised";
 const color = (l: League) => `var(--league-${l})`;
 /** Dotted white trail that zig-zags down the mountain: one bend per athlete row. */
 const TRAIL: CSSProperties = {
@@ -92,7 +93,7 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
 
       {/* League scale on the right edge, with a dot on your league. */}
       <div className="pointer-events-none sticky top-[45%] z-10 h-0" aria-hidden>
-        <div className="absolute right-2 top-0 flex w-3.5 flex-col gap-0.5 rounded-full bg-white p-[3px] shadow-[0_3px_8px_rgba(0,0,0,0.2)]">
+        <div className="absolute right-2 top-0 flex w-3.5 flex-col gap-0.5 rounded-full bg-white p-[3px] shadow-raised">
           {TOP_DOWN.map((l) => (
             <span key={l} className="relative h-6 rounded-full" style={{ background: color(l) }}>
               {myLeague === l && <span className="absolute left-1/2 top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ background: INK }} />}
@@ -117,30 +118,30 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
                 </svg>
               )}
               <div className="relative flex flex-col items-center gap-1.5 pt-4">
-                <Link to="/app/leagues/$league" params={{ league: l }} className={cn(pill, "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white")}>
+                <Link to="/app/leagues/$league" params={{ league: l }} className={cn(pill, "min-h-tap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white")}>
                   <span className="size-2.5 rounded-full" style={{ background: color(l) }} aria-hidden />
                   <span className="font-semibold uppercase tracking-[0.06em]" style={{ color: INK }}>{t.leagues[l]}</span>
                   <span className="text-muted-foreground">{leagueRange(l)}</span><ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
                 </Link>
-                {mine && target === l && <span className="rounded-full px-3 py-1 text-[0.6875rem] font-medium text-white" style={{ background: INK }}>▲ {LEAGUE_FLOOR[l] - mine.rating === 1 ? t.rank.missing1 : fmt(t.rank.missing, { n: Math.max(0, LEAGUE_FLOOR[l] - mine.rating) })}</span>}
+                {mine && target === l && <span className="rounded-full px-3 py-1 text-label font-medium text-white" style={{ background: INK }}>▲ {LEAGUE_FLOOR[l] - mine.rating === 1 ? t.rank.missing1 : fmt(t.rank.missing, { n: Math.max(0, LEAGUE_FLOOR[l] - mine.rating) })}</span>}
               </div>
               <div className="mt-3 pb-20" style={{ ...TRAIL, minHeight: ROW * 3 + 80 }}>
                 {rows.map((e, k) => e === null ? (
                   <Climber key="me" index={k} size={46} innerRef={meRef}
-                    avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-base font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
-                    <span className="flex h-10 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold uppercase text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}>{t.rank.you}</span>
+                    avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-body font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
+                    <span className="flex h-10 items-center whitespace-nowrap rounded-full px-4 text-body-sm font-semibold uppercase text-white shadow-floating" style={{ background: INK }}>{t.rank.you}</span>
                   </Climber>
                 ) : e.userId === me.userId ? (
                   <Climber key={e.userId} index={k} size={46} innerRef={meRef}
-                    avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-base font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
-                    <span className="flex h-10 min-w-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold text-white shadow-[0_6px_14px_rgba(0,0,0,0.28)]" style={{ background: INK }}><span className="shrink-0 uppercase">{t.rank.you}</span><span className="min-w-0 truncate">&nbsp;· {ordinal(e.rank, lang)} · {e.rating}</span></span>
+                    avatar={<span className="flex size-full items-center justify-center rounded-full border-2 border-white text-body font-semibold text-white shadow-[0_0_0_10px_rgba(255,255,255,0.3)]" style={{ background: INK }}>{initials(me.username)[0]}</span>}>
+                    <span className="flex h-10 min-w-0 items-center whitespace-nowrap rounded-full px-4 text-body-sm font-semibold text-white shadow-floating" style={{ background: INK }}><span className="shrink-0 uppercase">{t.rank.you}</span><span className="min-w-0 truncate">&nbsp;· {ordinal(e.rank, lang)} · {e.rating}</span></span>
                   </Climber>
                 ) : (
                   <Climber key={e.userId} index={k}
                     avatar={<>
-                      <span className="flex size-full items-center justify-center rounded-full border-2 bg-white text-[0.6875rem] font-semibold" style={{ color: INK, borderColor: followedIds?.has(e.userId) ? FOLLOW : MEDAL[e.rank - 1] ?? INK }}>{initials(e.username)}</span>
+                      <span className="flex size-full items-center justify-center rounded-full border-2 bg-white text-label font-semibold" style={{ color: INK, borderColor: followedIds?.has(e.userId) ? FOLLOW : MEDAL[e.rank - 1] ?? INK }}>{initials(e.username)}</span>
                       {followedIds?.has(e.userId) && <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full text-white" style={{ background: FOLLOW }} aria-hidden><Check className="size-3" strokeWidth={3} /></span>}
-                      {e.rank <= 3 && <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full text-[0.6875rem] font-bold leading-none text-black" style={{ background: MEDAL[e.rank - 1] }}>{e.rank}</span>}
+                      {e.rank <= 3 && <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full text-label font-bold leading-none text-black" style={{ background: MEDAL[e.rank - 1] }}>{e.rank}</span>}
                     </>}
                     tag={e === ahead ? <span className={cn(label, "absolute -top-3 left-2 z-10 rounded px-1 leading-4 text-white")} style={{ background: BLUE }}>{t.rank.toBeat}</span>
                       : e === behind ? <span className={cn(label, "absolute -top-3 left-2 z-10 rounded bg-black px-1 leading-4 text-white")}>{t.rank.chasing}</span> : undefined}>
@@ -159,22 +160,22 @@ export function RankingsMountain({ me, sport, all, mine, athleteLinks, still, am
 
       {/* Your card, floating just above the tab bar of the app layout (3.5rem + its bottom safe area + 1px border). */}
       <div className="sticky z-20 -mt-24 px-3 pb-3" style={{ bottom: "calc(3.5rem + max(env(safe-area-inset-bottom), 1rem) + 1px)" }}>
-        <div className="flex items-center gap-3 rounded-3xl bg-background p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.2)]">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 text-lg font-semibold text-white" style={{ background: INK, borderColor: myLeague ? color(myLeague) : "white" }} aria-hidden>{initials(me.username)[0]}</span>
+        <div className="flex items-center gap-3 rounded-card bg-background p-3.5 shadow-floating">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 text-card-title font-semibold text-white" style={{ background: INK, borderColor: myLeague ? color(myLeague) : "white" }} aria-hidden>{initials(me.username)[0]}</span>
           <div className="min-w-0 flex-1">
             {away ? <>
               <p className="truncate font-semibold">{fmt(t.rank.awayTitle, { city: away.city })}</p>
-              <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{t.rank.awaySub}</p>
+              <p className="line-clamp-2 text-body-sm text-muted-foreground">{t.rank.awaySub}</p>
             </> : mine ? <>
-              <p className="flex items-baseline gap-1.5"><span className="font-display text-[1.625rem] leading-none" style={{ color: INK }}>{ordinal(mine.rank, lang)}</span>{amongFollowed ? <span className="truncate text-[0.9375rem] font-semibold">{t.rank.amongFollowed}</span> : me.city && <span className="truncate text-[0.9375rem] font-semibold">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
-              <p className="truncate text-[0.8125rem] text-muted-foreground">{ahead ? fmt(pointsToPass(ahead.rating, mine.rating) === 1 ? t.rank.toPass1 : t.rank.toPass, { n: pointsToPass(ahead.rating, mine.rating), name: ahead.username }) : t.rank.first}</p>
+              <p className="flex items-baseline gap-1.5"><span className="font-display text-page-title leading-none" style={{ color: INK }}>{ordinal(mine.rank, lang)}</span>{amongFollowed ? <span className="truncate text-body font-semibold">{t.rank.amongFollowed}</span> : me.city && <span className="truncate text-body font-semibold">{fmt(t.rank.posIn, { city: me.city })}</span>}</p>
+              <p className="truncate text-body-sm text-muted-foreground">{ahead ? fmt(pointsToPass(ahead.rating, mine.rating) === 1 ? t.rank.toPass1 : t.rank.toPass, { n: pointsToPass(ahead.rating, mine.rating), name: ahead.username }) : t.rank.first}</p>
             </> : <>
               <p className="truncate font-semibold">{t.rank.notRankedTitle}</p>
-              <p className="line-clamp-2 text-[0.8125rem] text-muted-foreground">{me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : myLeague ? fmt(t.rank.notRankedWait, { league: t.leagues[myLeague] }) : t.rank.notRankedSub}</p>
+              <p className="line-clamp-2 text-body-sm text-muted-foreground">{me.hidden ? t.rank.hidden : me.raced ? t.rank.unrated : myLeague ? fmt(t.rank.notRankedWait, { league: t.leagues[myLeague] }) : t.rank.notRankedSub}</p>
             </>}
           </div>
-          {away ? <button type="button" onClick={away.onHome} aria-label={t.rank.awayBack} className="flex size-11 shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><Home className="size-5" aria-hidden /></button>
-            : myLeague && <button type="button" onClick={() => findMe(true)} aria-label={t.rank.findMe} className="flex size-11 shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><LocateFixed className="size-5" aria-hidden /></button>}
+          {away ? <button type="button" onClick={away.onHome} aria-label={t.rank.awayBack} className="flex size-tap shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><Home className="size-5" aria-hidden /></button>
+            : myLeague && <button type="button" onClick={() => findMe(true)} aria-label={t.rank.findMe} className="flex size-tap shrink-0 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: BLUE }}><LocateFixed className="size-5" aria-hidden /></button>}
         </div>
       </div>
     </div>

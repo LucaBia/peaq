@@ -59,7 +59,7 @@ function Confirm() {
       <Body><Title sub={t.auth.oauthFailedSub}>{t.auth.oauthFailed}</Title></Body>
       <BottomBar>
         <ButtonLink to="/signup" search={{}}>{t.auth.signup}</ButtonLink>
-        <Link to="/auth" search={{}} className="flex min-h-11 items-center justify-center text-sm font-medium text-muted-foreground hover:text-foreground">{t.auth.login}</Link>
+        <Link to="/auth" search={{}} className="flex min-h-tap items-center justify-center text-body-sm font-medium text-muted-foreground hover:text-foreground">{t.auth.login}</Link>
       </BottomBar>
     </AuthScreen>
   );
@@ -68,7 +68,7 @@ function Confirm() {
       <Body><Title sub={t.auth.linkExpiredSub}>{t.auth.linkExpired}</Title></Body>
       <BottomBar>
         <ButtonLink to="/auth">{t.auth.login}</ButtonLink>
-        <Link to="/verify-email" search={{}} className="flex min-h-11 items-center justify-center text-sm font-medium text-muted-foreground hover:text-foreground">{t.auth.resend}</Link>
+        <Link to="/verify-email" search={{}} className="flex min-h-tap items-center justify-center text-body-sm font-medium text-muted-foreground hover:text-foreground">{t.auth.resend}</Link>
       </BottomBar>
     </AuthScreen>
   );

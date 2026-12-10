@@ -80,7 +80,7 @@ describe("identità · pagina del club", () => {
     const pillole = ["WhatsApp", "Instagram", "Sito web"].map((n) => screen.getByRole("link", { name: n }));
     expect(pillole[2]!.getAttribute("href")).toBe("https://www.whyrun.it");
     expect(pillole[2]!.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(pillole[2]!.className).toContain("min-h-11");
+    expect(pillole[2]!.className).toContain("min-h-tap");
   });
   it("senza copertina, descrizione e sito (o prima dello script 52) la pagina è quella di oggi", async () => {
     quandoRpc("club_detail", schedaVecchia());

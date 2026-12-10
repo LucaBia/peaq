@@ -58,7 +58,7 @@ function Login() {
             <Field id="pw" label={t.auth.password} error={pwErr}>
               <PasswordInput id="pw" autoComplete="current-password" value={pw} invalid={!!pwErr} onChange={(e) => setPw(e.target.value)} />
             </Field>
-            <div className="-mt-1 flex justify-end"><Link to="/forgot-password" className="inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.auth.forgot}</Link></div>
+            <div className="-mt-1 flex justify-end"><Link to="/forgot-password" className="inline-flex min-h-tap items-center text-body font-medium text-primary underline-offset-4 hover:underline">{t.auth.forgot}</Link></div>
             {err && (
               <Notice tone="error">
                 {err.msg}
@@ -70,7 +70,7 @@ function Login() {
           </div>
         </Body>
         <BottomBar>
-          <p className="pb-1 text-center text-[0.9375rem] text-muted-foreground">{t.auth.noAccount} <Link to="/signup" search={{}} className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline">{t.auth.signup}</Link></p>
+          <p className="pb-1 text-center text-body text-muted-foreground">{t.auth.noAccount} <Link to="/signup" search={{}} className="inline-flex min-h-tap items-center font-medium text-primary underline-offset-4 hover:underline">{t.auth.signup}</Link></p>
         </BottomBar>
       </form>
     </AuthScreen>

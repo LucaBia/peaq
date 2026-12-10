@@ -1,8 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
-import { AppFrame, LangSwitch, Notice, PrimaryButton, Progress, TopBar } from "@/components/app/ui";
+import { AppFrame, LangSwitch, Notice, PrimaryButton, Progress, TopBar, Loading } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { takeNext } from "@/lib/app/auth";
 import { useAppLang, appDict } from "@/lib/app/i18n";
@@ -97,7 +96,7 @@ function Onboarding() {
   if (q.isError) return (
     <AppFrame><div className="flex flex-1 flex-col justify-center gap-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div></AppFrame>
   );
-  if (!ctx || step === null) return <AppFrame><div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /><span className="sr-only">{t.common.loading}</span></div></AppFrame>;
+  if (!ctx || step === null) return <AppFrame><Loading page /></AppFrame>;
 
   const showBack = step > 1 && step <= FORM_STEPS;
   return (

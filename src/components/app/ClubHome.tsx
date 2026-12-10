@@ -12,14 +12,14 @@ export type ClubSearch = { tab?: ClubTab; sport?: RankSport };
 export function ClubSkeleton() {
   const { t } = useAppLang();
   return (
-    <div role="status" className="flex flex-1 flex-col px-4 pb-8">
+    <div role="status" className="flex flex-1 flex-col px-page pb-8">
       <span className="sr-only">{t.common.loading}</span>
-      <div className="pt-safe pb-2"><div className="ml-2 h-11 w-28 animate-pulse rounded-full bg-muted/60" /></div>
+      <div className="pt-safe pb-2"><div className="ml-2 h-tap w-28 animate-pulse rounded-full bg-muted/60" /></div>
       <div className="space-y-3">
-        <div className="h-60 animate-pulse rounded-3xl bg-muted/60" />
-        <div className="h-12 animate-pulse rounded-full bg-muted/60" />
-        <div className="h-28 animate-pulse rounded-3xl bg-muted/60" />
-        <div className="h-28 animate-pulse rounded-3xl bg-muted/60" />
+        <div className="h-60 animate-pulse rounded-card bg-muted/60" />
+        <div className="h-button animate-pulse rounded-full bg-muted/60" />
+        <div className="h-28 animate-pulse rounded-card bg-muted/60" />
+        <div className="h-28 animate-pulse rounded-card bg-muted/60" />
       </div>
     </div>
   );

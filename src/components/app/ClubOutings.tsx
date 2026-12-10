@@ -22,14 +22,14 @@ import { BackHeader, BottomBar, Field, Loading, Notice, PrimaryButton, Segmented
  */
 export const clubTint = (hex: string) => ({ background: `color-mix(in srgb, ${hex} 4%, white)` });
 const tint = clubTint;
-const pill = "flex h-11 min-w-24 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const pill = "flex h-tap min-w-24 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-body font-semibold disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** How many people «Chi viene?» lists before «+N». */
 const WHO_MAX = 8;
 /** The bib number on a small tile in the colour of the league (black text on the light leagues, white on Cresta and PEAQ); the initials without a bib. */
 function BibChip({ p, label }: { p: RacePerson; label: string }) {
   return (
-    <span className={cn("flex h-7 min-w-9 shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-semibold tabular-nums", !p.league && "bg-muted")}
+    <span className={cn("flex h-7 min-w-9 shrink-0 items-center justify-center rounded-mark px-1.5 text-note font-semibold tabular-nums", !p.league && "bg-muted")}
       style={p.league ? { background: leagueColorVar(p.league), color: leagueInk(p.league) } : undefined}>
       {p.bib != null ? <><span className="sr-only">{fmt(label, { n: p.bib })}</span><span aria-hidden>{p.bib}</span></> : <span aria-hidden>{initials(p.username)}</span>}
     </span>
@@ -53,12 +53,12 @@ export function NextRaceCard({ race, color, who, athleteLinks = true }: { race: 
   const look = list && meIn ? "outline" : meIn || list?.signupOpen ? "full" : "plain";
   const more = list ? list.people.length - WHO_MAX : 0;
   return (
-    <section className="rounded-3xl p-4 pl-5" style={tint(hex)}>
+    <section className="rounded-card p-4 pl-5" style={tint(hex)}>
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className={clubLabel} style={{ color: hex }}>{to.nextRace}</p>
-          <h3 className="mt-0.5 truncate text-lg font-medium">{race.title}</h3>
-          <p className="truncate text-[0.8125rem] text-muted-foreground">{[outingDay(race.startsAt, lang), race.members === 1 ? to.nextRace1 : fmt(to.nextRaceN, { n: race.members })].join(" · ")}</p>
+          <h3 className="mt-0.5 truncate text-card-title font-medium">{race.title}</h3>
+          <p className="truncate text-body-sm text-muted-foreground">{[outingDay(race.startsAt, lang), race.members === 1 ? to.nextRace1 : fmt(to.nextRaceN, { n: race.members })].join(" · ")}</p>
         </div>
         <Link to="/app/events/$eventId" params={{ eventId: race.eventId }} className={cn(pill, look === "full" ? "text-white" : "border-[1.5px] bg-background")}
           style={look === "full" ? { background: hex } : look === "outline" ? { borderColor: hex, color: hex } : undefined}
@@ -70,14 +70,14 @@ export function NextRaceCard({ race, color, who, athleteLinks = true }: { race: 
           <ul className="flex flex-wrap gap-x-4">
             {list.people.slice(0, WHO_MAX).map((p) => (
               <li key={p.userId} className="min-w-0">
-                <AthleteLink id={p.userId} on={athleteLinks && !p.isMe} className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                  <BibChip p={p} label={to.whoBib} /><span className="truncate text-[0.9375rem] font-medium">{p.isMe ? `${p.username} (${to.you})` : p.username}</span>
+                <AthleteLink id={p.userId} on={athleteLinks && !p.isMe} className="flex min-h-tap min-w-0 items-center gap-2 rounded-box focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  <BibChip p={p} label={to.whoBib} /><span className="truncate text-body font-medium">{p.isMe ? `${p.username} (${to.you})` : p.username}</span>
                 </AthleteLink>
               </li>
             ))}
-            {more > 0 && <li className="flex min-h-11 items-center text-[0.9375rem] text-muted-foreground tabular-nums">{fmt(to.whoMore, { n: more })}</li>}
+            {more > 0 && <li className="flex min-h-tap items-center text-body text-muted-foreground tabular-nums">{fmt(to.whoMore, { n: more })}</li>}
           </ul>
-          {list.people.length < list.members && <p className="text-xs text-muted-foreground">{to.whoHidden}</p>}
+          {list.people.length < list.members && <p className="text-note text-muted-foreground">{to.whoHidden}</p>}
         </div>
       )}
     </section>
@@ -102,11 +102,11 @@ export function OutingCards({ clubId, color, outings, manages, onGoing, noNew }:
     setBusy(o.id); setError(null);
     onGoing(o, !o.meGoing).catch((e) => setError(outingError(e))).finally(() => setBusy(null));
   };
-  const newLink = <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} aria-label={to.newOuting} className="-my-2 -mr-2 flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2 text-[0.9375rem] font-semibold focus-visible:outline-2 focus-visible:outline-ring" style={{ color: hex }}>{to.newShort}<ChevronRight className="size-4" aria-hidden /></Link>;
+  const newLink = <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} aria-label={to.newOuting} className="-my-2 -mr-2 flex min-h-tap shrink-0 items-center gap-0.5 rounded-full px-2 text-body font-semibold focus-visible:outline-2 focus-visible:outline-ring" style={{ color: hex }}>{to.newShort}<ChevronRight className="size-4" aria-hidden /></Link>;
   if (outings.length === 0) return manages ? (
-    <section className="rounded-3xl p-4 pl-5" style={tint(hex)}>
+    <section className="rounded-card p-4 pl-5" style={tint(hex)}>
       <div className="flex items-start gap-3"><p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{to.none}</p>{newLink}</div>
-      <p className="mt-1 text-[0.8125rem] text-muted-foreground">{to.noneSub}</p>
+      <p className="mt-1 text-body-sm text-muted-foreground">{to.noneSub}</p>
     </section>
   ) : null;
   return (
@@ -115,17 +115,17 @@ export function OutingCards({ clubId, color, outings, manages, onGoing, noNew }:
       {outings.map((o, i) => {
         const off = o.status === "cancelled", started = Date.parse(o.startsAt) <= Date.now();
         return (
-          <section key={o.id} className="rounded-3xl p-4 pl-5" style={tint(hex)}>
+          <section key={o.id} className="rounded-card p-4 pl-5" style={tint(hex)}>
             <div className="flex items-start gap-3">
               <p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{i === 0 ? to.next : to.later}</p>
               {i === 0 && manages && !noNew && newLink}
             </div>
             <div className="mt-0.5 flex items-center gap-3">
-              <Link to="/app/clubs/$clubId/outings/$outingId" params={{ clubId, outingId: o.id }} className="block min-w-0 flex-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                <h3 className={cn("truncate text-lg font-medium", off && "text-muted-foreground line-through")}>{o.title}</h3>
-                <p className="truncate text-[0.8125rem] text-muted-foreground">{[outingWhen(o.startsAt, lang), o.meetingPoint].filter(Boolean).join(" · ")}</p>
+              <Link to="/app/clubs/$clubId/outings/$outingId" params={{ clubId, outingId: o.id }} className="block min-w-0 flex-1 rounded-box focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <h3 className={cn("truncate text-card-title font-medium", off && "text-muted-foreground line-through")}>{o.title}</h3>
+                <p className="truncate text-body-sm text-muted-foreground">{[outingWhen(o.startsAt, lang), o.meetingPoint].filter(Boolean).join(" · ")}</p>
               </Link>
-              {off ? <span className="shrink-0 rounded-full bg-background px-3 py-1 text-xs font-medium">{to.cancelledTag}</span>
+              {off ? <span className="shrink-0 rounded-full bg-background px-3 py-1 text-note font-medium">{to.cancelledTag}</span>
                 : !started && (
                   <button type="button" disabled={!!busy} onClick={() => toggle(o)} aria-pressed={o.meGoing} aria-label={`${o.meGoing ? to.youreIn : to.imIn}: ${o.title}`}
                     className={cn(pill, o.meGoing ? "border-[1.5px] bg-background" : "text-white")} style={o.meGoing ? { borderColor: hex, color: hex } : { background: hex }}>
@@ -153,36 +153,36 @@ export function ClubEventsTab({ clubId, color, events, manages, onGoing }: {
   const to = t.outing;
   const hex = clubHex(color);
   if (events === undefined) return <Loading className="py-10" />;
-  if (events === null) return <section className={cn(clubCard, "p-5")}><h3 className="text-lg font-semibold">{to.evUnavailable}</h3><p className="mt-1 text-sm text-muted-foreground">{to.evUnavailableSub}</p></section>;
+  if (events === null) return <section className={cn(clubCard, "p-5")}><h3 className="text-card-title font-semibold">{to.evUnavailable}</h3><p className="mt-1 text-body-sm text-muted-foreground">{to.evUnavailableSub}</p></section>;
   const member = events.member;
-  const tag = <span className="shrink-0 rounded-full bg-background px-3 py-1 text-xs font-medium">{to.cancelledTag}</span>;
+  const tag = <span className="shrink-0 rounded-full bg-background px-3 py-1 text-note font-medium">{to.cancelledTag}</span>;
   const routeLink = (e: ClubEvent) => {
     const tour = komootTour(e.routeUrl);
-    return tour ? <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" aria-label={`${to.openRoute}: ${e.title}`} className="mt-1 flex min-h-11 w-fit items-center gap-1 rounded-xl text-[0.9375rem] font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.openRoute}<ChevronRight className="size-4" aria-hidden /></a> : null;
+    return tour ? <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" aria-label={`${to.openRoute}: ${e.title}`} className="mt-1 flex min-h-tap w-fit items-center gap-1 rounded-box text-body font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.openRoute}<ChevronRight className="size-4" aria-hidden /></a> : null;
   };
   return (
     <>
-      <div className="flex min-h-11 items-center gap-3 px-2">
+      <div className="flex min-h-tap items-center gap-3 px-2">
         <p className={cn(clubLabel, "flex-1 text-muted-foreground")}>{to.evUpcoming}</p>
-        {manages && <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-full border-[1.5px] px-4 text-[0.9375rem] font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.newOuting}<ChevronRight className="size-4" aria-hidden /></Link>}
+        {manages && <Link to="/app/clubs/$clubId/outings/new" params={{ clubId }} className="flex min-h-tap shrink-0 items-center gap-0.5 rounded-full border-[1.5px] px-4 text-body font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.newOuting}<ChevronRight className="size-4" aria-hidden /></Link>}
       </div>
       {events.upcoming.length === 0 ? (
         <section className={cn(clubCard, "p-5")}>
-          <h3 className="text-lg font-semibold">{to.none}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{manages ? to.noneSub : member ? to.evNoneMember : to.evNoneVisitor}</p>
+          <h3 className="text-card-title font-semibold">{to.none}</h3>
+          <p className="mt-1 text-body-sm text-muted-foreground">{manages ? to.noneSub : member ? to.evNoneMember : to.evNoneVisitor}</p>
         </section>
       ) : member && onGoing ? <OutingCards clubId={clubId} color={color} outings={events.upcoming.map(eventAsOuting)} manages={manages} onGoing={onGoing} noNew /> : (
         <ul className="space-y-3">
           {events.upcoming.map((e) => {
             const off = e.status === "cancelled", started = Date.parse(e.startsAt) <= Date.now();
             return (
-              <li key={e.id} className="rounded-3xl p-4 pl-5" style={tint(hex)}>
+              <li key={e.id} className="rounded-card p-4 pl-5" style={tint(hex)}>
                 <div className="flex items-start gap-3"><p className={cn(clubLabel, "flex-1 pt-0.5")} style={{ color: hex }}>{to.evVisitorTag}</p>{off && tag}</div>
-                <h3 className={cn("mt-0.5 break-words text-lg font-medium", off && "text-muted-foreground line-through")}>{e.title}</h3>
-                <p className="text-[0.8125rem] text-muted-foreground">{[outingWhen(e.startsAt, lang), t.ev[e.sport]].join(" · ")}</p>
-                {e.details && <p className="mt-1 break-words text-[0.9375rem]">{e.details}</p>}
+                <h3 className={cn("mt-0.5 break-words text-card-title font-medium", off && "text-muted-foreground line-through")}>{e.title}</h3>
+                <p className="text-body-sm text-muted-foreground">{[outingWhen(e.startsAt, lang), t.ev[e.sport]].join(" · ")}</p>
+                {e.details && <p className="mt-1 break-words text-body">{e.details}</p>}
                 {routeLink(e)}
-                {!off && !started && <p className="mt-2 text-[0.8125rem] font-medium">{to.evJoinToTake}</p>}
+                {!off && !started && <p className="mt-2 text-body-sm font-medium">{to.evJoinToTake}</p>}
               </li>
             );
           })}
@@ -199,22 +199,22 @@ export function ClubEventsTab({ clubId, color, events, manages, onGoing }: {
                 <>
                   <span className="min-w-0 flex-1">
                     <span className={cn("block truncate font-medium", off && "text-muted-foreground line-through")}>{e.title}</span>
-                    <span className="block truncate text-[0.8125rem] text-muted-foreground">{[outingWhen(e.startsAt, lang), member ? e.meetingPoint : t.ev[e.sport], member ? null : e.details].filter(Boolean).join(" · ")}</span>
+                    <span className="block truncate text-body-sm text-muted-foreground">{[outingWhen(e.startsAt, lang), member ? e.meetingPoint : t.ev[e.sport], member ? null : e.details].filter(Boolean).join(" · ")}</span>
                   </span>
-                  {off && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-medium">{to.cancelledTag}</span>}
+                  {off && <span className="shrink-0 rounded-full bg-muted px-3 py-1 text-note font-medium">{to.cancelledTag}</span>}
                 </>
               );
               return (
                 <li key={e.id}>
-                  {member ? <Link to="/app/clubs/$clubId/outings/$outingId" params={{ clubId, outingId: e.id }} className="flex min-h-14 items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{body}<ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link>
-                    : <div className="flex min-h-14 items-center gap-3 py-2">{body}</div>}
+                  {member ? <Link to="/app/clubs/$clubId/outings/$outingId" params={{ clubId, outingId: e.id }} className="flex min-h-row items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{body}<ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden /></Link>
+                    : <div className="flex min-h-row items-center gap-3 py-2">{body}</div>}
                 </li>
               );
             })}
           </ul>
         </>
       )}
-      <p className="px-2 text-[0.8125rem] text-muted-foreground">{member ? to.note : to.evVisitorNote}</p>
+      <p className="px-2 text-body-sm text-muted-foreground">{member ? to.note : to.evVisitorNote}</p>
     </>
   );
 }
@@ -238,7 +238,7 @@ export function OutingForm({ clubId, clubSport, initial, editing, busy, error, o
     <>
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">
         <BackHeader title={editing ? to.editTitle : to.newTitle} {...(back ? { to: back } : { onBack: () => window.history.back() })} />
-        <div className="space-y-2.5 px-4 pb-6 pt-1">
+        <div className="space-y-4 px-page pb-6 pt-1">
           <Field id="outing-title" label={to.what}><TextInput id="outing-title" value={v.title} maxLength={OUTING_TITLE_MAX} placeholder={to.whatPh} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field id="outing-when" label={to.when} error={need === "past" || need === "far" ? to.need[need] : null}>
             <TextInput id="outing-when" type="datetime-local" value={v.when} invalid={need === "past" || need === "far"} onChange={(e) => set({ when: e.target.value })} />
@@ -251,7 +251,7 @@ export function OutingForm({ clubId, clubSport, initial, editing, busy, error, o
           <Field id="outing-route" label={to.route} error={routeBad ? to.need.route : null}>
             <TextInput id="outing-route" value={v.route} inputMode="url" invalid={routeBad} placeholder={to.routePh} onChange={(e) => set({ route: e.target.value })} />
           </Field>
-          <p className="px-3 pt-1 text-[0.8125rem] text-muted-foreground">{to.note}</p>
+          <p className="px-3 pt-1 text-body-sm text-muted-foreground">{to.note}</p>
           {error && <Notice tone="error">{to.err[error]}</Notice>}
         </div>
       </main>
@@ -286,42 +286,42 @@ export function OutingScreen({ outing, meId, athleteLinks = true, onGoing, onCan
       <main className="flex flex-1 flex-col animate-in fade-in duration-300">
         <div className="flex items-center pr-4">
           <div className="min-w-0 flex-1"><BackHeader title={outing.title} to={`/app/clubs/${outing.clubId}`} /></div>
-          {outing.canManage && <button type="button" onClick={() => { setError(null); setSheet("options"); }} aria-label={to.options} className="mt-[env(safe-area-inset-top)] flex size-11 shrink-0 items-center justify-center rounded-full border-[1.5px] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>}
+          {outing.canManage && <button type="button" onClick={() => { setError(null); setSheet("options"); }} aria-label={to.options} className="mt-[env(safe-area-inset-top)] flex size-tap shrink-0 items-center justify-center rounded-full border-[1.5px] hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"><MoreHorizontal className="size-5" aria-hidden /></button>}
         </div>
-        <div className="space-y-3 px-4 pb-8">
+        <div className="space-y-4 px-page pb-8">
           <div className="px-2">
-            <p className="text-[0.9375rem] text-muted-foreground">{[outingWhen(outing.startsAt, lang), outing.meetingPoint].join(" · ")}</p>
-            {outing.details && <p className="mt-0.5 text-[0.9375rem]">{outing.details}</p>}
-            <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{[outing.clubName, outing.clubSport === "both" ? t.ev[outing.sport] : null, outing.createdBy ? fmt(to.by, { name: outing.createdBy }) : null].filter(Boolean).join(" · ")}</p>
+            <p className="text-body text-muted-foreground">{[outingWhen(outing.startsAt, lang), outing.meetingPoint].join(" · ")}</p>
+            {outing.details && <p className="mt-0.5 text-body">{outing.details}</p>}
+            <p className="mt-0.5 text-body-sm text-muted-foreground">{[outing.clubName, outing.clubSport === "both" ? t.ev[outing.sport] : null, outing.createdBy ? fmt(to.by, { name: outing.createdBy }) : null].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 px-2">
-            <span className="rounded-full bg-foreground px-3 py-1.5 text-[0.8125rem] font-semibold text-background tabular-nums">{fmt(to.going, { n: outing.going })}</span>
-            {off && <span className="rounded-full bg-muted px-3 py-1.5 text-[0.8125rem] font-medium">{to.cancelledTag}</span>}
+            <span className="rounded-full bg-foreground px-3 py-1.5 text-body-sm font-semibold text-background tabular-nums">{fmt(to.going, { n: outing.going })}</span>
+            {off && <span className="rounded-full bg-muted px-3 py-1.5 text-body-sm font-medium">{to.cancelledTag}</span>}
           </div>
-          {tour && outing.routeUrl && <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-between rounded-3xl border-[1.5px] px-5 text-[0.9375rem] font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.openRoute}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></a>}
+          {tour && outing.routeUrl && <a href={komootTourUrl(tour)} target="_blank" rel="noopener noreferrer" className="flex min-h-button items-center justify-between rounded-card border-[1.5px] px-5 text-body font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{to.openRoute}<ChevronRight className="size-5 text-muted-foreground" aria-hidden /></a>}
           {off ? <Notice>{to.cancelled}</Notice> : !outing.open && <Notice>{to.over}</Notice>}
           {error && !sheet && <Notice tone="error">{to.err[error]}</Notice>}
           <h2 className={cn(clubLabel, "px-2 pt-1 text-muted-foreground")}>{to.whoIs}</h2>
-          {outing.participants.length === 0 ? <p className="px-2 text-[0.9375rem] text-muted-foreground">{hidden > 0 ? (hidden === 1 ? to.hidden1 : fmt(to.hiddenN, { n: hidden })) : to.nobody}</p> : (
-            <ul className="divide-y rounded-3xl border-[1.5px] px-4">
+          {outing.participants.length === 0 ? <p className="px-2 text-body text-muted-foreground">{hidden > 0 ? (hidden === 1 ? to.hidden1 : fmt(to.hiddenN, { n: hidden })) : to.nobody}</p> : (
+            <ul className="divide-y rounded-card border-[1.5px] px-4">
               {outing.participants.map((p) => (
                 <li key={p.userId}>
-                  <AthleteLink id={p.userId} on={athleteLinks && p.userId !== meId} className="flex min-h-[3.75rem] items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                    <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold" style={p.league ? { borderColor: `var(--league-${p.league})` } : undefined}>{initials(p.username)}</span>
+                  <AthleteLink id={p.userId} on={athleteLinks && p.userId !== meId} className="flex min-h-row items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                    <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 text-body-sm font-semibold" style={p.league ? { borderColor: `var(--league-${p.league})` } : undefined}>{initials(p.username)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{p.userId === meId ? `${p.username} (${to.you})` : p.username}</span>
                       {/* League and rating in the league's colour (Figma G15). */}
-                      {p.league ? <span className="block text-[0.8125rem]" style={{ color: LEAGUE_TEXT[p.league] }}>{[t.leagues[p.league], p.rating].filter((x) => x != null).join(" · ")}</span>
-                        : <span className="block text-[0.8125rem] text-muted-foreground">{t.club.noRating}</span>}
+                      {p.league ? <span className="block text-body-sm" style={{ color: LEAGUE_TEXT[p.league] }}>{[t.leagues[p.league], p.rating].filter((x) => x != null).join(" · ")}</span>
+                        : <span className="block text-body-sm text-muted-foreground">{t.club.noRating}</span>}
                     </span>
-                    {p.role !== "member" && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-medium">{t.club.roles[p.role]}</span>}
+                    {p.role !== "member" && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-label font-medium">{t.club.roles[p.role]}</span>}
                   </AthleteLink>
                 </li>
               ))}
             </ul>
           )}
-          {outing.participants.length > 0 && hidden > 0 && <p className="px-2 text-[0.8125rem] text-muted-foreground">{hidden === 1 ? to.hidden1 : fmt(to.hiddenN, { n: hidden })}</p>}
-          <p className="px-2 text-[0.8125rem] text-muted-foreground">{to.note}</p>
+          {outing.participants.length > 0 && hidden > 0 && <p className="px-2 text-body-sm text-muted-foreground">{hidden === 1 ? to.hidden1 : fmt(to.hiddenN, { n: hidden })}</p>}
+          <p className="px-2 text-body-sm text-muted-foreground">{to.note}</p>
         </div>
       </main>
       {outing.open && (
@@ -332,16 +332,16 @@ export function OutingScreen({ outing, meId, athleteLinks = true, onGoing, onCan
       )}
 
       <Sheet open={sheet === "options"} onOpenChange={(o) => !o && setSheet(null)} title={to.options}>
-        <div className="px-6 pb-4">
+        <div className="px-sheet pb-4">
           <div className="divide-y">
-            <Link to="/app/clubs/$clubId/outings/$outingId/edit" params={{ clubId: outing.clubId, outingId: outing.id }} className="flex min-h-14 w-full items-center text-[1.0625rem] focus-visible:outline-2 focus-visible:outline-ring">{to.edit}</Link>
-            <button type="button" className="flex min-h-14 w-full items-center text-left text-[1.0625rem] text-destructive focus-visible:outline-2 focus-visible:outline-ring" onClick={() => setSheet("cancel")}>{to.cancel}</button>
+            <Link to="/app/clubs/$clubId/outings/$outingId/edit" params={{ clubId: outing.clubId, outingId: outing.id }} className="flex min-h-row w-full items-center text-card-title focus-visible:outline-2 focus-visible:outline-ring">{to.edit}</Link>
+            <button type="button" className="flex min-h-row w-full items-center text-left text-card-title text-destructive focus-visible:outline-2 focus-visible:outline-ring" onClick={() => setSheet("cancel")}>{to.cancel}</button>
           </div>
           <PrimaryButton variant="outline" className="mt-3" onClick={() => setSheet(null)}>{t.club.cancel}</PrimaryButton>
         </div>
       </Sheet>
       <Sheet open={sheet === "cancel"} onOpenChange={(o) => !o && setSheet(null)} title={to.cancelTitle}>
-        <div className="space-y-3 px-6 pb-4">
+        <div className="space-y-3 px-sheet pb-4">
           <p className="pb-2 text-muted-foreground">{to.cancelBody}</p>
           {error && <Notice tone="error">{to.err[error]}</Notice>}
           <PrimaryButton className="bg-destructive text-white" loading={busy === "cancel"} onClick={() => run("cancel", onCancel)}>{to.cancelYes}</PrimaryButton>

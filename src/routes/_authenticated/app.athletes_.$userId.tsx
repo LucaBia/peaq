@@ -1,8 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { AthleteScreen } from "@/components/app/AthleteProfile";
-import { ButtonLink, Notice } from "@/components/app/ui";
+import { ButtonLink, Notice, Loading } from "@/components/app/ui";
 import { athleteService } from "@/lib/app/athlete";
 import { appDict, useAppLang } from "@/lib/app/i18n";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
@@ -35,7 +34,7 @@ function Page() {
     onSettled: () => qc.invalidateQueries({ queryKey: ["social"] }),
   });
 
-  if (athlete.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
+  if (athlete.isLoading) return <Loading page />;
   if (!athlete.data) return (
     <div className="space-y-4 p-6 pt-10">
       <Notice tone={athlete.isError ? "error" : "muted"}>{athlete.isError ? t.common.networkError : t.soc.notFound}</Notice>

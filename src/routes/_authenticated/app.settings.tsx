@@ -1,9 +1,8 @@
 import { membershipService } from "@/lib/app/membership";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { SettingsScreen } from "@/components/app/Settings";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { Notice, PrimaryButton, Loading } from "@/components/app/ui";
 import { currentUserIsAdmin } from "@/lib/admin/api";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
@@ -28,7 +27,7 @@ function Page() {
   async function logout() {
     await qc.cancelQueries(); qc.clear(); await authService.signOut(); nav({ to: "/welcome", replace: true });
   }
-  if (q.isLoading) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
+  if (q.isLoading) return <Loading page />;
   // Not read: an error, not settings that say "no bib, no documents". Logging out stays possible.
   if (!q.data) return (
     <div className="flex flex-1 flex-col justify-center gap-4 p-6">

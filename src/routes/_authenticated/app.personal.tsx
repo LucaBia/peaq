@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { PersonalScreen } from "@/components/app/Account";
-import { Notice, PrimaryButton } from "@/components/app/ui";
+import { Notice, PrimaryButton, Loading } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService, cityLockedUntil } from "@/lib/app/athlete";
 import { appDict, useAppLang } from "@/lib/app/i18n";
@@ -20,7 +19,7 @@ function Page() {
   const cityId = q.data?.profile?.city_id ?? null;
   const city = useQuery({ queryKey: ["city", cityId], queryFn: () => athleteService.city(cityId), enabled: !!cityId });
   const details = useQuery({ queryKey: ["details", user.id], queryFn: () => accountService.details() });
-  if (q.isLoading || details.isLoading || (!!cityId && city.isLoading)) return <div role="status" className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" aria-hidden /><span className="sr-only">{t.common.loading}</span></div>;
+  if (q.isLoading || details.isLoading || (!!cityId && city.isLoading)) return <Loading page />;
   const p = q.data?.profile, priv = q.data?.priv, d = details.data, c = city.data;
   // The form is built only from what was really read. With empty fields in place of a failed read, "Salva" would
   // write those empty fields over the name and the emergency contact that are stored.

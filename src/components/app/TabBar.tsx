@@ -20,10 +20,10 @@ export function TabBar({ path, clubsOpen = CLUBS_OPEN }: { path: string; clubsOp
   const labels: Record<AppTab, string> = { "/app": t.app.tabs.profile, "/app/events": t.app.tabs.events, "/app/rankings": t.app.tabs.rankings, "/app/club": t.app.tabs.clubs };
   const current = currentTab(path, clubsOpen);
   return (
-    <nav aria-label={t.app.tabsNav} className="pb-safe sticky bottom-0 z-30 flex rounded-t-[2rem] bg-background px-1 pt-3 shadow-[0_-2px_12px_rgb(0_0_0/0.12)]">
+    <nav aria-label={t.app.tabsNav} className="pb-safe sticky bottom-0 z-30 flex rounded-t-sheet bg-background px-1 pt-3 shadow-bar">
       {appTabs(clubsOpen).map((to) => (
         <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={to === current ? "true" : undefined}
-          className={cn("flex min-h-12 min-w-11 flex-auto flex-col items-center justify-center gap-[3px] whitespace-nowrap rounded-2xl text-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", to === current ? "font-normal text-foreground" : "text-muted-foreground")}>
+          className={cn("flex min-h-button min-w-tap flex-auto flex-col items-center justify-center gap-[3px] whitespace-nowrap rounded-box text-card-title focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", to === current ? "font-normal text-foreground" : "text-muted-foreground")}>
           {labels[to]}<span aria-hidden className={cn("h-1 w-5 rounded-full", to === current ? "bg-foreground" : "bg-transparent")} />
         </Link>
       ))}

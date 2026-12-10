@@ -47,7 +47,7 @@ function Forgot() {
         </Body>
         <BottomBar>
           <PrimaryButton type="submit" loading={loading}>{t.auth.forgotCta}</PrimaryButton>
-          <Link to="/auth" search={{}} className="flex min-h-11 items-center justify-center text-[0.9375rem] font-medium text-primary underline-offset-4 hover:underline">{t.auth.backToLogin}</Link>
+          <Link to="/auth" search={{}} className="flex min-h-tap items-center justify-center text-body font-medium text-primary underline-offset-4 hover:underline">{t.auth.backToLogin}</Link>
         </BottomBar>
       </form>
     </AuthScreen>

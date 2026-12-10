@@ -22,11 +22,11 @@ export function NotificationsStep() {
     <>
       <Body>
         <Title bars>{t.ob.notif.title}</Title>
-        <p className="text-lg">{t.ob.notif.sub}</p>
-        <ul className="mt-2 space-y-1.5 text-lg">
+        <p className="text-card-title">{t.ob.notif.sub}</p>
+        <ul className="mt-2 space-y-1.5 text-card-title">
           {t.ob.notif.items.map((x) => <li key={x} className="flex gap-3"><span className="mt-3 size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden />{x}</li>)}
         </ul>
-        <p className="mt-6 text-sm text-muted-foreground">{t.ob.notif.note}</p>
+        <p className="mt-6 text-body-sm text-muted-foreground">{t.ob.notif.note}</p>
         {err && <div className="mt-6"><Notice tone="error">{t.common.networkError}</Notice></div>}
       </Body>
       <BottomBar>

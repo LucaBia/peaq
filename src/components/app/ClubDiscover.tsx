@@ -8,7 +8,7 @@ import { CLUB_SEARCH_MIN, cleanClubSearch, clubError, clubHex, clubsService, typ
 import { fmt, useAppLang } from "@/lib/app/i18n";
 import { cn } from "@/lib/utils";
 import { clubCard, clubGradient, clubLabel, Crest, membersText, Peaks } from "./Clubs";
-import { ButtonLink, Notice, PrimaryButton, Segmented } from "./ui";
+import { ButtonLink, Notice, PrimaryButton, Segmented, iconBtnCls, TabHeader, pageHeadCls, pageTitleCls, Tag } from "./ui";
 
 /** The longest text the search sends: the longest name of a club. */
 const SEARCH_MAX = 40;
@@ -27,7 +27,7 @@ function CardSkeletons({ label }: { label: string }) {
           <div className="space-y-2.5 p-4">
             <div className="h-5 w-2/3 animate-pulse rounded-full bg-muted" />
             <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-muted" />
-            <div className="ml-auto h-11 w-28 animate-pulse rounded-full bg-muted" />
+            <div className="ml-auto h-tap w-28 animate-pulse rounded-full bg-muted" />
           </div>
         </div>
       ))}
@@ -51,15 +51,15 @@ function ClubSearch({ value, onChange, short }: { value: string; onChange: (v: s
           <input id={SEARCH_ID} role="searchbox" value={value} onChange={(e) => onChange(e.target.value)} placeholder={t.club.searchPh} aria-label={t.club.searchPh}
             aria-describedby={short ? `${SEARCH_ID}-hint` : undefined} maxLength={SEARCH_MAX} enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
             onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-            className="h-12 w-full rounded-xl bg-muted pl-12 pr-4 text-base outline-none focus:ring-2 focus:ring-ring" />
+            className="h-button w-full rounded-box bg-muted pl-12 pr-4 text-body outline-none focus:ring-2 focus:ring-ring" />
         </div>
         {searching && (
           // The press must not take the focus from the field first: the button would disappear before the click.
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(""); (document.getElementById(SEARCH_ID) as HTMLInputElement | null)?.blur(); setFocus(false); }}
-            className="min-h-11 shrink-0 rounded-full px-2 text-base font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.common.cancel}</button>
+            className="min-h-tap shrink-0 rounded-full px-2 text-body font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.common.cancel}</button>
         )}
       </div>
-      {short && <p id={`${SEARCH_ID}-hint`} className="mt-2 px-1 text-[0.8125rem] text-muted-foreground">{t.club.searchMin}</p>}
+      {short && <p id={`${SEARCH_ID}-hint`} className="mt-2 px-1 text-body-sm text-muted-foreground">{t.club.searchMin}</p>}
     </div>
   );
 }
@@ -83,31 +83,31 @@ function ClubCard({ club, sport, showCity, mine, busyId, onJoin, index }: {
       <div className="relative aspect-[5/2] overflow-hidden" style={club.coverPath ? undefined : clubGradient(club.color)}>
         {club.coverPath ? <img src={clubCoverUrl(club.coverPath)} alt={fmt(tc.coverAlt, { name: club.name })} loading="lazy" className="size-full bg-muted object-cover" draggable={false} /> : <Peaks className="h-16" />}
       </div>
-      <div className="px-4 pb-4">
+      <div className="px-page pb-4">
         <div className="flex items-start justify-between gap-3">
-          <Crest name={club.name} color={club.color} clubId={club.id} className="relative -mt-7 size-14 text-lg ring-4 ring-background" />
+          <Crest name={club.name} color={club.color} clubId={club.id} className="relative -mt-7 size-14 text-card-title ring-4 ring-background" />
           {club.rank != null && (
             <p className="pt-2 text-right">
-              <span className="block text-xl font-semibold leading-none tabular-nums">#{club.rank}</span>
-              <span className="block text-xs text-muted-foreground">{showCity && club.city ? fmt(tc.inCity, { city: club.city }) : tc.inRanking}</span>
+              <span className="block text-lead font-semibold leading-none tabular-nums">#{club.rank}</span>
+              <span className="block text-note text-muted-foreground">{showCity && club.city ? fmt(tc.inCity, { city: club.city }) : tc.inRanking}</span>
             </p>
           )}
         </div>
-        <h3 className="mt-2 break-words text-xl font-medium leading-tight">
+        <h3 className="mt-2 break-words text-lead font-medium leading-tight">
           <Link to="/app/clubs/$clubId" params={{ clubId: club.id }} search={{ sport, from: "discover" }}
-            className="outline-none after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring">{club.name}</Link>
+            className="outline-none after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring">{club.name}</Link>
         </h3>
-        <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{[membersText(t, club.members), tc.sportLabel[club.sport], showCity && club.city].filter(Boolean).join(" · ")}</p>
-        {club.description && <p className="mt-2 line-clamp-2 break-words text-[0.9375rem] leading-snug">{club.description}</p>}
+        <p className="mt-0.5 text-body-sm text-muted-foreground">{[membersText(t, club.members), tc.sportLabel[club.sport], showCity && club.city].filter(Boolean).join(" · ")}</p>
+        {club.description && <p className="mt-2 line-clamp-2 break-words text-body leading-snug">{club.description}</p>}
         {/* On a 320 px phone label and button fill the row («Su richiesta» + «Chiedi di entrare»): with bigger text they go on two rows instead of being cut. */}
-        <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          {club.mine ? <span className={cn(clubLabel, "whitespace-nowrap rounded-full bg-primary px-2.5 py-1 text-primary-foreground")}>{tc.yourClub}</span>
-            : <span className={cn(clubLabel, "whitespace-nowrap rounded-full bg-muted px-2.5 py-1")}>{tc.entry[club.entry]}</span>}
+        <div className="mt-3 flex min-h-tap flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          {club.mine ? <Tag tone="info" className="whitespace-nowrap">{tc.yourClub}</Tag>
+            : <Tag tone="soft" className="whitespace-nowrap">{tc.entry[club.entry]}</Tag>}
           {/* As in the city list: who is in no club joins or asks; «solo su invito» has no button, only its label. */}
-          {mine === null && (club.requested ? <span className="whitespace-nowrap text-sm font-medium text-muted-foreground">{tc.requestSent}</span>
+          {mine === null && (club.requested ? <span className="whitespace-nowrap text-body-sm font-medium text-muted-foreground">{tc.requestSent}</span>
             : club.entry !== "invite" && (
               <button type="button" disabled={busyId != null} onClick={() => onJoin(club)} aria-label={`${joinLabel}: ${club.name}`}
-                className="relative z-10 flex min-h-11 min-w-24 shrink-0 items-center justify-center rounded-full px-4 text-sm font-medium text-white transition-transform active:scale-[0.97] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="relative z-10 flex min-h-tap min-w-24 shrink-0 items-center justify-center rounded-full px-4 text-body-sm font-medium text-white transition-transform active:scale-[0.97] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 style={{ background: hex }}>
                 {busyId === club.id ? <Loader2 className="size-4 animate-spin" aria-hidden /> : joinLabel}
               </button>
@@ -150,30 +150,29 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <div className="pt-safe bg-background px-4 pb-3">
+      <div className={pageHeadCls}>
         {backTo ? (
-          <div className="flex h-11 items-center gap-1">
-            <Link to={backTo} aria-label={t.common.back} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"><ChevronLeft className="size-6" aria-hidden /></Link>
-            <h1 className="min-w-0 flex-1 truncate text-[1.75rem] font-medium tracking-tight">{tc.discoverTitle}</h1>
+          <div className="flex h-tap items-center gap-1">
+            <Link to={backTo} aria-label={t.common.back} className={`-ml-2 ${iconBtnCls}`}><ChevronLeft className="size-6" aria-hidden /></Link>
+            <h1 className={cn(pageTitleCls, "min-w-0 flex-1 truncate")}>{tc.discoverTitle}</h1>
           </div>
         ) : (
-          <div className="flex items-center gap-2 pl-2 pt-4">
-            <h1 className="flex-1 whitespace-nowrap text-[1.75rem] font-medium tracking-tight">{tc.discoverTitle}</h1>
-            {city && <span className="min-w-0 max-w-28 truncate rounded-full border px-3 py-1.5 text-base font-medium">{city}</span>}
-          </div>
+          <TabHeader title={tc.discoverTitle} titleClassName="whitespace-nowrap">
+            {city && <span className="min-w-0 max-w-28 truncate rounded-full border px-3 py-1.5 text-body font-medium">{city}</span>}
+          </TabHeader>
         )}
         <div className="mt-3"><Segmented label={t.rank.sport} value={sport} onChange={onSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
         {searchable && <ClubSearch value={query} onChange={onQuery} short={short} />}
       </div>
 
-      <div className="space-y-3 px-4 pb-8">
+      <div className="space-y-4 px-page pb-8">
         {error && <Notice tone="error">{tc.err[error]}</Notice>}
         {searching ? (
           !results ? (onResultsRetry ? failed(onResultsRetry) : <CardSkeletons label={tc.searchStatus} />)
           : results.length === 0 ? (
-            <div role="status" className="px-6 py-10 text-center">
-              <h2 className="text-lg font-medium">{tc.searchEmpty}</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{tc.searchEmptySub}</p>
+            <div role="status" className="px-sheet py-10 text-center">
+              <h2 className="text-card-title font-medium">{tc.searchEmpty}</h2>
+              <p className="mt-2 text-body-sm text-muted-foreground">{tc.searchEmptySub}</p>
               {mine === null && <ButtonLink to="/app/clubs/new" variant="outline" className="mt-5">{tc.createCta}</ButtonLink>}
             </div>
           ) : (
@@ -184,11 +183,11 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
           )
         ) : !clubs ? (onRetry ? failed(onRetry) : <CardSkeletons label={t.common.loading} />)
         : clubs.length === 0 ? (
-          <div className="px-6 py-10 text-center">
-            <h2 className="text-lg font-medium">{tc.discoverEmpty}</h2>
+          <div className="px-sheet py-10 text-center">
+            <h2 className="text-card-title font-medium">{tc.discoverEmpty}</h2>
             {mine === null && (
               <>
-                <p className="mt-2 text-sm text-muted-foreground">{fmt(tc.discoverEmptySub, { n: minMembers })}</p>
+                <p className="mt-2 text-body-sm text-muted-foreground">{fmt(tc.discoverEmptySub, { n: minMembers })}</p>
                 <ButtonLink to="/app/clubs/new" className="mt-5">{tc.createCta}</ButtonLink>
               </>
             )}
@@ -196,9 +195,9 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
         ) : (
           <>
             {mine === null && (
-              <Link to="/app/clubs/new" className={cn(clubCard, "flex min-h-16 items-center gap-3 px-4 py-3 transition-transform hover:bg-muted/50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
+              <Link to="/app/clubs/new" className={cn(clubCard, "flex min-h-row items-center gap-3 px-4 py-3 transition-transform hover:bg-muted/50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground" aria-hidden><Plus className="size-5" /></span>
-                <span className="min-w-0 flex-1"><span className="block text-[1.0625rem] font-medium">{tc.createCta}</span><span className="block text-[0.8125rem] text-muted-foreground">{fmt(tc.discoverCreateSub, { n: minMembers })}</span></span>
+                <span className="min-w-0 flex-1"><span className="block text-card-title font-medium">{tc.createCta}</span><span className="block text-body-sm text-muted-foreground">{fmt(tc.discoverCreateSub, { n: minMembers })}</span></span>
                 <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
             )}
@@ -207,7 +206,7 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
           </>
         )}
         {!searching && clubs && clubs.length > 0 && (
-          <Link to="/app/clubs" search={{ sport }} className="mx-auto flex min-h-11 w-fit items-center gap-0.5 px-3 text-[0.9375rem] font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">{tc.discoverRanking}<ChevronRight className="size-4" aria-hidden /></Link>
+          <Link to="/app/clubs" search={{ sport }} className="mx-auto flex min-h-tap w-fit items-center gap-0.5 px-3 text-body font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">{tc.discoverRanking}<ChevronRight className="size-4" aria-hidden /></Link>
         )}
       </div>
     </main>
@@ -244,7 +243,7 @@ export function ClubDiscover({ userId, sport: sportParam, onSport, nested, onJoi
     onSettled: () => qc.invalidateQueries({ queryKey: ["clubs"] }),
   });
 
-  if (athlete.isLoading) return <div className="pt-safe flex flex-1 flex-col px-4 pb-8"><div className="mb-3 ml-2 mt-4 h-10 w-44 animate-pulse rounded-full bg-muted" aria-hidden /><CardSkeletons label={t.common.loading} /></div>;
+  if (athlete.isLoading) return <div className="pt-safe flex flex-1 flex-col px-page pb-8"><div className="mb-3 ml-2 mt-4 h-10 w-44 animate-pulse rounded-full bg-muted" aria-hidden /><CardSkeletons label={t.common.loading} /></div>;
   if (athlete.isError || !profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => athlete.refetch()}>{t.common.retry}</PrimaryButton></div>;
   // The results on screen are those of the text in the field: while the two differ (typing) they are «being read».
   const current = asked === typed;

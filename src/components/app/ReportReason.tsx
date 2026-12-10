@@ -32,17 +32,17 @@ export function ReportReasonForm({ name, busy, error, onSend, onCancel }: {
     items[i]?.focus();
   };
   return (
-    <div className="space-y-3 px-6 pb-2">
-      <div><h3 id="report-reason" className="text-[1.0625rem] font-medium">{tp.reportWhat}</h3><p className="mt-1 text-xs text-muted-foreground">{fmt(tp.reportAnon, { name })}</p></div>
-      <div role="radiogroup" aria-labelledby="report-reason" onKeyDown={move} className="divide-y rounded-3xl border px-5">
+    <div className="space-y-3 px-sheet pb-2">
+      <div><h3 id="report-reason" className="text-card-title font-medium">{tp.reportWhat}</h3><p className="mt-1 text-note text-muted-foreground">{fmt(tp.reportAnon, { name })}</p></div>
+      <div role="radiogroup" aria-labelledby="report-reason" onKeyDown={move} className="divide-y rounded-card border px-5">
         {REPORT_REASONS.map((r, i) => (
-          <button key={r} type="button" role="radio" aria-checked={reason === r} tabIndex={i === tabStop ? 0 : -1} onClick={() => setReason(r)} className="flex min-h-14 w-full items-center gap-4 text-left text-[1.0625rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+          <button key={r} type="button" role="radio" aria-checked={reason === r} tabIndex={i === tabStop ? 0 : -1} onClick={() => setReason(r)} className="flex min-h-row w-full items-center gap-4 text-left text-card-title focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
             <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border-2", reason === r ? "border-primary" : "border-border")} aria-hidden>{reason === r && <span className="size-3 rounded-full bg-primary" />}</span>{tp.reasons[r as keyof typeof tp.reasons]}
           </button>
         ))}
       </div>
       <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={500} placeholder={tp.reportDetails} aria-label={tp.reportDetails}
-        className="block w-full resize-none rounded-3xl border-[1.5px] bg-background p-4 text-[1.0625rem] outline-none placeholder:text-muted-foreground focus:border-foreground" />
+        className="block w-full resize-none rounded-card border-[1.5px] bg-background p-4 text-card-title outline-none placeholder:text-muted-foreground focus:border-foreground" />
       {error && <Notice tone="error">{error}</Notice>}
       <PrimaryButton type="button" className={reason ? "bg-destructive text-white" : undefined} disabled={!reason} loading={!!busy} onClick={() => reason && onSend(reason, details)}>{reason ? tp.reportSend : tp.reportNeed}</PrimaryButton>
       {onCancel && <PrimaryButton type="button" variant="ghost" onClick={onCancel} disabled={!!busy}>{t.common.back}</PrimaryButton>}

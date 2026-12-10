@@ -14,7 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { AppLangProvider, useAppLang } from "@/lib/app/i18n";
 import { dict } from "@/lib/i18n";
-import { AppFrame, ButtonLink, PrimaryButton } from "@/components/app/ui";
+import { AppFrame, ButtonLink, PrimaryButton, sectionTitleCls } from "@/components/app/ui";
 import { LogoSymbol } from "@/components/peaq/logo";
 import { Toaster } from "@/components/ui/sonner";
 import { PageTitle } from "@/lib/app/pageTitle";
@@ -27,7 +27,7 @@ function Fallback({ children, actions }: { children: ReactNode; actions?: ReactN
   return (
     <AppLangProvider>
       <AppFrame>
-        <main className="flex flex-1 flex-col px-6 text-center">
+        <main className="flex flex-1 flex-col px-sheet text-center">
           <div className="flex flex-1 flex-col justify-center py-10">{children}</div>
           {actions && <div className="pb-safe space-y-2">{actions}</div>}
         </main>
@@ -40,8 +40,8 @@ function NotFoundText() {
   const { t } = useAppLang();
   return (
     <>
-      <p className="font-display text-7xl">404</p>
-      <h1 className="mt-4 text-2xl font-bold tracking-tight">{t.common.notFound}</h1>
+      <p className="font-display text-hero">404</p>
+      <h1 className={`${sectionTitleCls} mt-4`}>{t.common.notFound}</h1>
       <p className="mt-2 text-muted-foreground">{t.common.notFoundSub}</p>
       {/* The main button of the app, 64 px with the text at 20 (docs/08, voce 96), like «Riprova» of the crash page. */}
       <ButtonLink to="/" className="mt-8">{t.common.home}</ButtonLink>
@@ -63,10 +63,10 @@ function CrashText() {
     <>
       <div className="relative mx-auto w-20" aria-hidden>
         <LogoSymbol className="w-20 opacity-50" />
-        <span className="absolute -right-3 -top-1.5 grid size-7 place-items-center rounded-full bg-destructive text-base font-medium leading-none text-white">!</span>
+        <span className="absolute -right-3 -top-1.5 grid size-7 place-items-center rounded-full bg-destructive text-body font-medium leading-none text-white">!</span>
       </div>
-      <h1 className="mt-6 text-2xl font-normal tracking-tight">{t.common.crash}</h1>
-      <p className="mt-2 text-[0.9375rem] text-muted-foreground">{t.common.crashSub}</p>
+      <h1 className="mt-6 text-section-title font-normal tracking-tight">{t.common.crash}</h1>
+      <p className="mt-2 text-body text-muted-foreground">{t.common.crashSub}</p>
     </>
   );
 }
@@ -76,7 +76,7 @@ function CrashActions({ onRetry }: { onRetry: () => void }) {
   return (
     <>
       <PrimaryButton onClick={onRetry}>{t.common.retry}</PrimaryButton>
-      <a href="/" className="flex h-12 items-center justify-center rounded-full text-base font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.common.home}</a>
+      <a href="/" className="flex h-button items-center justify-center rounded-full text-body font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.common.home}</a>
     </>
   );
 }

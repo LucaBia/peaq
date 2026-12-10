@@ -9,10 +9,10 @@ import { CalendarSheet } from "./AddToCalendar";
 import { SUPPORT_EMAIL } from "./Settings";
 import { Sheet } from "./ui";
 
-const row = "flex min-h-16 w-full flex-col justify-center border-b px-6 py-2.5 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+const row = "flex min-h-row w-full flex-col justify-center border-b px-sheet py-2.5 text-left hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 function Item({ title, sub, danger }: { title: string; sub: string; danger?: boolean }): ReactNode {
-  return <><span className={cn("text-[1.0625rem] font-medium", danger && "text-destructive")}>{title}</span><span className="text-sm text-muted-foreground">{sub}</span></>;
+  return <><span className={cn("text-card-title font-medium", danger && "text-destructive")}>{title}</span><span className="text-body-sm text-muted-foreground">{sub}</span></>;
 }
 
 /**
