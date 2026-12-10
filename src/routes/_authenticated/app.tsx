@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { openWhileSuspended, SuspendedScreen } from "@/components/app/Suspended";
+import { TabBar } from "@/components/app/TabBar";
 import { AppFrame, Body, BottomBar, Checkbox, Notice, PrimaryButton, Title } from "@/components/app/ui";
 import { useAppLang } from "@/lib/app/i18n";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +11,6 @@ import { accountService } from "@/lib/app/account";
 import { authService, rememberNext } from "@/lib/app/auth";
 import { LEGAL_VERSION } from "@/lib/app/legalVersion";
 import { LEGAL_PATH } from "@/lib/legal";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app")({
   beforeLoad: async ({ context, location, cause }) => {
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/app")({
 });
 
 function AppLayout() {
-  const { t, lang } = useAppLang();
+  const { lang } = useAppLang();
   const { user } = Route.useRouteContext();
   // The access emails (docs/email) follow the language of the app: it is kept on the account when it changes.
   useEffect(() => { void authService.keepEmailLang(); }, [lang]);
@@ -36,11 +36,8 @@ function AppLayout() {
   // A suspended account (docs/sql/31) sees only the screen that says so. A failed read never blocks the app.
   const suspension = useQuery({ queryKey: ["suspension", user.id], queryFn: () => accountService.suspension() });
   const nav = useNavigate();
-  const tabs = [{ to: "/app", label: t.app.tabs.profile }, { to: "/app/events", label: t.app.tabs.events }, { to: "/app/rankings", label: t.app.tabs.rankings }] as const;
-  // Pages opened from the Profile (settings, guides, athletes…) keep the Profile tab lit, as in Figma.
+  // Which tab is lit on each page: `currentTab` in lib/app/tabs.ts.
   const path = useLocation({ select: (l) => l.pathname });
-  // The clubs are the second half of Rankings (Atleti | Club), so their pages keep that tab lit.
-  const current = path.startsWith("/app/events") ? "/app/events" : path.startsWith("/app/rankings") || path.startsWith("/app/clubs") ? "/app/rankings" : "/app";
   // Terms and Privacy never accepted, or accepted in an older version (versions are dates, so they sort as text): the
   // app waits for the new yes. Asked only once the database has answered: while it reads, or when the read fails (no
   // connection), the app stays as it is.
@@ -52,17 +49,7 @@ function AppLayout() {
   return (
     <AppFrame>
       <div className="flex flex-1 flex-col"><Outlet /></div>
-      {/* The tab bar of Figma (e.g. B4.7 – Unità): white with the top corners rounded and a soft shadow, the three
-          names at 18 px, the lit one black with a short line under it. On its own page the router marks the tab
-          aria-current="page"; on a page opened from it (settings, a race…) the tab says "true": current section. */}
-      <nav aria-label={t.app.tabsNav} className="pb-safe sticky bottom-0 z-30 grid grid-cols-3 rounded-t-[2rem] bg-background px-2 pt-3 shadow-[0_-2px_12px_rgb(0_0_0/0.12)]">
-        {tabs.map(({ to, label }) => (
-          <Link key={to} to={to} activeOptions={{ exact: true }} aria-current={to === current ? "true" : undefined}
-            className={cn("flex min-h-12 flex-col items-center justify-center gap-[3px] rounded-2xl text-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", to === current ? "font-normal text-foreground" : "text-muted-foreground")}>
-            {label}<span aria-hidden className={cn("h-1 w-5 rounded-full", to === current ? "bg-foreground" : "bg-transparent")} />
-          </Link>
-        ))}
-      </nav>
+      <TabBar path={path} />
     </AppFrame>
   );
 }

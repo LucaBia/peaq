@@ -77,14 +77,16 @@ describe("uscite · in bacheca", () => {
     quandoRpc("club_outing_list", []);
     quandoRpc("club_events", { member: true, can_create: true, upcoming: [], past: [] });
     mostraPagina(<Club />);
-    expect(await screen.findByText("Scrivi al tuo club…")).toBeTruthy();
+    // «Scrivi» e «Nuova uscita» sono tra le azioni rapide in cima (10 dicembre): la bacheca non ha più la riga «Scrivi al tuo club…».
+    expect((await screen.findByRole("link", { name: "Scrivi" })).getAttribute("href")).toBe("/app/clubs/k1/post");
     expect(screen.queryByText("Nessuna uscita in programma")).toBeNull();
     cleanup();
     rotta.search = { tab: "events" };
     mostraPagina(<Club />);
     expect(await screen.findByText("Nessuna uscita in programma")).toBeTruthy();
     expect(screen.getByText("Organizza un'uscita: partecipano solo i membri e non vale per il rating.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Nuova uscita/ }).getAttribute("href")).toBe("/app/clubs/k1/outings/new");
+    // Due strade per la stessa pagina: l'azione rapida in cima e il pulsante della scheda Eventi.
+    expect(screen.getAllByRole("link", { name: /Nuova uscita/ }).map((a) => a.getAttribute("href"))).toEqual(["/app/clubs/k1/outings/new", "/app/clubs/k1/outings/new"]);
   });
 
   it("senza il blocco 26 nel database la bacheca si apre lo stesso, senza uscite", async () => {
@@ -301,13 +303,13 @@ describe("gestisci club · lascia il club (G8)", () => {
     expect(within(foglio).queryByRole("button", { name: "Lascia il club" })).toBeNull();
   });
 
-  it("il vice esce e torna all'elenco dei club", async () => {
+  it("il vice esce e torna alla scheda Club, che senza un club è «Scopri i club»", async () => {
     quandoRpc("club_detail", scheda({ my_role: "vice", pending_requests: 0 }));
     quandoRpc("leave_club", null);
     mostraPagina(<Gestisci />);
     fireEvent.click(await screen.findByRole("button", { name: /Lascia il club/ }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Lascia il club" }));
-    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/app/clubs" }]));
+    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/app/club" }]));
     expect(chiamate("leave_club")).toEqual([undefined]);
   });
 });

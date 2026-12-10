@@ -34,6 +34,7 @@ function Page() {
     const r = await shareOrCopy(clubLink(c.slug, c.inviteCode), fmt(t.club.shareText, { name: c.name }));
     setShared(r === "shared" ? null : r);
   };
-  const leave = () => clubsService.leave().finally(() => qc.invalidateQueries({ queryKey: ["clubs"] })).then(() => nav({ to: "/app/clubs" }));
+  // After leaving, the root of the «Club» tab: without a club it is «Scopri i club».
+  const leave = () => clubsService.leave().finally(() => qc.invalidateQueries({ queryKey: ["clubs"] })).then(() => nav({ to: "/app/club" }));
   return <ManageScreen club={c} onShareInvite={share} shareState={shared} onLeave={leave} onReset={() => clubsService.resetInvite().finally(() => qc.invalidateQueries({ queryKey: ["clubs", "detail"] }))} />;
 }

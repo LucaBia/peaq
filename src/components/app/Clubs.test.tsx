@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { toClubDetail, toClubMember, toClubPost, toClubRow, type ClubDetail } from "@/lib/app/clubs";
 import { AppLangProvider } from "@/lib/app/i18n";
@@ -59,11 +59,15 @@ describe("clubs list (G1, G2)", () => {
 });
 
 describe("club page (G3, G4, G6)", () => {
-  it("captain on the board: invite, manage, write, and the pinned post", async () => {
+  it("captain on the board: the quick actions (write, new outing, invite, requests), manage, and the pinned post", async () => {
     await show(<ClubScreen club={detail({})} meId="me" inOtherClub={false} members={members} posts={posts} tab="board" onTab={() => {}} onSport={() => {}} actions={actions} />);
-    expect(screen.getByRole("button", { name: "Invita" })).toBeTruthy();
+    const quick = within(screen.getByRole("navigation", { name: "Azioni rapide" }));
+    expect(quick.getByRole("link", { name: "Scrivi" }).getAttribute("href")).toBe("/app/clubs/k1/post");
+    expect(quick.getByRole("link", { name: "Nuova uscita" }).getAttribute("href")).toBe("/app/clubs/k1/outings/new");
+    // One «Invita» only: captain and vice invite from the quick actions, not from the button beside the members.
+    expect(screen.getAllByRole("button", { name: "Invita" })).toHaveLength(1);
+    expect(quick.getByRole("button", { name: "Invita" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Gestisci club" })).toBeTruthy();
-    expect(screen.getByText("Scrivi al tuo club…")).toBeTruthy();
     expect(screen.getByText("Fissato")).toBeTruthy();
     expect(screen.getByText("41 punti al #2 · Navigli Runners")).toBeTruthy();
     expect(screen.getByRole("link", { name: "WhatsApp" }).getAttribute("rel")).toBe("noopener noreferrer");

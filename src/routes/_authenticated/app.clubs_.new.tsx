@@ -52,7 +52,7 @@ function Page() {
   }
   const c = city.data;
   return (
-    <ClubForm mode="create" backTo="/app/clubs" busy={create.isPending} error={create.isError ? clubError(create.error) : null} onSubmit={(input, logo, cover) => create.mutate({ input, logo, cover })}
+    <ClubForm mode="create" backTo="/app/club" busy={create.isPending} error={create.isError ? clubError(create.error) : null} onSubmit={(input, logo, cover) => create.mutate({ input, logo, cover })}
       initial={{ name: "", cityId: c?.id ?? null, cityLabel: c ? `${c.name}${c.region ? `, ${c.region}` : ""}` : null, sport: profile.discipline === "bike" ? "bike" : profile.discipline === "both" ? "both" : "run", entry: "open", color: "blue", whatsapp: "", instagram: "", strava: "" }} />
   );
 }

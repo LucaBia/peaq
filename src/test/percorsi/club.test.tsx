@@ -265,7 +265,7 @@ describe("club · classifica dei membri e ruoli", () => {
     expect(pulsante("Resto")).toBeTruthy();
   });
 
-  it("un membro lascia il club e torna all'elenco", async () => {
+  it("un membro lascia il club e torna alla scheda Club, che senza un club è «Scopri i club»", async () => {
     quandoRpc("club_detail", scheda({ my_role: "member", invite_code: null, pending_requests: null }));
     quandoRpc("leave_club", null);
     mostraPagina(<Club />);
@@ -273,7 +273,7 @@ describe("club · classifica dei membri e ruoli", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Lascia il club" }));
     expect(await screen.findByText("I punti che hai fatto restano al club. Puoi entrare subito in un altro club.")).toBeTruthy();
     fireEvent.click(pulsante("Lascia il club"));
-    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/app/clubs" }]));
+    await waitFor(() => expect(rotta.navigazioni).toEqual([{ to: "/app/club" }]));
     expect(chiamate("leave_club")).toHaveLength(1);
   });
 });

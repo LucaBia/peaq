@@ -46,6 +46,35 @@ export const toClubRow = (r: ClubRowDb): ClubRow => ({
   members: r.members, best: r.best, finishes: r.finishes, score: num(r.score), rank: num(r.rank), mine: !!r.mine, requested: !!r.requested,
 });
 
+/**
+ * A club in «Scopri i club» (docs/sql/54): what the city list knows, plus what a big card shows: the city, the short
+ * description and the cover picture (a path in the logos' folder). Before script 54 the cards are made from the city
+ * list (`clubsService.discover`): no description, no cover, and the city is the one of the page.
+ */
+export type DiscoverClub = {
+  id: string; name: string; slug: string | null; color: ClubColor; sport: ClubSport; entry: ClubEntry;
+  cityId: string | null; city: string | null; description: string | null; coverPath: string | null;
+  members: number; score: number | null; rank: number | null; mine: boolean; requested: boolean;
+};
+export type DiscoverClubDb = {
+  club_id: string; name: string; slug?: string | null; color: string; sport: string; entry_mode: string; city_id?: string | null; city?: string | null;
+  description?: string | null; cover_path?: string | null; members?: number | null; score?: number | null; rank?: number | string | null; mine?: boolean; requested?: boolean;
+};
+export const toDiscoverClub = (r: DiscoverClubDb): DiscoverClub => ({
+  id: r.club_id, name: r.name, slug: r.slug ?? null, color: r.color as ClubColor, sport: r.sport as ClubSport, entry: r.entry_mode as ClubEntry,
+  cityId: r.city_id ?? null, city: r.city ?? null, description: r.description ?? null, coverPath: r.cover_path ?? null,
+  members: r.members ?? 0, score: num(r.score), rank: num(r.rank), mine: !!r.mine, requested: !!r.requested,
+});
+/** A row of the city list as a card of «Scopri i club»: the same club, without what only script 54 gives. */
+export const rowToDiscover = (r: ClubRow): DiscoverClub => ({
+  id: r.id, name: r.name, slug: r.slug, color: r.color, sport: r.sport, entry: r.entry, cityId: null, city: null, description: null, coverPath: null,
+  members: r.members, score: r.score, rank: r.rank, mine: r.mine, requested: r.requested,
+});
+/** The shortest text the club search looks for (the database gives nothing for less). */
+export const CLUB_SEARCH_MIN = 2;
+/** What one typed in the club search, as it is sent: trimmed, single spaces. */
+export const cleanClubSearch = (v: string) => v.trim().replace(/\s+/g, " ");
+
 /** The page of a club, as `club_detail` gives it. A suspended club gives its members only name, status and role. */
 export type ClubDetail = {
   id: string; name: string; slug: string | null; color: ClubColor; sport: ClubSport; entry: ClubEntry; status: ClubStatus;
@@ -311,6 +340,28 @@ export const clubsService = {
   async ranking(sport: RankSport, cityId: string | null): Promise<ClubRow[]> {
     if (!cityId) return [];
     return (await rows<ClubRowDb>(fn("club_ranking"), { _discipline: sport, _city_id: cityId })).map(toClubRow);
+  },
+  /**
+   * «Scopri i club» (docs/sql/54): the clubs of a city for one sport, as big cards (cover, description). `ready` false:
+   * script 54 has not run yet (or that reading failed), the cards come from the city list of always, without cover and
+   * description, and the page hides the search. Throws only when the city list can't be read either.
+   */
+  async discover(sport: RankSport, cityId: string | null): Promise<{ clubs: DiscoverClub[]; ready: boolean }> {
+    try {
+      const d = await run("discover_clubs", { _discipline: sport, _city_id: cityId, _query: null });
+      if (Array.isArray(d)) return { clubs: (d as DiscoverClubDb[]).map(toDiscoverClub), ready: true };
+    } catch { /* The function is not there yet: the list of always, below. */ }
+    return { clubs: (await clubsService.ranking(sport, cityId)).map(rowToDiscover), ready: false };
+  },
+  /**
+   * The clubs whose name contains `query`, in every city (docs/sql/54): at most 30, those of `cityId` first; upper case
+   * and accents don't matter. Never the clubs one has hidden, nor the suspended ones. Less than 2 letters: nothing.
+   */
+  async search(sport: RankSport, cityId: string | null, query: string): Promise<DiscoverClub[]> {
+    const q = cleanClubSearch(query);
+    if (q.length < CLUB_SEARCH_MIN) return [];
+    const d = await run("discover_clubs", { _discipline: sport, _city_id: cityId, _query: q });
+    return Array.isArray(d) ? (d as DiscoverClubDb[]).map(toDiscoverClub) : [];
   },
   /**
    * The place of each club in the ranking saved this week (docs/sql/31), for the arrows of Figma G1: club id → place.

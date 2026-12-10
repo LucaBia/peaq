@@ -3,6 +3,7 @@ import raceImg from "@/assets/hero-runner.jpg";
 import { EventsList } from "@/components/app/Events";
 import { ProfileScreen } from "@/components/app/Profile";
 import { Rankings } from "@/components/app/Rankings";
+import { CLUBS_OPEN } from "@/lib/app/clubs";
 import { sampleEvent } from "@/lib/app/events";
 import { appDict } from "@/lib/app/i18n";
 import type { RankEntry } from "@/lib/app/rankings";
@@ -22,14 +23,14 @@ const rating = (discipline: string, r: number, provisional: boolean) => ({ disci
 function Phone({ tab, label, children, className }: { tab: 0 | 1 | 2; label: string; children: ReactNode; className?: string }) {
   const { lang } = useLang();
   const tabs = appDict[lang].app.tabs;
-  const items = [tabs.profile, tabs.events, tabs.rankings];
+  const items = [tabs.profile, tabs.events, tabs.rankings, ...(CLUBS_OPEN ? [tabs.clubs] : [])];
   return (
     <div role="img" aria-label={label} className={cn("relative h-[calc(800px*var(--s))] w-[calc(390px*var(--s))] shrink-0", className)}>
       <div inert aria-hidden className="absolute left-0 top-0 flex h-[800px] w-[390px] origin-top-left scale-[var(--s)] flex-col overflow-hidden rounded-[3rem] border-[10px] border-[#0b0b0f] bg-background shadow-[0_50px_90px_-40px_rgb(0_0_0/0.55)]">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
-        {/* The same tab bar as the app (routes/_authenticated/app.tsx). */}
-        <div className="grid shrink-0 grid-cols-3 rounded-t-[2rem] bg-background px-2 pb-5 pt-3 shadow-[0_-2px_12px_rgb(0_0_0/0.12)]">
-          {items.map((name, i) => <span key={name} className={cn("flex flex-col items-center gap-[3px] text-lg", i === tab ? "font-normal text-foreground" : "text-muted-foreground")}>{name}<span className={cn("h-1 w-5 rounded-full", i === tab ? "bg-foreground" : "bg-transparent")} /></span>)}
+        {/* The same tab bar as the app (components/app/TabBar.tsx). */}
+        <div className="flex shrink-0 rounded-t-[2rem] bg-background px-1 pb-5 pt-3 shadow-[0_-2px_12px_rgb(0_0_0/0.12)]">
+          {items.map((name, i) => <span key={name} className={cn("flex flex-auto flex-col items-center gap-[3px] whitespace-nowrap text-lg", i === tab ? "font-normal text-foreground" : "text-muted-foreground")}>{name}<span className={cn("h-1 w-5 rounded-full", i === tab ? "bg-foreground" : "bg-transparent")} /></span>)}
         </div>
       </div>
     </div>

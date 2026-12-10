@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronRight, Flag, Loader2, MoreHorizontal, Pin, Plus, Settings, TrendingUp } from "lucide-react";
+import { CalendarPlus, Check, ChevronRight, Flag, Loader2, MoreHorizontal, PenLine, Pin, Settings, TrendingUp, UserPlus } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import {
   boardFeed, clubError, clubHex, clubLink, memberActions, membersMissing, numbersEmpty, POST_MAX, REPORT_REASONS, postWhen, shareOrCopy, shortDay, thousands,
@@ -30,6 +30,14 @@ const round = "flex size-11 shrink-0 items-center justify-center rounded-full bo
 const sheetRow = "flex min-h-14 w-full items-center text-left text-[1.0625rem] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-ring";
 /** A link that holds a PrimaryButton (out of the tab order): the ring shows on the link. */
 const linkBtn = "block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/**
+ * One of the quick actions of captain and vice: icon above, name below; at least 56 px high, a third of the row. The
+ * name at 13 px: on a 320 px phone a third is 90 px, and «Nuova uscita» at 14 px (82 px plus padding and border) would
+ * go on two lines.
+ */
+const quickBtn = "flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-2xl border-[1.5px] bg-background px-1 py-2 text-center text-[0.8125rem] font-medium leading-tight transition-transform hover:bg-muted active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** «Altri club», beside the title of the tab's root: opens «Scopri i club». */
+const otherClubsLink = "flex min-h-11 shrink-0 items-center rounded-full border-[1.5px] px-4 text-[0.9375rem] font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 /** A group of the club score drawn after a «+» or «=» (Figma G4), with the sign in front. */
 const sign = "relative flex flex-col-reverse pl-5 before:absolute before:left-0 before:top-1 before:text-lg before:text-muted-foreground";
 const Spinner = () => <Loading className="py-10" />;
@@ -114,9 +122,16 @@ function RecapCard({ recap, hex }: { recap: ClubRecap; hex: string }) {
  * top of the board), `recaps` (the recaps of the races, mixed with the posts by date under the pinned ones) and
  * `raceWho` («Chi viene?» in the next race together, members only). At the bottom of the ranking tab the notice of the
  * challenges between clubs: only an announcement.
+ * `home`: the page is the root of the «Club» tab (the athlete's own club): no back arrow, and «Altri club» beside the
+ * title opens «Scopri i club». Otherwise the arrow goes to `backTo` (the ranking of the clubs, or «Scopri i club» when
+ * the page was opened from there). Captain and vice get the quick actions on top: «Scrivi», «Nuova uscita», «Invita»
+ * (the invite link, with the phone's own sharing) and, when someone is waiting, the join requests with their number.
+ * They are what the database lets a vice do as well (post_to_club, create_club_outing, club_requests); what only the
+ * captain can do stays in «Gestisci club».
  */
-export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab, onSport, onMembersRetry, onPostsRetry, athleteLinks = true, actions, outings, nextRace, onGoing, events, numbers, recaps, raceWho }: {
+export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab, onSport, onMembersRetry, onPostsRetry, athleteLinks = true, actions, outings, nextRace, onGoing, events, numbers, recaps, raceWho, home, backTo = "/app/clubs" }: {
   club: ClubDetail; meId: string; /** The athlete is in another club: joining this one is not offered. */ inOtherClub: boolean;
+  home?: boolean | undefined; backTo?: string | undefined;
   members: ClubMember[] | undefined; posts: ClubPost[] | undefined; tab: ClubTab; onTab: (t: ClubTab) => void; onSport: (s: RankSport) => void;
   onMembersRetry?: (() => void) | undefined; onPostsRetry?: (() => void) | undefined; athleteLinks?: boolean; actions: ClubActions;
   outings?: Outing[] | undefined; nextRace?: NextRace | null | undefined; onGoing?: ((o: Outing, going: boolean) => Promise<unknown>) | undefined;
@@ -177,12 +192,37 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
 
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <div className="flex items-center pr-4">
-        <div className="min-w-0 flex-1"><BackHeader title={tc.title} to="/app/clubs" /></div>
-        <button type="button" onClick={() => { setError(null); setSheet({ k: "options" }); }} aria-label={tc.options} className={cn(round, "mt-[env(safe-area-inset-top)]")}><MoreHorizontal className="size-5" aria-hidden /></button>
-      </div>
+      {home ? (
+        <header className="pt-safe flex items-center gap-2 px-4 pb-2">
+          <h1 className="min-w-0 flex-1 truncate pl-2 text-[1.75rem] font-medium tracking-tight">{tc.title}</h1>
+          <Link to="/app/club/discover" className={otherClubsLink}>{tc.otherClubs}</Link>
+          <button type="button" onClick={() => { setError(null); setSheet({ k: "options" }); }} aria-label={tc.options} className={round}><MoreHorizontal className="size-5" aria-hidden /></button>
+        </header>
+      ) : (
+        <div className="flex items-center pr-4">
+          <div className="min-w-0 flex-1"><BackHeader title={tc.title} to={backTo} /></div>
+          <button type="button" onClick={() => { setError(null); setSheet({ k: "options" }); }} aria-label={tc.options} className={cn(round, "mt-[env(safe-area-inset-top)]")}><MoreHorizontal className="size-5" aria-hidden /></button>
+        </div>
+      )}
 
       <div className="space-y-3 px-4 pb-8">
+        {manages && (
+          <nav aria-label={tc.quick} className="space-y-2 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-300">
+            {!!club.pendingRequests && (
+              <Link to="/app/clubs/$clubId/requests" params={{ clubId: club.id }} className="flex min-h-14 items-center gap-3 rounded-3xl px-4 py-2 text-[0.9375rem] font-medium leading-snug transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={clubTint(hex)}>
+                <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full px-2 text-sm font-semibold text-white tabular-nums" style={{ background: hex }}>{club.pendingRequests}</span>
+                <span className="min-w-0 flex-1">{club.pendingRequests === 1 ? tc.pendingLabel1 : tc.pendingLabelN}</span>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            )}
+            <div className="grid grid-cols-3 gap-2">
+              <Link to="/app/clubs/$clubId/post" params={{ clubId: club.id }} className={quickBtn}><PenLine className="size-5" style={{ color: hex }} aria-hidden />{tc.quickWrite}</Link>
+              <Link to="/app/clubs/$clubId/outings/new" params={{ clubId: club.id }} className={quickBtn}><CalendarPlus className="size-5" style={{ color: hex }} aria-hidden />{tc.quickOuting}</Link>
+              {/* Without an address there is no link to share: the action is not shown, instead of a button that fails. */}
+              {club.slug && <button type="button" onClick={share} className={quickBtn}><UserPlus className="size-5" style={{ color: hex }} aria-hidden />{tc.quickInvite}</button>}
+            </div>
+          </nav>
+        )}
         <section className="relative overflow-hidden rounded-3xl" style={clubGradient(club.color)}>
           {/* The cover on top, the name below it on the club colour: text over a photo has no sure contrast. */}
           {club.coverPath && <img src={clubCoverUrl(club.coverPath)} alt={fmt(tc.coverAlt, { name: club.name })} className="relative block aspect-video w-full bg-black/20 object-cover" draggable={false} />}
@@ -221,7 +261,8 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
           </div>
           {isMember ? (
             <>
-              <button type="button" onClick={share} disabled={!club.slug} className="flex h-12 min-w-28 items-center justify-center rounded-full px-6 text-base font-medium text-white active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: hex }}>{tc.invite}</button>
+              {/* Captain and vice invite from the quick actions on top. */}
+              {!manages && <button type="button" onClick={share} disabled={!club.slug} className="flex h-12 min-w-28 items-center justify-center rounded-full px-6 text-base font-medium text-white active:scale-[0.98] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" style={{ background: hex }}>{tc.invite}</button>}
               {manages && <Link to="/app/clubs/$clubId/manage" params={{ clubId: club.id }} aria-label={tc.manage} className={cn(round, "size-12")}><Settings className="size-5" aria-hidden /></Link>}
             </>
           ) : club.requested ? <span className="flex h-12 items-center rounded-full border-[1.5px] px-5 text-base font-medium text-muted-foreground">{tc.requestSent}</span>
@@ -255,11 +296,6 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
                 <OutingCards clubId={club.id} color={club.color} outings={[nextOuting]} manages={manages} onGoing={onGoing} noNew />
                 <button type="button" onClick={() => onTab("events")} className="-mt-1 flex min-h-11 items-center gap-0.5 px-2 text-[0.9375rem] font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">{t.outing.allEvents}<ChevronRight className="size-4" aria-hidden /></button>
               </>
-            )}
-            {manages && (
-              <Link to="/app/clubs/$clubId/post" params={{ clubId: club.id }} className={cn(clubCard, "flex min-h-14 items-center gap-3 px-4 text-muted-foreground hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring")}>
-                <span className="flex-1">{tc.write}</span><span className="flex size-9 items-center justify-center rounded-full text-white" style={{ background: hex }}><Plus className="size-5" aria-label={tc.newPost} /></span>
-              </Link>
             )}
             {!club.boardOpen ? <section className={cn(clubCard, "p-5")}><h3 className="text-lg font-semibold">{tc.membersOnly}</h3><p className="mt-1 text-sm text-muted-foreground">{tc.membersOnlySub}</p></section>
               : !posts ? (onPostsRetry ? <div className="space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onPostsRetry}>{t.common.retry}</PrimaryButton></div> : <Spinner />)
@@ -410,14 +446,19 @@ export function ClubScreen({ club, meId, inOtherClub, members, posts, tab, onTab
 }
 
 /** A club the athlete is in but that an admin suspended or closed: only the name, why, and the way out. */
-export function ClubStopped({ club, onLeave }: { club: ClubDetail; onLeave: () => Promise<unknown> }) {
+export function ClubStopped({ club, onLeave, home, backTo = "/app/clubs" }: { club: ClubDetail; onLeave: () => Promise<unknown>; /** The root of the «Club» tab: no back arrow, «Altri club» beside the title. */ home?: boolean | undefined; backTo?: string | undefined }) {
   const { t } = useAppLang();
   const tc = t.club;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ClubErrorKey | null>(null);
   return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
-      <BackHeader title={tc.title} to="/app/clubs" />
+      {home ? (
+        <header className="pt-safe flex items-center gap-2 px-4 pb-2">
+          <h1 className="min-w-0 flex-1 truncate pl-2 text-[1.75rem] font-medium tracking-tight">{tc.title}</h1>
+          <Link to="/app/club/discover" className={otherClubsLink}>{tc.otherClubs}</Link>
+        </header>
+      ) : <BackHeader title={tc.title} to={backTo} />}
       <div className="space-y-4 px-4 pb-8 pt-2">
         <div className="flex items-center gap-3 px-2"><Crest name={club.name} color={club.color} clubId={club.id} className="size-12 text-base" /><h2 className="truncate text-xl font-semibold">{club.name}</h2></div>
         <Notice>{club.status === "hidden" ? tc.suspended : tc.closed}</Notice>
