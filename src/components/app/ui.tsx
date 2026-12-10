@@ -1,4 +1,4 @@
-import { createContext, forwardRef, useContext, useEffect, useId, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, forwardRef, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { createLink, Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import { Check, ChevronDown, ChevronLeft, Eye, EyeOff, Loader2, Search, X } from "lucide-react";
@@ -482,11 +482,14 @@ export const COUNT_MS = 900;
  * of the data shows the new value without counting again.
  */
 export function useCountUp(value: number, from = 0): number {
-  const [shown, setShown] = useState<number | null>(() => (from !== value && motionOk() ? from : null));
+  // The first render always shows the true value, as the server does (the site draws these screens in its HTML: a
+  // different first render in the browser would break hydration). The climb starts right after, before the first paint.
+  const [shown, setShown] = useState<number | null>(null);
   const target = useRef(value);
   target.current = value;
-  useEffect(() => {
-    if (shown === null) return;
+  useLayoutEffect(() => {
+    if (from === value || !motionOk()) return;
+    setShown(from);
     let raf = 0;
     const t0 = performance.now();
     const tick = (now: number) => {
