@@ -19,6 +19,25 @@ Scelte prese costruendo (da confermare):
 
 Da fare: una riga nella Privacy (descrizione, sito e copertina sono pubblici sulla pagina web: avvocato); Figma (crea club, pagina del club, pagina web); guardare la pagina di un club dal vivo, perché nel database non ce n'è ancora nessuno. Più avanti, se serve: uscite aperte anche a chi non è del club e gare organizzate dai club (regole e responsabilità da decidere).
 
+## Scheda «Club» nella barra in basso (10 dicembre)
+
+Decise da Giovanni e costruite (script **54** eseguito, sola lettura; 956 prove verdi):
+1. **Quarta voce «Club»** nella barra in basso, visibile subito. La classifica dei club resta in «Classifiche».
+2. **Chi ha un club** atterra sulla pagina del suo club, con «Altri club» in alto.
+3. **Chi non ha un club** vede «Scopri i club»: schede grandi con copertina, logo, descrizione, membri e «Entra»; in cima «Crea il tuo club».
+4. **Cerca un club** per nome, anche di altre città.
+5. **Azioni rapide** per capitano e vice: «Scrivi», «Nuova uscita», «Invita», e le richieste in attesa in evidenza.
+Non scelti: «mi piace» ai post e scorrere di lato tra le sezioni.
+
+Scelte prese costruendo (da confermare):
+- Tolti due doppioni per capitano e vice: «Invita» accanto ai membri e la riga «Scrivi al tuo club…» in bacheca (ora nelle azioni rapide).
+- La ricerca ignora Corsa/Bici (lo sport è scritto sulla scheda) e mostra anche i club «solo su invito», senza pulsante.
+- Chi è già in un club vede gli altri senza «Entra» né «Crea il tuo club»; il proprio è segnato «Il tuo club».
+- Dopo «Lascia il club» e dopo «Entra» si arriva alla scheda Club; «Nascondi questo club» porta ancora alla classifica, dove c'è l'elenco dei nascosti.
+- Nel sito, i telefoni disegnati mostrano la quarta voce.
+
+Da fare: Figma (barra con quattro voci in tutte le schermate, «Scopri i club», azioni rapide); guardare la scheda con un club vero.
+
 ## Club più vivi (10 dicembre)
 
 Decise da Giovanni e costruite (script **53** eseguito, sola lettura; 920 prove verdi):

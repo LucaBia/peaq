@@ -5,9 +5,9 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 ## In breve
 
 - `Giometto` contiene tutto `main` (che non è cambiato): il merge è diretto, senza conflitti.
-- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–49 e 51–53 (38 e 41 non esistono; il 50 va eseguito dopo la pubblicazione). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
+- Il database vero «Peaq» (`fojkkqefafmfkalyjabp`) ha già gli script `docs/sql/` 01–49 e 51–54 (38 e 41 non esistono; il 50 va eseguito dopo la pubblicazione). Il sito pubblicato da `main` gira sullo stesso database e funziona ancora.
 - Dentro: tutte le schermate di Figma «App Finale» e del pannello, iscrizione a pagamento con link esterno, lobby e check-in, club, foto della gara, regole di gioco versione 4.
-- Build, `tsc` e 920 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
+- Build, `tsc` e 956 test passano. Il 9 dicembre: controllo completo con agenti (app, pannello, sito, database), rilettura indipendente delle correzioni, giro di tutte le pagine nel browser a misura di telefono, in italiano e in inglese.
 - Gara pilota (31 gennaio 2027, staffetta alle Chiuse): pubblicata, conferme chiuse. Gli inviti partono entro il 16 dicembre.
 
 ## Da fare per andare online, in ordine
@@ -16,7 +16,7 @@ Aggiornate al 9 dicembre 2026. Regole di gioco in `docs/01`, gara pilota in `doc
 2. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare.
 3. **Subito dopo la pubblicazione**: eseguire `docs/sql/50-dopo-la-pubblicazione.sql` dall'editor SQL di Supabase (pronto e provato a secco il 9 dicembre, 7 controlli; **non prima**, perché fermerebbe il sito vecchio). Accende tre regole che il sito vecchio non rispettava: consenso obbligatorio per caricare i certificati, nome e cognome obbligatori alla prima gara (l'app nuova li chiede già), nessuno scrive più nella `waitlist` della landing. Poi registrarlo come `peaq_50_dopo_la_pubblicazione`. Se preferisci, lo esegue Giovanni con Claude appena gli dici che il sito è online.
 4. **Controllo online**: Privacy, Termini e Cookie; schermata «Termini e Privacy» all'ingresso (versione 2026-12-09: tutti riaccettano); pannello › gara pilota › Iscritti. Poi la **prova dal vivo in 15 minuti** qui sotto, e Giovanni apre le conferme.
-5. **Lovable**: allinearlo agli script 01–53. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
+5. **Lovable**: allinearlo agli script 01–54. Sono stati eseguiti dall'editor SQL e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/`.
 6. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
 7. **Supabase**: piano Pro per i backup (oggi non ce n'è nessuno) e protezione dalle password rubate; repository privato. L'account di prova `…@peaqrace.test` è già stato cancellato il 9 dicembre (`docs/sql/prove/pulizia-account-di-prova-9-dicembre.sql`).
 
@@ -76,6 +76,10 @@ Provato: l'app gira come file statici, senza server. Tutte le schermate parlano 
 6. **File scaricati**: «Scarica i miei dati», il file `.ics` del calendario, l'immagine di «Condividi» e i CSV del pannello usano `<a download>` con un blob, che nella vista web dell'iPhone non salva niente. Servono i plugin Filesystem e Share, oppure tenere il pannello admin solo sul sito.
 7. **Revisione di Apple**: la tabella qui sopra; i testi della scheda, le etichette privacy e le note per chi fa la revisione sono in bozza in `docs/09-app-store.md`.
 
+### Barra in basso con quattro voci (10 dicembre)
+
+Profilo · Eventi · Classifiche · Club. La regola della voce accesa è in `src/lib/app/tabs.ts` (la barra è `src/components/app/TabBar.tsx`): «Club» su `/app/club`, `/app/club/discover` e tutto sotto `/app/clubs/…`; «Classifiche» su `/app/rankings` e su `/app/clubs` (la classifica dei club). `/app/club` mostra la pagina del proprio club (`ClubHome`, la stessa di `/app/clubs/$clubId`) oppure «Scopri i club» (`ClubDiscover`). Misurata a 320 px in italiano e in inglese. Figma ha ancora tre voci.
+
 ## Database
 
 Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni script dice in testa cosa fa e ha la sua prova a secco in `docs/sql/prove/` (dati finti, tutto annullato alla fine, admin `giometto`). `prove/gara-pilota.sql` è la prova generale della staffetta (66 controlli, rifatta il 9 dicembre); `prove/percorso-completo.sql` ripercorre tutta la storia.
@@ -102,6 +106,7 @@ Per rifarlo da zero: `setup/supabase-schema.sql`, poi gli script in ordine. Ogni
 | `51` | Eseguito il 9 dicembre (prova a secco 9/9): telefoni per le notifiche push dell'app iPhone. Tabella `push_devices` (nessun accesso dai client), `register_push_device(token, piattaforma, lingua)`, `unregister_push_device(token)`. Il sito non le chiama |
 | `52` | Identità ed eventi dei club (eseguito il 10 dicembre, prova a secco 44/44): colonne `clubs.description`, `website_url`, `cover_path`; `save_club_identity` e `set_club_cover` (solo capitano; descrizione con filtro delle parole vietate; copertina nel bucket `club-logos`, file `cover-…`); `admin_remove_club_cover`; `club_events` (uscite in programma e ultime 10 passate; chi non è membro non riceve ritrovo né partecipanti); `club_detail`, `public_club` e `admin_club_detail` con i campi nuovi (la pagina web mai con WhatsApp). Registro: `club.identity_save`, `club.cover_set`, `club.cover_remove` |
 | `53` | Club più vivi (eseguito il 10 dicembre, prova a secco 28/28): tre funzioni di sola lettura. `club_numbers` (gare finite, km e podi dei membri di oggi negli ultimi 6 mesi; «In salita» sugli ultimi 30 giorni), `club_race_recaps` (riepiloghi delle ultime 10 gare, calcolati alla lettura: la pubblicazione dei risultati non è toccata), `club_next_race_members` (chi del club è iscritto alla prossima gara, solo per i membri) |
+| `54` | Scopri e cerca i club (eseguito il 10 dicembre, prova a secco 22/22): una funzione di sola lettura, `discover_clubs(_discipline, _city_id, _query)`. Senza testo è l'elenco di `club_ranking` con in più città, descrizione e copertina; con almeno 2 caratteri cerca per nome in tutte le città e gli sport (senza distinguere maiuscole e accenti, massimo 30) |
 
 - **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta` e `peaq-nuove-gare` ogni 15 minuti; `peaq-club-settimana` la domenica alle 23:05 UTC; `peaq-conservazione` ogni notte alle 02:30 UTC.
 - **Firme cambiate** (ricreate con parametri facoltativi: le chiamate del sito vecchio funzionano): `register_for_event` (27), `report_athlete`, `lobby_report`, `admin_list_reports` (31).
