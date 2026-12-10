@@ -2,9 +2,9 @@
 
 Aggiornate al 10 dicembre 2026. Qui c'è solo quello che serve a te. Il resto: regole in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06` (le più recenti in cima), App Store in `docs/09`.
 
-## Cosa ti chiedo, in ordine
+## Cose da fare in ordine
 
-1. **Merge, prima del 16 dicembre** (partono gli inviti della gara pilota): `git checkout main && git merge origin/Giometto && git push`. `Giometto` contiene tutto `main`, che non è cambiato: nessun conflitto. Niente rebase né force push (Lovable).
+1. **Merge**: `git checkout main && git merge origin/Giometto && git push`. `Giometto` contiene tutto `main`, che non è cambiato: nessun conflitto. Niente rebase né force push (Lovable).
 2. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare.
 3. **Dimmi quando il sito è online**: c'è uno script da eseguire subito dopo (il 50), lo faccio io. Poi facciamo insieme la prova in due da 15 minuti, qui sotto.
 4. **Lovable**: allinearlo al database vero. Gli script `docs/sql/` 01–54 (tranne il 50, quello del punto 3) sono stati eseguiti dall'editor SQL di Supabase e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/` (`supabase/config.toml` punta ancora al progetto vecchio).
@@ -30,7 +30,6 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 5. **Check-in** dal pannello › Giorno di gara: l'atleta deve leggere «Check-in fatto».
 6. **Pulizia**: annullare le due presenze e «Ritira dall'app».
 
-In locale l'ho già fatta da solo e funziona. Online restano da vedere soprattutto Apple e Google, che in locale non si possono provare.
 
 ## App per iPhone con Capacitor
 
@@ -40,7 +39,7 @@ In locale l'ho già fatta da solo e funziona. Online restano da vedere soprattut
 - Push: tabella `push_devices` e `src/lib/app/push.ts` (`pushDevices.register(token)`; l'uscita dall'account toglie il telefono). Manca l'invio.
 - Margini dell'iPhone (`viewport-fit=cover`, `safe-area-inset`) già a posto.
 
-**Resta a te** (non provato: Capacitor non è installato)
+**Da fare insieme se vuoi**
 1. Installare Capacitor e iOS, `npx cap init` con `webDir: ".output/app"`, `bun run build:app && npx cap add ios && npx cap sync`.
 2. **Link universali** per `/confirm`, `/reset-password`, `/club/`, `/app/` e `appUrlOpen` che porta il router a quel percorso.
 3. **Accesso con Apple e Google**: Google non accetta l'accesso dentro una vista web. O browser di sistema con ritorno dal link universale, o plugin nativi con `signInWithIdToken`. Aggiungere gli URL di ritorno in Supabase › Auth.
