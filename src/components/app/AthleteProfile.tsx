@@ -6,7 +6,7 @@ import { CalendarDays, Check, ChevronLeft, ChevronRight, Flag, ListOrdered, MapP
 import { Crest } from "./Clubs";
 import { RatingChart, useStatCells } from "./Stats";
 import { ReportReasonForm, reportErrorText } from "./ReportReason";
-import { Notice, PrimaryButton, Segmented, Sheet, bigCardCls, labelCls, sectionTitleCls, Bar, tintBandCls, tintCardCls, tintStyle, staggerCls } from "./ui";
+import { Notice, PrimaryButton, Segmented, Sheet, bigCardCls, labelCls, sectionTitleCls, Bar, tintCardCls, tintStyle, staggerCls } from "./ui";
 import { useUnits } from "@/lib/app/units";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { LEAGUE_FLOOR, leagueColorVar, leagueInk, nextLeague, xpForNextStage, xpInStage, type League } from "@/lib/app/rating";
@@ -151,7 +151,7 @@ export function AthleteScreen({ athlete: a, isMe, busy, error, mine, stats, onSt
 
         {/* The one coloured card of the page: the veil and the band of the league (rule `tint-card`), black text on it for every league. */}
         {them && (
-          <section className={cn(tintCardCls, "rounded-sheet p-5 text-black", tintBandCls)} style={tintStyle(leagueColorVar(them.league))}>
+          <section className={cn(tintCardCls, "rounded-sheet p-5 text-black")} style={tintStyle(leagueColorVar(them.league))}>
             <div className="flex min-h-7 items-center justify-between gap-3">
               <h2 className="text-body-sm text-black/65">{sport === "run" ? t.app.runRating : t.app.bikeRating}</h2>
               {rank && a.city && <span className="rounded-full bg-white/85 px-3 py-1 text-note font-semibold">{fmt(t.soc.rankIn, { n: ordinal(rank, lang), city: a.city })}</span>}

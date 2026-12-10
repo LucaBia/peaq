@@ -57,7 +57,7 @@
  *           enter            a card comes in: fade and 14 px up, 320 ms (--motion-enter), ease-out
  *           stagger          on the box of the cards of a page: its children `enter` one after the other,
  *                            60 ms apart (--motion-stagger), the seventh and the following together (360 ms at most)
- *           press            a button that is pressed shrinks to 94% (--scale-press) in 120 ms (--motion-press)
+ *           press            a button that is pressed shrinks to 97% (--scale-press) in 120 ms (--motion-press)
  *           press-card       a whole card or poster that is pressed shrinks less, to 98% (--scale-press-card)
  *           bar-fill         the fill of a bar grows from the left with a small bounce, 900 ms (--motion-bar) after 150 ms
  *           pop              a tag that changes: from 80% to 100% with a small bounce, 400 ms (--motion-pop)
@@ -191,7 +191,7 @@
   --motion-bar: 900ms;
   --motion-bar-delay: 150ms;
   --motion-pop: 400ms;
-  --scale-press: 0.94;
+  --scale-press: 0.97;
   --scale-press-card: 0.98;
   --tint-ground: 7%;
   --tint-border: 30%;

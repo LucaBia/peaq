@@ -9,7 +9,7 @@ import { capital, daysTo, lobbyPhrase, spotHeld, type MyUpcoming } from "@/lib/a
 import { cn } from "@/lib/utils";
 import { Counters } from "./Athletes";
 import { Crest } from "./Clubs";
-import { Bar, ButtonLink, CountUp, EmptyArt, Loading, Notice, PrimaryButton, RacePhoto, Segmented, labelCls, cardCls, focusCls, listCls, pressCardCls, sectionTitleCls, staggerCls, Tag, EmptyState, tintBandCls, tintCardCls, tintStyle } from "./ui";
+import { Bar, ButtonLink, CountUp, EmptyArt, Loading, Notice, PrimaryButton, RacePhoto, Segmented, labelCls, cardCls, focusCls, listCls, pressCardCls, sectionTitleCls, staggerCls, Tag, EmptyState, tintCardCls, tintStyle } from "./ui";
 import { clubHex } from "@/lib/app/clubs";
 
 type Sport = "run" | "bike";
@@ -78,7 +78,7 @@ export function ProfileScreen({ bib, username, ratings, level, xp, racesDone, fo
 
         {r ? (
           // The veil and the band of my league: the colour that has a meaning on this card.
-          <Link to="/app/stats" className={cn(tintCardCls, "block p-5 transition-[filter] hover:brightness-[0.98]", tintBandCls, focusCls)} style={tintStyle(leagueColorVar(league))}>
+          <Link to="/app/stats" className={cn(tintCardCls, "block p-5 transition-[filter] hover:brightness-[0.98]", focusCls)} style={tintStyle(leagueColorVar(league))}>
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted-foreground">{sport === "run" ? t.app.runRating : t.app.bikeRating}</span>
               <span className="flex items-center gap-0.5 font-medium">{t.prof.stats}<ChevronRight className="size-4" aria-hidden /></span>
