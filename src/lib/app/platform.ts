@@ -10,6 +10,16 @@ export const PUBLIC_URL = (() => {
   return /^https:\/\/[^/]/.test(v) ? v : "https://peaqrace.com";
 })();
 
+/**
+ * The page of the app on the App Store (`VITE_APP_STORE_URL`, set in Cloudflare the day the app is published). While
+ * it is empty the site sends people to the web app, as today; once it is there the main buttons of the site become
+ * «Scarica l'app» and point to it (src/components/peaq/Cta.tsx). Only an apps.apple.com address is accepted.
+ */
+export const APP_STORE_URL = (() => {
+  const v = String(import.meta.env["VITE_APP_STORE_URL"] ?? "").trim();
+  return /^https:\/\/apps\.apple\.com\/[^\s]+$/.test(v) ? v : "";
+})();
+
 type CapacitorGlobal = { isNativePlatform?: () => boolean };
 const capacitor = () => (typeof window === "undefined" ? undefined : (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor);
 

@@ -2,6 +2,14 @@
 
 Aggiornato al 10 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
+## Sito: «Scarica l'app» quando c'è l'App Store (10 dicembre)
+
+Chiesto da Giovanni e preparato, spento: quando l'app è sull'App Store basta scrivere il suo indirizzo in `VITE_APP_STORE_URL` (lo fa Luca in Cloudflare) e i pulsanti principali del sito («Crea il pettorale», «Apri l'app») diventano «Scarica l'app», con il link allo store. Fino a quel giorno il sito resta com'è.
+
+Scelte prese costruendo (da confermare):
+- Il pulsante porta allo store per tutti, anche da computer e da Android (dove si apre la pagina web dello store).
+- L'app nel browser resta raggiungibile dalla barra in alto: «Accedi», o «Apri l'app» per chi è già entrato.
+
 ## Identità ed eventi dei club (10 dicembre)
 
 Decise da Giovanni e costruite (script **52** eseguito, 905 prove verdi):

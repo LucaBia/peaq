@@ -19,7 +19,7 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 - Gare con conferma gratuita e iscrizione a pagamento (link esterno), lista d'attesa, lobby con chat, check-in con QR, risultati e rating (regole versione 4).
 - Club: pagina con copertina, descrizione, eventi, numeri e riepiloghi; quarta voce «Club» nella barra in basso.
 - Filtro delle parole vietate, segnalazioni, blocco, sospensione, elimina account.
-- Build, `tsc` e 956 test passano. Il database vero è già aggiornato e il sito di oggi continua a funzionare.
+- Build, `tsc` e 975 test passano. Il database vero è già aggiornato e il sito di oggi continua a funzionare.
 
 ## Prova in due, 15 minuti (dopo il merge, su peaqrace.com, con due telefoni)
 
@@ -46,7 +46,8 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 4. **Sessione**: sta nel `localStorage` della vista web, che iOS può svuotare. `src/integrations/supabase/client.ts` è generato da Lovable: lo storage nativo va chiesto a Lovable.
 5. **Plugin**: fotocamera (poi `setNativeQrScanner`) e notifiche (poi `pushDevices.register`), con i testi dei permessi in `Info.plist`; una Edge Function con la chiave APNs per l'invio.
 6. **File scaricati** («Scarica i miei dati», `.ics`, immagine di «Condividi», CSV del pannello): usano `<a download>`, che nella vista web dell'iPhone non salva. Servono Filesystem e Share, oppure il pannello admin resta solo sul sito.
-7. **Per la revisione di Apple** servono davvero notifiche push e lettura del QR (un'app che è solo il sito viene rifiutata), un account dimostrativo e la verifica del pagamento con link esterno. Tabella completa in `docs/09`.
+7. **Link dal sito**: quando l'app è sull'App Store, mettere in Cloudflare `VITE_APP_STORE_URL=https://apps.apple.com/…` e pubblicare: i pulsanti principali del sito diventano «Scarica l'app» (`src/components/peaq/Cta.tsx`). Vuota, il sito resta com'è.
+8. **Per la revisione di Apple** servono davvero notifiche push e lettura del QR (un'app che è solo il sito viene rifiutata), un account dimostrativo e la verifica del pagamento con link esterno. Tabella completa in `docs/09`.
 
 ## Da sapere sul codice
 

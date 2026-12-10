@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLang, type Lang } from "@/lib/i18n";
-import { useSignedIn } from "./Cta";
+import { MainLink, useSignedIn } from "./Cta";
+import { APP_STORE_URL } from "@/lib/app/platform";
 import { ScrollTrigger, Wordmark, wrap } from "./core";
 
 export function LangSwitch({ className }: { className?: string }) {
@@ -31,7 +32,10 @@ export function Nav() {
   }, []);
   const links = [["#how", t.nav.how], ["#leagues", t.nav.leagues], ["#stages", t.nav.stages], ["#races", t.nav.races]] as const;
   const pill = "inline-flex min-h-tap items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground transition-transform hover:scale-[1.03] active:scale-[0.98]";
-  const cta = signedIn ? <Link to="/app" className={pill}>{t.nav.app}</Link> : <Link to="/signup" search={{}} className={pill}>{t.nav.cta}</Link>;
+  const cta = <MainLink label={t.nav.cta} className={pill} />;
+  // With the app on the App Store the blue button is «Scarica l'app»: who is already in keeps a way to the web app here.
+  const web = (cls: string) => !signedIn ? <Link to="/auth" search={{}} className={cls}>{t.nav.login}</Link>
+    : APP_STORE_URL ? <Link to="/app" className={cls}>{t.nav.app}</Link> : null;
   return (
     <header className={cn("fixed inset-x-0 top-0 z-50 transition-all duration-300", scrolled || open ? "border-b bg-background/90 py-2.5 backdrop-blur-md" : "py-4")}>
       <nav className={cn(wrap, "flex items-center justify-between gap-4")}>
@@ -41,7 +45,7 @@ export function Nav() {
         </ul>
         <div className="flex items-center gap-2 sm:gap-3">
           <LangSwitch className="hidden sm:flex" />
-          {!signedIn && <Link to="/auth" search={{}} className="hidden min-h-tap items-center px-2 font-medium underline-offset-8 hover:underline sm:inline-flex">{t.nav.login}</Link>}
+          {web("hidden min-h-tap items-center px-2 font-medium underline-offset-8 hover:underline sm:inline-flex")}
           <span className="hidden sm:block">{cta}</span>
           <button type="button" className="grid size-11 place-items-center rounded-full hover:bg-muted lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? t.nav.close : t.nav.menu}>
             {open ? <X className="size-6" aria-hidden /> : <Menu className="size-6" aria-hidden />}
@@ -56,7 +60,7 @@ export function Nav() {
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <LangSwitch />
             <div className="flex items-center gap-3">
-              {!signedIn && <Link to="/auth" search={{}} className="inline-flex min-h-tap items-center px-2 font-medium">{t.nav.login}</Link>}
+              {web("inline-flex min-h-tap items-center px-2 font-medium")}
               {cta}
             </div>
           </div>

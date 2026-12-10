@@ -5,7 +5,7 @@ export type Lang = "it" | "en";
 
 const it = {
   meta: { title: "PEAQ — Gare di corsa e bici, divise per lega", description: "Gare di corsa e bici divise per lega, a Milano e Padova. Un pettorale tuo per sempre, un rating per sport e una lega che decide con chi parti. Crea il tuo pettorale." },
-  nav: { how: "Come funziona", leagues: "Leghe", stages: "Tappe", races: "Gare", login: "Accedi", cta: "Crea il pettorale", app: "Apri l'app", menu: "Apri menu", close: "Chiudi menu", lang: "Cambia lingua" },
+  nav: { how: "Come funziona", leagues: "Leghe", stages: "Tappe", races: "Gare", login: "Accedi", cta: "Crea il pettorale", app: "Apri l'app", download: "Scarica l'app", menu: "Apri menu", close: "Chiudi menu", lang: "Cambia lingua" },
   hero: {
     eyebrow: "Corsa e bici · Milano e Padova", title: "Gareggia nella tua lega.\nPuntando alla vetta.",
     sub: "PEAQ organizza gare di corsa e bici divise per lega. Hai un pettorale tuo per sempre e un rating che sale quando batti chi è più forte.",
@@ -72,7 +72,7 @@ const it = {
 
 const en: typeof it = {
   meta: { title: "PEAQ — Running and cycling races, split by league", description: "Running and cycling races split by league, in Milan and Padua. A bib that is yours for good, a rating per sport and a league that decides who you start with. Create your bib." },
-  nav: { how: "How it works", leagues: "Leagues", stages: "Stages", races: "Races", login: "Log in", cta: "Create your bib", app: "Open the app", menu: "Open menu", close: "Close menu", lang: "Change language" },
+  nav: { how: "How it works", leagues: "Leagues", stages: "Stages", races: "Races", login: "Log in", cta: "Create your bib", app: "Open the app", download: "Download the app", menu: "Open menu", close: "Close menu", lang: "Change language" },
   hero: {
     eyebrow: "Running and cycling · Milan and Padua", title: "Race in your league.\nAiming for the peak.",
     sub: "PEAQ organises running and cycling races split by league. You get a bib that is yours for good and a rating that goes up when you beat stronger athletes.",
