@@ -13,6 +13,8 @@ Deciso da Giovanni e costruito:
 3. **«Club e amici» nuova**: un club da provare (nome, uno dei 7 colori, membri da 1 a 8: dal terzo «entra in classifica») e, accanto, Bacheca, Uscite e Classifica disegnate con quel club. Nel menu «Club» al posto di «Tappe».
 4. Nello stesso giro: la copertina vera della pilota, la quarta scheda «Club» nei telefoni del sito e nel tutorial, «Rimborso se la gara viene annullata» (non «automatico»), «Ti iscrivi dall'app in pochi tocchi» (non «paghi nell'app»).
 
+5. **Privacy da riaccettare**: la Privacy aggiornata l'11 dicembre (club, pagina web del club, token per le notifiche; anche la pagina dei Cookie) è la versione **2026-12-11**. Chi aveva accettato quella del 9 dicembre la riaccetta al prossimo accesso.
+
 Scelte prese costruendo (da confermare):
 - Nel club da provare la posizione in classifica è un esempio (più membri, più in alto), non il calcolo vero.
 - I tre club di esempio sono di Padova e inventati (Argine Runners, Bassanello Crew, Portello Track), come gli atleti di esempio.
