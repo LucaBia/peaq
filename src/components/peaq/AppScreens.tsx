@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import raceImg from "@/assets/hero-runner.jpg";
+import raceImg from "@/assets/event-pilot.jpg";
 import { EventsList } from "@/components/app/Events";
 import { ProfileScreen } from "@/components/app/Profile";
 import { Rankings } from "@/components/app/Rankings";
