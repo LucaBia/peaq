@@ -40,7 +40,9 @@ export function ClubHome({ clubId, userId, tab, sport, onSearch, backTo, onLeft,
 }) {
   const { t } = useAppLang();
   const qc = useQueryClient();
-  const club = useQuery({ queryKey: ["clubs", "detail", clubId, sport ?? null], queryFn: () => clubsService.detail(clubId, sport) });
+  const club = useQuery({ queryKey: ["clubs", "detail", clubId, sport ?? null], queryFn: () => clubsService.detail(clubId, sport),
+    // Corsa/Bici changes only the ranking: the page keeps showing the club meanwhile, instead of going grey.
+    placeholderData: (prev) => (prev?.id === clubId ? prev : undefined) });
   const mine = useQuery({ queryKey: ["clubs", "mine", userId], queryFn: clubsService.mine });
   const active = club.data?.status === "active";
   const discipline = club.data?.discipline;

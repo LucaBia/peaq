@@ -133,7 +133,7 @@ describe("identità · crea e modifica", () => {
     fireEvent.change(await campo("club-description"), { target: { value: "Testo con una parola non ammessa" } });
     fireEvent.click(pulsante("Crea club"));
     expect(await screen.findByRole("heading", { name: "Corsa Navigli è online" })).toBeTruthy();
-    expect(screen.getByText("Il club è creato, ma descrizione, sito o copertina non sono stati salvati: aggiungili da «Modifica club».")).toBeTruthy();
+    expect(screen.getByText("Il club è creato, ma logo, descrizione, sito o copertina non sono stati salvati: aggiungili da «Modifica club».")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
   it("modifica: il modulo si apre con descrizione, sito e copertina; salvando, update_club di sempre e poi l'identità", async () => {

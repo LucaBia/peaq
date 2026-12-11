@@ -350,7 +350,11 @@ export const clubsService = {
     try {
       const d = await run("discover_clubs", { _discipline: sport, _city_id: cityId, _query: null });
       if (Array.isArray(d)) return { clubs: (d as DiscoverClubDb[]).map(toDiscoverClub), ready: true };
-    } catch { /* The function is not there yet: the list of always, below. */ }
+    } catch (e) {
+      // Only «the function is not there yet» falls back to the list of always: any other error (no network) is shown.
+      const err = e as { code?: string; message?: string } | null;
+      if (err?.code !== "PGRST202" && err?.code !== "42883" && !/schema cache|does not exist/i.test(err?.message ?? "")) throw e;
+    }
     return { clubs: (await clubsService.ranking(sport, cityId)).map(rowToDiscover), ready: false };
   },
   /**
@@ -377,7 +381,9 @@ export const clubsService = {
   },
   /** null when the club doesn't exist, is suspended or closed. */
   async detail(clubId: string, sport?: RankSport): Promise<ClubDetail | null> {
-    const d = await run("club_detail", { _club_id: clubId, _discipline: sport ?? null });
+    // An address with a club id that is not an id (a link copied wrong) is a club that isn't there, not a network error.
+    const d = await run("club_detail", { _club_id: clubId, _discipline: sport ?? null })
+      .catch((e: unknown) => { if ((e as { code?: string } | null)?.code === "22P02") return null; throw e; });
     return d ? toClubDetail(d as ClubDetailDb) : null;
   },
   async members(clubId: string, sport?: RankSport): Promise<ClubMember[]> { return (await rows<ClubMemberDb>(fn("club_member_ranking"), { _club_id: clubId, _discipline: sport ?? null })).map(toClubMember); },

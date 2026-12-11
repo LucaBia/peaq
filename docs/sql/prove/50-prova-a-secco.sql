@@ -5,7 +5,7 @@ do $$
 declare
   adm uuid; pilota uuid := '431dd231-6d5a-4d22-99e7-b68c03f0eb5f'; pil0 text; pilr0 text;
   atl uuid := gen_random_uuid(); wl0 integer; doc0 integer;
-  esito text; esito2 text; esito3 text; esito4 text; o jsonb := '{}'::jsonb;
+  esito text; esito2 text; esito3 text; esito4 text; esito5 text; o jsonb := '{}'::jsonb;
 begin
   select user_id into adm from public.athlete_profiles where username = 'giometto';
   select md5(to_jsonb(e)::text) into pil0 from public.events e where e.id = pilota;
@@ -58,8 +58,13 @@ begin
     insert into public.athlete_documents (user_id, doc_type, expires_on, sport, consent_at, status) values (atl, 'medical_certificate', current_date + 200, 'run', now(), 'approved');
     esito4 := 'CARICATO (male)';
   exception when insufficient_privilege then esito4 := 'rifiutato'; when others then esito4 := sqlerrm; end;
+  -- Con il consenso ma senza scadenza: rifiutato (aggiunto l'11 dicembre).
+  begin
+    insert into public.athlete_documents (user_id, doc_type, sport, consent_at) values (atl, 'medical_certificate', 'run', now());
+    esito5 := 'CARICATO (male)';
+  exception when insufficient_privilege then esito5 := 'rifiutato'; when others then esito5 := sqlerrm; end;
   perform set_config('role', 'postgres', true);
-  o := o || jsonb_build_object('02_documenti', jsonb_build_array(esito, esito2, esito3, esito4,
+  o := o || jsonb_build_object('02_documenti', jsonb_build_array(esito, esito2, esito3, esito4, esito5,
     (select count(*) from public.athlete_documents where user_id = atl), (select count(*) from public.athlete_documents) - doc0));
 
   -- ══ 3. Lista d'attesa della landing: nessuno ci scrive più, né senza accesso né con l'accesso.
@@ -78,7 +83,7 @@ begin
       (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'waitlist'),
       (select count(*) from public.waitlist) = wl0),
     -- ══ 4. Com'è scritto nel database.
-    '04_regola_dei_documenti_con_il_consenso', (select p.with_check like '%consent_at IS NOT NULL%' from pg_policies p
+    '04_regola_dei_documenti_con_il_consenso', (select p.with_check like '%consent_at IS NOT NULL%' and p.with_check like '%expires_on IS NOT NULL%' from pg_policies p
       where p.schemaname = 'public' and p.tablename = 'athlete_documents' and p.policyname = 'Athletes add pending documents'),
     '05_interruttore_non_chiamabile_dall_app', jsonb_build_array(
       has_function_privilege('anon', 'public.peaq_name_required()', 'execute'),
@@ -93,7 +98,7 @@ end $$;
 -- VALORI ATTESI
 --  00_…                                      numeri veri di oggi, solo da sapere (vedi sopra)
 --  01_nome_e_cognome                         [true, "name_required", "name_required", "passa"]
---  02_documenti                              ["rifiutato", "caricato", "rifiutato", "rifiutato", 1, 1]
+--  02_documenti                              ["rifiutato", "caricato", "rifiutato", "rifiutato", "rifiutato", 1, 1]
 --  03_lista_d_attesa                         ["permesso negato", "permesso negato", false, false, 0, true]
 --  04_regola_dei_documenti_con_il_consenso   true
 --  05_interruttore_non_chiamabile_dall_app   [false, false]

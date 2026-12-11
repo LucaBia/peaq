@@ -28,13 +28,15 @@ function Page() {
   const create = useMutation({
     mutationFn: async ({ input, logo, cover }: { input: ClubInput; logo: LogoChange; cover: LogoChange }) => {
       const id = await clubsService.create(input);
-      // The club exists even if the logo can't be saved (it can be added again from «Modifica club»).
-      if (logo) await changeClubLogo(id, logo).catch(() => undefined);
-      // The same for description, web site and cover (docs/sql/52: saved apart, and not there before that script): the page says so.
+      // The club exists even if the logo, description, website or cover can't be saved (docs/sql/52: saved apart):
+      // the page says so, and they can be added again from «Modifica club».
       let extrasNotSaved = false;
+      if (logo) await changeClubLogo(id, logo).catch(() => { extrasNotSaved = true; });
       if (input.description || input.website) await clubsService.saveIdentity(id, input.description, input.website).catch(() => { extrasNotSaved = true; });
       if (cover) await changeClubCover(id, cover, null).catch(() => { extrasNotSaved = true; });
-      return { club: await clubsService.detail(id), extrasNotSaved };
+      // The club is made: if reading it back fails for a moment, one more try before saying so.
+      const club = await clubsService.detail(id).catch(() => clubsService.detail(id));
+      return { club, extrasNotSaved };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["clubs"] }),
   });
