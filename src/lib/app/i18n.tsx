@@ -610,7 +610,6 @@ const it = {
       joinCta: "Entra nel club", linkNote: "Il link resta valido: dopo la registrazione entri nel club.",
       notFound: "Questo club non esiste", notFoundSub: "Il link è sbagliato o il club non c'è più.", home: "Vai a PEAQ Race", run: "Corsa", bike: "Bici",
     },
-    profileLine: "Club", profileNone: "Entra in un club",
     // La scheda «Club» della barra in basso: azioni rapide di capitano e vice, «Scopri i club» e la ricerca (docs/sql/54).
     otherClubs: "Altri club", quick: "Azioni rapide", quickWrite: "Scrivi", quickOuting: "Nuova uscita", quickInvite: "Invita",
     pendingLabel1: "richiesta di ingresso in attesa", pendingLabelN: "richieste di ingresso in attesa",
@@ -1864,7 +1863,6 @@ const en: AppDict = {
       joinCta: "Join club", linkNote: "The link stays valid: after sign up you land in the club.",
       notFound: "This club doesn't exist", notFoundSub: "The link is wrong or the club is gone.", home: "Go to PEAQ Race", run: "Running", bike: "Cycling",
     },
-    profileLine: "Club", profileNone: "Join a club",
     // The «Clubs» tab of the bottom bar: quick actions for captain and vice, «Discover clubs» and the search (docs/sql/54).
     otherClubs: "Other clubs", quick: "Quick actions", quickWrite: "Write", quickOuting: "New outing", quickInvite: "Invite",
     pendingLabel1: "join request waiting", pendingLabelN: "join requests waiting",

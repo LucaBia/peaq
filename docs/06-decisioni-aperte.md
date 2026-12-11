@@ -2,6 +2,10 @@
 
 Aggiornato all'11 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
+## Profilo (11 dicembre)
+
+Deciso da Giovanni e costruito: nel Profilo i numeri (Gare, Follower, Seguiti) stanno **sopra Corsa/Bici**, subito sotto il pettorale, come nel profilo di un altro atleta: valgono per tutti e due gli sport. Tolta la **riga del club** («Club · nome del club ›» e «Entra in un club»): il club ha la sua scheda in basso. Cambia la scelta del 9 dicembre «Profilo nell'ordine di Figma»; Figma B1 aggiornato (vecchie versioni in Archivio).
+
 ## Sito più semplice (11 dicembre)
 
 Deciso da Giovanni e costruito:

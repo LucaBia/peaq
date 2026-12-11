@@ -8,7 +8,6 @@ import { Notice, PrimaryButton, Loading } from "@/components/app/ui";
 import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { currentUserIsAdmin } from "@/lib/admin/api";
-import { CLUBS_OPEN, clubsService } from "@/lib/app/clubs";
 import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
 import { lastRaceMoves } from "@/lib/app/results";
 import { statsService, useMyUpcoming } from "@/lib/app/stats";
@@ -44,7 +43,6 @@ function Profile() {
   const stage = useQuery({ queryKey: ["stage-notice", user.id], queryFn: () => accountService.stageNotice(user.id) });
   const [closing, setClosing] = useState(false);
   // The line «Club» under the counters. If it can't be read the Profile simply has no such line.
-  const club = useQuery({ queryKey: ["clubs", "mine", user.id], queryFn: clubsService.mine, enabled: CLUBS_OPEN, retry: false });
   // «▲ +24 nell'ultima gara» on the rating card (Figma B1): my last race, also when it did not move the rating
   // («invariato»), from `my_races` (same request and key as «Le mie gare»). Without it, the rating history of «I miei
   // numeri» (the last race that moved the rating); without both the line isn't there.
@@ -83,7 +81,7 @@ function Profile() {
     <ProfileScreen bib={p.bib_number} username={p.username ?? ""} ratings={ratings} level={progression?.level ?? 1} xp={progression?.xp ?? 0}
       racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN}
       upcoming={next.upcoming} mine={next.mine} onUpcomingRetry={next.failed ? next.retry : undefined}
-      club={club.isSuccess ? club.data : undefined} lastDelta={lastDelta}
+      lastDelta={lastDelta}
       actions={<>
         {isAdmin.data && <Link to="/admin" aria-label={t.set.admin} className={icon}><Shield className="size-5" /></Link>}
         {SOCIAL_OPEN && <Link to="/app/athletes" search={{ tab: "following" }} aria-label={t.soc.search} className={icon}><Search className="size-6" /></Link>}

@@ -264,3 +264,14 @@ describe("Atleti (Figma B6)", () => {
     expect(screen.getByText("Oggi hai già iniziato a seguire 50 atleti, il massimo. Riprova domani.")).toBeTruthy();
   });
 });
+
+describe("Profilo · ordine dell'11 dicembre", () => {
+  it("i numeri stanno sopra Corsa/Bici e la riga del club non c'è più (il club ha la sua scheda)", async () => {
+    await mostra(<ProfileScreen bib={236} username="giometto" ratings={[rating(), rating({ discipline: "bike", rating: 380, league: "passo" })]} level={7} xp={2310} racesDone={20} upcoming={[]} />);
+    const testo = document.body.textContent ?? "";
+    expect(testo.indexOf("Follower")).toBeGreaterThan(-1);
+    expect(testo.indexOf("Follower")).toBeLessThan(testo.indexOf("Bici"));
+    expect(testo.indexOf("Bici")).toBeLessThan(testo.indexOf("Rating corsa"));
+    expect(testo).not.toContain("Entra in un club");
+  });
+});
