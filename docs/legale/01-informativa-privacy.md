@@ -2,7 +2,7 @@
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 
-Ultimo aggiornamento: 9 dicembre 2026
+Ultimo aggiornamento: 11 dicembre 2026
 
 Questa informativa spiega quali dati personali raccogliamo quando usi il sito peaqrace.com e l'app PEAQ Race (insieme, «PEAQ»), perché li usiamo, con chi li condividiamo, per quanto tempo li teniamo e quali sono i tuoi diritti. È scritta ai sensi degli articoli 13 e 14 del Regolamento (UE) 2016/679 («GDPR») e del Codice privacy italiano (D.lgs. 196/2003).
 
@@ -78,7 +78,9 @@ PEAQ è un gioco tra atleti: alcune informazioni sono pubbliche per tutti gli ut
 |---|---|---|
 | Nome utente, numero e colore del pettorale, lega, sport e città | Profilo con rating, Tappa, gare e risultati (interruttore «Profilo pubblico»); posizione e rating nella classifica della città (interruttore «Mostrami nelle classifiche della città»); prossima gara (interruttore «Mostra la mia prossima gara») | Nome e cognome (li vede solo l'organizzazione), email, data di nascita, genere, certificati, tessera, codice fiscale, contatto di emergenza, pagamenti |
 
-I messaggi nella chat della lobby li vedono gli iscritti a quella gara. I post nella bacheca del club li vedono i membri del club. Le classifiche dei club mostrano i club e i loro punteggi.
+I messaggi nella chat della lobby li vedono gli iscritti a quella gara. I post nella bacheca del club li vedono i membri del club e, nei club aperti a tutti, chiunque abbia fatto l'accesso. Nella bacheca compaiono anche i riepiloghi delle gare del club, con il nome utente di chi è salito sul podio, e i membri vedono chi del club è iscritto alla prossima gara (mai chi ha nascosto la sua prossima gara). Le uscite del club le vede chi ha fatto l'accesso; il ritrovo e chi partecipa, solo i membri. Le classifiche dei club mostrano i club e i loro punteggi.
+
+Ogni club ha anche una **pagina web pubblica**, che vede chiunque, anche chi non usa PEAQ: nome, città, sport, numero di membri, posizione e punteggio e, se il capitano li ha aggiunti, logo, immagine di copertina, descrizione e link a Instagram, Strava e al sito web del club. Non mostra mai i nomi dei membri né il gruppo WhatsApp.
 
 Oltre che nella classifica della tua città, compari come «ospite» nelle classifiche delle altre città dove hai corso una gara negli ultimi 6 mesi (con lo stesso rating). Chi ha fatto l'accesso vede nel tuo profilo anche la tua prossima gara (nome, data e città), se hai un posto confermato: puoi nasconderla in Impostazioni › Privacy con l'interruttore «Mostra la mia prossima gara».
 

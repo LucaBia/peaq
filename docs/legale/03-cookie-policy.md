@@ -2,7 +2,7 @@
 
 > **BOZZA da rivedere con l'avvocato.** Pubblicata il 2 dicembre 2026 su decisione di Giovanni, in attesa del controllo dell'avvocato.
 
-Ultimo aggiornamento: 8 dicembre 2026
+Ultimo aggiornamento: 11 dicembre 2026
 
 ## Cosa sono i cookie
 
@@ -23,6 +23,7 @@ PEAQ usa **solo strumenti tecnici**, necessari a far funzionare il sito e l'app.
 | `peaq-events-view` | Memoria locale del browser | Ricorda come preferisci vedere le gare (manifesti o lista) | Finché non la cancelli |
 | `peaq-events-back` | Memoria della scheda del browser | Ti riporta alla vista delle gare da cui eri partito (mese, ricerca) | Finché chiudi la scheda |
 | `peaq-league-seen-[…]` | Memoria locale del browser | Ricorda che hai già visto l'avviso di cambio lega dopo una gara | Finché non la cancelli |
+| `peaq-push-token` | Memoria locale del telefono (solo nell'app per iPhone) | Ricorda il telefono a cui mandare le notifiche, per smettere di mandarle quando esci dall'account | Finché esci dall'account |
 | `__cf_bm` e simili | Cookie di Cloudflare | Distingue le persone dai programmi automatici e protegge il sito da attacchi | 30 minuti |
 
 > ⚖️ Elenco da riverificare prima della pubblicazione, sul sito online (strumenti del browser › Applicazione), perché dipende anche da come Luca ha configurato Cloudflare.
