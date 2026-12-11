@@ -93,7 +93,7 @@ function RecapCard({ recap, hex }: { recap: ClubRecap; hex: string }) {
   const line = [
     recap.finishers === 1 ? tc.recapOf1 : fmt(tc.recapOf, { n: recap.finishers }),
     recap.podiums > 0 ? (recap.podiums === 1 ? tc.recapPodium1 : fmt(tc.recapPodiums, { n: recap.podiums })) : null,
-    recap.points > 0 ? fmt(tc.recapPoints, { p: recap.points }) : null,
+    recap.points > 0 ? (recap.points === 1 ? tc.recapPoints1 : fmt(tc.recapPoints, { p: recap.points })) : null,
   ].filter(Boolean).join(" · ");
   return (
     <li>

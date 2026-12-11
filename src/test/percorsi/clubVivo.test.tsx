@@ -204,7 +204,7 @@ describe("club vivo · prima dello script 53 e sfide tra club", () => {
     const titolo = await screen.findByRole("heading", { name: "Sfide tra club" });
     const card = titolo.closest("section")!;
     expect(card.textContent).toContain("In arrivo");
-    expect(card.textContent).toContain("Presto il tuo club potrà sfidarne un altro nella stessa gara.");
+    expect(card.textContent).toContain("Stiamo preparando le sfide: il tuo club contro un altro, nella stessa gara.");
     expect(card.querySelector("button, a")).toBeNull();
     // Nella Classifica i riquadri della bacheca non si leggono.
     expect(chiamate("club_numbers")).toEqual([]);

@@ -17,10 +17,11 @@ const SEARCH_DELAY_MS = 300;
 const SEARCH_ID = "club-search";
 
 /** While the cards are being read: two cards drawn in grey, with what is happening said to screen readers. */
-function CardSkeletons({ label }: { label: string }) {
+/** `label` is said by the skeleton itself; without it (the search) the page's own live region says it. */
+function CardSkeletons({ label }: { label?: string }) {
   return (
-    <div role="status" className="space-y-3">
-      <span className="sr-only">{label}</span>
+    <div role={label ? "status" : undefined} aria-hidden={label ? undefined : true} className="space-y-3">
+      {label && <span className="sr-only">{label}</span>}
       {[0, 1].map((i) => (
         <div key={i} className={cn(clubCard, "overflow-hidden")} aria-hidden>
           <div className="aspect-[5/2] animate-pulse bg-muted" />
@@ -59,7 +60,7 @@ function ClubSearch({ value, onChange, short }: { value: string; onChange: (v: s
             className="min-h-tap shrink-0 rounded-full px-2 text-body font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.common.cancel}</button>
         )}
       </div>
-      {short && <p id={`${SEARCH_ID}-hint`} className="mt-2 px-1 text-body-sm text-muted-foreground">{t.club.searchMin}</p>}
+      {short && <p id={`${SEARCH_ID}-hint`} className="mt-2 px-1 text-body-sm text-muted-foreground">{fmt(t.club.searchMin, { n: CLUB_SEARCH_MIN })}</p>}
     </div>
   );
 }
@@ -162,14 +163,16 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
         )}
         <div className="mt-3"><Segmented label={t.rank.sport} value={sport} onChange={onSport} options={(["run", "bike"] as const).map((s) => ({ value: s, label: t.ev[s] }))} /></div>
         {searchable && <ClubSearch value={query} onChange={onQuery} short={short} />}
+        {/* One live region, always there while the search can be used: a region born already full is often not read. */}
+        {searchable && <p role="status" className="sr-only">{!searching ? "" : !results ? (onResultsRetry ? "" : tc.searchStatus) : results.length === 0 ? tc.searchEmpty : results.length === 1 ? tc.searchResults1 : fmt(tc.searchResultsN, { n: results.length })}</p>}
       </div>
 
       <div className={cn("space-y-4 px-page pb-8", staggerCls)}>
         {error && <Notice tone="error">{tc.err[error]}</Notice>}
         {searching ? (
-          !results ? (onResultsRetry ? failed(onResultsRetry) : <CardSkeletons label={tc.searchStatus} />)
+          !results ? (onResultsRetry ? failed(onResultsRetry) : <CardSkeletons />)
           : results.length === 0 ? (
-            <div role="status" className="px-sheet py-10 text-center">
+            <div className="px-sheet py-10 text-center">
               <EmptyArt kind="lens" className="mb-3" />
               <h2 className="text-card-title font-medium">{tc.searchEmpty}</h2>
               <p className="mt-2 text-body-sm text-muted-foreground">{tc.searchEmptySub}</p>
@@ -177,7 +180,7 @@ export function DiscoverScreen({ city, sport, onSport, clubs, onRetry, searchabl
             </div>
           ) : (
             <>
-              <p role="status" className={cn(clubLabel, "px-2 pt-1 text-muted-foreground")}>{results.length === 1 ? tc.searchResults1 : fmt(tc.searchResultsN, { n: results.length })}</p>
+              <p aria-hidden className={cn(clubLabel, "px-2 pt-1 text-muted-foreground")}>{results.length === 1 ? tc.searchResults1 : fmt(tc.searchResultsN, { n: results.length })}</p>
               {cards(results, true)}
             </>
           )

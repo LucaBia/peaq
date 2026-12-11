@@ -611,9 +611,9 @@ export function EmptyArt({ kind = "peak", className }: { kind?: EmptyArtKind; cl
  */
 export function EmptyState({ children, look = "plain", className, art = "peak" }: { children: ReactNode; look?: "plain" | "box" | "card"; className?: string; art?: EmptyArtKind | false }) {
   return (
-    <p className={cn("text-center text-muted-foreground", look === "plain" && "px-2 py-6", look === "box" && "rounded-card bg-muted p-5", look === "card" && "rounded-card border p-5", className)}>
+    <div className={cn("text-center text-muted-foreground", look === "plain" && "px-2 py-6", look === "box" && "rounded-card bg-muted p-5", look === "card" && "rounded-card border p-5", className)}>
       {art && <EmptyArt kind={art} className="mb-3" />}
       {children}
-    </p>
+    </div>
   );
 }

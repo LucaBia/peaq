@@ -345,7 +345,7 @@ export function ClubForm({ mode, initial, backTo, minMembers = 3, busy, error, s
 
           {identity && (
             <div>
-              <p id="club-cover-label" className={cn(clubLabel, "mb-2 px-1 text-muted-foreground")}>{tc.coverLabel}</p>
+              <p className={cn(clubLabel, "mb-2 px-1 text-muted-foreground")}>{tc.coverLabel}</p>
               {/* The page without a cover keeps the club colour: the preview shows that. */}
               <div className="relative aspect-video overflow-hidden rounded-box" style={coverShown ? undefined : clubGradient(v.color)}>
                 {coverShown ? <img src={coverShown} alt={tc.coverPreview} className="size-full object-cover" draggable={false} /> : <Peaks />}
