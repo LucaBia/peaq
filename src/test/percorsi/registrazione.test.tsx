@@ -377,7 +377,7 @@ describe("tutorial «Come funziona PEAQ» (Figma A15 e B4.12)", () => {
   it("nella registrazione: «Salta» in alto, «Avanti» anche sull'ultima pagina; si legge solo la pagina mostrata", async () => {
     await mostra(<Tutorial {...props} />, { pagina: false });
     expect(await screen.findByRole("button", { name: "Salta" })).toBeTruthy();
-    expect(titoli()).toEqual(["Tre schede,\ntutto qui"]);
+    expect(titoli()).toEqual(["Quattro schede,\ntutto qui"]);
     scorri(5);
     expect(screen.getByText("6 / 6")).toBeTruthy();
     expect(titoli()).toEqual(["Dopo\nl'arrivo"]);

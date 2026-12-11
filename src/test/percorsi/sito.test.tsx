@@ -19,7 +19,7 @@ describe("sito · le schermate dell'app (P59)", () => {
   it("ogni telefono si annuncia come una schermata sola, con il suo nome", async () => {
     await mostra(<AppScreens />, { pagina: false });
     const nomi = (await screen.findAllByRole("img")).map((el) => el.getAttribute("aria-label")).filter((n) => n?.startsWith("Schermata"));
-    expect(nomi).toEqual(["Schermata dell'app PEAQ: Profilo", "Schermata dell'app PEAQ: Classifiche", "Schermata dell'app PEAQ: Eventi"]);
+    expect(nomi).toEqual(["Schermata dell'app PEAQ: Profilo", "Schermata dell'app PEAQ: Classifiche", "Schermata dell'app PEAQ: Eventi", "Schermata dell'app PEAQ: Club"]);
     expect(document.body.innerHTML).not.toContain("Tre schermate");
   });
 });

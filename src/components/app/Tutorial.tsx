@@ -4,6 +4,7 @@ import { Bib } from "./Bib";
 import { LeagueScale } from "./Guides";
 import { BottomBar, PrimaryButton, iconBtnCls } from "./ui";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
+import { CLUBS_OPEN } from "@/lib/app/clubs";
 import { leagueColorVar, leagueInk, PROVISIONAL_BASELINE, type League } from "@/lib/app/rating";
 import { cn } from "@/lib/utils";
 
@@ -53,8 +54,8 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
       </div>
       <div ref={ref} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} role="region" aria-roledescription={s.carousel} aria-label={s.label}
         className="flex flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <Slide away={i !== 0} title={s.s1.t} items={[[s.s1.profile, s.s1.profileD], [s.s1.events, s.s1.eventsD], [s.s1.rankings, s.s1.rankingsD]].map(([b, d]) => <span key={b}><strong>{b}:</strong> {d}</span>)} visual={
-          <div className="grid w-full grid-cols-3 gap-2">
+        <Slide away={i !== 0} title={CLUBS_OPEN ? s.s1.t4 : s.s1.t} items={[[s.s1.profile, s.s1.profileD], [s.s1.events, s.s1.eventsD], [s.s1.rankings, s.s1.rankingsD], ...(CLUBS_OPEN ? [[s.s1.clubs, s.s1.clubsD]] : [])].map(([b, d]) => <span key={b}><strong>{b}:</strong> {d}</span>)} visual={
+          <div className={cn("grid w-full gap-2", CLUBS_OPEN ? "grid-cols-4" : "grid-cols-3")}>
             <div className={cn(mini, "space-y-2")}>
               <div className="flex h-12 items-center justify-center rounded-mark font-display text-lead" style={{ background: leagueColorVar(league), color: leagueInk(league) }}>{bib}</div>
               <div className={bar}><div className="h-1.5 w-3/5 rounded-full bg-foreground" /></div><div className={cn(bar, "w-2/3")} />
@@ -68,6 +69,13 @@ export function Tutorial({ bib, username, discipline, rating = PROVISIONAL_BASEL
               {[1, 2, 3, 4].map((k) => <div key={k} className="flex h-3 items-center gap-1.5"><span className="w-2 text-label leading-none text-muted-foreground">{k}</span><span className={cn("h-1.5 flex-1 rounded-full", k === 3 ? "" : "bg-border")} style={k === 3 ? { background: leagueColorVar(league) } : undefined} /></div>)}
               <p className={cn(cap, "pt-1 text-center")}>{s.s1.rankings}</p>
             </div>
+            {CLUBS_OPEN && (
+              <div className={cn(mini, "space-y-2")}>
+                <div className="h-6 rounded-mark bg-primary" />
+                {[0, 1].map((k) => <div key={k} className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-muted-foreground/40" /><span className={cn(bar, "flex-1")} /></div>)}
+                <p className={cn(cap, "pt-1 text-center")}>{s.s1.clubs}</p>
+              </div>
+            )}
           </div>} />
         <Slide away={i !== 1} title={s.s2.t} items={s.s2.items} visual={<div className="w-full max-w-64"><Bib number={bib} username={username} discipline={discipline} league={league} /></div>} />
         <Slide away={i !== 2} title={s.s3.t} items={s.s3.items} visual={

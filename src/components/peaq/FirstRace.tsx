@@ -15,7 +15,7 @@ export function FirstRace() {
     <section ref={ref} className="pb-20 md:pb-28">
       <div className={cn(wrap, "grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14")}>
         <div data-reveal className="group relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-sheet bg-black p-5 text-white sm:aspect-[16/11] sm:p-8 lg:aspect-[4/3]">
-          <img src={raceImg} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[center_60%] transition-transform duration-1000 group-hover:scale-105" />
+          <img src={raceImg} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-center transition-transform duration-1000 group-hover:scale-105" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/85" />
           <div className="relative flex flex-wrap gap-2"><span className={cn(pillCls, "bg-white text-black")}>{f.invite}</span><span className={cn(pillCls, "bg-black/50 backdrop-blur")}>{f.date}</span></div>
           {/* The section's heading (it had none): the title of the poster. */}

@@ -22,8 +22,9 @@ const it = {
     ],
   },
   screens: {
-    eyebrow: "L'app", title: "Tre schede,\ntutto qui", sub: "Sono le schermate vere dell'app, con atleti di esempio.", one: "Schermata dell'app PEAQ",
-    items: [{ t: "Profilo", d: "Il tuo pettorale, il rating, la lega e la Tappa." }, { t: "Classifiche", d: "La montagna della tua città, da salire lega dopo lega." }, { t: "Eventi", d: "Trovi una gara, ti iscrivi e confermi la presenza." }],
+    eyebrow: "L'app", title: "Tre schede,\ntutto qui", title4: "Quattro schede,\ntutto qui", sub: "Sono le schermate vere dell'app, con atleti di esempio.", one: "Schermata dell'app PEAQ",
+    items: [{ t: "Profilo", d: "Il tuo pettorale, il rating, la lega e la Tappa." }, { t: "Classifiche", d: "La montagna della tua città, da salire lega dopo lega." }, { t: "Eventi", d: "Trovi una gara, ti iscrivi e confermi la presenza." }, { t: "Club", d: "Entri nel club degli amici o crei il tuo, e scalate insieme la classifica." }],
+    clubs: ["Ci troviamo il martedì sera sull'argine. Tutti i passi sono benvenuti.", "Lunghi la domenica mattina, poi caffè. Aperto a tutti.", "Ripetute in pista il giovedì: si parte per lega."],
     sticky: "Crea il pettorale",
   },
   sports: { title: "Corsa e bici.\nUn rating per ognuna.", text: "Puoi gareggiare in tutte e due: hai un rating e una lega separati per sport.", run: "Corsa", bike: "Bici", runMeta: "Rating corsa", bikeMeta: "Rating bici" },
@@ -48,7 +49,7 @@ const it = {
       { t: "Partenza per lega", d: "Si parte divisi per lega, una dopo l'altra." },
       { t: "Risultati", d: "Posizione, rating e XP arrivano nell'app dopo la gara." },
     ],
-    rules: ["Iscrizioni aperte 4 settimane prima", "Annulli gratis fino a 48 ore prima", "Lista d'attesa: se si libera un posto hai fino a 12 ore per prenderlo", "Rimborso automatico se la gara viene annullata"],
+    rules: ["Iscrizioni aperte 4 settimane prima", "Annulli gratis fino a 48 ore prima", "Lista d'attesa: se si libera un posto hai fino a 12 ore per prenderlo", "Rimborso se la gara viene annullata"],
   },
   rank: {
     eyebrow: "Classifiche", title: "La classifica\ndella tua città", sub: "Una classifica per sport in ogni città. Segui gli amici e guarda chi hai davanti.",
@@ -89,8 +90,9 @@ const en: typeof it = {
     ],
   },
   screens: {
-    eyebrow: "The app", title: "Three tabs,\nthat's all", sub: "These are the real screens of the app, with sample athletes.", one: "PEAQ app screen",
-    items: [{ t: "Profile", d: "Your bib, your rating, your league and your Stage." }, { t: "Rankings", d: "The mountain of your city, to climb league after league." }, { t: "Events", d: "Find a race, register and confirm you'll be there." }],
+    eyebrow: "The app", title: "Three tabs,\nthat's all", title4: "Four tabs,\nthat's all", sub: "These are the real screens of the app, with sample athletes.", one: "PEAQ app screen",
+    items: [{ t: "Profile", d: "Your bib, your rating, your league and your Stage." }, { t: "Rankings", d: "The mountain of your city, to climb league after league." }, { t: "Events", d: "Find a race, register and confirm you'll be there." }, { t: "Clubs", d: "Join your friends' club or create your own, and climb the rankings together." }],
+    clubs: ["We meet on Tuesday evenings on the riverbank. Every pace is welcome.", "Long runs on Sunday mornings, then coffee. Open to all.", "Track repeats on Thursdays: we start by league."],
     sticky: "Create your bib",
   },
   sports: { title: "Running and cycling.\nA rating for each.", text: "You can race in both: you have a separate rating and league for each sport.", run: "Running", bike: "Cycling", runMeta: "Running rating", bikeMeta: "Cycling rating" },
@@ -115,7 +117,7 @@ const en: typeof it = {
       { t: "Start by league", d: "Leagues start separately, one after the other." },
       { t: "Results", d: "Position, rating and XP arrive in the app after the race." },
     ],
-    rules: ["Registration opens 4 weeks before", "Free cancellation up to 48 hours before", "Waiting list: if a spot opens you have up to 12 hours to take it", "Automatic refund if the race is cancelled"],
+    rules: ["Registration opens 4 weeks before", "Free cancellation up to 48 hours before", "Waiting list: if a spot opens you have up to 12 hours to take it", "Refund if the race is cancelled"],
   },
   rank: {
     eyebrow: "Rankings", title: "Your city's\nrankings", sub: "One ranking per sport in every city. Follow your friends and see who is ahead of you.",

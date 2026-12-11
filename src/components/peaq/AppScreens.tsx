@@ -3,7 +3,8 @@ import raceImg from "@/assets/event-pilot.jpg";
 import { EventsList } from "@/components/app/Events";
 import { ProfileScreen } from "@/components/app/Profile";
 import { Rankings } from "@/components/app/Rankings";
-import { CLUBS_OPEN } from "@/lib/app/clubs";
+import { DiscoverScreen } from "@/components/app/ClubDiscover";
+import { CLUBS_OPEN, type DiscoverClub } from "@/lib/app/clubs";
 import { sampleEvent } from "@/lib/app/events";
 import { appDict } from "@/lib/app/i18n";
 import type { RankEntry } from "@/lib/app/rankings";
@@ -20,7 +21,7 @@ const ENTRIES: RankEntry[] = NAMES.map((n, i) => ({ userId: n === "giometto" ? "
 const rating = (discipline: string, r: number, provisional: boolean) => ({ discipline, rating: r, league: leagueOf(r), provisional, placement_races_completed: provisional ? 1 : 3, placement_races_required: 3 });
 
 /** A phone showing one screen of the app, drawn at 390 px and scaled down. Not interactive: it is a picture made of live components. */
-function Phone({ tab, label, children, className }: { tab: 0 | 1 | 2; label: string; children: ReactNode; className?: string }) {
+function Phone({ tab, label, children, className }: { tab: 0 | 1 | 2 | 3; label: string; children: ReactNode; className?: string }) {
   const { lang } = useLang();
   const tabs = appDict[lang].app.tabs;
   const items = [tabs.profile, tabs.events, tabs.rankings, ...(CLUBS_OPEN ? [tabs.clubs] : [])];
@@ -37,7 +38,11 @@ function Phone({ tab, label, children, className }: { tab: 0 | 1 | 2; label: str
   );
 }
 
-/** The three tabs of the app as they really are: profile, rankings and events. */
+// Invented clubs for the «Club» phone: the city of the rankings, cards without a cover (they show the club colour).
+const club = (id: string, name: string, color: DiscoverClub["color"], members: number, rank: number, score: number, description: string): DiscoverClub =>
+  ({ id, name, slug: id, color, sport: "run", entry: "open", cityId: "padova", city: "Padova", description, coverPath: null, members, score, rank, mine: false, requested: false });
+
+/** The tabs of the app as they really are: profile, rankings, events and, when clubs are open, clubs. */
 export function AppScreens() {
   const ref = useRef<HTMLElement>(null);
   const { t, lang } = useLang();
@@ -56,14 +61,17 @@ export function AppScreens() {
     <ProfileScreen key="p" bib={236} username="giometto" ratings={[rating("run", 612, false), rating("bike", 380, true)]} level={7} xp={2310} racesDone={20} followers={9} following={5} upcoming={[pilot]} />,
     <Rankings key="r" me={{ userId: "me", username: "giometto", city: t.first.city2, ratings: { run: { rating: 612, league: "cresta" } } }} entries={{ run: ENTRIES, bike: [] }} still />,
     <EventsList key="e" events={[pilot]} />,
+    ...(CLUBS_OPEN ? [<DiscoverScreen key="c" city={t.first.city2} sport="run" onSport={() => undefined} searchable={false} query="" onQuery={() => undefined} results={undefined} mine={null} onJoin={() => undefined}
+      clubs={[club("argine-runners", "Argine Runners", "teal", 14, 1, 4120, s.clubs[0]!), club("bassanello-crew", "Bassanello Crew", "purple", 9, 2, 3480, s.clubs[1]!), club("portello-track", "Portello Track", "wine", 6, 3, 2915, s.clubs[2]!)]} />] : []),
   ];
+  const tabOf = [0, 2, 1, 3] as const;
   return (
     <section ref={ref} className="overflow-hidden bg-muted py-20 md:py-28">
-      <div className={wrap}><Heading eyebrow={s.eyebrow} title={s.title} sub={s.sub} /></div>
-      <div data-phones className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-10 [--s:0.66] [scrollbar-width:none] sm:[--s:0.7] lg:justify-center lg:gap-10 lg:overflow-visible lg:[--s:0.78] [&::-webkit-scrollbar]:hidden">
+      <div className={wrap}><Heading eyebrow={s.eyebrow} title={CLUBS_OPEN ? s.title4 : s.title} sub={s.sub} /></div>
+      <div data-phones className="mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-10 [--s:0.66] [scrollbar-width:none] sm:[--s:0.7] lg:justify-center lg:gap-6 lg:overflow-visible lg:[--s:0.56] xl:gap-10 xl:[--s:0.66] 2xl:[--s:0.74] [&::-webkit-scrollbar]:hidden">
         {phones.map((screen, i) => (
-          <figure key={i} data-phone={i === 1 ? "mid" : "side"} className="snap-center">
-            <Phone tab={i === 0 ? 0 : i === 1 ? 2 : 1} label={`${s.one}: ${s.items[i]!.t}`}>{screen}</Phone>
+          <figure key={i} data-phone={i === 1 || i === 2 ? "mid" : "side"} className="snap-center">
+            <Phone tab={tabOf[i]!} label={`${s.one}: ${s.items[i]!.t}`}>{screen}</Phone>
             <figcaption className="mt-6 max-w-[calc(390px*var(--s))] text-center"><h3 className="text-lead font-semibold">{s.items[i]!.t}</h3><p className="mt-1 text-muted-foreground">{s.items[i]!.d}</p></figcaption>
           </figure>
         ))}

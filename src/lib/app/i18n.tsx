@@ -86,7 +86,7 @@ const it = {
     bib: { title: "Sei pronto a\ngareggiare con il\ntuo pettorale!", sub: "Il numero è tuo per sempre. Lo ritiri al ritrovo di ogni gara, stampato nel colore della tua lega." },
     intro: {
       count: "{n} / {t}", next: "Avanti", done: "Fatto", label: "Come funziona PEAQ", carousel: "carosello",
-      s1: { t: "Tre schede,\ntutto qui", profile: "Profilo", profileD: "il tuo pettorale e i tuoi numeri.", events: "Eventi", eventsD: "trovi una gara e ti iscrivi.", rankings: "Classifiche", rankingsD: "vedi a che punto sei in città." },
+      s1: { t: "Tre schede,\ntutto qui", t4: "Quattro schede,\ntutto qui", clubs: "Club", clubsD: "il tuo club e quelli della città.", profile: "Profilo", profileD: "il tuo pettorale e i tuoi numeri.", events: "Eventi", eventsD: "trovi una gara e ti iscrivi.", rankings: "Classifiche", rankingsD: "vedi a che punto sei in città." },
       s2: { t: "Il pettorale\nsei tu", items: ["Il numero è tuo per sempre.", "Il colore è quello della tua lega.", "Lo ritiri al ritrovo di ogni gara."] },
       s3: { t: "La lega:\nquanto vai forte", items: ["Viene dal rating, da 0 a 1000.", "Sale se batti chi è più forte. Può anche scendere.", "Decide con chi parti in gara."] },
       s4: {
@@ -1354,7 +1354,7 @@ const en: AppDict = {
     bib: { title: "You are ready to\nrace with your\npersonalised bib!", sub: "The number is yours forever. You pick it up at each race, printed in your league's colour." },
     intro: {
       count: "{n} / {t}", next: "Next", done: "Done", label: "How PEAQ works", carousel: "carousel",
-      s1: { t: "Three tabs,\nthat's all", profile: "Profile", profileD: "your bib and your numbers.", events: "Events", eventsD: "find a race and register.", rankings: "Rankings", rankingsD: "see where you stand in your city." },
+      s1: { t: "Three tabs,\nthat's all", t4: "Four tabs,\nthat's all", clubs: "Clubs", clubsD: "your club and the clubs of your city.", profile: "Profile", profileD: "your bib and your numbers.", events: "Events", eventsD: "find a race and register.", rankings: "Rankings", rankingsD: "see where you stand in your city." },
       s2: { t: "Your bib\nis you", items: ["Your number is yours forever.", "Its colour is your league's colour.", "You pick it up at each race."] },
       s3: { t: "League:\nhow fast you are", items: ["It comes from your rating, 0 to 1000.", "It goes up when you beat faster people. It can also go down.", "It decides who you start with."] },
       s4: {
