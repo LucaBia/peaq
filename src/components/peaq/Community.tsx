@@ -59,9 +59,9 @@ export function Community() {
         <Heading eyebrow={c.eyebrow} title={c.title} sub={c.sub} />
         <div className="mt-12 grid gap-4 lg:grid-cols-2">
           {/* The club to try. */}
-          <article data-reveal className="rounded-sheet bg-muted p-5 sm:p-7">
+          <article data-reveal className="min-w-0 rounded-sheet bg-muted p-5 sm:p-7">
             <p className={`${eyebrowCls} text-muted-foreground`}>{m.title}</p>
-            <div className="relative mt-4 flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-card p-5 shadow-raised transition-[background] duration-500 sm:p-6" style={clubGradient(color)}>
+            <div className="relative mt-4 flex aspect-[16/10] flex-col sm:aspect-[5/2] lg:aspect-[16/10] justify-between overflow-hidden rounded-card p-5 shadow-raised transition-[background] duration-500 sm:p-6" style={clubGradient(color)}>
               <Peaks className="h-28" />
               <div className="relative flex min-w-0 items-center gap-3">
                 <Crest name={shown} color={color} invert className="size-14 text-lead" />
@@ -89,15 +89,17 @@ export function Community() {
               <input value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} placeholder={m.name} spellCheck={false}
                 className="h-button w-full rounded-full border-[1.5px] bg-background px-5 outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground" />
             </label>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <div role="group" aria-label={m.color} className="flex gap-0.5">
+            {/* On a phone the seven colours share the row (each still 44 pt tall); from sm they keep their size. */}
+            <div role="group" aria-label={m.color} className="-mx-2 mt-3 grid w-[calc(100%+1rem)] grid-cols-7 sm:mx-0 sm:flex sm:w-auto sm:gap-0.5">
                 {CLUB_COLORS.map((k) => (
                   <button key={k} type="button" onClick={() => setColor(k)} aria-pressed={color === k} aria-label={colorNames[k]} title={colorNames[k]}
-                    className="grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                    className="grid h-11 w-full place-items-center rounded-full sm:w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                     <span className={cn("size-8 rounded-full transition-transform duration-200 hover:scale-110", color === k && "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-muted")} style={{ background: clubHex(k) }} />
                   </button>
                 ))}
-              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <span className="text-body text-muted-strong" aria-hidden>{m.members}</span>
               <div role="group" aria-label={m.members} className="flex items-center gap-1 rounded-full border-[1.5px] bg-background p-0.5">
                 <button type="button" onClick={() => setMembers((n) => Math.max(1, n - 1))} disabled={members <= 1} aria-label={m.less} className="grid size-11 place-items-center rounded-full transition-colors hover:bg-muted disabled:opacity-35"><Minus className="size-4" aria-hidden /></button>
                 <span className="min-w-6 text-center font-semibold tabular-nums">{members}</span>
@@ -108,7 +110,7 @@ export function Community() {
           </article>
 
           {/* What a club has, with the visitor's club. */}
-          <article data-reveal="0.1" className="flex flex-col rounded-sheet p-5 transition-[background] duration-500 sm:p-7" style={wash(color, 9)}>
+          <article data-reveal="0.1" className="flex min-w-0 flex-col rounded-sheet p-5 transition-[background] duration-500 sm:p-7" style={wash(color, 9)}>
             <div role="group" aria-label={c.tabsLabel} className="flex gap-1 rounded-full bg-background p-1 shadow-raised">{(["board", "events", "rank"] as const).map(tabBtn)}</div>
             <p className="mt-5 text-card-title text-muted-strong">{c.tabs[tab].d}</p>
             <div key={tab} className="mt-5 flex-1 space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -123,8 +125,10 @@ export function Community() {
                   </div>
                   <div className="flex items-center gap-3 rounded-card bg-background p-4 shadow-raised">
                     <span className="grid size-10 shrink-0 place-items-center rounded-full" style={wash(color, 16)}><Trophy className="size-5" style={{ color: clubHex(color) }} aria-hidden /></span>
-                    <p className="min-w-0 flex-1 font-medium">{c.tabs.board.recap}</p>
-                    <span className="shrink-0 font-semibold" style={{ color: clubHex(color) }}>{c.tabs.board.recapPts}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{c.tabs.board.recap}</p>
+                      <p className="text-body-sm font-semibold" style={{ color: clubHex(color) }}>{c.tabs.board.recapPts}</p>
+                    </div>
                   </div>
                 </>
               )}
