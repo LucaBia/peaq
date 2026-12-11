@@ -9,7 +9,6 @@ import { HowItWorks } from "@/components/peaq/HowItWorks";
 import { AppScreens } from "@/components/peaq/AppScreens";
 import { StickyCta } from "@/components/peaq/Cta";
 import { Leagues } from "@/components/peaq/Leagues";
-import { Stages } from "@/components/peaq/Stages";
 import { RaceDay } from "@/components/peaq/RaceDay";
 import { Rankings } from "@/components/peaq/Rankings";
 import { Community } from "@/components/peaq/Community";
@@ -57,7 +56,7 @@ function Index() {
           <HowItWorks />
           <AppScreens />
           <Leagues />
-          <Stages />
+          {/* Tappe e premi: messe da parte l'11 dicembre (components/peaq/Stages.tsx), come «Invita un amico» (CommunityInvite.tsx). */}
           <RaceDay />
           <Rankings />
           <Community />

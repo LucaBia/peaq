@@ -1,6 +1,21 @@
 # Decisioni aperte
 
-Aggiornato al 10 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato all'11 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+
+## Sito più semplice (11 dicembre)
+
+Deciso da Giovanni e costruito:
+1. «Sali se batti chi è più forte» (prima «Sale»).
+2. Tolte dal sito, **messe da parte** per rimetterle in futuro:
+   - **Promozioni protette** (il riquadro nelle leghe): testo in `src/lib/i18n.tsx`, `leagues.factsLater`; si rimette spostandolo in `leagues.facts`.
+   - **Tappe e premi** (sezione e link «Tappe» nel menu): `src/components/peaq/Stages.tsx`, non più nella pagina; si rimette aggiungendo `<Stages />` in `src/routes/index.tsx` e il link `#stages` in `Nav.tsx`.
+   - **Invita un amico**: la sezione di prima è in `src/components/peaq/CommunityInvite.tsx` (`CommunityWithInvite`), testi in `community.invite`.
+3. **«Club e amici» nuova**: un club da provare (nome, uno dei 7 colori, membri da 1 a 8: dal terzo «entra in classifica») e, accanto, Bacheca, Uscite e Classifica disegnate con quel club. Nel menu «Club» al posto di «Tappe».
+4. Nello stesso giro: la copertina vera della pilota, la quarta scheda «Club» nei telefoni del sito e nel tutorial, «Rimborso se la gara viene annullata» (non «automatico»), «Ti iscrivi dall'app in pochi tocchi» (non «paghi nell'app»).
+
+Scelte prese costruendo (da confermare):
+- Nel club da provare la posizione in classifica è un esempio (più membri, più in alto), non il calcolo vero.
+- I tre club di esempio sono di Padova e inventati (Argine Runners, Bassanello Crew, Portello Track), come gli atleti di esempio.
 
 ## Sito: «Scarica l'app» quando c'è l'App Store (10 dicembre)
 

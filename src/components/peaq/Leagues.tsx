@@ -55,7 +55,7 @@ export function Leagues() {
           </div>
         </div>
 
-        <ul className="mt-6 grid gap-4 md:grid-cols-3">
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
           {t.leagues.facts.map((f, i) => (
             <li key={f.t} data-reveal={i * 0.08} className="rounded-sheet bg-background p-6">
               <h3 className="text-lead font-semibold leading-snug">{f.t}</h3>

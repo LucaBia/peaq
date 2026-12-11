@@ -23,3 +23,21 @@ describe("sito · le schermate dell'app (P59)", () => {
     expect(document.body.innerHTML).not.toContain("Tre schermate");
   });
 });
+
+describe("sito · «Club e amici» (11 dicembre)", () => {
+  it("il club da provare entra in classifica dal terzo membro; niente più «Invita un amico»", async () => {
+    const { Community } = await import("@/components/peaq/Community");
+    const { fireEvent } = await import("@testing-library/react");
+    await mostra(<Community />, { pagina: false });
+    expect(await screen.findByText("Ancora 2 membri e il club entra in classifica")).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("Nome del club"), { target: { value: "Chiuse Runners" } });
+    const piu = screen.getByRole("button", { name: "Un membro in più" });
+    fireEvent.click(piu);
+    expect(screen.getByText("Ancora 1 membro e il club entra in classifica")).toBeTruthy();
+    fireEvent.click(piu);
+    expect(screen.getByText("4° club a Padova")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Classifica" }));
+    expect(screen.getAllByRole("listitem").map((l) => l.textContent)).toContain("4CRChiuse RunnersTu");
+    expect(document.body.textContent).not.toContain("Invita un amico");
+  });
+});

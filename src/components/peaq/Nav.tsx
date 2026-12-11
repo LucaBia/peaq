@@ -30,7 +30,7 @@ export function Nav() {
     f(); window.addEventListener("scroll", f, { passive: true });
     return () => window.removeEventListener("scroll", f);
   }, []);
-  const links = [["#how", t.nav.how], ["#leagues", t.nav.leagues], ["#stages", t.nav.stages], ["#races", t.nav.races]] as const;
+  const links = [["#how", t.nav.how], ["#leagues", t.nav.leagues], ["#club", t.nav.clubs], ["#races", t.nav.races]] as const;
   const pill = "inline-flex min-h-tap items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground transition-transform hover:scale-[1.03] active:scale-[0.98]";
   const cta = <MainLink label={t.nav.cta} className={pill} />;
   // With the app on the App Store the blue button is «Scarica l'app»: who is already in keeps a way to the web app here.

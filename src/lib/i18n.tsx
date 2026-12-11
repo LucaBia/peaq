@@ -5,7 +5,7 @@ export type Lang = "it" | "en";
 
 const it = {
   meta: { title: "PEAQ — Gare di corsa e bici, divise per lega", description: "Gare di corsa e bici divise per lega, a Milano e Padova. Un pettorale tuo per sempre, un rating per sport e una lega che decide con chi parti. Crea il tuo pettorale." },
-  nav: { how: "Come funziona", leagues: "Leghe", stages: "Tappe", races: "Gare", login: "Accedi", cta: "Crea il pettorale", app: "Apri l'app", download: "Scarica l'app", menu: "Apri menu", close: "Chiudi menu", lang: "Cambia lingua" },
+  nav: { how: "Come funziona", leagues: "Leghe", stages: "Tappe", clubs: "Club", races: "Gare", login: "Accedi", cta: "Crea il pettorale", app: "Apri l'app", download: "Scarica l'app", menu: "Apri menu", close: "Chiudi menu", lang: "Cambia lingua" },
   hero: {
     eyebrow: "Corsa e bici · Milano e Padova", title: "Gareggia nella tua lega.\nPuntando alla vetta.",
     sub: "PEAQ organizza gare di corsa e bici divise per lega. Hai un pettorale tuo per sempre e un rating che sale quando batti chi è più forte.",
@@ -16,7 +16,7 @@ const it = {
     eyebrow: "Come funziona", title: "Dal pettorale\nalla classifica",
     steps: [
       { t: "Crea il tuo pettorale", d: "Scegli un numero da 101 a 999. È tuo per sempre e prende il colore della tua lega." },
-      { t: "Iscriviti a una gara", d: "Gare brevi di corsa e bici nella tua città. Ti iscrivi e paghi nell'app." },
+      { t: "Iscriviti a una gara", d: "Gare brevi di corsa e bici nella tua città. Ti iscrivi dall'app in pochi tocchi." },
       { t: "Parti con la tua lega", d: "Al via sei con chi va come te. Nessuno resta solo in fondo, nessuno vince senza faticare." },
       { t: "Sali in classifica", d: "Dopo ogni gara cambiano il rating, la lega e la tua posizione in città." },
     ],
@@ -32,10 +32,11 @@ const it = {
     eyebrow: "Rating e leghe", title: "Sei leghe,\ndalla Valle a PEAQ", sub: "Il rating va da 0 a 1000 e decide la tua lega. Sposta il cursore e guarda dove saresti.",
     rating: "Rating", range: "Rating {r}", you: "Tu",
     facts: [
-      { t: "Sale se batti chi è più forte", d: "Sale quando arrivi davanti a chi ha un rating più alto, scende quando arrivi dietro a chi ne ha uno più basso." },
+      { t: "Sali se batti chi è più forte", d: "Sali quando arrivi davanti a chi ha un rating più alto, scendi quando arrivi dietro a chi ne ha uno più basso." },
       { t: "Conta la posizione, non il tempo", d: "Così ogni percorso è equo, in salita come in pianura." },
-      { t: "Promozioni protette", d: "Dopo una promozione hai tre gare senza poter retrocedere." },
     ],
+    // Tolto dal sito l'11 dicembre (si può rimettere in «facts»).
+    factsLater: [{ t: "Promozioni protette", d: "Dopo una promozione hai tre gare senza poter retrocedere." }],
   },
   stages: {
     eyebrow: "Tappe e premi", title: "Più gareggi,\npiù sblocchi", sub: "Ogni gara ti dà XP. La Tappa sale e non scende mai, e le Tappe sbloccano premi.",
@@ -57,6 +58,23 @@ const it = {
   },
   community: {
     eyebrow: "Club e amici", title: "Più bello\nin compagnia",
+    sub: "Crea il tuo club o entra in quello degli amici. Da tre membri entra nella classifica della città.",
+    maker: {
+      title: "Prova il tuo club", name: "Nome del club", namePh: "Il tuo club", color: "Colore", city: "Padova", run: "Corsa",
+      members: "Membri", less: "Un membro in meno", more: "Un membro in più", member1: "1 membro", memberN: "{n} membri", captain: "Tu sei il capitano",
+      missing1: "Ancora 1 membro e il club entra in classifica", missingN: "Ancora {n} membri e il club entra in classifica", ranked: "{r}° club a Padova",
+      note: "È un'anteprima. Il club vero lo crei nell'app, scheda Club.",
+    },
+    tabsLabel: "Cosa c'è in un club",
+    tabs: {
+      board: { t: "Bacheca", d: "Capitano e vice scrivono ai membri. Dopo ogni gara arriva il riepilogo del club.",
+        post: "Martedì alle 19 ritrovo al ponte delle Chiuse. Chi viene?", postBy: "Capitano · oggi", recap: "4 di noi al traguardo, 2 podi", recapPts: "+40 punti club" },
+      events: { t: "Uscite", d: "Allenamenti insieme, solo per i membri. Non contano per il rating.",
+        outing: "Lento sull'argine", when: "Mar 19:00 · 8 km · 6:00/km", going: "6 vengono", members: "Solo membri" },
+      rank: { t: "Classifica", d: "Contano i migliori cinque rating dei membri, più 10 punti per ogni gara finita negli ultimi 6 mesi.",
+        under: "Sotto i 3 membri: non ancora in classifica", you: "Tu" },
+    },
+    clubs: ["Argine Runners", "Bassanello Crew", "Portello Track"],
     club: { t: "Club", d: "Crea il tuo club o entra in quello degli amici. Da tre membri il club entra in classifica: contano i migliori cinque rating e ogni gara finita.", items: ["Capitano, vice e membri", "Bacheca del club", "Uscite riservate ai membri"] },
     invite: { t: "Invita un amico", d: "Hai un link personale. Quando il tuo amico finisce la prima gara tu ricevi una gara gratis e 100 XP, lui ha la prima gara a metà prezzo.", you: "Tu", friend: "Amico", youGet: "Gara gratis · +100 XP", friendGets: "Prima gara a metà prezzo", note: "Fino a tre gare gratis all'anno." },
   },
@@ -73,7 +91,7 @@ const it = {
 
 const en: typeof it = {
   meta: { title: "PEAQ — Running and cycling races, split by league", description: "Running and cycling races split by league, in Milan and Padua. A bib that is yours for good, a rating per sport and a league that decides who you start with. Create your bib." },
-  nav: { how: "How it works", leagues: "Leagues", stages: "Stages", races: "Races", login: "Log in", cta: "Create your bib", app: "Open the app", download: "Download the app", menu: "Open menu", close: "Close menu", lang: "Change language" },
+  nav: { how: "How it works", leagues: "Leagues", stages: "Stages", clubs: "Clubs", races: "Races", login: "Log in", cta: "Create your bib", app: "Open the app", download: "Download the app", menu: "Open menu", close: "Close menu", lang: "Change language" },
   hero: {
     eyebrow: "Running and cycling · Milan and Padua", title: "Race in your league.\nAiming for the peak.",
     sub: "PEAQ organises running and cycling races split by league. You get a bib that is yours for good and a rating that goes up when you beat stronger athletes.",
@@ -84,7 +102,7 @@ const en: typeof it = {
     eyebrow: "How it works", title: "From your bib\nto the rankings",
     steps: [
       { t: "Create your bib", d: "Choose a number from 101 to 999. It is yours for good and takes the colour of your league." },
-      { t: "Register for a race", d: "Short running and cycling races in your city. You register and pay in the app." },
+      { t: "Register for a race", d: "Short running and cycling races in your city. You register from the app in a few taps." },
       { t: "Start with your league", d: "At the start you are with people at your level. Nobody is left alone at the back, nobody wins without a fight." },
       { t: "Climb the rankings", d: "After every race your rating, your league and your position in the city change." },
     ],
@@ -100,10 +118,10 @@ const en: typeof it = {
     eyebrow: "Rating and leagues", title: "Six leagues,\nfrom Valle to PEAQ", sub: "Your rating goes from 0 to 1000 and decides your league. Move the slider and see where you would be.",
     rating: "Rating", range: "Rating {r}", you: "You",
     facts: [
-      { t: "It goes up when you beat stronger athletes", d: "It goes up when you finish ahead of someone with a higher rating, and down when you finish behind someone with a lower one." },
+      { t: "You go up when you beat stronger athletes", d: "You go up when you finish ahead of someone with a higher rating, and down when you finish behind someone with a lower one." },
       { t: "Position counts, not time", d: "So every course is fair, uphill or flat." },
-      { t: "Protected promotions", d: "After a promotion you get three races with no relegation." },
     ],
+    factsLater: [{ t: "Protected promotions", d: "After a promotion you get three races with no relegation." }],
   },
   stages: {
     eyebrow: "Stages and prizes", title: "The more you race,\nthe more you unlock", sub: "Every race gives you XP. Your Stage goes up and never comes down, and Stages unlock prizes.",
@@ -125,6 +143,23 @@ const en: typeof it = {
   },
   community: {
     eyebrow: "Clubs and friends", title: "Better\ntogether",
+    sub: "Create your club or join your friends'. From three members it enters the city rankings.",
+    maker: {
+      title: "Try your club", name: "Club name", namePh: "Your club", color: "Colour", city: "Padua", run: "Running",
+      members: "Members", less: "One member less", more: "One member more", member1: "1 member", memberN: "{n} members", captain: "You are the captain",
+      missing1: "1 more member and the club enters the rankings", missingN: "{n} more members and the club enters the rankings", ranked: "Club no. {r} in Padua",
+      note: "This is a preview. You create the real club in the app, Clubs tab.",
+    },
+    tabsLabel: "What's in a club",
+    tabs: {
+      board: { t: "Board", d: "The captain and the vice-captain write to the members. After every race the club gets its recap.",
+        post: "Tuesday at 7 pm we meet at the Chiuse bridge. Who's coming?", postBy: "Captain · today", recap: "4 of us at the finish, 2 podiums", recapPts: "+40 club points" },
+      events: { t: "Outings", d: "Training together, for members only. They don't count for the rating.",
+        outing: "Easy run on the riverbank", when: "Tue 7:00 pm · 8 km · 6:00/km", going: "6 going", members: "Members only" },
+      rank: { t: "Rankings", d: "The best five ratings of the members count, plus 10 points for every race finished in the last 6 months.",
+        under: "Under 3 members: not ranked yet", you: "You" },
+    },
+    clubs: ["Argine Runners", "Bassanello Crew", "Portello Track"],
     club: { t: "Clubs", d: "Create your club or join your friends'. From three members the club enters the rankings: the best five ratings count, and so does every race finished.", items: ["Captain, vice-captain and members", "Club board", "Outings for members only"] },
     invite: { t: "Invite a friend", d: "You have a personal link. When your friend finishes their first race you get a free race and 100 XP, and they get their first race at half price.", you: "You", friend: "Friend", youGet: "Free race · +100 XP", friendGets: "First race at half price", note: "Up to three free races a year." },
   },

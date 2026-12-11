@@ -3,6 +3,10 @@ import { appDict } from "@/lib/app/i18n";
 import { useLang } from "@/lib/i18n";
 import { Heading, useReveal } from "./core";
 
+/*
+ * MESSA DA PARTE l'11 dicembre (decisione di Giovanni: sito più semplice). Non è nella pagina; per rimetterla basta
+ * aggiungere <Stages /> in src/routes/index.tsx (dopo <Leagues />) e il link «Tappe» (#stages) in Nav.tsx.
+ */
 /** Stages and prizes on a dark card, like the Stage page of the app: the ten prizes, then how XP are earned. */
 export function Stages() {
   const ref = useRef<HTMLElement>(null);
