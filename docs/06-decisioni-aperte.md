@@ -1,6 +1,44 @@
 # Decisioni aperte
 
-Aggiornato all'11 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 12 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+
+## Sfide tra atleti: proposta, da decidere (12 dicembre)
+
+Idea di Giovanni: ogni atleta crea una **sfida** di corsa, dove e quando vuole, e invita chi vuole; PEAQ fa da tramite e approva ogni sfida. Più occasioni per correre e un rating usato più spesso, anche tra una gara PEAQ e l'altra. **Non è decisa e non è nel Perimetro v1.** Da guardare:
+- Figma, pagina [«Sfide · proposta»](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=2060-695): tutte le schermate, cliccabili.
+- Prova nel browser, solo su questo Mac: `src/routes/anteprima-sfide.tsx` (escluso da git), indirizzo `/anteprima-sfide` con l'app avviata in locale. Dati finti, niente database.
+
+Scelte di Giovanni (12 dicembre):
+- Per gli amici e per chi non si conosce ma ha lo stesso livello.
+- Il rating conta, ma pesa meno di una gara PEAQ e solo con delle garanzie.
+- PEAQ approva ogni sfida, una per una.
+- Si corre tutti insieme, nel posto scelto da chi crea la sfida.
+- La sfida si crea da Eventi, che ha «Gare PEAQ» e «Sfide» una accanto all'altra.
+- Gli inviti partono subito: chi li riceve vede «In attesa di PEAQ», e la sfida diventa ufficiale quando PEAQ la approva.
+
+Come funzionerebbe (i numeri sono proposte):
+1. **Due tipi.** «Amichevole»: da 2 persone, il rating non si muove. «Con rating»: il rating si muove la metà di una gara PEAQ (K 30 invece di 60, stessa formula).
+2. **Garanzie per il rating.** Contano solo gli arrivati che hanno già finito una gara PEAQ. Ne servono almeno 5, altrimenti la sfida vale come amichevole. Al massimo 2 sfide con rating al mese per atleta.
+3. **XP.** 50 a sfida finita, per al massimo 4 sfide al mese. Niente podio né bonus.
+4. **Chi la crea** ha già finito una gara PEAQ. La crea almeno 3 giorni prima; i posti vanno da 5 a 20 (da 2 a 20 per l'amichevole).
+5. **Chi entra.** Solo gli invitati (link su WhatsApp, chi segui, il proprio club), oppure anche gli atleti della stessa città con un rating vicino (± 60 punti), che la vedono in Eventi.
+6. **PEAQ approva** dal pannello (Sfide da approvare, anche in «Da sistemare»): posto pubblico e senza traffico, di giorno, percorso misurato e sicuro, testi corretti. Se rifiuta scrive il motivo; chi l'ha creata la cambia e la manda di nuovo.
+7. **Il giorno della sfida** chi l'ha creata fa il check-in con il QR del pettorale di ognuno. Chi non fa il check-in non entra nell'ordine d'arrivo.
+8. **Dopo l'arrivo** chi l'ha creata scrive l'ordine d'arrivo e gli altri lo confermano entro 24 ore (poi vale così). Con «Non è giusto» decide PEAQ, e intanto il rating non si muove.
+9. **Avvisi dentro l'app**: invito ricevuto, sfida approvata o rifiutata, chi ha accettato, promemoria del giorno prima, ordine da confermare, risultato.
+10. **Rivincita**: una sfida nuova con le stesse persone.
+
+Da decidere prima di costruirla:
+- Se entra prima della gara pilota o dopo. Oggi non è nel Perimetro v1; il piano di prima era una prova a mano a febbraio, dopo la pilota.
+- Tutti i numeri qui sopra, da provare con una simulazione come in `docs/07`.
+- Uno contro uno con rating: proposta no, perché tra due amici è troppo facile mettersi d'accordo.
+- Quante gare PEAQ servono per contare nel rating di una sfida: 1 o 3.
+- Se una sfida finita conta per il punteggio dei club (+10 punti come una gara): proposta no.
+- Regolamento delle sfide e responsabilità: chi risponde se qualcuno si fa male in una sfida approvata da PEAQ (UISP e avvocato). Da aggiungere a Privacy e Termini.
+
+Scelte prese costruendo l'esempio (da confermare): «PEAQ guarda ogni sfida di solito entro 48 ore»; il regolamento delle sfide si accetta a ogni sfida, mai già spuntato; il messaggio per WhatsApp lo prepara l'app e si può cambiare; chi ha accettato può scrivere «Non vengo più» fino al via.
+
+Se si decide di farla, servono: lo script del database (sfide, inviti, check-in, ordine d'arrivo, calcolo a metà peso con una nuova versione di `game_rules`), le pagine dell'app e del pannello, gli avvisi, l'inglese.
 
 ## Profilo (11 dicembre)
 
