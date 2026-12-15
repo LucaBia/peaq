@@ -73,13 +73,15 @@ Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion (�
 
 ## Sfide tra atleti (15 dicembre)
 
-Decise il 15 dicembre, da costruire prima della gara pilota. I numeri si provano prima con una simulazione; dettagli e scelte da confermare in `docs/06`.
+Decise il 15 dicembre, da costruire prima della gara pilota. I numeri sono stati provati con una simulazione lo stesso giorno (`docs/07`, «Sfide tra atleti»), e dopo la simulazione Giovanni ha aggiunto il limite di 50 punti e portato gli XP a 2 sfide al mese. Dettagli in `docs/06`.
 
 - Un atleta crea una sfida di corsa (posto, giorno, ora, percorso) da Eventi › Sfide e invita chi vuole: link su WhatsApp, chi segue, il suo club. Può aprirla anche agli atleti della sua città con un rating vicino (± 60 punti).
 - PEAQ approva ogni sfida dal pannello; se rifiuta scrive il motivo, e dopo 3 rifiuti la sfida non si può più mandare. Gli inviti partono subito: chi li riceve vede «In attesa di PEAQ».
 - Due tipi. **Amichevole**: da 2 a 20 posti, il rating non si muove; la crea chiunque abbia il pettorale. **Con rating**: da 5 a 20 posti, il rating si muove la metà di una gara PEAQ (K 30 invece di 60, stessa formula); la crea solo chi ha finito una gara PEAQ. Niente uno contro uno con rating.
-- Per il rating contano solo gli arrivati che hanno finito almeno una gara PEAQ: ne servono almeno 5, altrimenti la sfida vale come amichevole. Al massimo 2 sfide con rating al mese per atleta. Fino alla pilota quindi ci sono solo amichevoli.
-- XP: 50 a sfida finita, al massimo 4 sfide al mese; niente podio né bonus. Una sfida non dà punti al club.
+- Per il rating contano solo gli arrivati che hanno finito almeno una gara PEAQ: ne servono almeno 5, altrimenti la sfida vale come amichevole. Fino alla pilota quindi ci sono solo amichevoli.
+- Al massimo 2 sfide con rating al mese per atleta. Tra una gara PEAQ e l'altra le sfide spostano il rating al massimo di 50 punti, in su o in giù, rispetto a com'era dopo l'ultima gara PEAQ; nel pannello un avviso quando le stesse persone fanno vincere sempre lo stesso.
+- Per il resto una sfida con rating segue le regole di una gara: il pavimento, il cambio di lega con le stesse protezioni (ma senza i +150 XP della promozione), chi si ritira è ultimo. Non conta tra le prime 3 gare (K doppio) né per i +5 di benvenuto.
+- XP: 50 a sfida finita, al massimo 2 sfide al mese; niente podio né bonus. Una sfida non dà punti al club.
 - Si crea almeno 3 giorni prima. Al ritrovo chi l'ha creata fa il check-in con il QR del pettorale di ognuno: senza check-in non si entra nell'ordine d'arrivo. Dopo l'arrivo scrive l'ordine (conta l'ordine, non il tempo); gli altri lo confermano entro 24 ore, poi vale così. Con «Non è giusto» decide PEAQ, e intanto il rating resta fermo.
 
 ## Club

@@ -6,7 +6,7 @@
  */
 import { CITTA, IPOTESI_V4, SEME, SFIDE_BASE, SFIDE_GRANDI, SFIDE_PICCOLE, SFIDE_POCHE, SFIDE_TANTE, type Citta, type IpotesiSfide } from "./ipotesi";
 import { attivi, csv, media, n, NOMI_LEGA, ordine, pc, percentile, somma, tabella } from "./misure";
-import { LEGHE, REGOLE_V4, SFIDE_V5, type RegoleSfide } from "./regole";
+import { LEGHE, REGOLE_V4, SFIDE_DECISE, SFIDE_V5, type RegoleSfide } from "./regole";
 import { simulaStagione, type Atleta, type Parametri, type Stagione } from "./simulazione";
 
 type ConSfide = { regole: RegoleSfide; ipotesi: IpotesiSfide } | undefined;
@@ -218,6 +218,7 @@ export function eseguiSfide(scala = 1): { tabelle: string; csv: Record<string, s
     { nome: "Le sfide con rating contano tra le prime gare (K doppio e +5 anche nelle sfide)", regole: { ...SFIDE_V5, count_as_race: true } },
     { nome: "Senza pavimento nelle sfide", regole: { ...SFIDE_V5, floor: false } },
     ...LIMITI.map((l) => ({ nome: `Idea nuova: le sfide spostano il rating al massimo di ${l.nome}`, regole: l.regole })),
+    { nome: "Decise il 15 dicembre: ±50 tra una gara PEAQ e l'altra, XP per 2 sfide al mese", regole: SFIDE_DECISE },
     { nome: "Idea nuova: XP solo con almeno 3 arrivati", regole: { ...SFIDE_V5, xp_min_finished: 3 } },
     { nome: "(ipotesi) " + SFIDE_PICCOLE.nome.toLowerCase(), regole: SFIDE_V5, ipotesi: SFIDE_PICCOLE },
     { nome: "(ipotesi) " + SFIDE_GRANDI.nome.toLowerCase(), regole: SFIDE_V5, ipotesi: SFIDE_GRANDI },

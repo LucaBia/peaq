@@ -106,6 +106,7 @@ Atleti che nell'anno hanno fatto almeno una gara o una sfida. Prezzo ipotizzato 
 | Idea nuova: le sfide spostano il rating al massimo di ±100 tra una gara PEAQ e l'altra | 9% | 0,959 | 28 | +21,0 | 2,2 | 129 | 34% | 8,3% |
 | Idea nuova: le sfide spostano il rating al massimo di ±50 in tutto | 9% | 0,959 | 28 | +21,0 | 2,2 | 129 | 34% | 8,3% |
 | Idea nuova: le sfide spostano il rating al massimo di ±100 in tutto | 9% | 0,959 | 28 | +21,0 | 2,2 | 129 | 34% | 8,3% |
+| Decise il 15 dicembre: ±50 tra una gara PEAQ e l'altra, XP per 2 sfide al mese | 9% | 0,959 | 28 | +21,0 | 2,2 | 122 | 34% | 8,3% |
 | Idea nuova: XP solo con almeno 3 arrivati | 9% | 0,959 | 28 | +21,0 | 2,2 | 98 | 33% | 8,2% |
 | (ipotesi) sfide piccole (giri di 3–6 amici) | 6% | 0,959 | 28 | +21,0 | 2,3 | 128 | 34% | 8,3% |
 | (ipotesi) sfide grandi (giri di 15–40, come un club) | 16% | 0,960 | 28 | +21,1 | 2,3 | 173 | 37% | 8,4% |
@@ -133,6 +134,7 @@ Atleti che nell'anno hanno fatto almeno una gara o una sfida. Prezzo ipotizzato 
 | Idea nuova: le sfide spostano il rating al massimo di ±100 tra una gara PEAQ e l'altra | 21% | 0,962 | 27 | +21,1 | 2,7 | 152 | 34% | 8,3% |
 | Idea nuova: le sfide spostano il rating al massimo di ±50 in tutto | 21% | 0,962 | 27 | +21,1 | 2,7 | 152 | 34% | 8,3% |
 | Idea nuova: le sfide spostano il rating al massimo di ±100 in tutto | 21% | 0,962 | 27 | +21,1 | 2,7 | 152 | 34% | 8,3% |
+| Decise il 15 dicembre: ±50 tra una gara PEAQ e l'altra, XP per 2 sfide al mese | 21% | 0,962 | 27 | +21,1 | 2,7 | 142 | 33% | 8,3% |
 | Idea nuova: XP solo con almeno 3 arrivati | 21% | 0,962 | 27 | +21,1 | 2,7 | 137 | 33% | 8,3% |
 | (ipotesi) sfide piccole (giri di 3–6 amici) | 12% | 0,962 | 27 | +21,1 | 2,9 | 144 | 34% | 8,3% |
 | (ipotesi) sfide grandi (giri di 15–40, come un club) | 31% | 0,963 | 27 | +21,3 | 2,8 | 214 | 37% | 8,5% |

@@ -130,9 +130,9 @@ export const REGOLE_V4: Regole = variante(REGOLE_V3, {
 export const DA_V4_A_V3: Modifica = { version: 3, rating: { welcome_races: 10 }, league: { relegation_margin: 25 }, xp: { per_rating_point: 2, rating_cap: 100 } };
 
 /**
- * Regole delle sfide tra atleti (decise il 15 dicembre 2026, docs/01-prodotto-e-regole.md, «Sfide tra atleti»): i numeri
- * della proposta, da provare con la simulazione prima di scriverli in `game_rules` (versione 5). Le voci segnate
- * «scelta da confermare» non sono ancora decise: la simulazione usa la proposta e prova l'alternativa come variante.
+ * Regole delle sfide tra atleti (decise il 15 dicembre 2026, docs/01-prodotto-e-regole.md, «Sfide tra atleti»).
+ * `SFIDE_V5` sono i numeri della proposta, provati con la simulazione del 15 dicembre (docs/07); dopo la simulazione
+ * Giovanni ha deciso `SFIDE_DECISE` (qui sotto), da scrivere in `game_rules` (versione 5).
  */
 export interface RegoleSfide {
   /** K delle sfide con rating: la metà di una gara PEAQ (60). Stessa formula. */
@@ -146,21 +146,21 @@ export interface RegoleSfide {
   /** XP a sfida finita, e quante sfide al mese danno XP. Niente podio né bonus. */
   xp_finished: number;
   xp_per_month: number;
-  /** Scelta da confermare: una sfida con rating conta tra le «prime 3 gare» (K doppio) e le prime 5 dei +5? Proposta: no. */
+  /** Una sfida con rating conta tra le «prime 3 gare» (K doppio) e le prime 5 dei +5? Deciso il 15 dicembre: no. */
   count_as_race: boolean;
-  /** Scelta da confermare: il pavimento (mai più di 100 sotto il rating di partenza) vale anche nelle sfide? Proposta: sì. */
+  /** Il pavimento (mai più di 100 sotto il rating di partenza) vale anche nelle sfide? Deciso il 15 dicembre: sì. */
   floor: boolean;
   /**
-   * Idea nuova, non decisa (contro gli amici d'accordo): tra una gara PEAQ e l'altra le sfide spostano il rating al massimo
-   * di questi punti, in su o in giù, rispetto a com'era dopo l'ultima gara PEAQ (o alla registrazione). `null` = nessun limite.
+   * Contro gli amici d'accordo (deciso il 15 dicembre dopo la simulazione: 50): tra una gara PEAQ e l'altra le sfide spostano
+   * il rating al massimo di questi punti, in su o in giù, rispetto a com'era dopo l'ultima gara PEAQ. `null` = nessun limite.
    */
   band: number | null;
   /**
-   * Idea nuova, non decisa (contro gli amici d'accordo): in tutto, sommando tutte le sfide, il rating può salire o scendere
-   * al massimo di questi punti per merito delle sfide; il resto lo muovono solo le gare PEAQ. `null` = nessun limite.
+   * Idea scartata il 15 dicembre (contro gli amici d'accordo): in tutto, sommando tutte le sfide, il rating può salire o
+   * scendere al massimo di questi punti per merito delle sfide; il resto lo muovono solo le gare PEAQ. `null` = nessun limite.
    */
   cap_total: number | null;
-  /** Idea nuova, non decisa (contro le amichevoli finte per gli XP): servono almeno questi arrivati perché la sfida dia XP. */
+  /** Idea scartata il 15 dicembre (contro le amichevoli finte per gli XP): servono almeno questi arrivati perché la sfida dia XP. */
   xp_min_finished: number;
 }
 
@@ -177,3 +177,6 @@ export const SFIDE_V5: RegoleSfide = {
   cap_total: null,
   xp_min_finished: 1,
 };
+
+/** Le regole delle sfide decise da Giovanni il 15 dicembre dopo la simulazione: ±50 tra una gara PEAQ e l'altra, XP per 2 sfide al mese. */
+export const SFIDE_DECISE: RegoleSfide = { ...SFIDE_V5, band: 50, xp_per_month: 2 };

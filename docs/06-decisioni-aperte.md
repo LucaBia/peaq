@@ -19,14 +19,14 @@ Scelte di Giovanni (12 dicembre):
 Decise da Giovanni il 15 dicembre:
 - Le sfide entrano **prima della gara pilota**. Nel Perimetro v1.
 - **Fino alla pilota solo amichevoli**: le amichevoli le crea chiunque abbia il pettorale, quelle con rating solo chi ha finito una gara PEAQ. Prima del 31 gennaio nessuno ha una gara PEAQ, quindi ci sono solo amichevoli; dopo la pilota quelle con rating si aprono da sole.
-- I **numeri** della proposta (qui sotto) vanno bene, ma prima si provano con una simulazione come in `docs/07`.
+- I **numeri** della proposta (qui sotto) vanno bene, ma prima si provano con una simulazione come in `docs/07`. Fatta il 15 dicembre: due cambi, più sotto.
 - Niente **uno contro uno con rating**; per contare nel rating basta **1 gara PEAQ** finita; una sfida **non dà punti al club**; dopo **3 rifiuti** di PEAQ una sfida non si può più mandare.
 - Si **accendono appena pronte**, con regolamento delle sfide, Privacy e Termini pubblicati prima del controllo dell'avvocato (come il 2 dicembre). UISP e avvocato li guardano dopo.
 
-Come funziona (numeri della proposta, da provare con la simulazione):
+Come funziona (numeri della proposta, provati con la simulazione del 15 dicembre e cambiati in due punti):
 1. **Due tipi.** «Amichevole»: da 2 persone, il rating non si muove. «Con rating»: il rating si muove la metà di una gara PEAQ (K 30 invece di 60, stessa formula).
-2. **Garanzie per il rating.** Contano solo gli arrivati che hanno già finito una gara PEAQ. Ne servono almeno 5, altrimenti la sfida vale come amichevole. Al massimo 2 sfide con rating al mese per atleta.
-3. **XP.** 50 a sfida finita, per al massimo 4 sfide al mese. Niente podio né bonus.
+2. **Garanzie per il rating.** Contano solo gli arrivati che hanno già finito una gara PEAQ. Ne servono almeno 5, altrimenti la sfida vale come amichevole. Al massimo 2 sfide con rating al mese per atleta. Tra una gara PEAQ e l'altra le sfide spostano il rating al massimo di 50 punti, in su o in giù (aggiunto dopo la simulazione).
+3. **XP.** 50 a sfida finita, per al massimo 2 sfide al mese (dopo la simulazione; prima 4). Niente podio né bonus.
 4. **Chi la crea**: l'amichevole chiunque abbia il pettorale; quella con rating chi ha già finito una gara PEAQ. La crea almeno 3 giorni prima; i posti vanno da 5 a 20 (da 2 a 20 per l'amichevole).
 5. **Chi entra.** Solo gli invitati (link su WhatsApp, chi segui, il proprio club), oppure anche gli atleti della stessa città con un rating vicino (± 60 punti), che la vedono in Eventi.
 6. **PEAQ approva** dal pannello (Sfide da approvare, anche in «Da sistemare»): posto pubblico e senza traffico, di giorno, percorso misurato e sicuro, testi corretti. Se rifiuta scrive il motivo; chi l'ha creata la cambia e la manda di nuovo, al massimo dopo 3 rifiuti.
@@ -56,12 +56,12 @@ Scelte prese costruendo l'esempio (da confermare):
 - Gli XP delle sfide fanno salire le Tappe (Tappa 5 nel primo anno: dal 25% al 34% degli atleti) e costano poco (incasso perso dall'8,0% all'8,3%). Con 4 sfide si arriva alla Tappa 2, quindi qualcuno paga la sua prima gara a metà prezzo.
 - Due problemi: cinque amici d'accordo portano uno di loro da 436 a 592 in un anno (da Passo a Cresta); due amici con un'amichevole finta a settimana arrivano alla Tappa 8 in un anno.
 
-Proposte dalla simulazione (da decidere):
-1. **Limite al rating delle sfide**: tra una gara PEAQ e l'altra le sfide spostano il rating al massimo di 50 punti, in su o in giù; nel pannello un avviso quando le stesse persone fanno vincere sempre lo stesso. Chi bara senza correre si ferma a +50, e quasi nessun onesto viene toccato (0,5% in un anno, 1,6% in tre). In alternativa «±100 in tutto»: ferma anche chi bara correndo le gare PEAQ, ma tocca qualche onesto in più negli anni (2,1% in tre anni) e si spiega peggio.
+Decise da Giovanni il 15 dicembre, dopo la simulazione:
+1. **Limite al rating delle sfide**: tra una gara PEAQ e l'altra le sfide spostano il rating al massimo di 50 punti, in su o in giù; nel pannello un avviso quando le stesse persone fanno vincere sempre lo stesso. Chi bara senza correre si ferma a +50, e quasi nessun onesto viene toccato (0,5% in un anno, 1,6% in tre). Scartato «±100 in tutto»: ferma anche chi bara correndo le gare PEAQ, ma tocca qualche onesto in più negli anni (2,1% in tre anni) e si spiega peggio.
 2. **XP per al massimo 2 sfide al mese** invece di 4: chi segna sfide finte prende la metà degli XP, gli onesti il 7% in meno.
 3. **Gli altri numeri restano**: K 30, almeno 5 con una gara PEAQ, 2 sfide con rating al mese, 50 XP a sfida.
 
-Scelte prese nella simulazione, da confermare prima dello script del database:
+Scelte prese nella simulazione, confermate da Giovanni il 15 dicembre:
 - Una sfida con rating non conta tra le «prime 3 gare» (K doppio) né tra le 5 dei +5 di benvenuto.
 - Il pavimento (mai più di 100 sotto il rating di partenza) vale anche nelle sfide.
 - Una sfida con rating può far salire o scendere di lega, con le stesse protezioni di una gara, ma senza i +150 XP della promozione.

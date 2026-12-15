@@ -283,7 +283,7 @@ Lettura:
 
 ## Sfide tra atleti (15 dicembre)
 
-Aggiunto il 15 dicembre 2026, dopo la decisione delle sfide (`docs/01-prodotto-e-regole.md`, «Sfide tra atleti»; `docs/06-decisioni-aperte.md`). Giovanni ha chiesto di provare i numeri prima di scrivere lo script del database. Sono **proposte da decidere**: nessuna regola, nessuno script e niente dell'app è stato cambiato.
+Aggiunto il 15 dicembre 2026, dopo la decisione delle sfide (`docs/01-prodotto-e-regole.md`, «Sfide tra atleti»; `docs/06-decisioni-aperte.md`). Giovanni ha chiesto di provare i numeri prima di scrivere lo script del database. Le proposte qui sotto le ha decise lo stesso giorno (in fondo, «Proposte»); lo script del database e l'app non ci sono ancora.
 
 Stessa simulazione e stessi atleti finti delle gare (regole versione 4); in più, ogni settimana, le sfide. I numeri delle sfide sono quelli decisi: K 30 (la metà di una gara PEAQ), almeno 5 arrivati con una gara PEAQ finita perché il rating si muova, al massimo 2 sfide con rating al mese, 50 XP a sfida finita per al massimo 4 sfide al mese, niente podio né bonus.
 
@@ -394,7 +394,9 @@ Per fermarli ho provato un limite a quanto le sfide possono spostare il rating, 
 
 «Almeno in 3» ferma le coppie ma non tre amici, e toglie gli XP anche alle sfide vere a due (a 300 atleti gli XP delle sfide scendono di un quarto). «2 sfide al mese» dimezza i furbi e tocca poco gli onesti.
 
-### Proposte (da decidere)
+### Proposte (decise il 15 dicembre)
+
+Giovanni ha scelto la 1 e la 2 e ha confermato le altre scelte (`docs/01`, «Sfide tra atleti», e `docs/06`). Nelle tabelle la riga «Decise il 15 dicembre» mostra le regole come sono adesso.
 
 1. **Un limite al rating delle sfide**: «tra una gara PEAQ e l'altra, le sfide possono spostare il tuo rating al massimo di 50 punti, in su o in giù». È facile da spiegare (la sfida ti fa salire, la gara PEAQ conferma), spinge a correre le gare PEAQ e non tocca quasi nessuno che corre onesto. Per chi bara correndo anche le gare PEAQ basta il controllo di PEAQ, che approva ogni sfida: nel pannello, un avviso quando le stesse persone fanno vincere sempre lo stesso. In alternativa, più severo con chi bara ma meno chiaro per chi corre: «±100 in tutto».
 2. **XP per al massimo 2 sfide al mese**, invece di 4: gli onesti perdono pochissimo, chi segna sfide finte la metà.
