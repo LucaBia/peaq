@@ -67,7 +67,28 @@ Scelte prese nella simulazione, confermate da Giovanni il 15 dicembre:
 - Una sfida con rating può far salire o scendere di lega, con le stesse protezioni di una gara, ma senza i +150 XP della promozione.
 - Chi si ritira è ultimo, come nelle gare. Chi ha già fatto 2 sfide con rating nel mese resta un avversario, ma il suo rating non si muove.
 
-Da costruire, in quest'ordine: ~~la simulazione dei numeri~~ (fatta il 15 dicembre); lo script del database (sfide, inviti, check-in, ordine d'arrivo, calcolo a metà peso con una nuova versione di `game_rules`); le pagine dell'app e del pannello, gli avvisi, l'inglese; il regolamento delle sfide e la nuova versione di Privacy e Termini (da riaccettare); Figma «App Finale». Si costruiscono **spente** finché non sono pronte, così il merge di Luca resta sicuro in ogni momento.
+Da costruire, in quest'ordine: ~~la simulazione dei numeri~~ (fatta il 15 dicembre); ~~lo script del database~~ (scritto il 15 dicembre, script **55**, da provare a secco ed eseguire); le pagine dell'app e del pannello, gli avvisi, l'inglese; il regolamento delle sfide e la nuova versione di Privacy e Termini (da riaccettare); Figma «App Finale». Si costruiscono **spente** finché non sono pronte, così il merge di Luca resta sicuro in ogni momento.
+
+**Script del database (15 dicembre, scritto, non ancora eseguito)**: script **55**, con la sua prova a secco (`docs/sql/prove/55-prova-a-secco.sql`, 48 controlli: una sfida con rating dall'invito al risultato, una che vale come amichevole, rifiuti, annullamenti, «Non è giusto», lavoro automatico, permessi). Un interruttore tiene le sfide spente: l'app non vede niente finché non si accende. Le regole di gioco passano alla versione 5, che per le gare è identica alla 4.
+
+Scelte prese scrivendo lo script (da confermare):
+- Per creare una sfida con rating, e per contare nel suo rating, serve una gara PEAQ finita nello stesso sport (oggi le sfide sono solo di corsa).
+- Chi si ritira in una sfida è ultimo ma non prende XP (in una gara prende 30 XP più i km).
+- L'ordine d'arrivo vale con almeno un arrivato e almeno due tra arrivati e ritirati.
+- Una sfida con rating consuma una delle 3 gare protette dopo una promozione.
+- Check-in da un'ora prima a mezz'ora dopo il via. L'ordine d'arrivo si scrive entro 48 ore dal via; senza, la sfida finisce «senza risultato».
+- La sfida si cambia solo prima dell'approvazione. Quando si rimanda dopo un rifiuto devono mancare ancora almeno 3 giorni; al terzo rifiuto si annulla da sola.
+- Al massimo 3 sfide in programma per chi le crea, 60 inviti per sfida, percorso da 1 a 50 km.
+- Si invitano chi segui, i membri del tuo club e chi ha già fatto una sfida con te.
+- **Privacy**: chi apre una sfida (invitato, con il link o da Eventi) vede chi ha accettato, con nome utente, pettorale, lega e rating, anche chi ha il profilo non pubblico; mai chi è bloccato. Nelle gare invece «Chi partecipa» non mostra mai i profili non pubblici.
+- L'accettazione del regolamento delle sfide si salva, con data e ora, per ognuno. «Di giorno» lo controlla PEAQ: il database non mette limiti di orario.
+- Chi crea la sfida fa il check-in anche a sé stesso, con il suo QR. Anche chi risulta «non partito» conferma l'ordine d'arrivo (se non lo fa, vale dopo 24 ore).
+- Un risultato applicato non si annulla.
+- Il ±50 parte dal rating dopo l'ultima gara PEAQ, cioè quella con il via più recente. La correzione di una gara vecchia non sposta questo punto di partenza.
+- Dopo una sfida con rating, le gare precedenti dei suoi atleti non si annullano più dal pannello: si correggono, e la correzione tiene quello che la sfida ha mosso (come con le gare venute dopo).
+- Il link Komoot deve avere la lingua in minuscolo («it-it»), come nelle gare: l'app lo sistema da sola.
+- Limite noto, rarissimo: se i risultati di una gara si inseriscono proprio mentre si calcola una sfida degli stessi atleti, un calcolo può non vedere l'altro.
+- Più avanti, nell'app: le sfide nel grafico del rating e in «Scarica i miei dati».
 
 ## Profilo (11 dicembre)
 
