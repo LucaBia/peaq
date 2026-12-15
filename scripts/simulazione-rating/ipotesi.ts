@@ -127,3 +127,93 @@ export const CITTA: Citta[] = [
 
 /** Seme casuale fisso: con gli stessi numeri la simulazione dà sempre gli stessi risultati. */
 export const SEME = 20261208;
+
+// ── Sfide tra atleti (simulazione del 15 dicembre) ─────────────────────────────────────────────────────────────
+/**
+ * IPOTESI su chi fa le sfide e come si formano: stime, come quelle qui sopra. Le regole delle sfide sono in regole.ts
+ * (`SFIDE_V5`). Ogni atleta sta in un «giro» (amici, compagni di allenamento, club). Ogni giro con almeno due persone
+ * che fanno sfide ne organizza una ogni tanto e vengono quelli che hanno voglia e sono liberi quel giorno. Chi non ha
+ * un giro attivo, o vuole correre più spesso, cerca una sfida aperta della sua città con un rating vicino (± 60) o la crea.
+ */
+export interface IpotesiSfide {
+  nome: string;
+  /** Quota di atleti che fa sfide, per tipo di atleta (i nomi di `frequenza` qui sopra), in un giro qualunque. */
+  quotaPerTipo: Record<string, number>;
+  /** Giri «attivi» (gli amici si trascinano a vicenda): quota dei giri, e per quanto si moltiplica la voglia dentro e fuori. */
+  quotaGiriAttivi: number;
+  fattoreAttivi: number;
+  fattoreAltri: number;
+  /** Chi fa sfide: quante ne vorrebbe fare in un anno. */
+  frequenza: { quota: number; sfideAnno: number }[];
+  /** Giri: da quante a quante persone (tutti gli atleti, anche chi non fa sfide). */
+  giro: [number, number];
+  /**
+   * Quanto i giri mescolano forze diverse: rumore sul logaritmo del tempo prima di formare i giri.
+   * La forza degli atleti ha 0,19: con 0,25 in un giro ci sono tempi molto diversi, ma un po' simili.
+   */
+  mescolanza: number;
+  /** Quando il giro fa una sfida, quota di chi la vorrebbe che è libero quel giorno. */
+  presenza: number;
+  /** Quota di sfide di un giro aperte anche agli atleti della città con un rating vicino. */
+  quotaAperte: number;
+  /** Rating vicino: entro quanti punti da chi ha creato la sfida. */
+  raggio: number;
+  /** Chi crea una sfida e la può fare con rating (ha una gara PEAQ, almeno 5 posti): quota che sceglie «con rating». */
+  quotaSceglieRating: number;
+  postiMassimi: number;
+}
+
+export const SFIDE_BASE: IpotesiSfide = {
+  nome: "Uso medio",
+  quotaPerTipo: { curiosi: 0.1, occasionali: 0.3, regolari: 0.5, fedelissimi: 0.7 },
+  quotaGiriAttivi: 0.35,
+  fattoreAttivi: 2,
+  fattoreAltri: 0.4,
+  frequenza: [
+    { quota: 0.5, sfideAnno: 6 },
+    { quota: 0.35, sfideAnno: 12 },
+    { quota: 0.15, sfideAnno: 24 },
+  ],
+  giro: [4, 20],
+  mescolanza: 0.25,
+  presenza: 0.75,
+  quotaAperte: 0.3,
+  raggio: 60,
+  quotaSceglieRating: 0.7,
+  postiMassimi: 20,
+};
+
+export const SFIDE_POCHE: IpotesiSfide = {
+  ...SFIDE_BASE,
+  nome: "Poche sfide",
+  quotaPerTipo: { curiosi: 0.05, occasionali: 0.15, regolari: 0.25, fedelissimi: 0.35 },
+  frequenza: [
+    { quota: 0.7, sfideAnno: 4 },
+    { quota: 0.3, sfideAnno: 8 },
+  ],
+};
+
+export const SFIDE_TANTE: IpotesiSfide = {
+  ...SFIDE_BASE,
+  nome: "Tante sfide",
+  quotaPerTipo: { curiosi: 0.2, occasionali: 0.5, regolari: 0.7, fedelissimi: 0.85 },
+  frequenza: [
+    { quota: 0.3, sfideAnno: 12 },
+    { quota: 0.4, sfideAnno: 24 },
+    { quota: 0.3, sfideAnno: 40 },
+  ],
+};
+
+/** Variante delle ipotesi: sfide piccole, tra pochi amici (giri da 3 a 6 persone). */
+export const SFIDE_PICCOLE: IpotesiSfide = {
+  ...SFIDE_BASE,
+  nome: "Sfide piccole (giri di 3–6 amici)",
+  giro: [3, 6],
+};
+/** Variante delle ipotesi: sfide grandi, da club (giri da 15 a 40 persone, quasi tutti attivi). */
+export const SFIDE_GRANDI: IpotesiSfide = {
+  ...SFIDE_BASE,
+  nome: "Sfide grandi (giri di 15–40, come un club)",
+  giro: [15, 40],
+  quotaGiriAttivi: 0.6,
+};

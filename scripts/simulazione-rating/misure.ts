@@ -8,19 +8,19 @@ import { CREDITI_DELLE_TAPPE, DA_V4_A_V3, LEGHE, REGOLE_V4, variante, type Lega,
 import { simulaStagione, type Atleta, type GruppoDichiarazione, type Parametri, type Stagione, type Strategia } from "./simulazione";
 
 // ── Piccoli attrezzi ─────────────────────────────────────────────────────────────────────────────────────
-const somma = (v: number[]) => v.reduce((t, x) => t + x, 0);
-const media = (v: number[]) => (v.length ? somma(v) / v.length : NaN);
-const percentile = (v: number[], q: number) => {
+export const somma = (v: number[]) => v.reduce((t, x) => t + x, 0);
+export const media = (v: number[]) => (v.length ? somma(v) / v.length : NaN);
+export const percentile = (v: number[], q: number) => {
   if (!v.length) return NaN;
   const o = [...v].sort((a, b) => a - b);
   return o[Math.min(o.length - 1, Math.max(0, Math.ceil(q * o.length) - 1))]!;
 };
 /** Numero all'italiana: virgola per i decimali. */
 export const n = (x: number, decimali = 0) => (Number.isFinite(x) ? x.toFixed(decimali).replace(".", ",") : x === Infinity ? "mai" : "–");
-const pc = (x: number, decimali = 0) => `${n(x * 100, decimali)}%`;
-const tabella = (testa: string[], righe: (string | number)[][]) =>
+export const pc = (x: number, decimali = 0) => `${n(x * 100, decimali)}%`;
+export const tabella = (testa: string[], righe: (string | number)[][]) =>
   [`| ${testa.join(" | ")} |`, `|${testa.map(() => "---").join("|")}|`, ...righe.map((r) => `| ${r.join(" | ")} |`)].join("\n");
-const csv = (testa: string[], righe: (string | number)[][]) =>
+export const csv = (testa: string[], righe: (string | number)[][]) =>
   [testa, ...righe].map((r) => r.map((c) => (typeof c === "number" ? String(c).replace(".", ",") : c)).join(";")).join("\n") + "\n";
 
 function ranghi(v: number[]): number[] {
@@ -35,7 +35,7 @@ function ranghi(v: number[]): number[] {
   return r;
 }
 /** Quanto due classifiche sono nello stesso ordine: 1 = identiche, 0 = a caso. */
-function ordine(x: number[], y: number[]): number {
+export function ordine(x: number[], y: number[]): number {
   const a = ranghi(x), b = ranghi(y), ma = media(a), mb = media(b);
   let sab = 0, saa = 0, sbb = 0;
   for (let i = 0; i < a.length; i++) {
@@ -46,7 +46,7 @@ function ordine(x: number[], y: number[]): number {
   return saa && sbb ? sab / Math.sqrt(saa * sbb) : NaN;
 }
 
-const NOMI_LEGA: Record<Lega, string> = { valle: "Valle", collina: "Collina", passo: "Passo", cresta: "Cresta", vetta: "Vetta", peaq: "PEAQ" };
+export const NOMI_LEGA: Record<Lega, string> = { valle: "Valle", collina: "Collina", passo: "Passo", cresta: "Cresta", vetta: "Vetta", peaq: "PEAQ" };
 const NOMI_GRUPPO: Record<GruppoDichiarazione, string> = {
   giusto: "Dichiara giusto (entro il 5%)",
   piu_lento: "Si dichiara più lento",
@@ -68,7 +68,7 @@ export function corri(citta: Citta, regole: Regole, ipotesi: Ipotesi, coorte?: P
   });
 }
 /** In classifica a fine stagione: almeno una gara che ha mosso il rating (senza il gruppo dei «furbi»). */
-const attivi = (s: Stagione) => s.atleti.filter((a) => !a.coorte && a.stato.gareConRating > 0);
+export const attivi = (s: Stagione) => s.atleti.filter((a) => !a.coorte && a.stato.gareConRating > 0);
 
 /** Dopo quante gare il rating è entro VICINO punti dal giusto e ci resta alla gara dopo. Solo chi ha almeno `minimo` gare. */
 function garePerAvvicinarsi(a: Atleta, minimo: number): number | null {

@@ -4,7 +4,7 @@
  * e docs/sql/23-non-lo-so-e-avvisi.sql (`peaq_start_rating`). Dove lo SQL e docs/01 non coincidono vale lo SQL.
  * Non legge e non scrive niente: riceve lo stato degli atleti e i risultati, restituisce il nuovo stato.
  */
-import { LEGHE, type Lega, type Regole, type Sport } from "./regole";
+import { LEGHE, type Lega, type Regole, type RegoleSfide, type Sport } from "./regole";
 
 /** Arrotondamento come nello SQL: floor(x + 0.5). */
 const arrotonda = (x: number) => Math.floor(x + 0.5);
@@ -260,5 +260,112 @@ export function calcolaGruppo(voci: Voce[], gara: Gara, regole: Regole): Risulta
       ridatiDalPavimento: conRating ? nuovo - (s.rb + grezzo + benvenuto) : 0,
       stato,
     };
+  });
+}
+
+/** Un atleta in una sfida tra atleti: solo chi ha fatto il check-in, con l'ordine d'arrivo scritto da chi l'ha creata. */
+export interface VoceSfida {
+  id: number;
+  /** Arrivato o ritirato (chi non si presenta non entra nella sfida). */
+  esito: "finished" | "dnf";
+  /** Posto tra gli arrivati (1 = primo). */
+  posto?: number;
+  stato: StatoAtleta;
+  /** Ha già fatto le sfide con rating del mese: per lui vale come amichevole, ma resta un avversario con il suo rating. */
+  fermo: boolean;
+  /** Rating dopo l'ultima gara PEAQ (o alla registrazione): serve solo con il limite `band` (idea non decisa). */
+  ancora?: number;
+  /** Punti già presi (o persi) con le sfide, in tutto: serve solo con il limite `cap_total` (idea non decisa). */
+  contributo?: number;
+}
+
+export interface RisultatoSfida {
+  id: number;
+  /** La sfida ha mosso il suo rating. */
+  conRating: boolean;
+  /** Ha una gara PEAQ finita, quindi conta per il rating della sfida (anche se è fermo). */
+  inGruppo: boolean;
+  ratingPrima: number;
+  ratingDopo: number;
+  legaPrima: Lega;
+  legaDopo: Lega;
+  promosso: boolean;
+  retrocesso: boolean;
+  grezzo: number;
+  /** Punti +5 di benvenuto (solo se le sfide contano tra le prime gare). */
+  benvenuto: number;
+  /** Punti tolti (o ridati) dai limiti «band» e «cap_total» (idee non decise). */
+  tagliatiDalLimite: number;
+  /** Punti ridati dal pavimento (e dal limite 0–1000). */
+  ridatiDalPavimento: number;
+  stato: StatoAtleta;
+}
+
+/**
+ * Calcolo di una sfida (proposta del 15 dicembre, docs/01 «Sfide tra atleti»). Contano solo i classificati (arrivati, e
+ * ritirati ultimi pari tra loro, come nelle gare) che hanno finito almeno una gara PEAQ: ne servono `min_classified`,
+ * altrimenti la sfida vale come amichevole. Stessa formula delle gare con K 30, senza i +5 di benvenuto; gli XP li conta
+ * chi chiama, con il limite del mese. Chi è «fermo» resta avversario ma non cambia. Per gli altri la lega si muove come
+ * dopo una gara (promozione subito, retrocessione oltre il margine, gare protette), senza i +150 XP della promozione.
+ */
+export function calcolaSfida(voci: VoceSfida[], conRatingScelto: boolean, regole: Regole, sfide: RegoleSfide): RisultatoSfida[] {
+  const rr = regole.rating;
+  const arrivati = voci.filter((v) => v.esito === "finished").length;
+  const gruppo = voci.filter((v) => v.stato.gareFinite > 0);
+  const n = gruppo.length;
+  const muove = conRatingScelto && n >= sfide.min_classified;
+  const posto = (v: VoceSfida) => (v.esito === "finished" ? v.posto! : arrivati + 1);
+  return voci.map((v) => {
+    const rb = v.stato.rating;
+    const inGruppo = v.stato.gareFinite > 0;
+    const fisso = { id: v.id, inGruppo, ratingPrima: rb, legaPrima: v.stato.lega };
+    if (!muove || !inGruppo || v.fermo) {
+      return { ...fisso, conRating: false, ratingDopo: rb, legaDopo: v.stato.lega, promosso: false, retrocesso: false, grezzo: 0, benvenuto: 0, tagliatiDalLimite: 0, ridatiDalPavimento: 0, stato: v.stato };
+    }
+    let reale = 0;
+    let atteso = 0;
+    for (const o of gruppo) {
+      if (o === v) continue;
+      reale += posto(v) < posto(o) ? 1 : posto(v) === posto(o) ? 0.5 : 0;
+      atteso += 1 / (1 + Math.pow(10, (o.stato.rating - rb) / rr.scale));
+    }
+    // Se le sfide contano tra le prime gare (scelta da confermare, proposta: no), anche nella sfida K doppio e +5 di benvenuto.
+    const prima = sfide.count_as_race && v.stato.gareConRating < rr.first_races;
+    const grezzo = arrotonda(((prima ? (sfide.k * rr.k_first_races) / rr.k : sfide.k) / (n - 1)) * (reale - atteso));
+    const benvenuto = sfide.count_as_race && v.esito === "finished" && v.stato.gareConRating < rr.welcome_races ? rr.welcome_points : 0;
+    let nuovo = rb + grezzo + benvenuto;
+    if (sfide.band !== null && v.ancora !== undefined) {
+      // Limite (idea non decisa): non oltre ± band dall'ultima gara PEAQ; non riporta indietro chi è già fuori.
+      nuovo = Math.min(Math.max(nuovo, Math.min(rb, v.ancora - sfide.band)), Math.max(rb, v.ancora + sfide.band));
+    }
+    if (sfide.cap_total !== null && v.contributo !== undefined) {
+      // Limite in tutto (idea non decisa): la somma delle sfide resta entro ± cap_total; non riporta indietro chi è già fuori.
+      const d = Math.min(Math.max(nuovo - rb, Math.min(0, -sfide.cap_total - v.contributo)), Math.max(0, sfide.cap_total - v.contributo));
+      nuovo = rb + d;
+    }
+    const dopoLimite = nuovo;
+    if (sfide.floor) {
+      const pavimento = v.stato.partenza - rr.floor_below_start;
+      if (nuovo < pavimento) nuovo = Math.max(nuovo, Math.min(rb, pavimento));
+    }
+    nuovo = Math.min(Math.max(nuovo, rr.min), rr.max);
+    let lega = v.stato.lega;
+    let protezione = v.stato.protezione;
+    let promosso = false;
+    let retrocesso = false;
+    const naturale = legaPer(nuovo, regole);
+    if (posizione(naturale) > posizione(lega)) {
+      lega = naturale;
+      promosso = true;
+      protezione = regole.league.protected_races;
+    } else {
+      if (posizione(naturale) < posizione(lega) && protezione === 0 && nuovo < regole.leagues[lega] - regole.league.relegation_margin) {
+        lega = naturale;
+        retrocesso = true;
+      }
+      protezione = Math.max(protezione - 1, 0);
+    }
+    const stato: StatoAtleta = { ...v.stato, rating: nuovo, lega, protezione, gareConRating: v.stato.gareConRating + (sfide.count_as_race ? 1 : 0) };
+    return { ...fisso, conRating: true, ratingDopo: nuovo, legaDopo: lega, promosso, retrocesso, grezzo, benvenuto, tagliatiDalLimite: dopoLimite - (rb + grezzo + benvenuto), ridatiDalPavimento: nuovo - dopoLimite, stato };
   });
 }

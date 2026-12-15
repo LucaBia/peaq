@@ -128,3 +128,52 @@ export const REGOLE_V4: Regole = variante(REGOLE_V3, {
 });
 /** Le differenze per tornare alla versione 3 (per le varianti «prima»). */
 export const DA_V4_A_V3: Modifica = { version: 3, rating: { welcome_races: 10 }, league: { relegation_margin: 25 }, xp: { per_rating_point: 2, rating_cap: 100 } };
+
+/**
+ * Regole delle sfide tra atleti (decise il 15 dicembre 2026, docs/01-prodotto-e-regole.md, «Sfide tra atleti»): i numeri
+ * della proposta, da provare con la simulazione prima di scriverli in `game_rules` (versione 5). Le voci segnate
+ * «scelta da confermare» non sono ancora decise: la simulazione usa la proposta e prova l'alternativa come variante.
+ */
+export interface RegoleSfide {
+  /** K delle sfide con rating: la metà di una gara PEAQ (60). Stessa formula. */
+  k: number;
+  /** Classificati con almeno una gara PEAQ finita che servono perché la sfida muova il rating. */
+  min_classified: number;
+  /** Posti minimi di una sfida con rating (l'amichevole parte da 2). */
+  min_places_rated: number;
+  /** Sfide che muovono il rating, al mese, per atleta: oltre, la sfida vale come amichevole per lui (resta avversario). */
+  rated_per_month: number;
+  /** XP a sfida finita, e quante sfide al mese danno XP. Niente podio né bonus. */
+  xp_finished: number;
+  xp_per_month: number;
+  /** Scelta da confermare: una sfida con rating conta tra le «prime 3 gare» (K doppio) e le prime 5 dei +5? Proposta: no. */
+  count_as_race: boolean;
+  /** Scelta da confermare: il pavimento (mai più di 100 sotto il rating di partenza) vale anche nelle sfide? Proposta: sì. */
+  floor: boolean;
+  /**
+   * Idea nuova, non decisa (contro gli amici d'accordo): tra una gara PEAQ e l'altra le sfide spostano il rating al massimo
+   * di questi punti, in su o in giù, rispetto a com'era dopo l'ultima gara PEAQ (o alla registrazione). `null` = nessun limite.
+   */
+  band: number | null;
+  /**
+   * Idea nuova, non decisa (contro gli amici d'accordo): in tutto, sommando tutte le sfide, il rating può salire o scendere
+   * al massimo di questi punti per merito delle sfide; il resto lo muovono solo le gare PEAQ. `null` = nessun limite.
+   */
+  cap_total: number | null;
+  /** Idea nuova, non decisa (contro le amichevoli finte per gli XP): servono almeno questi arrivati perché la sfida dia XP. */
+  xp_min_finished: number;
+}
+
+export const SFIDE_V5: RegoleSfide = {
+  k: 30,
+  min_classified: 5,
+  min_places_rated: 5,
+  rated_per_month: 2,
+  xp_finished: 50,
+  xp_per_month: 4,
+  count_as_race: false,
+  floor: true,
+  band: null,
+  cap_total: null,
+  xp_min_finished: 1,
+};

@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "emails:render": "bun scripts/render-email-templates.mjs",
-    "simula": "bun scripts/simulazione-rating/esegui.ts"
+    "simula": "bun scripts/simulazione-rating/esegui.ts",
+    "simula:sfide": "bun scripts/simulazione-rating/esegui-sfide.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"

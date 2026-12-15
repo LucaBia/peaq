@@ -50,7 +50,24 @@ Scelte prese costruendo l'esempio (da confermare):
 - L'ordine d'arrivo si scrive con le frecce su e giù.
 - Idea nuova: **Condividi** crea un'immagine per le storie con posto, rating e pettorale.
 
-Da costruire, in quest'ordine: la simulazione dei numeri; lo script del database (sfide, inviti, check-in, ordine d'arrivo, calcolo a metà peso con una nuova versione di `game_rules`); le pagine dell'app e del pannello, gli avvisi, l'inglese; il regolamento delle sfide e la nuova versione di Privacy e Termini (da riaccettare); Figma «App Finale». Si costruiscono **spente** finché non sono pronte, così il merge di Luca resta sicuro in ogni momento.
+**Simulazione dei numeri (15 dicembre, fatta)**: risultati in `docs/07-simulazione-rating.md`, «Sfide tra atleti (15 dicembre)». In breve:
+- La classifica regge: le sfide la rendono un po' più giusta e quasi non alzano il rating medio (+0,2 punti in un anno).
+- Le sfide con rating saranno poche: a 1.000 atleti muovono il rating 21 sfide su 100, e una su quattro scelta «con rating» non arriva a 5 persone con una gara PEAQ.
+- Gli XP delle sfide fanno salire le Tappe (Tappa 5 nel primo anno: dal 25% al 34% degli atleti) e costano poco (incasso perso dall'8,0% all'8,3%). Con 4 sfide si arriva alla Tappa 2, quindi qualcuno paga la sua prima gara a metà prezzo.
+- Due problemi: cinque amici d'accordo portano uno di loro da 436 a 592 in un anno (da Passo a Cresta); due amici con un'amichevole finta a settimana arrivano alla Tappa 8 in un anno.
+
+Proposte dalla simulazione (da decidere):
+1. **Limite al rating delle sfide**: tra una gara PEAQ e l'altra le sfide spostano il rating al massimo di 50 punti, in su o in giù; nel pannello un avviso quando le stesse persone fanno vincere sempre lo stesso. Chi bara senza correre si ferma a +50, e quasi nessun onesto viene toccato (0,5% in un anno, 1,6% in tre). In alternativa «±100 in tutto»: ferma anche chi bara correndo le gare PEAQ, ma tocca qualche onesto in più negli anni (2,1% in tre anni) e si spiega peggio.
+2. **XP per al massimo 2 sfide al mese** invece di 4: chi segna sfide finte prende la metà degli XP, gli onesti il 7% in meno.
+3. **Gli altri numeri restano**: K 30, almeno 5 con una gara PEAQ, 2 sfide con rating al mese, 50 XP a sfida.
+
+Scelte prese nella simulazione, da confermare prima dello script del database:
+- Una sfida con rating non conta tra le «prime 3 gare» (K doppio) né tra le 5 dei +5 di benvenuto.
+- Il pavimento (mai più di 100 sotto il rating di partenza) vale anche nelle sfide.
+- Una sfida con rating può far salire o scendere di lega, con le stesse protezioni di una gara, ma senza i +150 XP della promozione.
+- Chi si ritira è ultimo, come nelle gare. Chi ha già fatto 2 sfide con rating nel mese resta un avversario, ma il suo rating non si muove.
+
+Da costruire, in quest'ordine: ~~la simulazione dei numeri~~ (fatta il 15 dicembre); lo script del database (sfide, inviti, check-in, ordine d'arrivo, calcolo a metà peso con una nuova versione di `game_rules`); le pagine dell'app e del pannello, gli avvisi, l'inglese; il regolamento delle sfide e la nuova versione di Privacy e Termini (da riaccettare); Figma «App Finale». Si costruiscono **spente** finché non sono pronte, così il merge di Luca resta sicuro in ogni momento.
 
 ## Profilo (11 dicembre)
 

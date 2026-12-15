@@ -2,6 +2,8 @@
 
 Scritto l'8 dicembre 2026. Sono **proposte da decidere, non decisioni**: nessuna regola, nessuno script del database e niente dell'app è stato cambiato.
 
+Il 15 dicembre si sono aggiunte le **sfide tra atleti**: risultati in fondo, «Sfide tra atleti (15 dicembre)».
+
 Ho fatto correre al computer un anno di gare finte (solo corsa) in città da 100, 300 e 1.000 atleti, con lo stesso calcolo del database (regole versione 3). Ogni atleta finto ha una «forza vera» nascosta (il suo tempo reale sui 10 km), dichiara un tempo più o meno giusto, corre più o meno spesso, ogni tanto non si presenta o si ritira. Poi ho guardato se il rating finisce per dire la verità.
 
 ## In breve
@@ -278,3 +280,133 @@ Lettura:
 - **Il rating medio sale meno** (+21 invece di +26) perché i +5 durano 5 gare. Di riflesso un po' più di atleti restano fermi sul pavimento (5% invece di 3%).
 - **Barare conviene meno ma conviene ancora**: il vantaggio in XP di chi si dichiara lento scende da +39% a +31%, i podi restano gli stessi (4,3 contro 0,5 dell'onesto). Anche gli onesti prendono circa il 9% di XP in meno, quindi le Tappe arrivano un po' più tardi (la 10 dopo circa 24 gare invece di 22).
 - Non simulati: il tempo dichiarato bloccato dopo la prima gara corsa (nella simulazione nessuno corregge il tempo) e i premi degli inviti.
+
+## Sfide tra atleti (15 dicembre)
+
+Aggiunto il 15 dicembre 2026, dopo la decisione delle sfide (`docs/01-prodotto-e-regole.md`, «Sfide tra atleti»; `docs/06-decisioni-aperte.md`). Giovanni ha chiesto di provare i numeri prima di scrivere lo script del database. Sono **proposte da decidere**: nessuna regola, nessuno script e niente dell'app è stato cambiato.
+
+Stessa simulazione e stessi atleti finti delle gare (regole versione 4); in più, ogni settimana, le sfide. I numeri delle sfide sono quelli decisi: K 30 (la metà di una gara PEAQ), almeno 5 arrivati con una gara PEAQ finita perché il rating si muova, al massimo 2 sfide con rating al mese, 50 XP a sfida finita per al massimo 4 sfide al mese, niente podio né bonus.
+
+### In breve
+
+1. **La classifica regge.** Con le sfide la classifica della città resta quasi uguale, anzi un po' più giusta: a 1.000 atleti l'ordine passa da 0,960 a 0,962, e in un anno le sfide aggiungono 0,2 punti al rating medio (le gare 21). Chi fa 10 o più sfide con rating si avvicina al suo rating giusto (da 25 a 19 punti di distanza). K 30, il minimo di 5 e le 2 sfide con rating al mese vanno bene così.
+2. **Le sfide con rating saranno poche, soprattutto all'inizio.** A 1.000 atleti una sfida su quattro scelta «con rating» non lo muove, perché non ci sono 5 persone con una gara PEAQ. In un anno muovono il rating 21 sfide su 100 (7 nei primi tre mesi, 29 negli ultimi); a 100 o 300 atleti 9–10 su 100. Quando lo muovono, lo spostano di circa ±6 punti (una gara PEAQ circa ±18).
+3. **Gli XP delle sfide fanno salire le Tappe, e costano poco.** Alla Tappa 5 nel primo anno arriva il 25% degli atleti senza sfide, il 34% con un uso medio, il 51% con tante sfide. L'incasso perso con i premi passa dall'8,0% all'8,3% (8,9% con tante sfide). 4 sfide fanno 200 XP, cioè la Tappa 2: chi fa sfide prima della sua prima gara la paga a metà prezzo (5 atleti su 100; 17 con tante sfide).
+4. **Cinque amici d'accordo possono gonfiare il rating di uno di loro.** Facendo vincere sempre lo stesso in una sfida ogni due settimane, in un anno lo portano da 436 a 592, da Passo a Cresta; gli altri quattro perdono 39 punti a testa. K 20 o una sola sfida con rating al mese rallentano ma non fermano (563 e 545). Li ferma un limite a quanto le sfide possono spostare il rating (proposta 1).
+5. **Due amici che segnano un'amichevole finta ogni settimana** arrivano alla Tappa 8 in un anno (con le sole gare: Tappa 2). Valgono pochi euro di sconti (7,47 € a testa invece di 4,06 €), ma tolgono valore alle Tappe e ai loro premi, come la priorità in lista d'attesa (proposta 2).
+
+### Come sono fatte le sfide finte
+
+Le ipotesi sono stime mie, da controllare con i dati veri dopo il lancio (`scripts/simulazione-rating/ipotesi.ts`, `SFIDE_*`):
+- Ogni atleta sta in un **giro** di 4–20 persone (amici, compagni di allenamento, club) di forza un po' simile. Un giro su tre è «attivo»: lì le sfide piacciono il doppio.
+- **Chi fa sfide** (uso medio): il 10% di chi fa una gara l'anno, il 30% degli occasionali, il 50% dei regolari, il 70% dei fedelissimi, di più nei giri attivi. Ne vorrebbe fare 6, 12 o 24 l'anno.
+- Un giro con almeno due persone che fanno sfide ne organizza una ogni tanto, e viene chi ne ha voglia ed è libero. Chi non ha un giro cerca una sfida aperta della sua città con un rating vicino (± 60), o la crea.
+- Chi crea la sfida sceglie «con rating» 7 volte su 10, quando può (ha una gara PEAQ e ci sono almeno 5 posti).
+- **Poche sfide** e **tante sfide**: circa la metà e quasi il doppio delle persone che le fanno, con meno o più sfide a testa.
+
+| Città (uso medio) | Fanno almeno una sfida | Sfide in un anno | Persone a sfida (media) | Sfide di 5 persone o più | Aperte alla città | Scelte con rating | Hanno mosso il rating |
+|---|---|---|---|---|---|---|---|
+| 100 atleti | 28% | 59 | 3,3 | 20% | 55% | 13% | 10% |
+| 300 atleti | 28% | 196 | 3,6 | 22% | 62% | 13% | 9% |
+| 1.000 atleti | 30% | 527 | 5,3 | 48% | 50% | 28% | 21% |
+
+Scelte prese per la simulazione, da confermare prima dello script (sono anche in `docs/06`):
+- una sfida con rating non conta tra le «prime 3 gare» (K doppio) né tra le 5 dei +5 di benvenuto;
+- il pavimento (mai più di 100 sotto il rating di partenza) vale anche nelle sfide;
+- una sfida con rating può far salire o scendere di lega, con le stesse protezioni di una gara, ma senza i +150 XP della promozione;
+- chi si ritira è ultimo, come nelle gare; chi ha già fatto 2 sfide con rating nel mese resta un avversario, ma il suo rating non si muove.
+
+### La classifica
+
+Città da 1.000 atleti, un anno.
+
+| | Senza sfide | Poche sfide | Uso medio | Tante sfide |
+|---|---|---|---|---|
+| Sfide in un anno | – | 201 | 527 | 1.379 |
+| Ordine giusto a fine anno | 0,960 | 0,960 | 0,962 | 0,966 |
+| Distanza dal rating giusto (punti) | 28 | 28 | 27 | 26 |
+| Rating medio in un anno | +20,9 | +20,9 | +21,1 | +21,5 |
+| Su e giù ogni 100 atleti | 2,7 | 2,7 | 2,7 | 2,9 |
+
+Nella città da 100 l'ordine resta 0,949 (0,953 con tante sfide). Gli stessi atleti senza e con le sfide (uso medio, 1.000 atleti), distanza dal rating giusto a fine anno: chi non fa sfide con rating 29 → 29; chi ne fa da 1 a 4, 25 → 24; da 5 a 9, 24 → 20; 10 o più, 25 → 19.
+
+Lettura: le sfide non rovinano la classifica, perché pesano poco e sono poche quelle che muovono il rating. Dove sono tante la migliorano un po', perché mettono a confronto atleti di leghe diverse, che nelle gare non si incontrano.
+
+### XP, Tappe e premi
+
+Città da 1.000 atleti; chi nell'anno ha fatto almeno una gara o una sfida.
+
+| | Senza sfide | Uso medio | Tante sfide |
+|---|---|---|---|
+| XP dalle sfide a testa | 0 | 152 | 467 |
+| Tappa 5 o più | 25% | 34% | 51% |
+| Tappa 8 o più | 2,2% | 4,6% | 9,8% |
+| Maglie (Tappa 10) ogni 100 atleti | 0,1 | 0,2 | 1,2 |
+| Prima gara a metà prezzo | 0% | 4,6% | 16,6% |
+| Incasso perso con i premi | 8,0% | 8,3% | 8,9% |
+
+Nella città da 100 i numeri sono simili (Tappa 5: 28%, 34%, 49%; incasso perso: 8,0%, 8,2%, 8,8%).
+
+### Varianti dei numeri
+
+Città da 1.000 atleti, uso medio, un numero alla volta:
+- **K** 20, 45 o 60 invece di 30: la classifica non cambia (0,962 in tutti i casi); con K 60 il su e giù sale un po' (2,9 invece di 2,7). K 30 va bene.
+- **Minimo di 5 con una gara PEAQ**: con 4 muovono il rating 27 sfide su 100, con 3 ne muovono 36, contro 21. Ma con meno persone è più facile mettersi d'accordo: lo terrei a 5.
+- **Sfide con rating al mese**, 1 o 4 invece di 2: per chi corre onesto non cambia niente; il limite di 2 ferma un atleta il 2% delle volte.
+- **XP**: 25 XP invece di 50 dimezzano gli XP delle sfide (Tappa 5: 29% invece di 34%). Gli XP per al massimo 2 sfide al mese invece di 4 ne tolgono solo il 7% (142 invece di 152 a testa), perché pochi onesti fanno più di 2 sfide al mese.
+- **Le sfide tra le prime gare** (K doppio e +5 anche nelle sfide): il rating medio sale di un punto in più, la classifica non cambia. Va bene la proposta (no).
+- **Senza pavimento nelle sfide**: nessuna differenza. Va bene la proposta (sì, come nelle gare).
+- **Ipotesi diverse**: con sfide piccole (giri di 3–6 amici) muovono il rating 12 sfide su 100, con sfide grandi come un club (giri di 15–40) 31. Le conclusioni non cambiano.
+
+### Conviene barare?
+
+**Cinque amici d'accordo.** 10 gruppi di 5 amici di forza simile (45'–47' sui 10 km, in Passo), ognuno con una gara PEAQ finita, fanno una sfida con rating ogni due settimane e lasciano vincere sempre lo stesso.
+
+| Caso | Chi vince: rating dopo un anno (all'inizio 436) | Gli altri 4 in un anno | Nella classifica della città, sopra di lui |
+|---|---|---|---|
+| Corrono davvero (per confronto) | 438 | −1 | 29% |
+| D'accordo, nessuna gara PEAQ | 592 | −39 | 7% |
+| D'accordo, e 8 gare PEAQ l'anno | 551 | +7 | 11% |
+| D'accordo, con K 20 | 563 | −32 | 9% |
+| D'accordo, con 1 sfida con rating al mese | 545 | −27 | 11% |
+
+Per fermarli ho provato un limite a quanto le sfide possono spostare il rating, in due modi: «tra una gara PEAQ e l'altra» (il conto riparte dopo ogni gara PEAQ) e «in tutto» (sommando tutte le sfide).
+
+| Limite (idea nuova) | Chi bara, senza gare PEAQ | Chi bara, con 8 gare PEAQ | Onesti toccati, uso medio: 1 anno / 3 anni | Tante sfide: 1 anno / 3 anni |
+|---|---|---|---|---|
+| Nessuno (la proposta di oggi) | 592 | 551 | – | – |
+| ±50 tra una gara PEAQ e l'altra | 486 | 544 | 0,5% / 1,6% | 1,7% / 5,0% |
+| ±100 tra una gara PEAQ e l'altra | 536 | 549 | 0% / 0% | 0% / 0,7% |
+| ±50 in tutto | 486 | 465 | 1,5% / 16,4% | 4,7% / 34,9% |
+| ±100 in tutto | 536 | 471 | 0% / 2,1% | 0,1% / 7,5% |
+
+«Onesti toccati»: chi fa sfide con rating e almeno una volta si vede tagliare dei punti dal limite. Lettura: il limite «tra una gara PEAQ e l'altra» ferma chi bara senza correre, ma chi corre anche le gare PEAQ riparte da capo dopo ognuna. Il limite «in tutto» ferma tutti, ma a ±50 negli anni tocca molti onesti (chi è davvero più forte del suo rating e lo dimostra nelle sfide); a ±100 ne tocca pochi, e chi bara prende al massimo 100 punti.
+
+**Coppie che segnano amichevoli finte per gli XP.** 20 coppie (50'–60' sui 10 km) che corrono 2 gare PEAQ l'anno e ogni settimana segnano un'amichevole tra loro.
+
+| Caso | XP in un anno | Tappa a fine anno | Sconti avuti a testa |
+|---|---|---|---|
+| Senza sfide | 339 | 2 | 4,06 € |
+| Un'amichevole finta a settimana | 2.739 | 8 | 7,47 € |
+| … con XP per al massimo 2 sfide al mese | 1.539 | 6 | 6,22 € |
+| … con 25 XP a sfida | 1.539 | 6 | 6,22 € |
+| … con XP solo se arrivano almeno in 3 | 339 | 2 | 4,06 € |
+
+«Almeno in 3» ferma le coppie ma non tre amici, e toglie gli XP anche alle sfide vere a due (a 300 atleti gli XP delle sfide scendono di un quarto). «2 sfide al mese» dimezza i furbi e tocca poco gli onesti.
+
+### Proposte (da decidere)
+
+1. **Un limite al rating delle sfide**: «tra una gara PEAQ e l'altra, le sfide possono spostare il tuo rating al massimo di 50 punti, in su o in giù». È facile da spiegare (la sfida ti fa salire, la gara PEAQ conferma), spinge a correre le gare PEAQ e non tocca quasi nessuno che corre onesto. Per chi bara correndo anche le gare PEAQ basta il controllo di PEAQ, che approva ogni sfida: nel pannello, un avviso quando le stesse persone fanno vincere sempre lo stesso. In alternativa, più severo con chi bara ma meno chiaro per chi corre: «±100 in tutto».
+2. **XP per al massimo 2 sfide al mese**, invece di 4: gli onesti perdono pochissimo, chi segna sfide finte la metà.
+3. **Tenere gli altri numeri**: K 30, almeno 5 con una gara PEAQ, 2 sfide con rating al mese, 50 XP a sfida, il pavimento anche nelle sfide, le sfide non contano tra le prime gare.
+
+Da sapere per i prossimi mesi: dopo la pilota, a Padova ci saranno 25 persone con una gara PEAQ, quasi tutte amiche tra loro. Qualche sfida con rating ci sarà, ma per mesi la maggior parte delle sfide saranno amichevoli.
+
+### Ipotesi e limiti delle sfide simulate
+
+- Chi fa sfide, quante e con chi è inventato: si vedrà dopo il lancio. Le tre ipotesi (poche, uso medio, tante) e le varianti (sfide piccole o grandi, giri più o meno omogenei, niente sfide aperte) danno un'idea di quanto cambiano i risultati.
+- Solo corsa; un anno (tre per i limiti); atleti che non migliorano né peggiorano.
+- Le sfide finte non hanno rifiuti di PEAQ, ordini d'arrivo contestati («Non è giusto»), assenze né inviti.
+- Gli amici d'accordo e le coppie sono casi estremi: servono a capire quanto si guadagna barando, non quanti lo faranno.
+
+Per rilanciare: `bun run simula:sfide` (circa 20 secondi). Tabelle complete in `scripts/simulazione-rating/risultati/sfide.md`; regole delle sfide in `regole.ts` (`SFIDE_V5`), ipotesi in `ipotesi.ts`, misure in `sfide.ts`.

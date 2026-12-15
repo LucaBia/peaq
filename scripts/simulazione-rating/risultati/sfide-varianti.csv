@@ -1,0 +1,43 @@
+citta;variante;quota_sfide_con_rating;ordine_giusto;distanza_punti;rating_medio_variazione;su_e_giu_ogni_100;xp_sfide;quota_tappa5;incasso_perso
+300 atleti;Proposta: K 30, minimo 5, 2 con rating e 4 con XP al mese, 50 XP;0,091;0,959;28,5;21;2,2;129;0,344;0,0828
+300 atleti;K 20;0,092;0,959;28,5;21;2,2;128;0,344;0,0828
+300 atleti;K 45;0,092;0,959;28,5;21,1;2,3;128;0,344;0,0828
+300 atleti;K 60 (come una gara PEAQ);0,092;0,96;28,5;21,1;2,4;128;0,343;0,0828
+300 atleti;Minimo 4 con una gara PEAQ;0,155;0,96;28,3;21,1;2,2;128;0,344;0,0828
+300 atleti;Minimo 3 con una gara PEAQ;0,275;0,96;28,2;21,2;2,3;128;0,345;0,0828
+300 atleti;1 sfida con rating al mese;0,09;0,959;28,5;21;2,1;129;0,344;0,0828
+300 atleti;4 sfide con rating al mese;0,091;0,959;28,5;21;2,2;129;0,344;0,0828
+300 atleti;25 XP a sfida;0,091;0,959;28,5;21;2,2;64;0,302;0,0813
+300 atleti;XP solo per 2 sfide al mese;0,091;0,959;28,5;21;2,2;122;0,342;0,0827
+300 atleti;Le sfide con rating contano tra le prime gare (K doppio e +5 anche nelle sfide);0,094;0,959;28,4;21,5;2,3;129;0,344;0,0829
+300 atleti;Senza pavimento nelle sfide;0,092;0,959;28,5;21;2,3;129;0,345;0,0829
+300 atleti;Idea nuova: le sfide spostano il rating al massimo di ±50 tra una gara PEAQ e l'altra;0,091;0,959;28,5;21;2,2;129;0,344;0,0828
+300 atleti;Idea nuova: le sfide spostano il rating al massimo di ±100 tra una gara PEAQ e l'altra;0,091;0,959;28,5;21;2,2;129;0,344;0,0828
+300 atleti;Idea nuova: le sfide spostano il rating al massimo di ±50 in tutto;0,091;0,959;28,5;21;2,2;129;0,344;0,0828
+300 atleti;Idea nuova: le sfide spostano il rating al massimo di ±100 in tutto;0,091;0,959;28,5;21;2,2;129;0,344;0,0828
+300 atleti;Idea nuova: XP solo con almeno 3 arrivati;0,091;0,959;28,5;21;2,2;98;0,326;0,082
+300 atleti;(ipotesi) sfide piccole (giri di 3–6 amici);0,058;0,959;28,4;21;2,3;128;0,34;0,0828
+300 atleti;(ipotesi) sfide grandi (giri di 15–40, come un club);0,161;0,96;28,1;21,1;2,3;173;0,368;0,0838
+300 atleti;(ipotesi) giri di forza più simile;0,096;0,959;28,4;21,1;2,3;126;0,343;0,0829
+300 atleti;(ipotesi) nessuna sfida aperta alla città;0,072;0,958;28,5;21;2,2;127;0,342;0,0828
+1.000 atleti;Proposta: K 30, minimo 5, 2 con rating e 4 con XP al mese, 50 XP;0,207;0,962;27,1;21,1;2,7;152;0,339;0,0829
+1.000 atleti;K 20;0,209;0,962;27,1;21,1;2,5;152;0,339;0,083
+1.000 atleti;K 45;0,208;0,962;27;21,3;2,8;152;0,337;0,0829
+1.000 atleti;K 60 (come una gara PEAQ);0,206;0,962;27,2;21,4;2,9;152;0,337;0,0829
+1.000 atleti;Minimo 4 con una gara PEAQ;0,275;0,962;27;21,2;2,6;152;0,338;0,0829
+1.000 atleti;Minimo 3 con una gara PEAQ;0,361;0,962;27;21,2;2,8;152;0,338;0,0829
+1.000 atleti;1 sfida con rating al mese;0,204;0,962;27,1;21,1;2,6;152;0,338;0,083
+1.000 atleti;4 sfide con rating al mese;0,207;0,962;27,1;21,2;2,7;152;0,339;0,0829
+1.000 atleti;25 XP a sfida;0,207;0,962;27,1;21,1;2,7;76;0,288;0,081
+1.000 atleti;XP solo per 2 sfide al mese;0,207;0,962;27,1;21,1;2,7;142;0,334;0,0827
+1.000 atleti;Le sfide con rating contano tra le prime gare (K doppio e +5 anche nelle sfide);0,209;0,963;26,7;22,1;2,7;152;0,336;0,083
+1.000 atleti;Senza pavimento nelle sfide;0,207;0,962;26,9;21;2,7;152;0,34;0,0829
+1.000 atleti;Idea nuova: le sfide spostano il rating al massimo di ±50 tra una gara PEAQ e l'altra;0,207;0,962;27,1;21,1;2,7;152;0,339;0,0829
+1.000 atleti;Idea nuova: le sfide spostano il rating al massimo di ±100 tra una gara PEAQ e l'altra;0,207;0,962;27,1;21,1;2,7;152;0,339;0,0829
+1.000 atleti;Idea nuova: le sfide spostano il rating al massimo di ±50 in tutto;0,207;0,962;27,1;21,1;2,7;152;0,339;0,0829
+1.000 atleti;Idea nuova: le sfide spostano il rating al massimo di ±100 in tutto;0,207;0,962;27,1;21,1;2,7;152;0,339;0,0829
+1.000 atleti;Idea nuova: XP solo con almeno 3 arrivati;0,207;0,962;27,1;21,1;2,7;137;0,329;0,0826
+1.000 atleti;(ipotesi) sfide piccole (giri di 3–6 amici);0,118;0,962;26,9;21,1;2,9;144;0,337;0,0831
+1.000 atleti;(ipotesi) sfide grandi (giri di 15–40, come un club);0,308;0,963;26,8;21,3;2,8;214;0,371;0,0846
+1.000 atleti;(ipotesi) giri di forza più simile;0,2;0,962;27,2;21;2,9;152;0,343;0,0833
+1.000 atleti;(ipotesi) nessuna sfida aperta alla città;0,174;0,962;27;21,1;2,7;152;0,338;0,083

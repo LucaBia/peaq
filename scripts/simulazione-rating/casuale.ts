@@ -38,4 +38,18 @@ export const USO = {
   assente: 11,
   ritirato: 12,
   prestazione: 13,
+  // Sfide tra atleti (simulazione del 15 dicembre): usi separati, così aggiungere le sfide non cambia la fortuna delle gare.
+  giro: 14,
+  sfidaVoglia: 15,
+  sfidaFrequenza: 16,
+  sfidaCompagnia: 17,
+  sfidaViene: 18,
+  sfidaCreatore: 19,
+  sfidaAperta: 20,
+  sfidaSolo: 21,
+  sfidaOrdine: 22,
+  sfidaAssente: 23,
+  sfidaRitirato: 24,
+  sfidaPrestazione: 25,
+  sfidaTipo: 26,
 } as const;

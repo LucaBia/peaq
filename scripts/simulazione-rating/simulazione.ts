@@ -3,9 +3,9 @@
  * Tutto quello che riguarda il comportamento viene da ipotesi.ts; tutto quello che riguarda il punteggio da motore.ts.
  */
 import { casuale, normale, USO } from "./casuale";
-import type { Ipotesi } from "./ipotesi";
-import { calcolaGruppo, statoIniziale, tappaPerXp, type Dichiarazione, type Esito, type StatoAtleta, type Voce } from "./motore";
-import { CREDITI_DELLE_TAPPE, LEGHE, type Lega, type Regole } from "./regole";
+import type { Ipotesi, IpotesiSfide } from "./ipotesi";
+import { calcolaGruppo, calcolaSfida, statoIniziale, tappaPerXp, type Dichiarazione, type Esito, type StatoAtleta, type Voce, type VoceSfida } from "./motore";
+import { CREDITI_DELLE_TAPPE, LEGHE, type Lega, type Regole, type RegoleSfide } from "./regole";
 
 /**
  * Partenze piccole unite con la regola della versione 4 (docs/sql/29, proposta nel pannello «Partenze»): una partenza
@@ -64,6 +64,63 @@ export interface Atleta {
   ratingMassimo: number;
   /** Giornata dell'ultima gara corsa (−1 = mai). */
   ultimaGara: number;
+  // ── sfide tra atleti (solo se la stagione ha le sfide)
+  /** Giro di amici (0 = nessuno; negativo = un gruppo di furbi). */
+  giro: number;
+  /** Sfide che vorrebbe fare in un anno (0 = non le fa), e quante di queste cerca da solo (sfide aperte della città). */
+  sfideAnno: number;
+  sfideDaSolo: number;
+  /** Rating dopo l'ultima gara PEAQ corsa (o alla registrazione): serve solo per il limite `band` delle sfide (idea non decisa). */
+  ancora: number;
+  /** Punti presi (o persi) con le sfide, in tutto: serve solo per il limite `cap_total` (idea non decisa). */
+  contributoSfide: number;
+  ruoloSfide: RuoloSfide;
+  /** Sfide fatte (con il check-in), sfide che hanno mosso il suo rating, XP presi con le sfide. */
+  sfide: number;
+  sfideConRating: number;
+  xpSfide: number;
+  promozioniSfide: number;
+  retrocessioniSfide: number;
+  /** Contatori del mese in corso, per i limiti: sfide con rating e sfide che hanno dato XP. */
+  meseSfide: number;
+  conRatingNelMese: number;
+  xpNelMese: number;
+}
+
+/** Ruolo nelle sfide: «normale», oppure i furbi provati (amici d'accordo per far salire uno, coppie per gli XP). */
+export type RuoloSfide = "normale" | "pompato" | "aiutante" | "onesto" | "coppia_xp";
+
+/** Una sfida fatta (almeno 2 persone al check-in). */
+export interface SfidaSimulata {
+  settimana: number;
+  mese: number;
+  aperta: boolean;
+  /** Chi l'ha creata l'ha voluta con rating. */
+  conRatingScelto: boolean;
+  /** Ha mosso il rating di almeno un atleta. */
+  conRating: boolean;
+  partecipanti: number;
+  /** Partecipanti con almeno una gara PEAQ finita. */
+  conGaraPeaq: number;
+  furbi: boolean;
+}
+
+export interface PartecipazioneSfida {
+  atleta: number;
+  settimana: number;
+  conRatingScelto: boolean;
+  conRating: boolean;
+  /** Aveva una gara PEAQ ma aveva già fatto le sfide con rating del mese. */
+  fermo: boolean;
+  variazione: number;
+  grezzo: number;
+  benvenuto: number;
+  /** Punti tolti (o ridati) dai limiti «band» e «cap_total» (idee non decise). */
+  tagliatiDalLimite: number;
+  ridatiDalPavimento: number;
+  xp: number;
+  promosso: boolean;
+  retrocesso: boolean;
 }
 
 export interface Partecipazione {
@@ -102,6 +159,8 @@ export interface Stagione {
   partenze: Partenza[];
   rimastiFuori: number;
   giornate: number;
+  sfide: SfidaSimulata[];
+  partecipazioniSfide: PartecipazioneSfida[];
 }
 
 export interface Parametri {
@@ -114,6 +173,15 @@ export interface Parametri {
   anni?: number;
   /** Gruppo di atleti forti aggiunti alla città per provare un comportamento. */
   coorte?: { numero: number; strategia: Strategia; gareAnno: number; tempo: [number, number] };
+  /** Sfide tra atleti: le regole (proposta del 15 dicembre) e le ipotesi su chi le fa. Senza, la stagione è solo di gare. */
+  sfide?: { regole: RegoleSfide; ipotesi: IpotesiSfide };
+  /**
+   * Furbi delle sfide, aggiunti alla città e tenuti fuori dalle misure generali:
+   * «amici_d_accordo» = gruppi di 5 amici con una gara PEAQ finita che ogni due settimane fanno una sfida con rating tra loro
+   * e lasciano vincere sempre lo stesso; «amici_onesti» = lo stesso gruppo che corre davvero (per confronto);
+   * «coppia_xp» = coppie che ogni settimana fanno un'amichevole finta per gli XP; «coppia_senza_sfide» = le stesse coppie senza sfide.
+   */
+  furbiSfide?: { tipo: "amici_d_accordo" | "amici_onesti" | "coppia_xp" | "coppia_senza_sfide"; gruppi: number; gareAnno: number; tempo: [number, number] };
 }
 
 const MESI = 12;
@@ -125,6 +193,8 @@ function nuovoAtleta(id: number, tempoVero: number, dichiarazione: Dichiarazione
     storicoRating: [stato.rating], storicoLega: [stato.lega], errori: [],
     iscrizioni: 0, gare: 0, podi: 0, vittorie: 0, promozioni: 0, retrocessioni: 0, ritiri: 0,
     gareAllaTappa: {}, creditiRicevuti: { meta_prezzo: 0, gratis: 0 }, creditiUsati: { meta_prezzo: 0, gratis: 0 }, ratingMassimo: stato.rating, ultimaGara: -1,
+    giro: 0, sfideAnno: 0, sfideDaSolo: 0, ancora: stato.rating, contributoSfide: 0, ruoloSfide: "normale", sfide: 0, sfideConRating: 0, xpSfide: 0, promozioniSfide: 0, retrocessioniSfide: 0,
+    meseSfide: -1, conRatingNelMese: 0, xpNelMese: 0,
   };
 }
 
@@ -183,6 +253,54 @@ export function creaAtleti(p: Parametri): Atleta[] {
       atleti.push(a);
     }
   }
+
+  if (p.sfide) {
+    const is = p.sfide.ipotesi;
+    const normali = atleti.filter((a) => !a.coorte);
+    // Giri di amici: in fila per forza «disturbata» (tempi diversi ma un po' simili), poi a gruppi di grandezza a caso.
+    const inFila = [...normali].sort(
+      (x, y) => Math.log(x.tempoVero) + is.mescolanza * normale(seme, USO.giro, x.id) - (Math.log(y.tempoVero) + is.mescolanza * normale(seme, USO.giro, y.id)),
+    );
+    const attivo = new Map<number, boolean>();
+    let numero = 0;
+    for (let i = 0; i < inFila.length; ) {
+      numero += 1;
+      const grandezza = is.giro[0] + Math.floor(casuale(seme, USO.giro, numero, 999) * (is.giro[1] - is.giro[0] + 1));
+      attivo.set(numero, casuale(seme, USO.giro, numero, 777) < is.quotaGiriAttivi);
+      for (const a of inFila.slice(i, i + grandezza)) a.giro = numero;
+      i += grandezza;
+    }
+    // Chi fa sfide (nei giri attivi di più) e quante ne vorrebbe fare.
+    for (const a of normali) {
+      const quota = Math.min(0.95, (is.quotaPerTipo[a.tipo] ?? 0) * (attivo.get(a.giro) ? is.fattoreAttivi : is.fattoreAltri));
+      if (casuale(seme, USO.sfidaVoglia, a.id) >= quota) continue;
+      let u = casuale(seme, USO.sfidaFrequenza, a.id);
+      let f = is.frequenza[is.frequenza.length - 1]!;
+      for (const x of is.frequenza) {
+        if (u < x.quota) { f = x; break; }
+        u -= x.quota;
+      }
+      a.sfideAnno = f.sfideAnno;
+    }
+  }
+
+  if (p.furbiSfide) {
+    const f = p.furbiSfide;
+    const quanti = f.tipo === "coppia_xp" || f.tipo === "coppia_senza_sfide" ? 2 : 5;
+    for (let g = 0; g < f.gruppi; g++) {
+      for (let k = 0; k < quanti; k++) {
+        const id = 2_000_000 + g * 10 + k;
+        const tempoVero = f.tempo[0] + casuale(seme, USO.forza, id) * (f.tempo[1] - f.tempo[0]);
+        const a = nuovoAtleta(id, tempoVero, tempoIn(tempoVero, 10, regole), "giusto", "furbi", f.gareAnno, regole);
+        a.coorte = true;
+        a.giro = -(g + 1);
+        a.ruoloSfide = f.tipo === "coppia_xp" ? "coppia_xp" : f.tipo === "coppia_senza_sfide" ? "normale" : f.tipo === "amici_onesti" ? "onesto" : k === 0 ? "pompato" : "aiutante";
+        // Gli amici hanno già finito una gara PEAQ (la pilota), senza che il rating si muovesse: così contano nelle sfide con rating.
+        if (f.tipo === "amici_d_accordo" || f.tipo === "amici_onesti") a.stato = { ...a.stato, gareFinite: 1, gareConRating: 1 };
+        atleti.push(a);
+      }
+    }
+  }
   return atleti;
 }
 
@@ -202,7 +320,10 @@ export function simulaStagione(p: Parametri): Stagione {
   const anni = p.anni ?? 1;
   const giorniPerGiornata = (365 * anni) / giornate;
 
-  for (let g = 0; g < giornate; g++) {
+  const sfideFatte: SfidaSimulata[] = [];
+  const partecipazioniSfide: PartecipazioneSfida[] = [];
+
+  const giornataDiGara = (g: number) => {
     const oggi = g * giorniPerGiornata;
 
     // 1. Iscrizioni, divise per lega (si parte solo con la propria).
@@ -310,6 +431,7 @@ export function simulaStagione(p: Parametri): Stagione {
         });
         a.stato = e.stato;
         if (e.esito === "dns" || e.esito === "dsq") return;
+        a.ancora = a.stato.rating;
         a.gare += 1;
         a.ultimaGara = g;
         if (e.esito === "dnf") a.ritiri += 1;
@@ -337,9 +459,165 @@ export function simulaStagione(p: Parametri): Stagione {
         a.storicoLega.push(a.stato.lega);
       }
     }
+  };
+
+  // ── Sfide tra atleti: una «settimana di sfide» ogni 7 giorni, a metà settimana, tra una giornata di gara e l'altra.
+  const rs = p.sfide?.regole;
+  const is = p.sfide?.ipotesi;
+  const giri = new Map<number, Atleta[]>();
+  for (const a of atleti) {
+    if (a.giro === 0) continue;
+    const lista = giri.get(a.giro) ?? [];
+    lista.push(a);
+    giri.set(a.giro, lista);
+  }
+  const attiviIn = (membri: Atleta[]) => membri.filter((a) => a.sfideAnno > 0 && a.ruoloSfide === "normale");
+  // Ogni giro con almeno due persone che fanno sfide ne fa una con la frequenza di chi sta nel mezzo (la mediana);
+  // ognuno viene con la sua voglia, se è libero. Il resto della voglia lo cerca da solo nelle sfide aperte della città.
+  const frequenzaGiro = new Map<number, number>();
+  if (is) {
+    for (const [id, membri] of giri) {
+      const att = attiviIn(membri);
+      if (id < 0 || att.length < 2) continue;
+      const v = att.map((a) => a.sfideAnno).sort((x, y) => x - y);
+      const q = Math.min(0.9, v[Math.floor((v.length - 1) / 2)]! / 52);
+      frequenzaGiro.set(id, q);
+      for (const a of att) a.sfideDaSolo = Math.max(0, a.sfideAnno - 52 * q * Math.min(1, a.sfideAnno / 52 / q) * is.presenza);
+    }
+    for (const a of atleti) if (a.sfideAnno > 0 && a.ruoloSfide === "normale" && !frequenzaGiro.has(a.giro)) a.sfideDaSolo = a.sfideAnno;
+  }
+  const cercaDaSolo = atleti.filter((a) => a.sfideDaSolo > 0);
+
+  const settimanaDiSfide = (w: number, giorno: number) => {
+    if (!rs || !is) return;
+    const mese = Math.floor(giorno / (365 / 12));
+    for (const a of atleti) {
+      if (a.meseSfide === mese) continue;
+      a.meseSfide = mese;
+      a.conRatingNelMese = 0;
+      a.xpNelMese = 0;
+    }
+    type Bozza = { membri: Atleta[]; aperta: boolean; creatore: Atleta; chiave: number; furbi?: "accordo" | "onesti" | "xp" };
+    const bozze: Bozza[] = [];
+
+    // 0. I furbi: gli amici d'accordo (o onesti) ogni due settimane, le coppie per gli XP ogni settimana.
+    for (const [id, membri] of giri) {
+      if (id > 0) continue;
+      const ruolo = membri[0]!.ruoloSfide;
+      if (ruolo === "coppia_xp") bozze.push({ membri, aperta: false, creatore: membri[0]!, chiave: id, furbi: "xp" });
+      else if ((ruolo === "pompato" || ruolo === "onesto") && w % 2 === 0) bozze.push({ membri, aperta: false, creatore: membri[0]!, chiave: id, furbi: ruolo === "pompato" ? "accordo" : "onesti" });
+    }
+
+    // 1. I giri: una sfida con la frequenza del giro; vengono quelli che hanno voglia e sono liberi.
+    for (const [id, q] of frequenzaGiro) {
+      if (casuale(seme, USO.sfidaCompagnia, id, w) >= q) continue;
+      const att = attiviIn(giri.get(id)!);
+      const vengono = att.filter((a) => casuale(seme, USO.sfidaViene, a.id, w) < Math.min(1, a.sfideAnno / 52 / q) * is.presenza).slice(0, is.postiMassimi);
+      if (vengono.length < 2) continue;
+      const creatore = vengono[Math.floor(casuale(seme, USO.sfidaCreatore, id, w) * vengono.length)]!;
+      bozze.push({ membri: vengono, aperta: casuale(seme, USO.sfidaAperta, id, w) < is.quotaAperte, creatore, chiave: id });
+    }
+
+    // 2. Da soli: entra nella prima sfida aperta con chi l'ha creata entro ± raggio, oppure ne crea una aperta.
+    const occupati = new Set(bozze.flatMap((b) => b.membri.map((a) => a.id)));
+    const soli = cercaDaSolo
+      .filter((a) => !occupati.has(a.id) && casuale(seme, USO.sfidaSolo, a.id, w) < a.sfideDaSolo / 52)
+      .sort((x, y) => casuale(seme, USO.sfidaOrdine, x.id, w) - casuale(seme, USO.sfidaOrdine, y.id, w));
+    for (const a of soli) {
+      const aperta = bozze.find((b) => b.aperta && b.furbi === undefined && b.membri.length < is.postiMassimi && Math.abs(b.creatore.stato.rating - a.stato.rating) <= is.raggio);
+      if (aperta) aperta.membri.push(a);
+      else bozze.push({ membri: [a], aperta: true, creatore: a, chiave: 1_000_000 + a.id });
+    }
+
+    // 3. Il giorno della sfida: check-in, ordine d'arrivo, calcolo.
+    for (const b of bozze) {
+      if (b.membri.length < 2) continue;
+      const presenti = b.membri
+        .map((a) => {
+          let esito: "finished" | "dnf" | "dns" = "finished";
+          if (b.furbi === undefined) {
+            if (casuale(seme, USO.sfidaAssente, a.id, w) < ip.quotaAssenti) esito = "dns";
+            else if (casuale(seme, USO.sfidaRitirato, a.id, w) < ip.quotaRitirati) esito = "dnf";
+          }
+          const tempo = a.tempoVero * Math.exp(ip.rumoreDelGiorno * normale(seme, USO.sfidaPrestazione, a.id, w));
+          return { a, esito, tempo };
+        })
+        .filter((x): x is { a: Atleta; esito: "finished" | "dnf"; tempo: number } => x.esito !== "dns");
+      if (presenti.length < 2) continue;
+      const primo = (x: { a: Atleta }) => (b.furbi === "accordo" && x.a.ruoloSfide === "pompato" ? 0 : 1);
+      const arrivati = presenti.filter((x) => x.esito === "finished").sort((x, y) => primo(x) - primo(y) || x.tempo - y.tempo);
+      const posto = new Map(arrivati.map((x, k) => [x.a.id, k + 1]));
+      const conRatingScelto =
+        b.furbi === "accordo" || b.furbi === "onesti"
+          ? true
+          : b.furbi === "xp"
+            ? false
+            : b.creatore.stato.gareFinite > 0 && b.membri.length >= rs.min_places_rated && casuale(seme, USO.sfidaTipo, b.chiave, w) < is.quotaSceglieRating;
+      const voci: VoceSfida[] = presenti.map((x) => {
+        const v: VoceSfida = { id: x.a.id, esito: x.esito, stato: x.a.stato, fermo: x.a.conRatingNelMese >= rs.rated_per_month, ancora: x.a.ancora, contributo: x.a.contributoSfide };
+        if (x.esito === "finished") v.posto = posto.get(x.a.id)!;
+        return v;
+      });
+      const esiti = calcolaSfida(voci, conRatingScelto, regole, rs);
+      sfideFatte.push({
+        settimana: w, mese, aperta: b.aperta, conRatingScelto, conRating: esiti.some((e) => e.conRating), partecipanti: presenti.length,
+        conGaraPeaq: presenti.filter((x) => x.a.stato.gareFinite > 0).length, furbi: b.furbi !== undefined,
+      });
+      esiti.forEach((e, k) => {
+        const { a, esito } = presenti[k]!;
+        let xp = 0;
+        if (esito === "finished" && arrivati.length >= rs.xp_min_finished && a.xpNelMese < rs.xp_per_month) {
+          xp = rs.xp_finished;
+          a.xpNelMese += 1;
+        }
+        if (e.conRating) {
+          a.conRatingNelMese += 1;
+          a.contributoSfide += e.ratingDopo - e.ratingPrima;
+        }
+        const tappaPrima = tappaPerXp(a.stato.xp, regole);
+        a.stato = { ...e.stato, xp: e.stato.xp + xp };
+        const tappaDopo = tappaPerXp(a.stato.xp, regole);
+        a.sfide += 1;
+        a.xpSfide += xp;
+        if (e.conRating) a.sfideConRating += 1;
+        if (e.promosso) { a.promozioni += 1; a.promozioniSfide += 1; }
+        if (e.retrocesso) { a.retrocessioni += 1; a.retrocessioniSfide += 1; }
+        a.ratingMassimo = Math.max(a.ratingMassimo, a.stato.rating);
+        partecipazioniSfide.push({
+          atleta: a.id, settimana: w, conRatingScelto, conRating: e.conRating, fermo: voci[k]!.fermo && e.inGruppo && !e.conRating && esiti.some((x) => x.conRating),
+          variazione: e.ratingDopo - e.ratingPrima, grezzo: e.grezzo, benvenuto: e.benvenuto, tagliatiDalLimite: e.tagliatiDalLimite, ridatiDalPavimento: e.ridatiDalPavimento, xp, promosso: e.promosso, retrocesso: e.retrocesso,
+        });
+        // Premi delle Tappe raggiunte con gli XP della sfida (come dopo una gara).
+        for (let t = tappaPrima + 1; t <= tappaDopo; t++) {
+          a.gareAllaTappa[t] = a.gare;
+          const premio = CREDITI_DELLE_TAPPE.find((c) => c.tappa === t);
+          if (premio) {
+            a.crediti.push({ tipo: premio.tipo, scade: giorno + 365 });
+            a.creditiRicevuti[premio.tipo] += 1;
+          }
+        }
+      });
+    }
+  };
+
+  // Gare e sfide in ordine di tempo (a parità di giorno prima la gara). Senza sfide restano solo le gare, come prima.
+  const eventi: { giorno: number; gara: boolean; i: number }[] = [];
+  for (let g = 0; g < giornate; g++) eventi.push({ giorno: g * giorniPerGiornata, gara: true, i: g });
+  if (p.sfide) for (let w = 0; w < Math.floor(52 * anni); w++) eventi.push({ giorno: w * 7 + 3.5, gara: false, i: w });
+  eventi.sort((x, y) => x.giorno - y.giorno);
+  for (const e of eventi) {
+    if (e.gara) giornataDiGara(e.i);
+    else settimanaDiSfide(e.i, e.giorno);
+  }
+  // L'ultima fotografia comprende le sfide fatte dopo l'ultima gara.
+  if (p.sfide) {
+    for (const a of atleti) {
+      a.storicoRating[a.storicoRating.length - 1] = a.stato.rating;
+      a.storicoLega[a.storicoLega.length - 1] = a.stato.lega;
+    }
   }
 
   const finali = ratingGiusti(atleti.filter((a) => a.stato.gareConRating > 0));
   for (const a of atleti) if (a.stato.gareConRating > 0) a.errori[a.stato.gareConRating] = Math.abs(a.stato.rating - finali.get(a.id)!);
-  return { atleti, partecipazioni, partenze, rimastiFuori, giornate };
+  return { atleti, partecipazioni, partenze, rimastiFuori, giornate, sfide: sfideFatte, partecipazioniSfide };
 }
