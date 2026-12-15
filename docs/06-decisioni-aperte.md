@@ -1,12 +1,12 @@
 # Decisioni aperte
 
-Aggiornato al 12 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
+Aggiornato al 15 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
-## Sfide tra atleti: proposta, da decidere (12 dicembre)
+## Sfide tra atleti: proposta, da decidere (12 dicembre; schermate nuove il 15 dicembre)
 
 Idea di Giovanni: ogni atleta crea una **sfida** di corsa, dove e quando vuole, e invita chi vuole; PEAQ fa da tramite e approva ogni sfida. Più occasioni per correre e un rating usato più spesso, anche tra una gara PEAQ e l'altra. **Non è decisa e non è nel Perimetro v1.** Da guardare:
-- Figma, pagina [«Sfide · proposta»](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=2060-695): tutte le schermate, cliccabili.
-- Prova nel browser, solo su questo Mac: `src/routes/anteprima-sfide.tsx` (escluso da git), indirizzo `/anteprima-sfide` con l'app avviata in locale. Dati finti, niente database.
+- Figma, pagina [«Sfide · proposta»](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=2060-695): 20 schermate cliccabili in quattro parti (Crea e invita, Accetta e approvazione, Il giorno della sfida, Altri casi), con una nota gialla sotto ognuna. Rifatte il 15 dicembre nello stile dell'app. Non sono in «App Finale», perché la sfida non è decisa.
+- Prova nel browser, solo su questo Mac: `src/routes/anteprima-sfide.tsx` (escluso da git), indirizzo `/anteprima-sfide` con l'app avviata in locale. Le stesse 20 schermate di Figma, rifatte il 15 dicembre: a sinistra l'elenco, a destra la nota e il link a Figma; `#5` o `#A` in fondo all'indirizzo apre una schermata, le frecce ← → passano alla successiva. Dati finti, niente database.
 
 Scelte di Giovanni (12 dicembre):
 - Per gli amici e per chi non si conosce ma ha lo stesso livello.
@@ -35,8 +35,20 @@ Da decidere prima di costruirla:
 - Quante gare PEAQ servono per contare nel rating di una sfida: 1 o 3.
 - Se una sfida finita conta per il punteggio dei club (+10 punti come una gara): proposta no.
 - Regolamento delle sfide e responsabilità: chi risponde se qualcuno si fa male in una sfida approvata da PEAQ (UISP e avvocato). Da aggiungere a Privacy e Termini.
+- Dopo quanti rifiuti di PEAQ una sfida non si può più mandare.
 
-Scelte prese costruendo l'esempio (da confermare): «PEAQ guarda ogni sfida di solito entro 48 ore»; il regolamento delle sfide si accetta a ogni sfida, mai già spuntato; il messaggio per WhatsApp lo prepara l'app e si può cambiare; chi ha accettato può scrivere «Non vengo più» fino al via.
+Scelte prese costruendo l'esempio (da confermare):
+- «PEAQ guarda ogni sfida di solito entro 48 ore»; il messaggio per WhatsApp lo prepara l'app e si può cambiare; chi ha accettato può scrivere «Non vengo più» fino al via.
+- Il regolamento delle sfide si accetta a ogni sfida, mai già spuntato. In Figma la casella è spuntata solo per mostrare il pulsante acceso; nel browser parte vuota.
+- **In palio per te** (15 dicembre): chi apre una sfida con rating vede quanti punti farebbe in ogni posizione, con la formula vera a metà peso, calcolati su chi c'è in quel momento.
+- **Per il rating** (15 dicembre): un contatore con quante persone con una gara PEAQ ci sono già, su 5.
+- Copertina della sfida con giorno, conto alla rovescia e chi c'è; diventa grigia (#6B7080, per il contrasto del testo bianco) se PEAQ rifiuta.
+- Dopo «Accetto la sfida»: «Aggiungi al calendario», come per le gare. «Leggi» apre il regolamento in breve (6 righe).
+- **Pannello**: prima di approvare si spuntano cinque controlli, con la mappa del ritrovo e del percorso e la scheda di chi ha creato la sfida. Per rifiutare il motivo è obbligatorio: si sceglie (posto, orario, percorso, testi, altro) e si scrive.
+- Il motivo del rifiuto lo vede solo chi ha creato la sfida; nella sfida il campo da cambiare è segnato in rosso. Quando la manda di nuovo, chi aveva già accettato riceve un avviso con le novità.
+- Il check-in si apre un'ora prima del via. Il promemoria arriva il giorno prima alle 18.
+- L'ordine d'arrivo si scrive con le frecce su e giù.
+- Idea nuova: **Condividi** crea un'immagine per le storie con posto, rating e pettorale.
 
 Se si decide di farla, servono: lo script del database (sfide, inviti, check-in, ordine d'arrivo, calcolo a metà peso con una nuova versione di `game_rules`), le pagine dell'app e del pannello, gli avvisi, l'inglese.
 
