@@ -1,10 +1,11 @@
 # Prodotto e regole di gioco
 
-Aggiornato al 9 dicembre 2026. Le decisioni più recenti vincono su quelle vecchie (le date sono indicate).
+Aggiornato al 15 dicembre 2026. Le decisioni più recenti vincono su quelle vecchie (le date sono indicate).
 
 ## In breve
 
 - Gare brevi organizzate solo da PEAQ nella v1 (niente organizzatori esterni). Lancio a Milano e Padova.
+- Oltre alle gare, gli atleti creano **sfide** tra loro, approvate una per una da PEAQ (15 dicembre, vedi sotto).
 - **v1 con corsa e bici** (deciso il 25 novembre; prima era solo corsa). Un rating per sport.
 - Età minima 18 anni.
 - Niente stagioni nella v1 (gare gratis: massimo 3 all'anno; punti club: ultimi 6 mesi).
@@ -69,6 +70,17 @@ Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion (�
 - Due certificati medici possibili (atletica e ciclismo) e una tessera sportiva; si possono saltare alla registrazione e aggiungere dopo. La tessera si può fare con PEAQ dall'app.
 - Contatto di emergenza obbligatorio all'iscrizione.
 - Consenso alle foto della gara.
+
+## Sfide tra atleti (15 dicembre)
+
+Decise il 15 dicembre, da costruire prima della gara pilota. I numeri si provano prima con una simulazione; dettagli e scelte da confermare in `docs/06`.
+
+- Un atleta crea una sfida di corsa (posto, giorno, ora, percorso) da Eventi › Sfide e invita chi vuole: link su WhatsApp, chi segue, il suo club. Può aprirla anche agli atleti della sua città con un rating vicino (± 60 punti).
+- PEAQ approva ogni sfida dal pannello; se rifiuta scrive il motivo, e dopo 3 rifiuti la sfida non si può più mandare. Gli inviti partono subito: chi li riceve vede «In attesa di PEAQ».
+- Due tipi. **Amichevole**: da 2 a 20 posti, il rating non si muove; la crea chiunque abbia il pettorale. **Con rating**: da 5 a 20 posti, il rating si muove la metà di una gara PEAQ (K 30 invece di 60, stessa formula); la crea solo chi ha finito una gara PEAQ. Niente uno contro uno con rating.
+- Per il rating contano solo gli arrivati che hanno finito almeno una gara PEAQ: ne servono almeno 5, altrimenti la sfida vale come amichevole. Al massimo 2 sfide con rating al mese per atleta. Fino alla pilota quindi ci sono solo amichevoli.
+- XP: 50 a sfida finita, al massimo 4 sfide al mese; niente podio né bonus. Una sfida non dà punti al club.
+- Si crea almeno 3 giorni prima. Al ritrovo chi l'ha creata fa il check-in con il QR del pettorale di ognuno: senza check-in non si entra nell'ordine d'arrivo. Dopo l'arrivo scrive l'ordine (conta l'ordine, non il tempo); gli altri lo confermano entro 24 ore, poi vale così. Con «Non è giusto» decide PEAQ, e intanto il rating resta fermo.
 
 ## Club
 

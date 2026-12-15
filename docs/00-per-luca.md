@@ -1,6 +1,6 @@
 # PEAQ Race · note per Luca
 
-Aggiornate al 10 dicembre 2026. Qui c'è solo quello che serve a te. Il resto: regole in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06` (le più recenti in cima), App Store in `docs/09`.
+Aggiornate al 15 dicembre 2026. Qui c'è solo quello che serve a te. Il resto: regole in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06` (le più recenti in cima), App Store in `docs/09`.
 
 ## Cose da fare in ordine
 
@@ -69,6 +69,7 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 
 ## Cosa non c'è ancora
 
+- **Sfide tra atleti** (decise il 15 dicembre, regole in `docs/01`): in costruzione nel branch, **spente** finché non sono pronte, quindi il merge si può fare quando vuoi. Lo script del database te lo segno qui quando c'è.
 - Pagamento dentro l'app e avviso automatico di Stripe (oggi «pagato» lo segna un admin).
 - Invio delle notifiche push; chat in tempo reale (la lobby si rilegge ogni 10 secondi); check-in senza rete.
 - **Mai provato dal vivo**, solo con prove a secco e test: accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, club, pubblicazione e correzione dei risultati.
