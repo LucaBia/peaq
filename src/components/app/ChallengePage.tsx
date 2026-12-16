@@ -83,7 +83,7 @@ export function ChallengePage({ detail: d, userId, code, status, onChanged }: {
           )}
 
           {d.status === "order" && <ConfirmBlock d={d} creator={creator} busy={busy}
-            onConfirm={() => run("confirm", () => challengesService.confirm(d.id))} onDispute={() => setSheet("dispute")} />}
+            onConfirm={() => run("confirm", async () => { if ((await challengesService.confirm(d.id)).applied) toast.success(ts.confirm.applied); })} onDispute={() => setSheet("dispute")} />}
           {d.status === "done" && <ResultBlock d={d} rules={rules} canRematch={!!status?.canCreate} />}
 
           {creator && <CreatorDay d={d} now={now} />}
@@ -179,6 +179,7 @@ function AcceptBlock({ d, creatorName, busy, onRules, onAccept, onDecline, onHid
       {d.access === "city" && d.city && d.rating_from != null && d.rating_to != null && (
         <p className="text-body-sm text-muted-foreground">{fmt(ta.cityWhy, { city: d.city, a: d.rating_from, b: d.rating_to })}</p>
       )}
+      {d.access === "link" && d.me.status == null && <p className="text-body-sm text-muted-foreground">{t.sfide.page.notMine}</p>}
       {d.kind === "rated" && !d.me.counts && <p className="text-body-sm text-muted-foreground">{ta.noRace}</p>}
       {!full && (
         <div className="flex flex-wrap items-center gap-x-1">
@@ -334,7 +335,7 @@ function InviteSheet({ d, open, onClose, onInvited }: { d: ChallengeDetail; open
   const [err, setErr] = useState<ChallengeError | null>(null);
   const invite = (c: InviteCandidate) => {
     setBusy(c.user_id); setErr(null);
-    challengesService.invite(d.id, [c.user_id]).then(async () => { await list.refetch(); await onInvited(); }, (e) => setErr(challengeError(e))).finally(() => setBusy(null));
+    challengesService.invite(d.id, [c.user_id]).then(async () => { toast.success(ti.sent1); await list.refetch(); await onInvited(); }, (e) => setErr(challengeError(e))).finally(() => setBusy(null));
   };
   const rows = (list.data ?? []).filter((c) => c.source === shown);
   return (

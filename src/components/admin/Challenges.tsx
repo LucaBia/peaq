@@ -12,9 +12,9 @@ import { day, when } from "@/lib/admin/extra";
 import { kmText, LIVE, move, orderProblem, orderRows, RULES_V5, type ChallengeStatus, type Outcome, type RejectReason } from "@/lib/app/challenges";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { Badge, cellCls, headCls, Panel, titleCls } from "./ui";
-import { actionCls, btnOutline, btnPrimary, Card, Chips } from "./extra";
+import { actionCls, btnOutline, btnPrimary, Card, Chips, LeagueChip } from "./extra";
 import { FormField, Section, Textarea } from "./form";
-import { LeagueChip } from "./extra";
+import { RouteMap } from "@/components/app/Events";
 import { Notice, Sheet } from "@/components/app/ui";
 
 /**
@@ -47,6 +47,8 @@ export function AlertLines({ alerts }: { alerts: AdminChallengeAlert[] }) {
   );
 }
 export const alertsSub = (text: string) => fmt(text, { n: ALERT_DAYS });
+/** A search for the meeting point on Google Maps (it is free text, without coordinates), opened by the admin. */
+const placeOnMap = (place: string, city: string | null) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([place, city].filter(Boolean).join(", "))}`;
 
 type Ask = null | "reject" | "cancel";
 
@@ -106,9 +108,6 @@ export function AdminChallengeView({ c, onChanged }: { c: AdminChallengeDetail; 
             {info(ta.facts.who, who)}
             {info(ta.facts.sent, when(c.sent_at, lang))}
             {info(ta.message, c.message ?? ta.noMessage)}
-            {info(ts.page.route, c.route_url
-              ? <a href={c.route_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 underline underline-offset-2">{ta.openRoute}<ExternalLink className="size-4" aria-hidden /></a>
-              : ta.noRoute)}
             {c.resolution_note && info(ta.resolution, c.resolution_note)}
           </dl>
         </Section>
@@ -128,6 +127,17 @@ export function AdminChallengeView({ c, onChanged }: { c: AdminChallengeDetail; 
               {c.creator.username && <Link to="/admin/search" search={{ q: c.creator.username }} className={btnOutline}>{ta.openAthlete}</Link>}
             </dl>
           ) : <p className="text-sm text-muted-foreground">—</p>}
+        </Section>
+      </div>
+
+      {/* The meeting point (a search on Google Maps: it is free text) and the Komoot route, loaded only on a tap as in the app. */}
+      <div className="mt-4">
+        <Section title={ta.mapTitle}>
+          <div className="space-y-4">
+            <p className="text-sm">{[c.meeting_place, c.city].filter(Boolean).join(" · ")}</p>
+            <a href={placeOnMap(c.meeting_place, c.city)} target="_blank" rel="noopener noreferrer" className={cn(btnOutline, "inline-flex items-center gap-1")}>{ta.findPlace}<ExternalLink className="size-4" aria-hidden /></a>
+            {c.route_url ? <RouteMap link={c.route_url} race={c.title} /> : <p className="text-sm text-muted-foreground">{ta.noRoute}</p>}
+          </div>
         </Section>
       </div>
 

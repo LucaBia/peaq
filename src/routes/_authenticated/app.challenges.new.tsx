@@ -60,7 +60,8 @@ function Page() {
         if (ids.length > 0) invited = await challengesService.invite(id, ids).catch(() => 0);
       }
       await qc.invalidateQueries({ queryKey: ["challenges"] });
-      toast.success(invited > 0 ? `${t.sfide.form.created} ${fmt(t.sfide.form.rematchInvited, { n: invited })}` : t.sfide.form.created);
+      const sent = invited === 1 ? t.sfide.form.rematchInvited1 : fmt(t.sfide.form.rematchInvited, { n: invited });
+      toast.success(invited > 0 ? `${t.sfide.form.created} ${sent}` : t.sfide.form.created);
       void nav({ to: "/app/challenges/$challengeId", params: { challengeId: id } });
     } catch (e) {
       setError(challengeError(e));

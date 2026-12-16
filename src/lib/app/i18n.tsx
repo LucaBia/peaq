@@ -1334,7 +1334,7 @@ const it = {
       reason: "Il motivo di PEAQ",
       rematch: "Rivincita: quando la crei, l'invito arriva subito a {names}.",
       created: "Sfida creata: PEAQ la guarda. Intanto invita chi vuoi.", resent: "Sfida mandata di nuovo a PEAQ.", saved: "Sfida salvata: PEAQ la guarda di nuovo.",
-      rematchInvited: "Invito mandato a {n} persone.",
+      rematchInvited: "Invito mandato a {n} persone.", rematchInvited1: "Invito mandato a 1 persona.",
     },
     page: {
       pendingCreator: "PEAQ guarda ogni sfida prima che diventi ufficiale, di solito entro 48 ore. Intanto puoi già invitare: chi riceve l'invito vede «In attesa di PEAQ».",
@@ -1381,7 +1381,7 @@ const it = {
       fromApp: "Invita dall'app", from: "Chi invitare", following: "Chi segui", club: "Il tuo club", past: "Sfide passate",
       cta: "Invita", sent: "Invito mandato", inside: "Ha accettato", declined: "Ha detto no",
       empty: "Nessuno da invitare qui: segui qualcuno o entra in un club.",
-      sentN: "Invito mandato a {n} persone.", sent1: "Invito mandato.",
+      sent1: "Invito mandato.",
     },
     accept: {
       title: "{name} ti sfida",
@@ -1478,7 +1478,7 @@ const it = {
       alerts: "Le stesse persone fanno vincere sempre lo stesso", alertsSub: "Ultimi {n} giorni, solo sfide con rating.",
       alertLine: "{name} ha battuto {opponents} · {n} sfide · {gain} punti dalle sfide", alertOpp: "{name} ({n} volte)",
       back: "Sfide", challenge: "La sfida", message: "Messaggio per gli invitati", noMessage: "Nessun messaggio.",
-      openRoute: "Apri il percorso su Komoot", noRoute: "Nessun percorso Komoot: chiedi com'è il giro, o rifiuta per «Percorso».",
+      mapTitle: "Ritrovo e percorso", findPlace: "Apri il ritrovo nella mappa di Google", noRoute: "Nessun percorso Komoot: chiedi com'è il giro, o rifiuta per «Percorso».",
       facts: { day: "Giorno", start: "Via", place: "Ritrovo", distance: "Distanza", places: "Posti", who: "Chi può entrare", sent: "Mandata a PEAQ" },
       onlyInvited: "Solo gli invitati", openCity: "Anche gli atleti di {city} con un rating da {a} a {b}",
       accepted: "Hanno accettato · {a} su {b}", others: "Invitati e rinunce",
@@ -2822,7 +2822,7 @@ const en: AppDict = {
       reason: "PEAQ's reason",
       rematch: "Rematch: once you create it, the invite goes straight to {names}.",
       created: "Challenge created: PEAQ will look at it. Meanwhile invite whoever you like.", resent: "Challenge sent to PEAQ again.", saved: "Challenge saved: PEAQ will look at it again.",
-      rematchInvited: "Invite sent to {n} people.",
+      rematchInvited: "Invite sent to {n} people.", rematchInvited1: "Invite sent to 1 person.",
     },
     page: {
       pendingCreator: "PEAQ looks at every challenge before it becomes official, usually within 48 hours. Meanwhile you can already invite: whoever gets the invite sees «Waiting for PEAQ».",
@@ -2869,7 +2869,7 @@ const en: AppDict = {
       fromApp: "Invite from the app", from: "Who to invite", following: "Following", club: "Your club", past: "Past challenges",
       cta: "Invite", sent: "Invite sent", inside: "Accepted", declined: "Said no",
       empty: "Nobody to invite here: follow someone or join a club.",
-      sentN: "Invite sent to {n} people.", sent1: "Invite sent.",
+      sent1: "Invite sent.",
     },
     accept: {
       title: "{name} challenges you",
@@ -2966,7 +2966,7 @@ const en: AppDict = {
       alerts: "The same people always let the same person win", alertsSub: "Last {n} days, rated challenges only.",
       alertLine: "{name} beat {opponents} · {n} challenges · {gain} points from challenges", alertOpp: "{name} ({n} times)",
       back: "Challenges", challenge: "The challenge", message: "Message for the invitees", noMessage: "No message.",
-      openRoute: "Open the route on Komoot", noRoute: "No Komoot route: ask what the loop is like, or refuse for «Route».",
+      mapTitle: "Meeting point and route", findPlace: "Open the meeting point in Google Maps", noRoute: "No Komoot route: ask what the loop is like, or refuse for «Route».",
       facts: { day: "Day", start: "Start", place: "Meeting point", distance: "Distance", places: "Spots", who: "Who can join", sent: "Sent to PEAQ" },
       onlyInvited: "Invitees only", openCity: "Also athletes of {city} with a rating from {a} to {b}",
       accepted: "Accepted · {a} of {b}", others: "Invited and declined",
