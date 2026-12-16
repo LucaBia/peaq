@@ -7,7 +7,7 @@ Aggiornate al 16 dicembre 2026. Qui c'è solo quello che serve a te. Il resto: r
 1. **Merge**: `git checkout main && git merge origin/Giometto && git push`. `Giometto` contiene tutto `main`, che non è cambiato: nessun conflitto. Niente rebase né force push (Lovable).
 2. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare.
 3. **Dimmi quando il sito è online**: c'è uno script da eseguire subito dopo (il 50), lo faccio io. Poi facciamo insieme la prova in due da 15 minuti, qui sotto.
-4. **Lovable**: allinearlo al database vero. Gli script `docs/sql/` 01–54 (tranne il 50, quello del punto 3) sono stati eseguiti dall'editor SQL di Supabase e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/` (`supabase/config.toml` punta ancora al progetto vecchio).
+4. **Lovable**: allinearlo al database vero. Gli script `docs/sql/` 01–55 (tranne il 50, quello del punto 3) sono stati eseguiti dall'editor SQL di Supabase e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/` (`supabase/config.toml` punta ancora al progetto vecchio).
 5. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
 6. **App per iPhone con Capacitor**: più sotto, cosa è pronto e cosa resta.
 
@@ -16,10 +16,10 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 ## Cosa c'è nel branch
 
 - Tutte le schermate di Figma «App Finale» e del pannello admin, in italiano e inglese.
-- Gare con conferma gratuita e iscrizione a pagamento (link esterno), lista d'attesa, lobby con chat, check-in con QR, risultati e rating (regole versione 4).
+- Gare con conferma gratuita e iscrizione a pagamento (link esterno), lista d'attesa, lobby con chat, check-in con QR, risultati e rating (regole versione 5, che per le gare sono uguali alla 4).
 - Club: pagina con copertina, descrizione, eventi, numeri e riepiloghi; quarta voce «Club» nella barra in basso.
 - Filtro delle parole vietate, segnalazioni, blocco, sospensione, elimina account.
-- Build, `tsc` e 975 test passano. Il database vero è già aggiornato e il sito di oggi continua a funzionare.
+- Build, `tsc` e 977 test passano. Il database vero è già aggiornato e il sito di oggi continua a funzionare.
 
 ## Prova in due, 15 minuti (dopo il merge, su peaqrace.com, con due telefoni)
 
@@ -56,20 +56,20 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 - **Orari** sempre in ora italiana (`RACE_TZ`); nel database UTC.
 - **Termini e Privacy**: testi in `docs/legale/`, versione in `lib/app/legalVersion.ts` (cambiandola, tutti riaccettano).
 - **Barra in basso**: la regola della voce accesa è in `src/lib/app/tabs.ts`. Per spegnere i club: `CLUBS_OPEN` in `lib/app/clubs.ts`.
-- **Punteggio**: calcolo nel database, regole in `game_rules` (versione 4, ogni gara salva la versione usata); per cambiarle si aggiunge una versione. Le stesse soglie sono in `lib/app/rating.ts` e nella simulazione (`bun run simula`): vanno tenute allineate.
+- **Punteggio**: calcolo nel database, regole in `game_rules` (versione 5 dal 16 dicembre: per le gare uguale alla 4, più i numeri delle sfide; ogni gara salva la versione usata); per cambiarle si aggiunge una versione. Le stesse soglie sono in `lib/app/rating.ts` e nella simulazione (`bun run simula`): vanno tenute allineate.
 - **Prove**: `src/test/percorsi/` percorre i flussi di atleta e admin con un database finto.
 
 ## Da sapere sul database
 
 - Per rifarlo da zero: `setup/supabase-schema.sql`, poi `docs/sql/` in ordine (38 e 41 non esistono). Ogni script spiega in testa cosa fa e ha la sua prova a secco in `docs/sql/prove/`.
 - **Del tuo schema sono cambiati**: `events` (colonne, trigger, policy), un trigger su `athlete_ratings` e uno su `athlete_performance`, `review_document`, `admin_set_admin`, le funzioni della registrazione (stesse firme, con registro attività), le policy di storage. `register_for_event`, `report_athlete`, `lobby_report` e `admin_list_reports` hanno parametri facoltativi in più.
-- **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta`, `peaq-nuove-gare`, `peaq-club-settimana`, `peaq-conservazione`.
+- **Lavori automatici** (Supabase › Integrations › Cron): `peaq-lista-attesa`, `peaq-lobby-aperta`, `peaq-nuove-gare`, `peaq-club-settimana`, `peaq-conservazione`, `peaq-sfide` (senza sfide non fa niente).
 - **Supabase › Authentication**: password di almeno 8 caratteri con minuscole, maiuscole e numeri; email di accesso da `docs/email/`, via Resend; negli URL di ritorno deve restare `https://peaqrace.com/**`.
 - **Da decidere insieme**: i permessi predefiniti delle tabelle future (nascono aperte: chiuderle come negli script `02b` e `32`); l'estensione `pg_graphql`, che nessuno usa; `rls_auto_enable`, una funzione non nostra eseguibile da `anon`.
 
 ## Cosa non c'è ancora
 
-- **Sfide tra atleti** (decise il 15 dicembre, regole in `docs/01`): in costruzione nel branch, **spente** finché non sono pronte, quindi il merge si può fare quando vuoi. Lo script del database è il **55** (provato a secco il 16 dicembre, 48 controlli giusti; non ancora eseguito: lo eseguo io): tre tabelle, le funzioni per app e pannello, il lavoro automatico `peaq-sfide`, tutto spento da `peaq_challenges_on()`. Attiva le regole versione 5, che per le gare sono uguali alla 4 (`GAME_RULES` in `lib/app/rating.ts` resta giusto). Le pagine dell'app non ci sono ancora.
+- **Sfide tra atleti** (decise il 15 dicembre, regole in `docs/01`): in costruzione nel branch, **spente** finché non sono pronte, quindi il merge si può fare quando vuoi. Lo script del database è il **55**, eseguito il 16 dicembre dopo la prova a secco (48 controlli giusti): tre tabelle, le funzioni per app e pannello, il lavoro automatico `peaq-sfide`, tutto spento da `peaq_challenges_on()`. Ha attivato le regole versione 5, che per le gare sono uguali alla 4 (`GAME_RULES` in `lib/app/rating.ts` resta giusto). Le funzioni che l'app usa già (avvisi, «Da sistemare», cronologia dei risultati) rispondono come prima: provate con l'account admin. Le pagine dell'app non ci sono ancora.
 - Pagamento dentro l'app e avviso automatico di Stripe (oggi «pagato» lo segna un admin).
 - Invio delle notifiche push; chat in tempo reale (la lobby si rilegge ogni 10 secondi); check-in senza rete.
 - **Mai provato dal vivo**, solo con prove a secco e test: accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, club, pubblicazione e correzione dei risultati.

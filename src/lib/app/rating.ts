@@ -1,14 +1,16 @@
 /**
  * Leagues, colours and the few numbers the screens need. Ratings, leagues, XP and Stages are computed by the database
- * (docs/sql/11-sistema-di-punteggio.sql, now with rules version 4 in `game_rules`, docs/sql/29): keep the constants here
- * equal to those rules. A new version of `game_rules` does not update the app by itself.
+ * (docs/sql/11-sistema-di-punteggio.sql, now with rules version 5 in `game_rules`: for races the numbers of version 4,
+ * docs/sql/29, plus those of the challenges, docs/sql/55): keep the constants here equal to those rules. A new version
+ * of `game_rules` does not update the app by itself.
  */
 export const LEAGUES = ["valle", "collina", "passo", "cresta", "vetta", "peaq"] as const;
 export type League = (typeof LEAGUES)[number];
 
 /**
- * The numbers of rules version 4 (8 December 2026) that the texts and the panel repeat. The copy in the database wins;
- * src/test/percorsi/regole4.test.tsx checks that the guide, the Stage page and the tutorial say these numbers.
+ * The numbers of rules version 4 (8 December 2026, the same for races in version 5) that the texts and the panel
+ * repeat. The copy in the database wins; src/test/percorsi/regole4.test.tsx checks that the guide, the Stage page and
+ * the tutorial say these numbers.
  */
 export const GAME_RULES = {
   version: 4,
