@@ -1,6 +1,6 @@
 # PEAQ Race · note per Luca
 
-Aggiornate al 15 dicembre 2026. Qui c'è solo quello che serve a te. Il resto: regole in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06` (le più recenti in cima), App Store in `docs/09`.
+Aggiornate al 16 dicembre 2026. Qui c'è solo quello che serve a te. Il resto: regole in `docs/01`, gara pilota in `docs/05`, decisioni in `docs/06` (le più recenti in cima), App Store in `docs/09`.
 
 ## Cose da fare in ordine
 
@@ -69,7 +69,7 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 
 ## Cosa non c'è ancora
 
-- **Sfide tra atleti** (decise il 15 dicembre, regole in `docs/01`): in costruzione nel branch, **spente** finché non sono pronte, quindi il merge si può fare quando vuoi. Lo script del database è il **55** (scritto, non ancora eseguito: lo eseguo io dopo la prova a secco): tre tabelle, le funzioni per app e pannello, il lavoro automatico `peaq-sfide`, tutto spento da `peaq_challenges_on()`. Attiva le regole versione 5, che per le gare sono uguali alla 4 (`GAME_RULES` in `lib/app/rating.ts` resta giusto). Le pagine dell'app non ci sono ancora.
+- **Sfide tra atleti** (decise il 15 dicembre, regole in `docs/01`): in costruzione nel branch, **spente** finché non sono pronte, quindi il merge si può fare quando vuoi. Lo script del database è il **55** (provato a secco il 16 dicembre, 48 controlli giusti; non ancora eseguito: lo eseguo io): tre tabelle, le funzioni per app e pannello, il lavoro automatico `peaq-sfide`, tutto spento da `peaq_challenges_on()`. Attiva le regole versione 5, che per le gare sono uguali alla 4 (`GAME_RULES` in `lib/app/rating.ts` resta giusto). Le pagine dell'app non ci sono ancora.
 - Pagamento dentro l'app e avviso automatico di Stripe (oggi «pagato» lo segna un admin).
 - Invio delle notifiche push; chat in tempo reale (la lobby si rilegge ogni 10 secondi); check-in senza rete.
 - **Mai provato dal vivo**, solo con prove a secco e test: accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, club, pubblicazione e correzione dei risultati.

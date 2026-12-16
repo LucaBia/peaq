@@ -824,8 +824,9 @@ end $$;
 --                                     ["invalid_code", "invalid_code", "other_challenge", "not_accepted", "not_checked_in",
 --                                      "not_found", "not_approved", "too_late"], false, 7, 8]
 --  22_ordine_d_arrivo                [["not_found", "invalid_order", "invalid_order", "missing_participants", "not_checked_in",
---                                      "invalid_places", "too_few", "invalid_outcome"], 7, 7, ["order", "24:00:00", true], ["a"], 6, 1,
+--                                      "invalid_places", "too_few", "invalid_outcome"], 7, 7, ["order", "1 day", true], ["a"], 6, 1,
 --                                     [false, true]]
+--                                     (24 ore per confermare: Postgres scrive la differenza tra due orari come «1 day»)
 --  23_conferme                       [["creator", "not_found", "invalid_reason", "invalid_text", "not_found", "not_open"],
 --                                     [false, false, false, false, false, true]]
 --  24_risultato                      ["done", true, 6, 5, true]
