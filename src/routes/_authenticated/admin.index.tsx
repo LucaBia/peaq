@@ -6,7 +6,8 @@ import { ArrowRight, CheckCircle2, Plus } from "lucide-react";
 import { adminExtra, day, when } from "@/lib/admin/extra";
 import { RACE_TZ } from "@/lib/admin/time";
 import { cn } from "@/lib/utils";
-import { adminAttention, adminSignups, attentionCount, quickTargets, type SignupDay } from "@/lib/admin/overview";
+import { adminAttention, adminSignups, attentionCount, challengeAttentionCount, quickTargets, type SignupDay } from "@/lib/admin/overview";
+import { CHALLENGES_OPEN } from "@/lib/app/challenges";
 import { PAYMENTS_PATH } from "@/lib/admin/payments";
 import { euros } from "@/lib/app/registration";
 import { fmt, useAppLang } from "@/lib/app/i18n";
@@ -43,7 +44,9 @@ function OverviewPage() {
   const a = attention.data;
   // Open PEAQ membership requests (docs/sql/31): a key of admin_attention that the older script doesn't give.
   const cards = (a as { membership_requests?: { n: number; oldest: string | null } } | undefined)?.membership_requests;
-  const waiting = a ? attentionCount(a) + (cards && cards.n > 0 ? 1 : 0) : 0;
+  // The challenges (docs/sql/55): their lines only while they are open (the database already gives the key).
+  const ch = CHALLENGES_OPEN ? a?.challenges : undefined, tch = t.sfide.admin.attention;
+  const waiting = a ? attentionCount(a) + (cards && cards.n > 0 ? 1 : 0) + challengeAttentionCount(ch) : 0;
   const eventLine = (l: NonNullable<typeof a>["events"][number]) => {
     const text = { signup_closed: ta.signupClosed, below_min: ta.belowMin, no_start: ta.noStart, results_missing: ta.resultsMissing, results_preview: ta.resultsPreview }[l.kind as "no_start"];
     return text ? fmt(text, { t: l.title, d: day(l.starts_at, lang), n: l.n ?? 0, m: l.of ?? 0 }) : l.title;
@@ -84,6 +87,10 @@ function OverviewPage() {
                       </Link>
                     ))}
                     {a.payments_pending.n > 0 && <RowLink to={PAYMENTS_PATH} label={fmt(ta.pending, { p: euros(a.payments_pending.cents, lang) })} right={<Badge tone="warning">{a.payments_pending.n}</Badge>} />}
+                    {ch && ch.to_review.n > 0 && <RowLink to="/admin/challenges" label={`${ch.to_review.n === 1 ? tch.toReview1 : fmt(tch.toReviewN, { n: ch.to_review.n })}${ch.to_review.oldest ? ` · ${fmt(tch.oldest, { when: day(ch.to_review.oldest, lang) })}` : ""}`} right={<Badge tone="warning">{ch.to_review.n}</Badge>} />}
+                    {ch && ch.disputed > 0 && <RowLink to="/admin/challenges" label={ch.disputed === 1 ? tch.disputed1 : fmt(tch.disputedN, { n: ch.disputed })} right={<Badge tone="danger">{ch.disputed}</Badge>} />}
+                    {ch && ch.reports > 0 && <RowLink to="/admin/challenges" label={ch.reports === 1 ? tch.reports1 : fmt(tch.reportsN, { n: ch.reports })} right={<Badge tone="danger">{ch.reports}</Badge>} />}
+                    {ch && ch.alerts > 0 && <RowLink to="/admin/challenges" label={ch.alerts === 1 ? tch.alerts1 : fmt(tch.alertsN, { n: ch.alerts })} right={<Badge tone="warning">{ch.alerts}</Badge>} />}
                     {cards && cards.n > 0 && <RowLink to="/admin/documents" label={cards.oldest ? fmt(t.persone31.membershipOldest, { d: day(cards.oldest, lang) }) : t.persone31.membershipOpen} right={<Badge tone="warning">{cards.n}</Badge>} />}
                     {a.documents_pending.n > 0 && <RowLink to="/admin/documents" label={a.documents_pending.oldest ? fmt(ta.docsOldest, { d: day(a.documents_pending.oldest, lang) }) : ta.docs} right={<Badge tone="warning">{a.documents_pending.n}</Badge>} />}
                     {a.reports_athletes > 0 && <RowLink to="/admin/moderation" label={ta.reportsAthletes} right={<Badge tone="danger">{a.reports_athletes}</Badge>} />}

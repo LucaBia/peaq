@@ -15,7 +15,13 @@ export type Attention = {
   documents_pending: { n: number; oldest: string | null }; documents_to_delete: number;
   reports_athletes: number; reports_lobby: number; reports_clubs: number;
   events: AttentionEvent[];
+  /** The challenges (docs/sql/55): to approve, with «Non è giusto», reported, alerts. Shown only while they are open. */
+  challenges?: ChallengeAttention;
 };
+export type ChallengeAttention = { to_review: { n: number; oldest: string | null }; disputed: number; reports: number; alerts: number };
+/** How many lines the challenges add to «Cose da sistemare». */
+export const challengeAttentionCount = (c: ChallengeAttention | undefined) =>
+  c ? [c.to_review.n, c.disputed, c.reports, c.alerts].filter((n) => n > 0).length : 0;
 
 /** How many lines «Cose da sistemare» has: one per kind of thing waiting, one per race with something to look at. */
 export const attentionCount = (a: Attention) =>

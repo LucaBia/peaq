@@ -29,6 +29,7 @@ import { Route as ClubSlugRouteImport } from './routes/club.$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminActivityRouteImport } from './routes/_authenticated/admin.activity'
 import { Route as AuthenticatedAdminAdminsRouteImport } from './routes/_authenticated/admin.admins'
+import { Route as AuthenticatedAdminChallengesRouteImport } from './routes/_authenticated/admin.challenges'
 import { Route as AuthenticatedAdminClubsRouteImport } from './routes/_authenticated/admin.clubs'
 import { Route as AuthenticatedAdminDiscountsRouteImport } from './routes/_authenticated/admin.discounts'
 import { Route as AuthenticatedAdminDocumentsRouteImport } from './routes/_authenticated/admin.documents'
@@ -67,6 +68,7 @@ import { Route as AuthenticatedAppStageRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAppStatsRouteImport } from './routes/_authenticated/app.stats'
 import { Route as AuthenticatedAppUnitsRouteImport } from './routes/_authenticated/app.units'
 import { Route as ClubSlugCodeRouteImport } from './routes/club.$slug_.$code'
+import { Route as AuthenticatedAdminChallengesChallengeIdRouteImport } from './routes/_authenticated/admin.challenges_.$challengeId'
 import { Route as AuthenticatedAdminClubsClubIdRouteImport } from './routes/_authenticated/admin.clubs_.$clubId'
 import { Route as AuthenticatedAdminEventsEventIdRouteImport } from './routes/_authenticated/admin.events_.$eventId'
 import { Route as AuthenticatedAdminRacedayEventIdRouteImport } from './routes/_authenticated/admin.raceday_.$eventId'
@@ -199,6 +201,12 @@ const AuthenticatedAdminAdminsRoute =
   AuthenticatedAdminAdminsRouteImport.update({
     id: '/admins',
     path: '/admins',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminChallengesRoute =
+  AuthenticatedAdminChallengesRouteImport.update({
+    id: '/challenges',
+    path: '/challenges',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminClubsRoute = AuthenticatedAdminClubsRouteImport.update({
@@ -408,6 +416,12 @@ const ClubSlugCodeRoute = ClubSlugCodeRouteImport.update({
   path: '/club/$slug/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminChallengesChallengeIdRoute =
+  AuthenticatedAdminChallengesChallengeIdRouteImport.update({
+    id: '/challenges_/$challengeId',
+    path: '/challenges/$challengeId',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminClubsClubIdRoute =
   AuthenticatedAdminClubsClubIdRouteImport.update({
     id: '/clubs_/$clubId',
@@ -618,6 +632,7 @@ export interface FileRoutesByFullPath {
   '/club/$slug': typeof ClubSlugRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/admins': typeof AuthenticatedAdminAdminsRoute
+  '/admin/challenges': typeof AuthenticatedAdminChallengesRoute
   '/admin/clubs': typeof AuthenticatedAdminClubsRoute
   '/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
@@ -657,6 +672,7 @@ export interface FileRoutesByFullPath {
   '/club/$slug/$code': typeof ClubSlugCodeRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/admin/challenges/$challengeId': typeof AuthenticatedAdminChallengesChallengeIdRoute
   '/admin/clubs/$clubId': typeof AuthenticatedAdminClubsClubIdRoute
   '/admin/events/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/admin/raceday/$eventId': typeof AuthenticatedAdminRacedayEventIdRoute
@@ -707,6 +723,7 @@ export interface FileRoutesByTo {
   '/club/$slug': typeof ClubSlugRoute
   '/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/admin/admins': typeof AuthenticatedAdminAdminsRoute
+  '/admin/challenges': typeof AuthenticatedAdminChallengesRoute
   '/admin/clubs': typeof AuthenticatedAdminClubsRoute
   '/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/admin/documents': typeof AuthenticatedAdminDocumentsRoute
@@ -746,6 +763,7 @@ export interface FileRoutesByTo {
   '/club/$slug/$code': typeof ClubSlugCodeRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/admin/challenges/$challengeId': typeof AuthenticatedAdminChallengesChallengeIdRoute
   '/admin/clubs/$clubId': typeof AuthenticatedAdminClubsClubIdRoute
   '/admin/events/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/admin/raceday/$eventId': typeof AuthenticatedAdminRacedayEventIdRoute
@@ -800,6 +818,7 @@ export interface FileRoutesById {
   '/club/$slug': typeof ClubSlugRoute
   '/_authenticated/admin/activity': typeof AuthenticatedAdminActivityRoute
   '/_authenticated/admin/admins': typeof AuthenticatedAdminAdminsRoute
+  '/_authenticated/admin/challenges': typeof AuthenticatedAdminChallengesRoute
   '/_authenticated/admin/clubs': typeof AuthenticatedAdminClubsRoute
   '/_authenticated/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/_authenticated/admin/documents': typeof AuthenticatedAdminDocumentsRoute
@@ -839,6 +858,7 @@ export interface FileRoutesById {
   '/club/$slug_/$code': typeof ClubSlugCodeRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/admin/challenges_/$challengeId': typeof AuthenticatedAdminChallengesChallengeIdRoute
   '/_authenticated/admin/clubs_/$clubId': typeof AuthenticatedAdminClubsClubIdRoute
   '/_authenticated/admin/events_/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/_authenticated/admin/raceday_/$eventId': typeof AuthenticatedAdminRacedayEventIdRoute
@@ -893,6 +913,7 @@ export interface FileRouteTypes {
     | '/club/$slug'
     | '/admin/activity'
     | '/admin/admins'
+    | '/admin/challenges'
     | '/admin/clubs'
     | '/admin/discounts'
     | '/admin/documents'
@@ -932,6 +953,7 @@ export interface FileRouteTypes {
     | '/club/$slug/$code'
     | '/admin/'
     | '/app/'
+    | '/admin/challenges/$challengeId'
     | '/admin/clubs/$clubId'
     | '/admin/events/$eventId'
     | '/admin/raceday/$eventId'
@@ -982,6 +1004,7 @@ export interface FileRouteTypes {
     | '/club/$slug'
     | '/admin/activity'
     | '/admin/admins'
+    | '/admin/challenges'
     | '/admin/clubs'
     | '/admin/discounts'
     | '/admin/documents'
@@ -1021,6 +1044,7 @@ export interface FileRouteTypes {
     | '/club/$slug/$code'
     | '/admin'
     | '/app'
+    | '/admin/challenges/$challengeId'
     | '/admin/clubs/$clubId'
     | '/admin/events/$eventId'
     | '/admin/raceday/$eventId'
@@ -1074,6 +1098,7 @@ export interface FileRouteTypes {
     | '/club/$slug'
     | '/_authenticated/admin/activity'
     | '/_authenticated/admin/admins'
+    | '/_authenticated/admin/challenges'
     | '/_authenticated/admin/clubs'
     | '/_authenticated/admin/discounts'
     | '/_authenticated/admin/documents'
@@ -1113,6 +1138,7 @@ export interface FileRouteTypes {
     | '/club/$slug_/$code'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
+    | '/_authenticated/admin/challenges_/$challengeId'
     | '/_authenticated/admin/clubs_/$clubId'
     | '/_authenticated/admin/events_/$eventId'
     | '/_authenticated/admin/raceday_/$eventId'
@@ -1306,6 +1332,13 @@ declare module '@tanstack/react-router' {
       path: '/admins'
       fullPath: '/admin/admins'
       preLoaderRoute: typeof AuthenticatedAdminAdminsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/challenges': {
+      id: '/_authenticated/admin/challenges'
+      path: '/challenges'
+      fullPath: '/admin/challenges'
+      preLoaderRoute: typeof AuthenticatedAdminChallengesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/clubs': {
@@ -1574,6 +1607,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClubSlugCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/challenges_/$challengeId': {
+      id: '/_authenticated/admin/challenges_/$challengeId'
+      path: '/challenges/$challengeId'
+      fullPath: '/admin/challenges/$challengeId'
+      preLoaderRoute: typeof AuthenticatedAdminChallengesChallengeIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/clubs_/$clubId': {
       id: '/_authenticated/admin/clubs_/$clubId'
       path: '/clubs/$clubId'
@@ -1804,6 +1844,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminActivityRoute: typeof AuthenticatedAdminActivityRoute
   AuthenticatedAdminAdminsRoute: typeof AuthenticatedAdminAdminsRoute
+  AuthenticatedAdminChallengesRoute: typeof AuthenticatedAdminChallengesRoute
   AuthenticatedAdminClubsRoute: typeof AuthenticatedAdminClubsRoute
   AuthenticatedAdminDiscountsRoute: typeof AuthenticatedAdminDiscountsRoute
   AuthenticatedAdminDocumentsRoute: typeof AuthenticatedAdminDocumentsRoute
@@ -1815,6 +1856,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminSearchRoute: typeof AuthenticatedAdminSearchRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminChallengesChallengeIdRoute: typeof AuthenticatedAdminChallengesChallengeIdRoute
   AuthenticatedAdminClubsClubIdRoute: typeof AuthenticatedAdminClubsClubIdRoute
   AuthenticatedAdminEventsEventIdRoute: typeof AuthenticatedAdminEventsEventIdRoute
   AuthenticatedAdminRacedayEventIdRoute: typeof AuthenticatedAdminRacedayEventIdRoute
@@ -1823,6 +1865,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminActivityRoute: AuthenticatedAdminActivityRoute,
   AuthenticatedAdminAdminsRoute: AuthenticatedAdminAdminsRoute,
+  AuthenticatedAdminChallengesRoute: AuthenticatedAdminChallengesRoute,
   AuthenticatedAdminClubsRoute: AuthenticatedAdminClubsRoute,
   AuthenticatedAdminDiscountsRoute: AuthenticatedAdminDiscountsRoute,
   AuthenticatedAdminDocumentsRoute: AuthenticatedAdminDocumentsRoute,
@@ -1834,6 +1877,8 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminSearchRoute: AuthenticatedAdminSearchRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAdminChallengesChallengeIdRoute:
+    AuthenticatedAdminChallengesChallengeIdRoute,
   AuthenticatedAdminClubsClubIdRoute: AuthenticatedAdminClubsClubIdRoute,
   AuthenticatedAdminEventsEventIdRoute: AuthenticatedAdminEventsEventIdRoute,
   AuthenticatedAdminRacedayEventIdRoute: AuthenticatedAdminRacedayEventIdRoute,

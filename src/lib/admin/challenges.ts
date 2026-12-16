@@ -50,6 +50,8 @@ export type AdminChallengeDetail = {
 export const APPROVE_CHECKS = ["day", "early", "place", "route", "texts"] as const;
 export type ApproveCheck = (typeof APPROVE_CHECKS)[number];
 export const REJECT_REASONS: RejectReason[] = ["place", "time", "route", "texts", "other"];
+/** The days the alerts look back at (game rules v5, challenges.alert.days). */
+export const ALERT_DAYS = 90;
 
 export type AdminChallengeError = "forbidden" | "notFound" | "notPending" | "changed" | "tooLate" | "checks" | "reason" | "note" | "notCancellable" | "notOpen" | "order" | "generic";
 export function adminChallengeError(e: unknown): AdminChallengeError {
@@ -79,4 +81,6 @@ export const adminChallenges = {
   /** Without rows the finishing order stays as it is and counts now; with rows PEAQ writes it again. */
   async resolve(id: string, rows: OrderRow[] | null, note: string) { await call("admin_resolve_challenge", { _id: id, _rows: rows, _note: note.trim() || null }); },
   async alerts(): Promise<AdminChallengeAlert[]> { return (await call<AdminChallengeAlert[] | null>("admin_challenge_alerts")) ?? []; },
+  /** A report on a challenge is a content report like those of the clubs (docs/sql/22): handled, dismissed, reopened. */
+  async reviewReport(id: string, status: "reviewed" | "dismissed" | "open") { await call("admin_review_content_report", { _id: id, _status: status }); },
 };
