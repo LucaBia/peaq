@@ -7,13 +7,14 @@ import { rpc, type DbFunction } from "@/lib/app/rpc";
 /**
  * Sfide tra atleti (decided on 15 December 2026, rules in docs/01 «Sfide tra atleti», database in docs/sql/55).
  *
- * Two switches keep them off until Giovanni turns them on:
+ * Two switches, both turned on by Giovanni on 16 December 2026 (docs/sql/56):
  * - here, `CHALLENGES_OPEN`: while false the app and the panel are exactly as before (no «Sfide» in Eventi, no pages,
  *   no notices, no line in «Da sistemare», no calls to the database);
  * - in the database, `peaq_challenges_on()`: while it says false `my_challenge_status` answers `{on: false}` and the
- *   app hides everything even with this switch on.
+ *   app hides everything even with this switch on. To switch challenges off quickly, without publishing anything, the
+ *   same line of docs/sql/56 with `select false`.
  */
-export const CHALLENGES_OPEN = false;
+export const CHALLENGES_OPEN = true;
 
 const fn = (name: string) => name as DbFunction;
 async function call<T>(name: string, args?: Record<string, unknown>): Promise<T> {

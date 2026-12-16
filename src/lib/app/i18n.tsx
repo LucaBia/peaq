@@ -990,7 +990,7 @@ const it = {
         // Sfide tra atleti (docs/sql/55).
         "challenge.create": "Sfida creata", "challenge.update": "Sfida cambiata", "challenge.cancel": "Sfida annullata da chi l'ha creata", "challenge.invite": "Inviti a una sfida mandati", "challenge.accept": "Sfida accettata", "challenge.decline": "Invito a una sfida rifiutato", "challenge.leave": "Ha lasciato una sfida",
         "challenge.check_in": "Check-in in una sfida", "challenge.undo_check_in": "Check-in in una sfida annullato", "challenge.order": "Ordine d'arrivo di una sfida scritto", "challenge.confirm": "Ordine d'arrivo di una sfida confermato", "challenge.dispute": "Ordine d'arrivo di una sfida contestato («Non è giusto»)", "challenge.apply": "Risultato di una sfida applicato",
-        "challenge.approve": "Sfida approvata", "challenge.reject": "Sfida rifiutata", "challenge.admin_cancel": "Sfida annullata da PEAQ", "challenge.resolve": "Ordine d'arrivo contestato: deciso da PEAQ", "system.challenges": "Sfide aggiornate: scadute, senza risultato, risultati applicati, promemoria (automatico)", "system.challenge_apply_failed": "Risultato di una sfida non applicato per un errore (automatico)",
+        "challenge.approve": "Sfida approvata", "challenge.reject": "Sfida rifiutata", "challenge.admin_cancel": "Sfida annullata da PEAQ", "challenge.resolve": "Ordine d'arrivo contestato: deciso da PEAQ", "system.challenges": "Sfide aggiornate: scadute, senza risultato, risultati applicati, promemoria (automatico)", "system.challenges_switch": "Interruttore delle sfide nel database (acceso o spento)", "system.challenge_apply_failed": "Risultato di una sfida non applicato per un errore (automatico)",
         "report.reviewed": "Segnalazione gestita", "report.dismissed": "Segnalazione archiviata", "report.open": "Segnalazione riaperta",
         "discount.create": "Codice sconto creato", "discount.on": "Codice sconto riacceso", "discount.off": "Codice sconto spento",
         "blocked_word.add": "Parola vietata aggiunta", "blocked_word.remove": "Parola vietata tolta", "push.register": "Telefono registrato per le notifiche", "push.unregister": "Telefono tolto dalle notifiche",
@@ -1270,8 +1270,8 @@ const it = {
     },
   },
   /**
-   * Sfide tra atleti (docs/01 «Sfide tra atleti», docs/06, docs/sql/55). Spente finché `CHALLENGES_OPEN` in
-   * lib/app/challenges.ts è false e il database risponde `{on: false}`.
+   * Sfide tra atleti (docs/01 «Sfide tra atleti», docs/06, docs/sql/55). Accese il 16 dicembre: `CHALLENGES_OPEN` in
+   * lib/app/challenges.ts e `peaq_challenges_on()` nel database (docs/sql/56).
    */
   sfide: {
     titles: { list: "Sfide — PEAQ", challenge: "Sfida — PEAQ", create: "Crea una sfida — PEAQ", edit: "Cambia la sfida — PEAQ", checkin: "Check-in della sfida — PEAQ", order: "Ordine d'arrivo della sfida — PEAQ", admin: "Admin · Sfide — PEAQ", adminOne: "Admin · Sfida — PEAQ" },
@@ -1297,14 +1297,27 @@ const it = {
       near: "Aperte nella tua città · rating vicino al tuo", nearEmpty: "Per ora nessuna sfida aperta vicino al tuo rating.",
       done: "Passate",
     },
+    /** The full rules of the challenges (16 December): docs/01 «Sfide tra atleti», the choices in docs/06 and the numbers of
+     *  game_rules version 5 (docs/sql/55). The same text, in legal form, is Annex C of the Terms (docs/legale/02). */
     rules: {
-      title: "Regolamento delle sfide", sub: "In breve, prima di accettare",
-      r1: "PEAQ guarda e approva ogni sfida prima che diventi ufficiale.",
-      r2: "Si corre insieme, nel posto e all'ora scelti da chi crea la sfida.",
-      r3: "Al ritrovo chi crea la sfida fa il check-in con il QR del tuo pettorale: senza check-in non entri nell'ordine d'arrivo.",
-      r4: "Dopo l'arrivo chi crea la sfida scrive l'ordine. Hai 24 ore per confermarlo o dire «Non è giusto»: allora decide PEAQ.",
-      r5: "Con rating: il rating si muove la metà di una gara PEAQ. Contano solo gli arrivati che hanno già finito una gara PEAQ, almeno 5.",
-      r6: "Al massimo 2 sfide con rating e 2 con XP al mese. Tra una gara PEAQ e l'altra le sfide spostano il tuo rating al massimo di 50 punti, in su o in giù.",
+      title: "Regolamento delle sfide", sub: "Le regole di tutte le sfide tra atleti. Le accetti ogni volta che crei o accetti una sfida.",
+      sections: [
+        { t: "Cos'è una sfida", d: "Una corsa tra atleti PEAQ, nel posto, nel giorno e all'ora scelti da chi la crea. Si corre tutti insieme. Non è una gara PEAQ: PEAQ la guarda e la approva, ma il giorno della sfida non c'è il suo staff, e check-in e ordine d'arrivo li fa chi l'ha creata. Per ora le sfide sono solo di corsa." },
+        { t: "Amichevole o con rating", d: "Amichevole: da 2 a 20 posti e il rating non si muove; la crea chiunque abbia il pettorale. Con rating: da 5 a 20 posti e il rating si muove la metà di una gara PEAQ; la crea solo chi ha già finito una gara PEAQ di corsa. Nei posti è compreso chi crea la sfida." },
+        { t: "Creare una sfida", d: "Scegli nome, giorno e ora del via, ritrovo, distanza (da 1 a 50 km), posti e, se vuoi, il giro Komoot e un messaggio per gli invitati. Il giorno è tra almeno 3 e al massimo 90 giorni da oggi. Scegli un posto pubblico e senza traffico, di giorno, e un percorso misurato e sicuro. Puoi avere al massimo 3 sfide in programma." },
+        { t: "Inviti", d: "Inviti chi vuoi con il link, anche su WhatsApp, oppure tra chi segui, i membri del tuo club e chi ha già fatto una sfida con te: al massimo 60 inviti. Se vuoi, la apri anche agli atleti della tua città con un rating vicino al tuo (± 60 punti), che dopo l'approvazione la vedono in Eventi. Gli inviti partono subito; entra chi accetta, finché ci sono posti." },
+        { t: "L'approvazione di PEAQ", d: "PEAQ guarda ogni sfida, di solito entro 48 ore: posto, orario, percorso e testi. Finché non la approva, chi è invitato vede «In attesa di PEAQ». Se la rifiuta, scrive il motivo a chi l'ha creata, che può cambiarla e mandarla di nuovo se mancano ancora almeno 3 giorni. Al terzo rifiuto la sfida si annulla. Una sfida si cambia solo prima dell'approvazione, e chi aveva già accettato riceve un avviso con le novità." },
+        { t: "Accettare", d: "Accetti una sfida, e questo regolamento, con una casella mai già spuntata: salviamo la data e l'ora. Se poi non puoi più venire, tocca «Non vengo più», fino al via. Chi l'ha creata può annullarla fino al via, e chi aveva accettato riceve un avviso." },
+        { t: "Chi vede chi", d: "Chi apre la sfida, da invitato, con il link o da Eventi, vede chi ha accettato: nome utente, pettorale, lega e rating, anche di chi ha il profilo non pubblico. Chi hai bloccato, o chi ti ha bloccato, non si vede. Il motivo di un rifiuto lo vede solo chi ha creato la sfida." },
+        { t: "Il giorno della sfida", d: "Il giorno prima alle 18 arriva un promemoria. Il check-in si apre un'ora prima del via e si chiude mezz'ora dopo: chi ha creato la sfida lo fa con il QR del pettorale di ognuno, o con il codice scritto sotto il QR, e fa anche il suo. Senza check-in non entri nell'ordine d'arrivo." },
+        { t: "In corsa", d: "Si parte insieme e si segue il percorso scelto. Sulle strade aperte vale il Codice della strada. Niente scorciatoie, aiuti esterni o comportamenti pericolosi. Partecipi di tua volontà: corri solo se sei in condizioni fisiche adatte." },
+        { t: "Ordine d'arrivo", d: "Entro 48 ore dal via chi ha creato la sfida scrive l'ordine: per ognuno «Arrivato», con il posto, «Ritirato» o «Non partito». Conta l'ordine, non il tempo; chi si ritira è ultimo. Senza ordine la sfida finisce senza risultato." },
+        { t: "Conferma o «Non è giusto»", d: "Chi è nell'ordine ha 24 ore per confermarlo, poi vale così. Se è sbagliato, chi aveva accettato tocca «Non è giusto» e dice perché: decide PEAQ, e intanto il rating resta fermo. Quello che scrivi lo legge solo PEAQ. Un risultato che vale non si cambia più." },
+        { t: "Come si muove il rating", d: "Solo nelle sfide con rating, con la formula delle gare a metà peso. Contano gli arrivati e i ritirati che hanno già finito una gara PEAQ: ne servono almeno 5, altrimenti la sfida vale come amichevole. Valgono il pavimento (mai più di 100 punti sotto il rating di partenza) e il cambio di lega con le protezioni delle gare, senza i 150 XP della promozione. Una sfida non è tra le prime 3 gare e non dà i +5 di benvenuto; dopo una promozione conta come una delle 3 gare protette." },
+        { t: "Limiti del rating", d: "Al massimo 2 sfide con rating al mese: dalla terza sei un avversario come gli altri, ma il tuo rating resta fermo. Tra una gara PEAQ e l'altra le sfide spostano il tuo rating al massimo di 50 punti, in su o in giù, rispetto a quello dopo l'ultima gara PEAQ. PEAQ controlla le sfide in cui vince spesso lo stesso atleta contro le stesse persone." },
+        { t: "XP", d: "50 XP a chi arriva, per al massimo 2 sfide al mese, amichevoli e con rating insieme. Niente XP a chi si ritira, niente podio né bonus. Una sfida non dà punti al club." },
+        { t: "Rispetto e segnalazioni", d: "Nel nome, nel ritrovo e nel messaggio niente offese: le parole vietate non passano. Puoi segnalare una sfida a PEAQ e nascondere una sfida aperta che non ti interessa. PEAQ può annullare una sfida, scrivendo il motivo." },
+      ],
       ok: "Ho capito",
     },
     form: {
@@ -2484,7 +2497,7 @@ const en: AppDict = {
         // Challenges between athletes (docs/sql/55).
         "challenge.create": "Challenge created", "challenge.update": "Challenge changed", "challenge.cancel": "Challenge cancelled by its creator", "challenge.invite": "Challenge invitations sent", "challenge.accept": "Challenge accepted", "challenge.decline": "Challenge invitation declined", "challenge.leave": "Left a challenge",
         "challenge.check_in": "Challenge check-in", "challenge.undo_check_in": "Challenge check-in undone", "challenge.order": "Challenge finishing order written", "challenge.confirm": "Challenge finishing order confirmed", "challenge.dispute": "Challenge finishing order disputed (\"Not right\")", "challenge.apply": "Challenge result applied",
-        "challenge.approve": "Challenge approved", "challenge.reject": "Challenge rejected", "challenge.admin_cancel": "Challenge cancelled by PEAQ", "challenge.resolve": "Disputed finishing order: decided by PEAQ", "system.challenges": "Challenges updated: expired, no result, results applied, reminders (automatic)", "system.challenge_apply_failed": "Challenge result not applied because of an error (automatic)",
+        "challenge.approve": "Challenge approved", "challenge.reject": "Challenge rejected", "challenge.admin_cancel": "Challenge cancelled by PEAQ", "challenge.resolve": "Disputed finishing order: decided by PEAQ", "system.challenges": "Challenges updated: expired, no result, results applied, reminders (automatic)", "system.challenges_switch": "Challenges switch in the database (on or off)", "system.challenge_apply_failed": "Challenge result not applied because of an error (automatic)",
         "report.reviewed": "Report handled", "report.dismissed": "Report dismissed", "report.open": "Report reopened",
         "discount.create": "Discount code created", "discount.on": "Discount code switched on", "discount.off": "Discount code switched off",
         "blocked_word.add": "Blocked word added", "blocked_word.remove": "Blocked word removed", "push.register": "Phone registered for notifications", "push.unregister": "Phone removed from notifications",
@@ -2786,13 +2799,24 @@ const en: AppDict = {
       done: "Past",
     },
     rules: {
-      title: "Challenge rules", sub: "In short, before you accept",
-      r1: "PEAQ looks at and approves every challenge before it becomes official.",
-      r2: "Everyone runs together, at the place and time chosen by whoever creates the challenge.",
-      r3: "At the meeting point the creator checks you in with the QR of your bib: without check-in you're not in the finishing order.",
-      r4: "After the finish the creator writes the order. You have 24 hours to confirm it or say «That's not right»: then PEAQ decides.",
-      r5: "Rated: the rating moves half as much as in a PEAQ race. Only finishers who have already finished a PEAQ race count, at least 5.",
-      r6: "At most 2 rated challenges and 2 with XP a month. Between one PEAQ race and the next, challenges move your rating by 50 points at most, up or down.",
+      title: "Challenge rules", sub: "The rules of every challenge between athletes. You accept them each time you create or accept a challenge.",
+      sections: [
+        { t: "What a challenge is", d: "A run between PEAQ athletes, at the place, on the day and at the time chosen by whoever creates it. Everyone runs together. It isn't a PEAQ race: PEAQ looks at it and approves it, but PEAQ staff aren't there on the day, and the creator does the check-in and the finishing order. For now challenges are running only." },
+        { t: "Friendly or rated", d: "Friendly: 2 to 20 spots and the rating doesn't move; anyone with a bib can create one. Rated: 5 to 20 spots and the rating moves half as much as in a PEAQ race; only someone who has already finished a PEAQ running race can create one. The spots include the creator." },
+        { t: "Creating a challenge", d: "Choose the name, the day and start time, the meeting point, the distance (1 to 50 km), the spots and, if you like, the Komoot route and a message for those you invite. The day is at least 3 and at most 90 days from today. Choose a public place without traffic, in daylight, and a measured, safe route. You can have at most 3 upcoming challenges." },
+        { t: "Invites", d: "Invite whoever you like with the link, WhatsApp included, or among those you follow, your club's members and those who have already done a challenge with you: 60 invites at most. If you like, you also open it to athletes of your city with a rating close to yours (± 60 points), who see it in Events once it's approved. Invites go out at once; whoever accepts is in, while there are spots." },
+        { t: "PEAQ's approval", d: "PEAQ looks at every challenge, usually within 48 hours: place, time, route and texts. Until it's approved, those invited see «Waiting for PEAQ». If PEAQ refuses it, it writes the reason to the creator, who can change it and send it again if at least 3 days are left. At the third refusal the challenge is cancelled. A challenge can be changed only before it's approved, and those who had already accepted get a notice with what's new." },
+        { t: "Accepting", d: "You accept a challenge, and these rules, with a box that is never ticked in advance: we save the date and time. If you can't come any more, tap «I'm not coming any more», until the start. The creator can cancel it until the start, and those who had accepted get a notice." },
+        { t: "Who sees whom", d: "Whoever opens the challenge, invited, with the link or from Events, sees those who accepted: username, bib, league and rating, even for those whose profile isn't public. Those you blocked, or who blocked you, aren't shown. Only the creator sees the reason for a refusal." },
+        { t: "Challenge day", d: "A reminder arrives the day before at 6 pm. Check-in opens an hour before the start and closes half an hour after: the creator does it with the QR of each person's bib, or with the code written under the QR, and does their own too. Without check-in you're not in the finishing order." },
+        { t: "During the run", d: "Everyone starts together and follows the chosen route. On open roads the Highway Code applies. No shortcuts, outside help or dangerous behaviour. You take part of your own free will: run only if you're physically fit." },
+        { t: "Finishing order", d: "Within 48 hours of the start the creator writes the order: for each person «Finished», with the place, «Withdrawn» or «Didn't start». The order counts, not the time; whoever withdraws is last. Without an order the challenge ends without a result." },
+        { t: "Confirm or «That's not right»", d: "Those in the order have 24 hours to confirm it, then it stands. If it's wrong, whoever had accepted taps «That's not right» and says why: PEAQ decides, and meanwhile the rating stays where it is. Only PEAQ reads what you write. Once a result stands it doesn't change." },
+        { t: "How the rating moves", d: "Only in rated challenges, with the race formula at half weight. Finishers and those who withdrew count if they have already finished a PEAQ race: at least 5 are needed, otherwise the challenge counts as friendly. The floor (never more than 100 points below your starting rating) and league changes with the race protections apply, without the 150 XP of a promotion. A challenge isn't one of your first 3 races and doesn't give the +5 welcome points; after a promotion it counts as one of the 3 protected races." },
+        { t: "Rating limits", d: "At most 2 rated challenges a month: from the third you're an opponent like the others, but your rating stays where it is. Between one PEAQ race and the next, challenges move your rating by 50 points at most, up or down, from where it was after your last PEAQ race. PEAQ checks challenges where the same athlete often wins against the same people." },
+        { t: "XP", d: "50 XP to those who finish, for at most 2 challenges a month, friendly and rated together. No XP for those who withdraw, no podium and no bonus. A challenge doesn't give club points." },
+        { t: "Respect and reports", d: "No insults in the name, meeting point or message: banned words don't go through. You can report a challenge to PEAQ and hide an open challenge you're not interested in. PEAQ can cancel a challenge, writing the reason." },
+      ],
       ok: "Got it",
     },
     form: {

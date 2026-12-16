@@ -22,11 +22,13 @@ import { azzeraRotta } from "@/test/routerFinto";
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
 vi.mock("@tanstack/react-router", async (vero) => (await import("@/test/routerFinto")).routerFinto(await vero()));
+// Dal 16 dicembre l'interruttore nel codice è acceso: qui si spegne per provare che spegnerlo di nuovo rimette tutto com'era.
+vi.mock("@/lib/app/challenges", async (vero) => ({ ...(await vero<typeof import("@/lib/app/challenges")>()), CHALLENGES_OPEN: false }));
 
 /**
- * Sfide spente (com'è oggi nel codice: CHALLENGES_OPEN = false). App e pannello devono restare identici a prima: nessun
- * «Gare PEAQ | Sfide», nessuna voce «Sfide» nel pannello, nessuna domanda al database sulle sfide, e gli indirizzi
- * nuovi riportano a Eventi (o alla panoramica del pannello).
+ * Sfide spente (CHALLENGES_OPEN = false, com'era nel codice fino al 16 dicembre). App e pannello devono restare identici
+ * a prima: nessun «Gare PEAQ | Sfide», nessuna voce «Sfide» nel pannello, nessuna domanda al database sulle sfide, e gli
+ * indirizzi nuovi riportano a Eventi (o alla panoramica del pannello).
  */
 const Eventi = RottaEventi.options.component as ComponentType, Panoramica = RottaPanoramica.options.component as ComponentType;
 const sfide = (fn: string) => /challenge/.test(fn);
@@ -34,7 +36,7 @@ const sfide = (fn: string) => /challenge/.test(fn);
 beforeEach(() => { azzeraDb(); azzeraRotta(); });
 
 describe("sfide spente", () => {
-  it("l'interruttore nel codice è spento", () => {
+  it("con l'interruttore nel codice spento", () => {
     expect(CHALLENGES_OPEN).toBe(false);
   });
 

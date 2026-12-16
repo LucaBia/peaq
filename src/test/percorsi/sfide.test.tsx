@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminFrame } from "@/components/admin/ui";
 import type { AdminChallengeDetail, AdminChallengeParticipant } from "@/lib/admin/challenges";
 import { romeToUtc } from "@/lib/admin/time";
+import { appDict } from "@/lib/app/i18n";
 import { addDays, firstDay, RULES_V5, type ChallengeDetail, type ChallengeParticipant } from "@/lib/app/challenges";
 import { Route as RottaRegistro } from "@/routes/_authenticated/admin.activity";
 import { Route as RottaAdminSfida } from "@/routes/_authenticated/admin.challenges_.$challengeId";
@@ -16,13 +17,14 @@ import { Route as RottaSfida } from "@/routes/_authenticated/app.challenges.$cha
 import { Route as RottaNuova } from "@/routes/_authenticated/app.challenges.new";
 import { Route as RottaEventi } from "@/routes/_authenticated/app.events";
 import { Route as RottaCampanella } from "@/routes/_authenticated/app.inbox";
+import { Route as RottaRegole } from "@/routes/_authenticated/app.rules";
 import { mostraPagina } from "@/test/aiuti";
 import { azzeraDb, chiamate, erroreDb, quandoRpc, tabella } from "@/test/dbFinto";
 import { azzeraRotta, rotta } from "@/test/routerFinto";
 
 vi.mock("@/integrations/supabase/client", async () => ({ supabase: (await import("@/test/dbFinto")).supabase }));
 vi.mock("@tanstack/react-router", async (vero) => (await import("@/test/routerFinto")).routerFinto(await vero()));
-// Sfide accese solo in questa prova, come quando Giovanni metterà CHALLENGES_OPEN = true (src/lib/app/challenges.ts).
+// Sfide accese, come nel codice dal 16 dicembre (CHALLENGES_OPEN in src/lib/app/challenges.ts), anche se un giorno si rispegne.
 vi.mock("@/lib/app/challenges", async (vero) => ({ ...(await vero<typeof import("@/lib/app/challenges")>()), CHALLENGES_OPEN: true }));
 const avvisi = vi.hoisted(() => ({ ok: vi.fn() }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: avvisi.ok, error: vi.fn() }) }));
@@ -37,7 +39,7 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: avvisi.ok, e
 const Eventi = RottaEventi.options.component as ComponentType, Nuova = RottaNuova.options.component as ComponentType;
 const Sfida = RottaSfida.options.component as ComponentType, Cambia = RottaCambia.options.component as ComponentType;
 const CheckIn = RottaCheckIn.options.component as ComponentType, Ordine = RottaOrdine.options.component as ComponentType;
-const Campanella = RottaCampanella.options.component as ComponentType;
+const Campanella = RottaCampanella.options.component as ComponentType, Regole = RottaRegole.options.component as ComponentType;
 const AdminSfide = RottaAdminSfide.options.component as ComponentType, AdminSfida = RottaAdminSfida.options.component as ComponentType;
 const Panoramica = RottaPanoramica.options.component as ComponentType, Registro = RottaRegistro.options.component as ComponentType;
 
@@ -185,6 +187,33 @@ describe("sfide accese · Eventi e creazione", () => {
 });
 
 describe("sfide accese · dall'invito al risultato", () => {
+  it("«Leggi» apre il regolamento intero delle sfide (16 dicembre), che si apre anche dalla pagina Regolamento", async () => {
+    const sezioni = appDict.it.sfide.rules.sections;
+    expect(sezioni).toHaveLength(15);
+    expect(appDict.en.sfide.rules.sections).toHaveLength(15);
+    quandoRpc("my_challenge_status", stato);
+    tabella("athlete_profiles", [{ user_id: "io", city_id: "c-pd" }]);
+    tabella("athlete_ratings", [{ user_id: "io", discipline: "run", rating: 250 }]);
+    tabella("cities", [{ id: "c-pd", name: "Padova" }]);
+    mostraPagina(<Nuova />);
+    const casella = await screen.findByRole("checkbox", { name: "Accetto il regolamento delle sfide" }) as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: "Leggi" }));
+    const finestra = await screen.findByRole("dialog");
+    for (const x of sezioni) expect(within(finestra).getByText(x.t)).toBeTruthy();
+    expect(within(finestra).getByText(/Al massimo 2 sfide con rating al mese/)).toBeTruthy();
+    fireEvent.click(within(finestra).getByRole("button", { name: "Ho capito" }));
+    // Leggere non vuol dire accettare: la casella resta vuota.
+    expect(casella.checked).toBe(false);
+  });
+
+  it("nella pagina Regolamento, sotto la gara pilota, «Leggi il regolamento» delle sfide", async () => {
+    mostraPagina(<Regole />);
+    expect(screen.getByRole("heading", { name: "Regolamento delle sfide" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Leggi il regolamento" }));
+    const finestra = await screen.findByRole("dialog");
+    expect(within(finestra).getByText("Chi vede chi")).toBeTruthy();
+  });
+
   it("chi riceve l'invito vede «In attesa di PEAQ», accetta con il regolamento mai già spuntato e poi può dire «Non vengo più»", async () => {
     let d = diMarco();
     quandoRpc("my_challenge_status", stato);

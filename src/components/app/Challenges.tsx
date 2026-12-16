@@ -13,7 +13,7 @@ import { cardCls, focusCls, labelCls, MountainLines, Notice, PrimaryButton, pres
 
 /**
  * Eventi › Sfide (docs/01 «Sfide tra atleti», Figma «Sfide · proposta» screen 1) and the small pieces the pages of a
- * challenge share: state pills, the date box, the blue cover, the rules in short.
+ * challenge share: state pills, the date box, the blue cover, the rules.
  */
 
 export const BLUE = "#0c3ef2";
@@ -127,7 +127,7 @@ export function Cover({ iso, kind, sub, grey, countdown }: { iso: string; kind: 
   );
 }
 
-/** «Regolamento delle sfide» in short (6 lines), opened from «Leggi». */
+/** «Regolamento delle sfide» in full (16 December), opened from «Leggi»: numbered sections, as in the PEAQ rules. */
 export function ChallengeRulesSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useAppLang();
   const r = t.sfide.rules;
@@ -135,8 +135,13 @@ export function ChallengeRulesSheet({ open, onOpenChange }: { open: boolean; onO
     <Sheet open={open} onOpenChange={onOpenChange} title={r.title}>
       <div className="space-y-4 px-sheet pb-4">
         <p className="text-body-sm text-muted-foreground">{r.sub}</p>
-        <ol className="space-y-3">
-          {[r.r1, r.r2, r.r3, r.r4, r.r5, r.r6].map((x, i) => <li key={i} className="flex items-start gap-3"><Num n={i + 1} /><span className="pt-0.5 text-body font-light">{x}</span></li>)}
+        <ol className="space-y-4">
+          {r.sections.map((x, i) => (
+            <li key={x.t} className="flex items-start gap-3">
+              <Num n={i + 1} />
+              <span className="min-w-0 pt-0.5"><span className="block text-body font-semibold">{x.t}</span><span className="mt-0.5 block text-body font-light">{x.d}</span></span>
+            </li>
+          ))}
         </ol>
         <PrimaryButton onClick={() => onOpenChange(false)}>{r.ok}</PrimaryButton>
       </div>
