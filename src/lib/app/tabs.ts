@@ -10,7 +10,7 @@ const under = (path: string, root: string) => path === root || path.startsWith(`
 
 /**
  * The tab that is lit on a page of the app.
- * - «Eventi»: `/app/events` and every page of a race.
+ * - «Eventi»: `/app/events`, every page of a race and every page of a challenge (`/app/challenges/…`).
  * - «Classifiche»: `/app/rankings` and `/app/clubs`, the ranking of the clubs (the second half of Rankings: Atleti | Club).
  * - «Club»: `/app/club` (the root of the tab: my club, or «Scopri i club»), its pages, and the pages of one club
  *   (`/app/clubs/<id>` and what opens from it, creating a club, an invite link).
@@ -19,7 +19,7 @@ const under = (path: string, root: string) => path === root || path.startsWith(`
  */
 export function currentTab(pathname: string, clubsOpen: boolean): AppTab {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  if (under(path, "/app/events")) return "/app/events";
+  if (under(path, "/app/events") || under(path, "/app/challenges")) return "/app/events";
   if (under(path, "/app/rankings") || path === "/app/clubs") return "/app/rankings";
   if (under(path, "/app/club") || path.startsWith("/app/clubs/")) return clubsOpen ? "/app/club" : "/app/rankings";
   return "/app";

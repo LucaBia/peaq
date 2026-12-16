@@ -1,5 +1,6 @@
 import { hasStarted, isUpcoming, RACE_TZ, type AppEvent, type EventSummary, type MyReg } from "@/lib/app/events";
 import type { League } from "@/lib/app/rating";
+import { CHALLENGES_OPEN } from "@/lib/app/challenges";
 
 /**
  * The Events tab (Figma C1) beyond the posters: the list, the calendar and the search, and the small things the race
@@ -16,10 +17,14 @@ export const saveLayout = (v: EventsLayout) => { try { localStorage.setItem(LAYO
  * The calendar and the search are states of the same page, written in its address (`/app/events?view=calendar&m=2027-01`):
  * `m` is the month on screen, `q` the text searched. Without `view` the page shows posters or rows.
  */
-export type EventsSearch = { view?: "calendar" | "search"; m?: string; q?: string };
+export type EventsSearch = { view?: "calendar" | "search" | "challenges"; m?: string; q?: string };
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-/** Keeps only what the page understands: anything else in the address is dropped. */
+/**
+ * Keeps only what the page understands: anything else in the address is dropped. «?view=challenges» (Eventi › Sfide)
+ * only while the challenges are open (`CHALLENGES_OPEN`): with them off it is dropped, so the page stays as it was.
+ */
 export function parseEventsSearch(s: Record<string, unknown>): EventsSearch {
+  if (s["view"] === "challenges" && CHALLENGES_OPEN) return { view: "challenges" };
   if (s["view"] === "calendar") return typeof s["m"] === "string" && MONTH.test(s["m"]) ? { view: "calendar", m: s["m"] } : { view: "calendar" };
   if (s["view"] === "search") {
     // The router reads "?q=10" as a number.

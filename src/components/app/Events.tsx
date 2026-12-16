@@ -24,12 +24,17 @@ type Sport = "all" | "run" | "bike";
  * the tags (signed up, sold out…): without them the races are shown as they are. The page that owns the address
  * passes `layout` and `search` with their setters; alone (the example on the landing page) the view lives here.
  */
-export function EventsList({ events, loading, onRetry, mine, summaries, layout: layoutProp, onLayout, search: searchProp, onSearch }: {
+export function EventsList({ events, loading, onRetry, mine, summaries, layout: layoutProp, onLayout, search: searchProp, onSearch, challenges }: {
   events: AppEvent[]; loading?: boolean; /** Set when the list could not be loaded. */ onRetry?: (() => void) | undefined;
   /** Posters or list, and its setter (the page remembers the choice). */
   layout?: EventsLayout | undefined; onLayout?: ((v: EventsLayout) => void) | undefined;
   /** Calendar or search, with the month and the text, and its setter (the page keeps them in the address). */
   search?: EventsSearch | undefined; onSearch?: ((s: EventsSearch) => void) | undefined;
+  /**
+   * Eventi › Sfide (docs/01 «Sfide tra atleti»): given only while the challenges are open (switch in the code and in the
+   * database). Then «Gare PEAQ | Sfide» sits under the title and «?view=challenges» shows this in place of the races.
+   */
+  challenges?: ReactNode;
 } & Around) {
   const { t } = useAppLang();
   const [sport, setSport] = useState<Sport>("all");
@@ -47,14 +52,22 @@ export function EventsList({ events, loading, onRetry, mine, summaries, layout: 
   // Figma C1: whoever has just signed up to the pilot, when it is the only race to come, is told what happens next.
   const onlyPilot = first && rest.length === 0 && isPilotRelay(first) && tagOf(first).kind === "in" ? <p className="px-2 pt-2 text-center text-body text-muted-foreground">{t.ev.onlyPilot}</p> : null;
   const pastTitle = <h2 className={cn(label, "px-2 pt-4 text-muted-foreground")}>{t.ev.past}</h2>;
+  // With the challenges off (or not yet known) «?view=challenges» shows the races, as before.
+  const showChallenges = search.view === "challenges" && challenges !== undefined;
 
   return (
     <main className="pt-safe flex flex-1 flex-col px-page animate-in fade-in duration-300">
       {/* Page title of the tabs (docs/04-design.md): 28 Regular, as in Figma C1. */}
       <TabHeader title={t.app.eventsTitle}>
-        <ViewSwitch layout={layout} view={search.view} onLayout={setLayout} onView={(view) => setSearch(view ? { view } : {})} />
+        {!showChallenges && <ViewSwitch layout={layout} view={search.view} onLayout={setLayout} onView={(view) => setSearch(view ? { view } : {})} />}
       </TabHeader>
-      {onRetry ? (
+      {challenges !== undefined && (
+        <div className="mt-4">
+          <Segmented label={t.sfide.tabs.label} value={showChallenges ? "challenges" : "races"} onChange={(v) => setSearch(v === "challenges" ? { view: "challenges" } : {})}
+            options={[{ value: "races", label: t.sfide.tabs.races }, { value: "challenges", label: t.sfide.tabs.challenges }]} />
+        </div>
+      )}
+      {showChallenges ? challenges : onRetry ? (
         <div className="mt-6 space-y-3"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton variant="outline" onClick={onRetry}>{t.common.retry}</PrimaryButton></div>
       ) : search.view === "calendar" ? (
         <EventsCalendar events={events} month={search.m} onMonth={(m) => setSearch({ view: "calendar", m })} mine={mine} summaries={summaries} />
@@ -470,7 +483,7 @@ function CourseChips({ event: e }: { event: AppEvent }) {
  * The route of the race, drawn on Komoot. Komoot's map is another site with its own cookies, so it loads only after a
  * tap; until then a drawn placeholder says what it is. "Open in Komoot" always works, also to save it on a watch.
  */
-function RouteMap({ link, race, chips }: { link: string; race: string; chips?: ReactNode }) {
+export function RouteMap({ link, race, chips }: { link: string; race: string; chips?: ReactNode }) {
   const { t } = useAppLang();
   const [show, setShow] = useState(false);
   const tour = komootTour(link);

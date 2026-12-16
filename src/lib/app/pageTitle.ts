@@ -2,13 +2,14 @@ import { useEffect } from "react";
 import { appDict, useAppLang, type AppDict, type AppLang } from "./i18n";
 
 /**
- * The tab titles of one language, by key: the "titles" block, plus those the clubs and the club outings keep in their
- * own blocks (their routes take them from there).
+ * The tab titles of one language, by key: the "titles" block, plus those the clubs, the club outings and the challenges
+ * keep in their own blocks (their routes take them from there).
  */
 const titlesOf = (d: AppDict): Record<string, string> => ({
   ...d.titles,
   ...Object.fromEntries(Object.entries(d.club.titles).map(([k, v]) => [`club.${k}`, v])),
   ...Object.fromEntries(Object.entries(d.outing.titles).map(([k, v]) => [`outing.${k}`, v])),
+  ...Object.fromEntries(Object.entries(d.sfide.titles).map(([k, v]) => [`sfide.${k}`, v])),
 });
 const TITLES: Record<AppLang, Record<string, string>> = { it: titlesOf(appDict.it), en: titlesOf(appDict.en) };
 /** Every tab title, in both languages, → its key. When two keys share a title, the last one wins (same text anyway). */

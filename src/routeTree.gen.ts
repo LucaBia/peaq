@@ -71,6 +71,8 @@ import { Route as AuthenticatedAdminClubsClubIdRouteImport } from './routes/_aut
 import { Route as AuthenticatedAdminEventsEventIdRouteImport } from './routes/_authenticated/admin.events_.$eventId'
 import { Route as AuthenticatedAdminRacedayEventIdRouteImport } from './routes/_authenticated/admin.raceday_.$eventId'
 import { Route as AuthenticatedAppAthletesUserIdRouteImport } from './routes/_authenticated/app.athletes_.$userId'
+import { Route as AuthenticatedAppChallengesChallengeIdRouteImport } from './routes/_authenticated/app.challenges.$challengeId'
+import { Route as AuthenticatedAppChallengesNewRouteImport } from './routes/_authenticated/app.challenges.new'
 import { Route as AuthenticatedAppClubDiscoverRouteImport } from './routes/_authenticated/app.club_.discover'
 import { Route as AuthenticatedAppClubsClubIdRouteImport } from './routes/_authenticated/app.clubs_.$clubId'
 import { Route as AuthenticatedAppClubsNewRouteImport } from './routes/_authenticated/app.clubs_.new'
@@ -78,6 +80,9 @@ import { Route as AuthenticatedAppEventsEventIdRouteImport } from './routes/_aut
 import { Route as AuthenticatedAppLeaguesLeagueRouteImport } from './routes/_authenticated/app.leagues_.$league'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
+import { Route as AuthenticatedAppChallengesChallengeIdCheckinRouteImport } from './routes/_authenticated/app.challenges.$challengeId_.checkin'
+import { Route as AuthenticatedAppChallengesChallengeIdEditRouteImport } from './routes/_authenticated/app.challenges.$challengeId_.edit'
+import { Route as AuthenticatedAppChallengesChallengeIdOrderRouteImport } from './routes/_authenticated/app.challenges.$challengeId_.order'
 import { Route as AuthenticatedAppClubsClubIdEditRouteImport } from './routes/_authenticated/app.clubs_.$clubId_.edit'
 import { Route as AuthenticatedAppClubsClubIdManageRouteImport } from './routes/_authenticated/app.clubs_.$clubId_.manage'
 import { Route as AuthenticatedAppClubsClubIdPostRouteImport } from './routes/_authenticated/app.clubs_.$clubId_.post'
@@ -427,6 +432,18 @@ const AuthenticatedAppAthletesUserIdRoute =
     path: '/athletes/$userId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppChallengesChallengeIdRoute =
+  AuthenticatedAppChallengesChallengeIdRouteImport.update({
+    id: '/challenges/$challengeId',
+    path: '/challenges/$challengeId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppChallengesNewRoute =
+  AuthenticatedAppChallengesNewRouteImport.update({
+    id: '/challenges/new',
+    path: '/challenges/new',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppClubDiscoverRoute =
   AuthenticatedAppClubDiscoverRouteImport.update({
     id: '/club_/discover',
@@ -467,6 +484,24 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
   path: '/lovable/email/auth/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAppChallengesChallengeIdCheckinRoute =
+  AuthenticatedAppChallengesChallengeIdCheckinRouteImport.update({
+    id: '/challenges/$challengeId_/checkin',
+    path: '/challenges/$challengeId/checkin',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppChallengesChallengeIdEditRoute =
+  AuthenticatedAppChallengesChallengeIdEditRouteImport.update({
+    id: '/challenges/$challengeId_/edit',
+    path: '/challenges/$challengeId/edit',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppChallengesChallengeIdOrderRoute =
+  AuthenticatedAppChallengesChallengeIdOrderRouteImport.update({
+    id: '/challenges/$challengeId_/order',
+    path: '/challenges/$challengeId/order',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppClubsClubIdEditRoute =
   AuthenticatedAppClubsClubIdEditRouteImport.update({
     id: '/clubs_/$clubId_/edit',
@@ -626,6 +661,8 @@ export interface FileRoutesByFullPath {
   '/admin/events/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/admin/raceday/$eventId': typeof AuthenticatedAdminRacedayEventIdRoute
   '/app/athletes/$userId': typeof AuthenticatedAppAthletesUserIdRoute
+  '/app/challenges/$challengeId': typeof AuthenticatedAppChallengesChallengeIdRoute
+  '/app/challenges/new': typeof AuthenticatedAppChallengesNewRoute
   '/app/club/discover': typeof AuthenticatedAppClubDiscoverRoute
   '/app/clubs/$clubId': typeof AuthenticatedAppClubsClubIdRoute
   '/app/clubs/new': typeof AuthenticatedAppClubsNewRoute
@@ -633,6 +670,9 @@ export interface FileRoutesByFullPath {
   '/app/leagues/$league': typeof AuthenticatedAppLeaguesLeagueRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/app/challenges/$challengeId/checkin': typeof AuthenticatedAppChallengesChallengeIdCheckinRoute
+  '/app/challenges/$challengeId/edit': typeof AuthenticatedAppChallengesChallengeIdEditRoute
+  '/app/challenges/$challengeId/order': typeof AuthenticatedAppChallengesChallengeIdOrderRoute
   '/app/clubs/$clubId/edit': typeof AuthenticatedAppClubsClubIdEditRoute
   '/app/clubs/$clubId/manage': typeof AuthenticatedAppClubsClubIdManageRoute
   '/app/clubs/$clubId/post': typeof AuthenticatedAppClubsClubIdPostRoute
@@ -710,6 +750,8 @@ export interface FileRoutesByTo {
   '/admin/events/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/admin/raceday/$eventId': typeof AuthenticatedAdminRacedayEventIdRoute
   '/app/athletes/$userId': typeof AuthenticatedAppAthletesUserIdRoute
+  '/app/challenges/$challengeId': typeof AuthenticatedAppChallengesChallengeIdRoute
+  '/app/challenges/new': typeof AuthenticatedAppChallengesNewRoute
   '/app/club/discover': typeof AuthenticatedAppClubDiscoverRoute
   '/app/clubs/$clubId': typeof AuthenticatedAppClubsClubIdRoute
   '/app/clubs/new': typeof AuthenticatedAppClubsNewRoute
@@ -717,6 +759,9 @@ export interface FileRoutesByTo {
   '/app/leagues/$league': typeof AuthenticatedAppLeaguesLeagueRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/app/challenges/$challengeId/checkin': typeof AuthenticatedAppChallengesChallengeIdCheckinRoute
+  '/app/challenges/$challengeId/edit': typeof AuthenticatedAppChallengesChallengeIdEditRoute
+  '/app/challenges/$challengeId/order': typeof AuthenticatedAppChallengesChallengeIdOrderRoute
   '/app/clubs/$clubId/edit': typeof AuthenticatedAppClubsClubIdEditRoute
   '/app/clubs/$clubId/manage': typeof AuthenticatedAppClubsClubIdManageRoute
   '/app/clubs/$clubId/post': typeof AuthenticatedAppClubsClubIdPostRoute
@@ -798,6 +843,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/events_/$eventId': typeof AuthenticatedAdminEventsEventIdRoute
   '/_authenticated/admin/raceday_/$eventId': typeof AuthenticatedAdminRacedayEventIdRoute
   '/_authenticated/app/athletes_/$userId': typeof AuthenticatedAppAthletesUserIdRoute
+  '/_authenticated/app/challenges/$challengeId': typeof AuthenticatedAppChallengesChallengeIdRoute
+  '/_authenticated/app/challenges/new': typeof AuthenticatedAppChallengesNewRoute
   '/_authenticated/app/club_/discover': typeof AuthenticatedAppClubDiscoverRoute
   '/_authenticated/app/clubs_/$clubId': typeof AuthenticatedAppClubsClubIdRoute
   '/_authenticated/app/clubs_/new': typeof AuthenticatedAppClubsNewRoute
@@ -805,6 +852,9 @@ export interface FileRoutesById {
   '/_authenticated/app/leagues_/$league': typeof AuthenticatedAppLeaguesLeagueRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/_authenticated/app/challenges/$challengeId_/checkin': typeof AuthenticatedAppChallengesChallengeIdCheckinRoute
+  '/_authenticated/app/challenges/$challengeId_/edit': typeof AuthenticatedAppChallengesChallengeIdEditRoute
+  '/_authenticated/app/challenges/$challengeId_/order': typeof AuthenticatedAppChallengesChallengeIdOrderRoute
   '/_authenticated/app/clubs_/$clubId_/edit': typeof AuthenticatedAppClubsClubIdEditRoute
   '/_authenticated/app/clubs_/$clubId_/manage': typeof AuthenticatedAppClubsClubIdManageRoute
   '/_authenticated/app/clubs_/$clubId_/post': typeof AuthenticatedAppClubsClubIdPostRoute
@@ -886,6 +936,8 @@ export interface FileRouteTypes {
     | '/admin/events/$eventId'
     | '/admin/raceday/$eventId'
     | '/app/athletes/$userId'
+    | '/app/challenges/$challengeId'
+    | '/app/challenges/new'
     | '/app/club/discover'
     | '/app/clubs/$clubId'
     | '/app/clubs/new'
@@ -893,6 +945,9 @@ export interface FileRouteTypes {
     | '/app/leagues/$league'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/app/challenges/$challengeId/checkin'
+    | '/app/challenges/$challengeId/edit'
+    | '/app/challenges/$challengeId/order'
     | '/app/clubs/$clubId/edit'
     | '/app/clubs/$clubId/manage'
     | '/app/clubs/$clubId/post'
@@ -970,6 +1025,8 @@ export interface FileRouteTypes {
     | '/admin/events/$eventId'
     | '/admin/raceday/$eventId'
     | '/app/athletes/$userId'
+    | '/app/challenges/$challengeId'
+    | '/app/challenges/new'
     | '/app/club/discover'
     | '/app/clubs/$clubId'
     | '/app/clubs/new'
@@ -977,6 +1034,9 @@ export interface FileRouteTypes {
     | '/app/leagues/$league'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/app/challenges/$challengeId/checkin'
+    | '/app/challenges/$challengeId/edit'
+    | '/app/challenges/$challengeId/order'
     | '/app/clubs/$clubId/edit'
     | '/app/clubs/$clubId/manage'
     | '/app/clubs/$clubId/post'
@@ -1057,6 +1117,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/events_/$eventId'
     | '/_authenticated/admin/raceday_/$eventId'
     | '/_authenticated/app/athletes_/$userId'
+    | '/_authenticated/app/challenges/$challengeId'
+    | '/_authenticated/app/challenges/new'
     | '/_authenticated/app/club_/discover'
     | '/_authenticated/app/clubs_/$clubId'
     | '/_authenticated/app/clubs_/new'
@@ -1064,6 +1126,9 @@ export interface FileRouteTypes {
     | '/_authenticated/app/leagues_/$league'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/_authenticated/app/challenges/$challengeId_/checkin'
+    | '/_authenticated/app/challenges/$challengeId_/edit'
+    | '/_authenticated/app/challenges/$challengeId_/order'
     | '/_authenticated/app/clubs_/$clubId_/edit'
     | '/_authenticated/app/clubs_/$clubId_/manage'
     | '/_authenticated/app/clubs_/$clubId_/post'
@@ -1537,6 +1602,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAthletesUserIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/challenges/$challengeId': {
+      id: '/_authenticated/app/challenges/$challengeId'
+      path: '/challenges/$challengeId'
+      fullPath: '/app/challenges/$challengeId'
+      preLoaderRoute: typeof AuthenticatedAppChallengesChallengeIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/challenges/new': {
+      id: '/_authenticated/app/challenges/new'
+      path: '/challenges/new'
+      fullPath: '/app/challenges/new'
+      preLoaderRoute: typeof AuthenticatedAppChallengesNewRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/club_/discover': {
       id: '/_authenticated/app/club_/discover'
       path: '/club/discover'
@@ -1585,6 +1664,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/lovable/email/auth/webhook'
       preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/app/challenges/$challengeId_/checkin': {
+      id: '/_authenticated/app/challenges/$challengeId_/checkin'
+      path: '/challenges/$challengeId/checkin'
+      fullPath: '/app/challenges/$challengeId/checkin'
+      preLoaderRoute: typeof AuthenticatedAppChallengesChallengeIdCheckinRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/challenges/$challengeId_/edit': {
+      id: '/_authenticated/app/challenges/$challengeId_/edit'
+      path: '/challenges/$challengeId/edit'
+      fullPath: '/app/challenges/$challengeId/edit'
+      preLoaderRoute: typeof AuthenticatedAppChallengesChallengeIdEditRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/challenges/$challengeId_/order': {
+      id: '/_authenticated/app/challenges/$challengeId_/order'
+      path: '/challenges/$challengeId/order'
+      fullPath: '/app/challenges/$challengeId/order'
+      preLoaderRoute: typeof AuthenticatedAppChallengesChallengeIdOrderRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/clubs_/$clubId_/edit': {
       id: '/_authenticated/app/clubs_/$clubId_/edit'
@@ -1771,11 +1871,16 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppUnitsRoute: typeof AuthenticatedAppUnitsRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppAthletesUserIdRoute: typeof AuthenticatedAppAthletesUserIdRoute
+  AuthenticatedAppChallengesChallengeIdRoute: typeof AuthenticatedAppChallengesChallengeIdRoute
+  AuthenticatedAppChallengesNewRoute: typeof AuthenticatedAppChallengesNewRoute
   AuthenticatedAppClubDiscoverRoute: typeof AuthenticatedAppClubDiscoverRoute
   AuthenticatedAppClubsClubIdRoute: typeof AuthenticatedAppClubsClubIdRoute
   AuthenticatedAppClubsNewRoute: typeof AuthenticatedAppClubsNewRoute
   AuthenticatedAppEventsEventIdRoute: typeof AuthenticatedAppEventsEventIdRoute
   AuthenticatedAppLeaguesLeagueRoute: typeof AuthenticatedAppLeaguesLeagueRoute
+  AuthenticatedAppChallengesChallengeIdCheckinRoute: typeof AuthenticatedAppChallengesChallengeIdCheckinRoute
+  AuthenticatedAppChallengesChallengeIdEditRoute: typeof AuthenticatedAppChallengesChallengeIdEditRoute
+  AuthenticatedAppChallengesChallengeIdOrderRoute: typeof AuthenticatedAppChallengesChallengeIdOrderRoute
   AuthenticatedAppClubsClubIdEditRoute: typeof AuthenticatedAppClubsClubIdEditRoute
   AuthenticatedAppClubsClubIdManageRoute: typeof AuthenticatedAppClubsClubIdManageRoute
   AuthenticatedAppClubsClubIdPostRoute: typeof AuthenticatedAppClubsClubIdPostRoute
@@ -1823,11 +1928,20 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppUnitsRoute: AuthenticatedAppUnitsRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppAthletesUserIdRoute: AuthenticatedAppAthletesUserIdRoute,
+  AuthenticatedAppChallengesChallengeIdRoute:
+    AuthenticatedAppChallengesChallengeIdRoute,
+  AuthenticatedAppChallengesNewRoute: AuthenticatedAppChallengesNewRoute,
   AuthenticatedAppClubDiscoverRoute: AuthenticatedAppClubDiscoverRoute,
   AuthenticatedAppClubsClubIdRoute: AuthenticatedAppClubsClubIdRoute,
   AuthenticatedAppClubsNewRoute: AuthenticatedAppClubsNewRoute,
   AuthenticatedAppEventsEventIdRoute: AuthenticatedAppEventsEventIdRoute,
   AuthenticatedAppLeaguesLeagueRoute: AuthenticatedAppLeaguesLeagueRoute,
+  AuthenticatedAppChallengesChallengeIdCheckinRoute:
+    AuthenticatedAppChallengesChallengeIdCheckinRoute,
+  AuthenticatedAppChallengesChallengeIdEditRoute:
+    AuthenticatedAppChallengesChallengeIdEditRoute,
+  AuthenticatedAppChallengesChallengeIdOrderRoute:
+    AuthenticatedAppChallengesChallengeIdOrderRoute,
   AuthenticatedAppClubsClubIdEditRoute: AuthenticatedAppClubsClubIdEditRoute,
   AuthenticatedAppClubsClubIdManageRoute:
     AuthenticatedAppClubsClubIdManageRoute,

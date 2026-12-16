@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { EventsList } from "@/components/app/Events";
+import { ChallengesHome } from "@/components/app/Challenges";
+import { Loading } from "@/components/app/ui";
+import { CHALLENGES_OPEN, challengesService } from "@/lib/app/challenges";
 import { byRelevance, eventsService } from "@/lib/app/events";
 import { parseEventsSearch, rememberEventsSearch, savedLayout, saveLayout, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
 import { appDict } from "@/lib/app/i18n";
@@ -33,6 +36,11 @@ function Page() {
   // Both are extras: if one fails the races are shown without it (the second one also before the script has been run).
   const mine = useQuery({ queryKey: ["my-events", user.id, "league"], queryFn: () => eventsService.myRegistrations(user.id) });
   const summaries = useQuery({ queryKey: ["events", "summaries"], queryFn: eventsService.summaries, retry: false });
+  // Eventi › Sfide: only with the switch of the code on (CHALLENGES_OPEN), and then only if the database says they are on
+  // (peaq_challenges_on, docs/sql/55). With either off nothing is asked and the page stays as it was.
+  const challenges = useQuery({ queryKey: ["challenges", "status", user.id], queryFn: challengesService.status, enabled: CHALLENGES_OPEN, retry: false });
+  const challengesTab = !CHALLENGES_OPEN || !challenges.data ? undefined
+    : <ChallengesHome userId={user.id} status={challenges.data} />;
   return (
     <EventsList events={byRelevance(published.data ?? [])} loading={published.isLoading}
       // The error box only when there is nothing to show: a failed refresh in the background keeps the races already on screen.
@@ -40,6 +48,7 @@ function Page() {
       mine={mine.data} summaries={summaries.data}
       layout={layout} onLayout={(v) => { saveLayout(v); setLayout(v); }}
       // Always in place of the current address: the phone's back button leaves the Events tab, it does not walk through the views.
-      search={search} onSearch={(s) => void navigate({ search: s, replace: true })} />
+      search={search} onSearch={(s) => void navigate({ search: s, replace: true })}
+      challenges={challengesTab ?? (CHALLENGES_OPEN && search.view === "challenges" && challenges.isLoading ? <Loading /> : undefined)} />
   );
 }

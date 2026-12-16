@@ -284,9 +284,14 @@ const barcodeDetector = () => (typeof window === "undefined" ? undefined : (wind
  * (the parent takes the camera away while it shows the answer). Where the browser can't read codes (Safari on iPhone,
  * today) or the camera is refused, it says so: the staff uses the list.
  */
-function Camera({ active, onCode }: { active: boolean; onCode: (text: string) => void }) {
+export function Camera({ active, onCode, texts }: {
+  active: boolean; onCode: (text: string) => void;
+  /** Its own words, for the check-in of a challenge in the athlete app; else those of the race-day desk. */
+  texts?: { hint: string; starting: string; unsupported: string; denied: string } | undefined;
+}) {
   const { t } = useAppLang();
   const ta = t.lobby.admin;
+  const tx = texts ?? { hint: ta.scanHint, starting: ta.scanStarting, unsupported: ta.scanUnsupported, denied: ta.scanDenied };
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<"starting" | "on" | "unsupported" | "denied">("starting");
   const found = useRef(onCode);
@@ -331,9 +336,9 @@ function Camera({ active, onCode }: { active: boolean; onCode: (text: string) =>
     <>
       {/* Always in the page, so the camera has where to play; shown once it is on. */}
       <video ref={video} playsInline muted className={cn("aspect-square w-full rounded-2xl bg-black object-cover", state !== "on" && "hidden")} />
-      {state === "on" ? <p className="text-center text-sm text-muted-foreground">{ta.scanHint}</p>
-        : state === "starting" ? <p role="status" className="py-10 text-center text-sm text-muted-foreground">{ta.scanStarting}</p>
-        : <Notice>{state === "unsupported" ? ta.scanUnsupported : ta.scanDenied}</Notice>}
+      {state === "on" ? <p className="text-center text-sm text-muted-foreground">{tx.hint}</p>
+        : state === "starting" ? <p role="status" className="py-10 text-center text-sm text-muted-foreground">{tx.starting}</p>
+        : <Notice>{state === "unsupported" ? tx.unsupported : tx.denied}</Notice>}
     </>
   );
 }
