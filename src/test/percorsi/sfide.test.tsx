@@ -236,9 +236,18 @@ describe("sfide accese · dall'invito al risultato", () => {
     pagina.unmount();
 
     azzeraRotta({ params: { challengeId: ID } });
-    mostraPagina(<Sfida />);
+    const senzaCodice = mostraPagina(<Sfida />);
     expect(await screen.findByText("Sfida non trovata")).toBeTruthy();
     expect(screen.getByText("Il link non vale più, oppure la sfida non è per te.")).toBeTruthy();
+    senzaCodice.unmount();
+
+    // Sfide rispente nel database (l'interruttore veloce): chi apre un link vede la stessa pagina, non un errore.
+    quandoRpc("my_challenge_status", { on: false });
+    quandoRpc("challenge_detail", erroreDb("challenges_off"));
+    azzeraRotta({ params: { challengeId: ID }, search: { code: INVITO } });
+    mostraPagina(<Sfida />);
+    expect(await screen.findByText("Sfida non trovata")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Accett/ })).toBeNull();
   });
 
   it("chi l'ha creata la vede «In attesa di PEAQ» e intanto invita: WhatsApp con il link, oppure chi segue dall'app", async () => {

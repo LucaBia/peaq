@@ -279,7 +279,8 @@ export function challengeError(e: unknown): ChallengeError {
   const m = String((e as { message?: unknown } | null | undefined)?.message ?? "");
   return ERRORS.find(([re]) => re.test(m))?.[1] ?? "generic";
 }
-const isNotFound = (e: unknown) => /not_found/.test(String((e as { message?: unknown } | null)?.message ?? ""));
+/** A challenge that can't be opened: not mine, wrong link, or challenges switched off again in the database. */
+const isGone = (e: unknown) => /not_found|challenges_off/.test(String((e as { message?: unknown } | null)?.message ?? ""));
 
 export const challengesService = {
   /** null when challenges are off (in the database) or nobody is logged in. */
@@ -297,7 +298,7 @@ export const challengesService = {
   async detail(id: string, code?: string | null): Promise<ChallengeDetail | null> {
     if (!UUID.test(id)) return null;
     try { return await call<ChallengeDetail>("challenge_detail", { _id: id, _code: code ?? null }); }
-    catch (e) { if (isNotFound(e)) return null; throw e; }
+    catch (e) { if (isGone(e)) return null; throw e; }
   },
   async create(i: ChallengeInput, rulesAccepted: boolean): Promise<string> { return call<string>("create_challenge", { ...challengeArgs(i), _rules_accepted: rulesAccepted }); },
   async update(id: string, i: ChallengeInput): Promise<{ changed: string[]; status: ChallengeStatus }> {

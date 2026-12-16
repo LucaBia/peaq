@@ -67,7 +67,7 @@ Scelte prese nella simulazione, confermate da Giovanni il 15 dicembre:
 - Una sfida con rating può far salire o scendere di lega, con le stesse protezioni di una gara, ma senza i +150 XP della promozione.
 - Chi si ritira è ultimo, come nelle gare. Chi ha già fatto 2 sfide con rating nel mese resta un avversario, ma il suo rating non si muove.
 
-Da costruire, in quest'ordine: ~~la simulazione dei numeri~~ (fatta il 15 dicembre); ~~lo script del database~~ (script **55**, eseguito il 16 dicembre); le pagine dell'app e del pannello, gli avvisi, l'inglese; il regolamento delle sfide e la nuova versione di Privacy e Termini (da riaccettare); Figma «App Finale». Si costruiscono **spente** finché non sono pronte, così il merge di Luca resta sicuro in ogni momento.
+Da costruire, in quest'ordine: ~~la simulazione dei numeri~~ (fatta il 15 dicembre); ~~lo script del database~~ (script **55**, eseguito il 16 dicembre); ~~le pagine dell'app e del pannello, gli avvisi, l'inglese~~ (costruite il 16 dicembre, spente: più sotto); il regolamento delle sfide e la nuova versione di Privacy e Termini (da riaccettare); Figma «App Finale». Si costruiscono **spente** finché non sono pronte, così il merge di Luca resta sicuro in ogni momento.
 
 **Script del database (scritto il 15 dicembre, provato a secco ed eseguito il 16 dicembre)**: script **55**, con la sua prova a secco (`docs/sql/prove/55-prova-a-secco.sql`, 48 controlli, tutti come attesi nella prova sul database vero del 16 dicembre, che non ha lasciato niente: una sfida con rating dall'invito al risultato, una che vale come amichevole, rifiuti, annullamenti, «Non è giusto», lavoro automatico, permessi). Un interruttore tiene le sfide spente: l'app non vede niente finché non si accende. Le regole di gioco passano alla versione 5, che per le gare è identica alla 4.
 
@@ -89,6 +89,33 @@ Scelte prese scrivendo lo script (da confermare):
 - Il link Komoot deve avere la lingua in minuscolo («it-it»), come nelle gare: l'app lo sistema da sola.
 - Limite noto, rarissimo: se i risultati di una gara si inseriscono proprio mentre si calcola una sfida degli stessi atleti, un calcolo può non vedere l'altro.
 - Più avanti, nell'app: le sfide nel grafico del rating e in «Scarica i miei dati».
+
+**Pagine dell'app e del pannello (costruite il 16 dicembre, spente)**: le schermate di Figma «Sfide · proposta», in italiano e in inglese. Nell'app: «Gare PEAQ | Sfide» in Eventi, crea (amichevole o con rating), inviti (WhatsApp, chi segui, il tuo club, chi ha già fatto una sfida con te), pagina della sfida (accetta con il regolamento mai già spuntato, «Non vengo più», «In palio per te», «Per il rating», calendario, segnala), rifiuto con il motivo e nuovo invio, sfide aperte vicino al tuo rating, check-in, ordine d'arrivo, conferma o «Non è giusto», risultato, rivincita, avvisi nella campanella. Nel pannello: «Sfide» con i filtri, la pagina di una sfida (cinque controlli, ritrovo e percorso, scheda di chi l'ha creata, rifiuto, annullamento, ordine da decidere, segnalazioni, avvisi) e quattro righe in «Da sistemare». Prove con il database finto: `src/test/percorsi/sfide.test.tsx` (una sfida dall'invito al risultato, più il pannello) e `sfideSpente.test.tsx` (a sfide spente app e pannello restano come prima).
+
+**Come si accendono** (lo decide Giovanni, quando regolamento delle sfide, Privacy e Termini sono pronti). Servono due passi:
+1. nel codice `CHALLENGES_OPEN = true` in `src/lib/app/challenges.ts`, poi merge e pubblicazione;
+2. nel database la riga scritta in testa allo script 55 (`peaq_challenges_on()` che risponde `true`), dall'editor SQL di Supabase.
+Con il solo primo passo gli atleti non vedono ancora niente, mentre il pannello mostra già «Sfide», vuota. Per rispegnerle in fretta basta la stessa riga con `false`: gli atleti non le vedono più, senza pubblicare niente.
+
+Scelte prese costruendo le pagine (da confermare):
+- **Eventi › Sfide**, dall'alto: «Crea una sfida» (spento dice perché: manca il pettorale, o ci sono già 3 sfide in programma), «Le tue sfide», «Come funzionano» con il regolamento, «Aperte nella tua città», «Passate» (le ultime 10).
+- **Crea**: si parte da 4 posti (amichevole) o 6 (con rating); ora del via a passi di 5 minuti; distanza anche con la virgola («5,5»). Il regolamento si accetta quando la si crea, non quando la si cambia.
+- **Rivincita**: apre il modulo con la sfida di prima, senza giorno e ora. Appena creata, l'invito parte da solo per chi aveva accettato, tranne chi non si può più invitare (per esempio chi si è bloccato), senza fermare gli altri. Se chi la crea non può fare una sfida con rating, la rivincita diventa amichevole.
+- **Rispondere**: chi è invitato ha «Non posso»; chi la vede in Eventi per il rating vicino ha «Non mi interessa» (non la vede più); chi ha solo il link non ha né l'uno né l'altro, e legge «La vedi perché ti hanno mandato il link».
+- **Check-in**: il QR di ognuno è nella pagina della sfida, dall'approvazione alla chiusura del check-in. Sotto il QR c'è il codice («Mostra il codice», «Copia il codice»): sul sito l'iPhone di solito non legge i QR, quindi chi ha creato la sfida può scriverlo a mano. Il proprio check-in si fa con «Fai il tuo check-in»; «Togli» lo annulla finché il check-in è aperto.
+- **Ordine d'arrivo**: parte da chi ha fatto il check-in (prima chi ha creato la sfida, poi in ordine alfabetico); per ognuno «Arrivato», «Ritirato» o «Non partito», più le frecce. Si può cambiare finché il risultato non vale, entro 48 ore dal via.
+- **Conferma**: «Confermo» per chi è nell'ordine; «Non è giusto» per chiunque avesse accettato, anche chi non è nell'ordine, con un motivo («Il mio posto», «Manca qualcuno», «Altro») e un testo facoltativo che legge solo PEAQ. Chi ha creato la sfida non conferma: vale già il suo ordine.
+- **Risultato**: posto, rating prima e dopo, XP (o perché no), la classifica della sfida con il movimento di rating di ognuno, «Rivincita». **Calendario**: Google Calendar o file per l'iPhone, 2 ore, come le gare.
+- **Campanella**: un testo per ogni avviso (anche «cambiata», con l'elenco delle novità, e «rifiutata», con il testo di PEAQ). L'avviso di una sfida che non si può più aprire non compare.
+- **Pannello**: «Sfide» sta nel gruppo «Gare». Il ritrovo è un testo libero, quindi la mappa del ritrovo è un link che lo cerca su Google Maps; il giro Komoot si carica al tocco, come nell'app. Il motivo del rifiuto si sceglie (posto, orario, percorso, testi, altro) e si scrive, fino a 300 caratteri; al terzo rifiuto il pannello avvisa che la sfida si annulla. Per annullare serve una nota, che resta nella sfida. Per decidere l'ordine: «Vale così» oppure «Riscrivi l'ordine» con chiunque avesse accettato, anche senza check-in; il risultato si applica subito. Le segnalazioni si gestiscono come quelle dei club.
+- **«Da sistemare»**: sfide da approvare (con la data della più vecchia), con «Non è giusto», segnalate, avvisi; ogni riga porta ad Admin › Sfide.
+
+Limiti e cose da fare:
+- **Prima di accenderle**: il regolamento delle sfide per intero (oggi «Leggi» apre il riassunto in 6 righe), la nuova versione di Privacy e Termini da riaccettare, Figma «App Finale». UISP e avvocato possono guardarli dopo (deciso il 15 dicembre).
+- **Mai provate dal vivo**, solo con il database finto e con la prova a secco dello script 55. Prima di aprirle a tutti conviene una prova in due sul sito: crea, approva dal pannello, accetta, check-in, ordine, conferma.
+- **QR sul sito**: la fotocamera legge i QR solo dove il browser lo permette (Chrome su Android). Sull'iPhone serve il codice scritto a mano, oppure l'app con Capacitor. Un check-in a mano dall'elenco, senza QR né codice, chiederebbe una funzione nuova nel database: da decidere.
+- Gli avvisi arrivano solo dentro l'app (le notifiche sul telefono non ci sono ancora).
+- Non fatti: «Condividi» con l'immagine per le storie (idea del 15 dicembre), le sfide nel grafico del rating e in «Scarica i miei dati».
 
 ## Profilo (11 dicembre)
 

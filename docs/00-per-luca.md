@@ -19,7 +19,8 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 - Gare con conferma gratuita e iscrizione a pagamento (link esterno), lista d'attesa, lobby con chat, check-in con QR, risultati e rating (regole versione 5, che per le gare sono uguali alla 4).
 - Club: pagina con copertina, descrizione, eventi, numeri e riepiloghi; quarta voce «Club» nella barra in basso.
 - Filtro delle parole vietate, segnalazioni, blocco, sospensione, elimina account.
-- Build, `tsc` e 977 test passano. Il database vero è già aggiornato e il sito di oggi continua a funzionare.
+- Sfide tra atleti: pagine dell'app e del pannello, **spente** (più sotto, «Cosa non c'è ancora»).
+- Build, `tsc` e 1006 test passano. Il database vero è già aggiornato e il sito di oggi continua a funzionare.
 
 ## Prova in due, 15 minuti (dopo il merge, su peaqrace.com, con due telefoni)
 
@@ -56,6 +57,7 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 - **Orari** sempre in ora italiana (`RACE_TZ`); nel database UTC.
 - **Termini e Privacy**: testi in `docs/legale/`, versione in `lib/app/legalVersion.ts` (cambiandola, tutti riaccettano).
 - **Barra in basso**: la regola della voce accesa è in `src/lib/app/tabs.ts`. Per spegnere i club: `CLUBS_OPEN` in `lib/app/clubs.ts`.
+- **Sfide**: interruttore `CHALLENGES_OPEN` in `lib/app/challenges.ts` (oggi `false`), più `peaq_challenges_on()` nel database. Pagine in `routes/_authenticated/app.challenges*` e `admin.challenges*`, componenti `Challenge*.tsx` e `admin/Challenges.tsx`. Il lettore del QR del giorno di gara (`Camera` in `admin/RaceDay.tsx`) serve anche al loro check-in.
 - **Punteggio**: calcolo nel database, regole in `game_rules` (versione 5 dal 16 dicembre: per le gare uguale alla 4, più i numeri delle sfide; ogni gara salva la versione usata); per cambiarle si aggiunge una versione. Le stesse soglie sono in `lib/app/rating.ts` e nella simulazione (`bun run simula`): vanno tenute allineate.
 - **Prove**: `src/test/percorsi/` percorre i flussi di atleta e admin con un database finto.
 
@@ -69,7 +71,7 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 
 ## Cosa non c'è ancora
 
-- **Sfide tra atleti** (decise il 15 dicembre, regole in `docs/01`): in costruzione nel branch, **spente** finché non sono pronte, quindi il merge si può fare quando vuoi. Lo script del database è il **55**, eseguito il 16 dicembre dopo la prova a secco (48 controlli giusti): tre tabelle, le funzioni per app e pannello, il lavoro automatico `peaq-sfide`, tutto spento da `peaq_challenges_on()`. Ha attivato le regole versione 5, che per le gare sono uguali alla 4 (`GAME_RULES` in `lib/app/rating.ts` resta giusto). Le funzioni che l'app usa già (avvisi, «Da sistemare», cronologia dei risultati) rispondono come prima: provate con l'account admin. Le pagine dell'app non ci sono ancora.
+- **Sfide tra atleti** (decise il 15 dicembre, regole in `docs/01`): pagine dell'app e del pannello costruite il 16 dicembre, **spente** da due interruttori: `CHALLENGES_OPEN` nel codice e `peaq_challenges_on()` nel database (script **55**, eseguito il 16 dicembre: tre tabelle, le funzioni, il lavoro automatico `peaq-sfide`, regole versione 5 che per le gare sono uguali alla 4). A sfide spente app e pannello sono come prima e non chiedono niente al database sulle sfide (`src/test/percorsi/sfideSpente.test.tsx`): il merge si può fare quando vuoi. Le accende Giovanni quando regolamento, Privacy e Termini sono pronti; come, e le scelte da confermare, in `docs/06`. Mai provate dal vivo: solo con il database finto (`sfide.test.tsx`).
 - Pagamento dentro l'app e avviso automatico di Stripe (oggi «pagato» lo segna un admin).
 - Invio delle notifiche push; chat in tempo reale (la lobby si rilegge ogni 10 secondi); check-in senza rete.
 - **Mai provato dal vivo**, solo con prove a secco e test: accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, club, pubblicazione e correzione dei risultati.
