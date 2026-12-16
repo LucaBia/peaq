@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { dateParts, matchesSport, RACE_TZ, singleStart } from "@/lib/app/events";
 import { Link } from "@tanstack/react-router";
-import { CalendarPlus, CalendarX, ChevronRight, DoorOpen, Flag, IdCard, Megaphone, Ticket, Trophy } from "lucide-react";
+import { CalendarPlus, CalendarX, ChevronRight, DoorOpen, Flag, IdCard, Megaphone, Swords, Ticket, Trophy } from "lucide-react";
+import { useChallengeNotice } from "./Challenges";
 import { Bib } from "./Bib";
 import { BackHeader, ButtonLink, Segmented, bigCardCls, labelCls, listCls, sectionTitleCls, pageCls, Tag, Bar, CountUp, EmptyArt, EmptyState, enterCls, staggerCls, tintBandCls, tintStyle } from "./ui";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
@@ -307,6 +308,7 @@ export function StatsScreen({ bib, username, ratings, points, results }: {
  */
 export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
   const { t, lang } = useAppLang();
+  const challengeText = useChallengeNotice();
   const loc = lang === "it" ? "it-IT" : "en-GB";
   // «Oggi» and «Precedenti» as in Figma B5, by the Italian calendar day; today's ones say the time, the others the day.
   const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: RACE_TZ });
@@ -316,10 +318,13 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
     // Races missed without cancelling (docs/sql/30): the warning after the first, the pause from the second.
     || n.kind === "absence_warning" || n.kind === "absence_pause"
     // Lobby open and new races open for registration (docs/sql/37).
-    || n.kind === "lobby_open" || n.kind === "new_race");
+    || n.kind === "lobby_open" || n.kind === "new_race"
+    // The notices of a challenge (docs/sql/55): they come with their challenge only while the challenges are open.
+    || !!n.challenge);
   const groups = ([[t.inbox.today, known.filter((n) => isToday(n.created_at))], [t.inbox.earlier, known.filter((n) => !isToday(n.created_at))]] as const).filter(([, list]) => list.length > 0);
   const row = "flex min-h-row items-center gap-3 px-5 py-2.5", tap = "hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
   const item = (n: AppNotification) => {
+    if (n.challenge) return challengeItem(n, n.challenge);
     const result = n.kind === "race_result", offer = n.kind === "waitlist_offer", stage = n.kind === "new_stage", message = n.kind === "event_message";
     const card = n.kind === "membership_done" ? "done" : n.kind === "membership_rejected" ? "rejected" : null;
     const absence = n.kind === "absence_warning" || n.kind === "absence_pause";
@@ -348,6 +353,19 @@ export function InboxScreen({ items = [] }: { items?: AppNotification[] }) {
       </li>
     );
   };
+  /** A notice of a challenge: what happened, and a tap opens the challenge. */
+  const challengeItem = (n: AppNotification, c: NonNullable<AppNotification["challenge"]>) => (
+    <li key={n.id}>
+      <Link to="/app/challenges/$challengeId" params={{ challengeId: c.id }} className={cn(row, tap)}>
+        <span className="grid size-tap shrink-0 place-items-center rounded-full bg-muted" aria-hidden><Swords className="size-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block">{challengeText(n.kind, n.actor_username, c)}</span>
+          <span className="block text-body-sm text-muted-foreground">{when(n.created_at)}</span>
+        </span>
+        {n.unread && <span className="size-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">{t.inbox.unread}</span></span>}
+      </Link>
+    </li>
+  );
   if (known.length > 0) return (
     <main className="flex flex-1 flex-col animate-in fade-in duration-300">
       <BackHeader title={t.inbox.title} to="/app" />

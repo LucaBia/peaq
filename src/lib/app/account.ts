@@ -2,6 +2,7 @@ import { PUBLIC_URL } from "@/lib/app/platform";
 import { supabase } from "@/integrations/supabase/client";
 import { eventsService, hasStarted, type SignupMode } from "@/lib/app/events";
 import { rows, rpc, type DbFunction } from "@/lib/app/rpc";
+import { CHALLENGES_OPEN, challengesService, type RejectReason } from "@/lib/app/challenges";
 
 // Database functions of docs/sql/06, 07 and 12; their names are checked against the generated types.
 // Those of docs/sql/17 (accept_legal) are not in the generated types yet: they go through a cast.
@@ -23,6 +24,11 @@ export type AppNotification = {
   event_id: string | null; event_title: string | null; unread: boolean; created_at: string;
   /** Only for `event_message`: the text an admin wrote to the athletes of a race (docs/sql/25). */
   body?: string | null;
+  /**
+   * Only for the notices of a challenge (`challenge_…`, docs/sql/55), and only while the challenges are open: the
+   * challenge and the text of the notice (PEAQ's reason, what changed, why it was cancelled).
+   */
+  challenge?: { id: string; title: string; starts_at: string; body: string | null; reason: RejectReason | null };
 };
 
 /** The phone rule of `save_details`: digits with the usual separators, an optional + in front, six digits at least; 30 characters is what the column holds. */
@@ -153,9 +159,21 @@ export const accountService = {
   },
   /** The text of a message from PEAQ comes from its own function: without it (database before docs/sql/25) the list still loads. */
   async notifications(): Promise<AppNotification[]> {
-    const [list, texts] = await Promise.all([rows<AppNotification>(fn("my_notifications")), rows<{ id: string; body: string | null }>("my_event_messages" as DbFunction).catch(() => [])]);
+    const [list, texts, notices] = await Promise.all([
+      rows<AppNotification>(fn("my_notifications")), rows<{ id: string; body: string | null }>("my_event_messages" as DbFunction).catch(() => []),
+      // The notices of the challenges (docs/sql/55), asked only while they are open (CHALLENGES_OPEN).
+      CHALLENGES_OPEN ? challengesService.notices().catch(() => []) : Promise.resolve([]),
+    ]);
     const body = new Map(texts.map((m) => [m.id, m.body]));
-    return list.map((n) => (n.kind === "event_message" ? { ...n, body: body.get(n.id) ?? null } : n));
+    const challenge = new Map(notices.map((c) => [c.id, c]));
+    return list.flatMap((n): AppNotification[] => {
+      // A notice of a challenge only with its challenge, and never while the challenges are closed (not even in the count of the bell).
+      if (n.kind.startsWith("challenge_")) {
+        const c = challenge.get(n.id);
+        return c ? [{ ...n, challenge: { id: c.challenge_id, title: c.title, starts_at: c.starts_at, body: c.body, reason: c.reason } }] : [];
+      }
+      return [n.kind === "event_message" ? { ...n, body: body.get(n.id) ?? null } : n];
+    });
   },
   async markNotificationsRead() { await run("mark_notifications_read"); },
   /**

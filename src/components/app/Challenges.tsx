@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Clock, Swords } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  challengeDay, challengesService, challengeTime, dateBox, daysTo, kmText, LIVE,
-  type ChallengeHome, type ChallengeKind, type ChallengeStatus, type MyChallenge, type OpenChallenge,
+  challengeDay, challengesService, challengeTime, dateBox, daysTo, kmText, LIVE, RULES_V5,
+  type ChallengeHome, type ChallengeKind, type ChallengeStatus, type MyChallenge, type OpenChallenge, type RejectReason,
 } from "@/lib/app/challenges";
 import { fmt, ordinal, useAppLang } from "@/lib/app/i18n";
 import { cardCls, focusCls, labelCls, MountainLines, Notice, PrimaryButton, pressCardCls, Sheet, staggerCls } from "./ui";
@@ -61,6 +61,39 @@ export function DateBox({ iso }: { iso: string }) {
 /** The blue number of a list of steps. */
 export function Num({ n }: { n: ReactNode }) {
   return <span aria-hidden className="flex shrink-0 items-center justify-center rounded-full text-body-sm font-bold text-white" style={{ width: 28, height: 28, background: BLUE }}>{n}</span>;
+}
+
+/**
+ * The words of a notice of a challenge in Notifiche (docs/sql/55): who did what, PEAQ's reason, what changed, why it
+ * was cancelled. `body` is the text the database keeps with the notice.
+ */
+export function useChallengeNotice() {
+  const { t, lang } = useAppLang();
+  const ti = t.sfide.inbox;
+  return (kind: string, actor: string | null, c: { title: string; starts_at: string; body: string | null; reason: RejectReason | null }) => {
+    const name = actor ?? ti.someone, title = c.title || ti.aChallenge;
+    switch (kind) {
+      case "challenge_invite": return fmt(ti.invite, { name, title });
+      case "challenge_accepted": return fmt(ti.accepted, { name, title });
+      case "challenge_left": return fmt(ti.left, { name, title });
+      case "challenge_approved": return fmt(ti.approved, { title });
+      case "challenge_rejected": return fmt(ti.rejected, { title, reason: c.body?.trim() || (c.reason ? t.sfide.reject[c.reason] : t.sfide.reject.other) });
+      case "challenge_updated": {
+        const fields = (c.body ?? "").split(",").map((f) => f.trim()).filter(Boolean)
+          .map((f) => (ti.fields as Record<string, string>)[f === "open_city" ? "access" : f]).filter((f): f is string => !!f);
+        return fmt(ti.updated, { name, title, fields: fields.join(", ") || ti.fields.title });
+      }
+      case "challenge_cancelled": {
+        const why = c.body as keyof typeof ti.cancelled | null;
+        return fmt(why && why in ti.cancelled ? ti.cancelled[why] : ti.cancelled.admin, { name, title, n: RULES_V5.max_rejections });
+      }
+      case "challenge_reminder": return fmt(ti.reminder, { title, time: challengeTime(c.starts_at, lang) });
+      case "challenge_order": return fmt(ti.order, { title });
+      case "challenge_disputed": return fmt(ti.disputed, { name, title });
+      case "challenge_result": return fmt(ti.result, { title });
+      default: return title;
+    }
+  };
 }
 
 /** «Oggi», «Domani», «Tra 5 giorni». */
