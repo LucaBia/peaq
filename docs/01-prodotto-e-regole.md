@@ -1,6 +1,6 @@
 # Prodotto e regole di gioco
 
-Aggiornato al 15 dicembre 2026. Le decisioni più recenti vincono su quelle vecchie (le date sono indicate).
+Aggiornato al 16 dicembre 2026. Le decisioni più recenti vincono su quelle vecchie (le date sono indicate).
 
 ## In breve
 
@@ -73,7 +73,7 @@ Dal 29 novembre il calcolo è nel database con le regole versione 2 di Notion (�
 
 ## Sfide tra atleti (15 dicembre)
 
-Decise il 15 dicembre, da costruire prima della gara pilota. I numeri sono stati provati con una simulazione lo stesso giorno (`docs/07`, «Sfide tra atleti»), e dopo la simulazione Giovanni ha aggiunto il limite di 50 punti e portato gli XP a 2 sfide al mese. Dettagli in `docs/06`.
+Decise il 15 dicembre, costruite e accese il 16 dicembre: gli atleti le vedono quando il sito nuovo è pubblicato. Il regolamento intero è nell'app («Leggi») e nell'allegato C dei Termini. I numeri sono stati provati con una simulazione lo stesso giorno (`docs/07`, «Sfide tra atleti»), e dopo la simulazione Giovanni ha aggiunto il limite di 50 punti e portato gli XP a 2 sfide al mese. Dettagli in `docs/06`.
 
 - Un atleta crea una sfida di corsa (posto, giorno, ora, percorso) da Eventi › Sfide e invita chi vuole: link su WhatsApp, chi segue, il suo club. Può aprirla anche agli atleti della sua città con un rating vicino (± 60 punti).
 - PEAQ approva ogni sfida dal pannello; se rifiuta scrive il motivo, e dopo 3 rifiuti la sfida non si può più mandare. Gli inviti partono subito: chi li riceve vede «In attesa di PEAQ».

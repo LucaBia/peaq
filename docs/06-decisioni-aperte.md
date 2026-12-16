@@ -2,7 +2,7 @@
 
 Aggiornato al 16 dicembre 2026. Prima di implementare una di queste parti, chiedere a Giovanni.
 
-## Sfide tra atleti: decise il 15 dicembre, da costruire prima della pilota
+## Sfide tra atleti: decise il 15 dicembre, accese il 16 dicembre
 
 Idea di Giovanni: ogni atleta crea una **sfida** di corsa, dove e quando vuole, e invita chi vuole; PEAQ fa da tramite e approva ogni sfida. Più occasioni per correre e un rating usato più spesso, anche tra una gara PEAQ e l'altra. **Decisa il 15 dicembre: entra prima della gara pilota** (regole in `docs/01-prodotto-e-regole.md`, «Sfide tra atleti»). Da guardare:
 - Figma, pagina [«Sfide · proposta»](https://www.figma.com/design/7upVVj7BL6fikDjYCEcSpX/PEAQ?node-id=2060-695): 20 schermate cliccabili in quattro parti (Crea e invita, Accetta e approvazione, Il giorno della sfida, Altri casi), con una nota gialla sotto ognuna. Rifatte il 15 dicembre nello stile dell'app. Vanno portate in «App Finale» (italiano e inglese) quando l'app è costruita.
@@ -67,7 +67,7 @@ Scelte prese nella simulazione, confermate da Giovanni il 15 dicembre:
 - Una sfida con rating può far salire o scendere di lega, con le stesse protezioni di una gara, ma senza i +150 XP della promozione.
 - Chi si ritira è ultimo, come nelle gare. Chi ha già fatto 2 sfide con rating nel mese resta un avversario, ma il suo rating non si muove.
 
-Da costruire, in quest'ordine: ~~la simulazione dei numeri~~ (fatta il 15 dicembre); ~~lo script del database~~ (script **55**, eseguito il 16 dicembre); ~~le pagine dell'app e del pannello, gli avvisi, l'inglese~~ (costruite il 16 dicembre, spente: più sotto); il regolamento delle sfide e la nuova versione di Privacy e Termini (da riaccettare); Figma «App Finale». Si costruiscono **spente** finché non sono pronte, così il merge di Luca resta sicuro in ogni momento.
+Da costruire, in quest'ordine: ~~la simulazione dei numeri~~ (fatta il 15 dicembre); ~~lo script del database~~ (script **55**, eseguito il 16 dicembre); ~~le pagine dell'app e del pannello, gli avvisi, l'inglese~~ (costruite il 16 dicembre: più sotto); ~~il regolamento delle sfide e la nuova versione di Privacy e Termini (da riaccettare)~~ (scritti il 16 dicembre: più sotto); Figma «App Finale». Costruite **spente** e **accese il 16 dicembre** (più sotto, «Accese il 16 dicembre»).
 
 **Script del database (scritto il 15 dicembre, provato a secco ed eseguito il 16 dicembre)**: script **55**, con la sua prova a secco (`docs/sql/prove/55-prova-a-secco.sql`, 48 controlli, tutti come attesi nella prova sul database vero del 16 dicembre, che non ha lasciato niente: una sfida con rating dall'invito al risultato, una che vale come amichevole, rifiuti, annullamenti, «Non è giusto», lavoro automatico, permessi). Un interruttore tiene le sfide spente: l'app non vede niente finché non si accende. Le regole di gioco passano alla versione 5, che per le gare è identica alla 4.
 
@@ -92,10 +92,10 @@ Scelte prese scrivendo lo script (da confermare):
 
 **Pagine dell'app e del pannello (costruite il 16 dicembre, spente)**: le schermate di Figma «Sfide · proposta», in italiano e in inglese. Nell'app: «Gare PEAQ | Sfide» in Eventi, crea (amichevole o con rating), inviti (WhatsApp, chi segui, il tuo club, chi ha già fatto una sfida con te), pagina della sfida (accetta con il regolamento mai già spuntato, «Non vengo più», «In palio per te», «Per il rating», calendario, segnala), rifiuto con il motivo e nuovo invio, sfide aperte vicino al tuo rating, check-in, ordine d'arrivo, conferma o «Non è giusto», risultato, rivincita, avvisi nella campanella. Nel pannello: «Sfide» con i filtri, la pagina di una sfida (cinque controlli, ritrovo e percorso, scheda di chi l'ha creata, rifiuto, annullamento, ordine da decidere, segnalazioni, avvisi) e quattro righe in «Da sistemare». Prove con il database finto: `src/test/percorsi/sfide.test.tsx` (una sfida dall'invito al risultato, più il pannello) e `sfideSpente.test.tsx` (a sfide spente app e pannello restano come prima).
 
-**Come si accendono** (lo decide Giovanni, quando regolamento delle sfide, Privacy e Termini sono pronti). Servono due passi:
-1. nel codice `CHALLENGES_OPEN = true` in `src/lib/app/challenges.ts`, poi merge e pubblicazione;
-2. nel database la riga scritta in testa allo script 55 (`peaq_challenges_on()` che risponde `true`), dall'editor SQL di Supabase.
-Con il solo primo passo gli atleti non vedono ancora niente, mentre il pannello mostra già «Sfide», vuota. Per rispegnerle in fretta basta la stessa riga con `false`: gli atleti non le vedono più, senza pubblicare niente.
+**Accese il 16 dicembre** (deciso da Giovanni: «prepara i testi e tutte le cose necessarie, e accendi i vari comandi, voglio che si veda già tutto»). I due interruttori:
+1. nel codice `CHALLENGES_OPEN = true` in `src/lib/app/challenges.ts` (branch `Giometto`): gli atleti le vedono quando Luca fa il merge e pubblica;
+2. nel database lo script **56** (`peaq_challenges_on()` che risponde `true`), provato a secco (9 controlli su 9) ed eseguito dall'editor SQL di Supabase, con una riga nel registro attività («Interruttore delle sfide nel database»).
+Per rispegnerle in fretta basta la riga scritta in testa allo script 56, con `false`: gli atleti non le vedono più, senza pubblicare niente (le sfide già create restano, e il pannello le mostra). Rimettendo `CHALLENGES_OPEN = false` nel codice, app e pannello tornano come prima (`sfideSpente.test.tsx`).
 
 Scelte prese costruendo le pagine (da confermare):
 - **Eventi › Sfide**, dall'alto: «Crea una sfida» (spento dice perché: manca il pettorale, o ci sono già 3 sfide in programma), «Le tue sfide», «Come funzionano» con il regolamento, «Aperte nella tua città», «Passate» (le ultime 10).
@@ -111,11 +111,21 @@ Scelte prese costruendo le pagine (da confermare):
 - **«Da sistemare»**: sfide da approvare (con la data della più vecchia), con «Non è giusto», segnalate, avvisi; ogni riga porta ad Admin › Sfide.
 
 Limiti e cose da fare:
-- **Prima di accenderle**: il regolamento delle sfide per intero (oggi «Leggi» apre il riassunto in 6 righe), la nuova versione di Privacy e Termini da riaccettare, Figma «App Finale». UISP e avvocato possono guardarli dopo (deciso il 15 dicembre).
-- **Mai provate dal vivo**, solo con il database finto e con la prova a secco dello script 55. Prima di aprirle a tutti conviene una prova in due sul sito: crea, approva dal pannello, accetta, check-in, ordine, conferma.
+- **Figma «App Finale»**: le schermate delle sfide sono ancora solo in «Sfide · proposta». UISP e avvocato guardano regolamento, Privacy e Termini dopo l'accensione (deciso il 15 dicembre; domanda 14 nelle note per l'avvocato).
+- **Mai provate dal vivo**, solo con il database finto e con la prova a secco dello script 55. Dopo la pubblicazione conviene una prova in due sul sito (punto 6 della prova in `docs/00-per-luca.md`): crea, approva dal pannello, accetta; check-in, ordine e conferma il giorno della sfida.
 - **QR sul sito**: la fotocamera legge i QR solo dove il browser lo permette (Chrome su Android). Sull'iPhone serve il codice scritto a mano, oppure l'app con Capacitor. Un check-in a mano dall'elenco, senza QR né codice, chiederebbe una funzione nuova nel database: da decidere.
 - Gli avvisi arrivano solo dentro l'app (le notifiche sul telefono non ci sono ancora).
 - Non fatti: «Condividi» con l'immagine per le storie (idea del 15 dicembre), le sfide nel grafico del rating e in «Scarica i miei dati».
+
+**Testi per l'accensione (scritti il 16 dicembre)**:
+- **Regolamento delle sfide** per intero, in italiano e in inglese: 15 sezioni (cos'è una sfida, i due tipi, creare, inviti, approvazione, accettare, chi vede chi, il giorno della sfida, in corsa, ordine d'arrivo, conferma o «Non è giusto», rating, limiti, XP, rispetto). Si apre da «Leggi» (crea e accetta) e da «Leggi il regolamento» (Eventi › Sfide e in fondo alla pagina Regolamento dell'Aiuto). Lo stesso testo è l'**allegato C** dei Termini.
+- **Termini**: nuovo punto 12 «Sfide tra atleti» (i punti dopo scalano di uno) e allegato C. **Privacy**: nuova sezione 2.5 «Sfide tra atleti» (i punti dopo scalano di uno), chi vede chi nelle sfide, a cosa servono i dati, quanto si tengono. Note per l'avvocato aggiornate (domanda 14).
+- **Versione 2026-12-16**: tutti riaccettano Privacy e Termini al prossimo accesso, Giovanni compreso. Nel database non cambia niente (`accept_legal` accetta qualsiasi data).
+
+Scelte prese scrivendo i testi (da confermare):
+- Nel regolamento e nei Termini: **il giorno della sfida PEAQ non è presente** (niente staff, segnaletica, assistenza) e **l'approvazione guarda la descrizione** (posto, orario, percorso, testi), non il posto. Chi partecipa lo fa di sua volontà, in condizioni fisiche adatte, con il Codice della strada; niente scorciatoie, aiuti esterni o comportamenti pericolosi (come nelle gare). **Chi risponde se qualcuno si fa male resta aperto**: nei Termini c'è una nota per l'avvocato, nessuna esclusione di responsabilità.
+- Nella Privacy: chi crea la sfida vede chi ha invitato e come ha risposto; dopo la sfida chi la apre vede l'ordine d'arrivo e il movimento di rating di ognuno; con l'account eliminato la partecipazione alle sfide si cancella, le sfide in programma create da quell'account si annullano e quelle già corse restano per gli altri, senza nome; gli inviti con WhatsApp partono dal telefono di chi li manda; PEAQ può cercare il ritrovo su Google Maps. In più una riga su «Aggiungi al calendario» (con Google Calendar i dati della gara o della sfida passano a Google), che valeva già per le gare.
+- Il **certificato medico** nelle sfide non è nominato: resta la domanda a UISP e all'avvocato.
 
 ## Profilo (11 dicembre)
 

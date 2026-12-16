@@ -7,7 +7,7 @@ Aggiornate al 16 dicembre 2026. Qui c'è solo quello che serve a te. Il resto: r
 1. **Merge**: `git checkout main && git merge origin/Giometto && git push`. `Giometto` contiene tutto `main`, che non è cambiato: nessun conflitto. Niente rebase né force push (Lovable).
 2. **Cloudflare**: `VITE_OAUTH_PROVIDERS=apple,google`, poi pubblicare.
 3. **Dimmi quando il sito è online**: c'è uno script da eseguire subito dopo (il 50), lo faccio io. Poi facciamo insieme la prova in due da 15 minuti, qui sotto.
-4. **Lovable**: allinearlo al database vero. Gli script `docs/sql/` 01–55 (tranne il 50, quello del punto 3) sono stati eseguiti dall'editor SQL di Supabase e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/` (`supabase/config.toml` punta ancora al progetto vecchio).
+4. **Lovable**: allinearlo al database vero. Gli script `docs/sql/` 01–56 (tranne il 50, quello del punto 3) sono stati eseguiti dall'editor SQL di Supabase e registrati in `supabase_migrations.schema_migrations` come `peaq_NN_…`, non in `supabase/` (`supabase/config.toml` punta ancora al progetto vecchio).
 5. **`types.ts`**: rigenerarlo e togliere i cast scritti a mano (`grep -rn "as DbFunction\|as never" src/lib`).
 6. **App per iPhone con Capacitor**: più sotto, cosa è pronto e cosa resta.
 
@@ -19,17 +19,18 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 - Gare con conferma gratuita e iscrizione a pagamento (link esterno), lista d'attesa, lobby con chat, check-in con QR, risultati e rating (regole versione 5, che per le gare sono uguali alla 4).
 - Club: pagina con copertina, descrizione, eventi, numeri e riepiloghi; quarta voce «Club» nella barra in basso.
 - Filtro delle parole vietate, segnalazioni, blocco, sospensione, elimina account.
-- Sfide tra atleti: pagine dell'app e del pannello, **spente** (più sotto, «Cosa non c'è ancora»).
-- Build, `tsc` e 1006 test passano. Il database vero è già aggiornato e il sito di oggi continua a funzionare.
+- Sfide tra atleti, **accese il 16 dicembre** (decisione di Giovanni): pagine dell'app e del pannello, regolamento intero (anche allegato C dei Termini), Privacy e Termini nuovi (versione 2026-12-16, tutti riaccettano). Nel database sono già accese (script 56): **il merge le pubblica**. Scelte da confermare e limiti in `docs/06`.
+- Build, `tsc` e 1008 test passano. Il database vero è già aggiornato e il sito di oggi continua a funzionare.
 
 ## Prova in due, 15 minuti (dopo il merge, su peaqrace.com, con due telefoni)
 
-1. **Accesso**: uno con Apple, l'altro con Google; poi uscire e rientrare con email e password.
+1. **Accesso**: uno con Apple, l'altro con Google; poi uscire e rientrare con email e password. Al primo accesso compare «Termini e Privacy» da riaccettare (versione 2026-12-16).
 2. **Gara di prova** dal pannello: corsa, 3 posti, una partenza, «Su invito», via tra 3 ore; «Pubblica»; Iscritti › «Apri le conferme».
 3. **Conferma** dalla pagina della gara, tutti e due (regolamento, nome e cognome alla prima volta).
 4. **Lobby**: avviso «lobby aperta» entro 15 minuti; scriversi in chat; una segnalazione; un annuncio fissato dal pannello.
 5. **Check-in** dal pannello › Giorno di gara: l'atleta deve leggere «Check-in fatto».
-6. **Pulizia**: annullare le due presenze e «Ritira dall'app».
+6. **Sfida**: uno crea un'amichevole (Eventi › Sfide, almeno 3 giorni dopo) e manda il link all'altro, che vede «In attesa di PEAQ»; il pannello › Sfide la approva con i cinque controlli; l'altro la accetta (regolamento mai già spuntato). Check-in e ordine d'arrivo si possono provare solo il giorno della sfida.
+7. **Pulizia**: annullare le due presenze e «Ritira dall'app»; chi ha creato la sfida la annulla («Annulla la sfida»).
 
 
 ## App per iPhone con Capacitor
@@ -55,9 +56,9 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 - Pagine in `src/routes/_authenticated/`, componenti in `src/components/app/` e `admin/`, servizi in `src/lib/app/` e `admin/`. Testi in `src/lib/app/i18n.tsx` (app e pannello) e `src/lib/i18n.tsx` (landing).
 - **Ogni scrittura passa da una funzione del database** (`security definer`); le tabelle danno ai client solo `select`. Le funzioni non ancora in `types.ts` si chiamano con `as DbFunction` (`src/lib/app/rpc.ts`).
 - **Orari** sempre in ora italiana (`RACE_TZ`); nel database UTC.
-- **Termini e Privacy**: testi in `docs/legale/`, versione in `lib/app/legalVersion.ts` (cambiandola, tutti riaccettano).
+- **Termini e Privacy**: testi in `docs/legale/`, versione in `lib/app/legalVersion.ts` (cambiandola, tutti riaccettano). Oggi `2026-12-16`, con le sfide: dopo la pubblicazione tutti riaccettano.
 - **Barra in basso**: la regola della voce accesa è in `src/lib/app/tabs.ts`. Per spegnere i club: `CLUBS_OPEN` in `lib/app/clubs.ts`.
-- **Sfide**: interruttore `CHALLENGES_OPEN` in `lib/app/challenges.ts` (oggi `false`), più `peaq_challenges_on()` nel database. Pagine in `routes/_authenticated/app.challenges*` e `admin.challenges*`, componenti `Challenge*.tsx` e `admin/Challenges.tsx`. Il lettore del QR del giorno di gara (`Camera` in `admin/RaceDay.tsx`) serve anche al loro check-in.
+- **Sfide**: interruttore `CHALLENGES_OPEN` in `lib/app/challenges.ts` (acceso dal 16 dicembre), più `peaq_challenges_on()` nel database (acceso con lo script 56; per rispegnerle in fretta, senza pubblicare, la riga scritta in testa allo script 56 con `select false`). Pagine in `routes/_authenticated/app.challenges*` e `admin.challenges*`, componenti `Challenge*.tsx` e `admin/Challenges.tsx`. Il lettore del QR del giorno di gara (`Camera` in `admin/RaceDay.tsx`) serve anche al loro check-in.
 - **Punteggio**: calcolo nel database, regole in `game_rules` (versione 5 dal 16 dicembre: per le gare uguale alla 4, più i numeri delle sfide; ogni gara salva la versione usata); per cambiarle si aggiunge una versione. Le stesse soglie sono in `lib/app/rating.ts` e nella simulazione (`bun run simula`): vanno tenute allineate.
 - **Prove**: `src/test/percorsi/` percorre i flussi di atleta e admin con un database finto.
 
@@ -71,7 +72,7 @@ Non mandare messaggi agli iscritti né creare gare dal pannello vecchio prima de
 
 ## Cosa non c'è ancora
 
-- **Sfide tra atleti** (decise il 15 dicembre, regole in `docs/01`): pagine dell'app e del pannello costruite il 16 dicembre, **spente** da due interruttori: `CHALLENGES_OPEN` nel codice e `peaq_challenges_on()` nel database (script **55**, eseguito il 16 dicembre: tre tabelle, le funzioni, il lavoro automatico `peaq-sfide`, regole versione 5 che per le gare sono uguali alla 4). A sfide spente app e pannello sono come prima e non chiedono niente al database sulle sfide (`src/test/percorsi/sfideSpente.test.tsx`): il merge si può fare quando vuoi. Le accende Giovanni quando regolamento, Privacy e Termini sono pronti; come, e le scelte da confermare, in `docs/06`. Mai provate dal vivo: solo con il database finto (`sfide.test.tsx`).
+- **Sfide**: «Condividi» con l'immagine per le storie, le sfide nel grafico del rating e in «Scarica i miei dati», il check-in a mano senza QR né codice (sull'iPhone, dal sito, il QR di solito non si legge: si scrive il codice).
 - Pagamento dentro l'app e avviso automatico di Stripe (oggi «pagato» lo segna un admin).
 - Invio delle notifiche push; chat in tempo reale (la lobby si rilegge ogni 10 secondi); check-in senza rete.
-- **Mai provato dal vivo**, solo con prove a secco e test: accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, club, pubblicazione e correzione dei risultati.
+- **Mai provato dal vivo**, solo con prove a secco e test: accesso con Apple e Google, iscrizione a pagamento, lista d'attesa, club, pubblicazione e correzione dei risultati, sfide (nella prova in due c'è il punto 6).
