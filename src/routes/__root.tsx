@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
   createRootRouteWithContext,
   useRouter,
   HeadContent,
@@ -13,28 +12,72 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
-import { AppLangProvider } from "@/lib/app/i18n";
+import { AppLangProvider, useAppLang } from "@/lib/app/i18n";
+import { dict } from "@/lib/i18n";
+import { AppFrame, ButtonLink, PrimaryButton, sectionTitleCls } from "@/components/app/ui";
+import { LogoSymbol } from "@/components/peaq/logo";
 import { Toaster } from "@/components/ui/sonner";
+import { PageTitle } from "@/lib/app/pageTitle";
+
+/**
+ * 404 and crash pages: in the app's language and look. They can render outside RootComponent, so they bring their own
+ * language provider. The text in the middle; `actions`, if any, at the bottom.
+ */
+function Fallback({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  return (
+    <AppLangProvider>
+      <AppFrame>
+        <main className="flex flex-1 flex-col px-sheet text-center">
+          <div className="flex flex-1 flex-col justify-center py-10">{children}</div>
+          {actions && <div className="pb-safe space-y-2">{actions}</div>}
+        </main>
+      </AppFrame>
+    </AppLangProvider>
+  );
+}
+
+function NotFoundText() {
+  const { t } = useAppLang();
+  return (
+    <>
+      <p className="font-display text-hero">404</p>
+      <h1 className={`${sectionTitleCls} mt-4`}>{t.common.notFound}</h1>
+      <p className="mt-2 text-muted-foreground">{t.common.notFoundSub}</p>
+      {/* The main button of the app, 64 px with the text at 20 (docs/08, voce 96), like «Riprova» of the crash page. */}
+      <ButtonLink to="/" className="mt-8">{t.common.home}</ButtonLink>
+    </>
+  );
+}
 
 function NotFoundComponent() {
+  return <Fallback><NotFoundText /></Fallback>;
+}
+
+/**
+ * Figma «N · Errore – Pagina non caricata» (1485:20633): the league lines with a red «!», title and text in the
+ * middle, «Riprova» at the bottom. The way home stays under it: this page has no tab bar.
+ */
+function CrashText() {
+  const { t } = useAppLang();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
+    <>
+      <div className="relative mx-auto w-20" aria-hidden>
+        <LogoSymbol className="w-20 opacity-50" />
+        <span className="absolute -right-3 -top-1.5 grid size-7 place-items-center rounded-full bg-destructive text-body font-medium leading-none text-white">!</span>
       </div>
-    </div>
+      <h1 className="mt-6 text-section-title font-normal tracking-tight">{t.common.crash}</h1>
+      <p className="mt-2 text-body text-muted-foreground">{t.common.crashSub}</p>
+    </>
+  );
+}
+
+function CrashActions({ onRetry }: { onRetry: () => void }) {
+  const { t } = useAppLang();
+  return (
+    <>
+      <PrimaryButton onClick={onRetry}>{t.common.retry}</PrimaryButton>
+      <a href="/" className="flex h-button items-center justify-center rounded-full text-body font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{t.common.home}</a>
+    </>
   );
 }
 
@@ -45,54 +88,22 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
-  );
+  return <Fallback actions={<CrashActions onRetry={() => { router.invalidate(); reset(); }} />}><CrashText /></Fallback>;
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
+    // Defaults for pages without their own head (admin panel, 404). Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "PEAQ — Coming Soon" },
-      { name: "description", content: "PEAQ — running & cycling competition platform. Coming soon." },
+      { title: "PEAQ Race" },
+      { name: "description", content: dict.it.meta.description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -126,6 +137,9 @@ function RootComponent() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      // Signed out, from here, from another tab or because the session ended: what was read for that athlete must not
+      // stay in memory for whoever logs in next on this device.
+      if (event === "SIGNED_OUT") queryClient.clear();
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });
@@ -136,8 +150,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AppLangProvider>
+        <PageTitle />
         <Outlet />
-        <Toaster position="top-center" />
+        <Toaster />
       </AppLangProvider>
     </QueryClientProvider>
   );

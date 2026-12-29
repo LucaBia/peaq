@@ -1,79 +1,98 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, LogOut, MapPin, Shield } from "lucide-react";
-import { Bib } from "@/components/app/Bib";
-import { LangSwitch, Notice, PrimaryButton } from "@/components/app/ui";
-import { Wordmark } from "@/components/peaq/core";
+import { Bell, Search, Settings, Shield } from "lucide-react";
+import { OfflineBar, ProfileScreen } from "@/components/app/Profile";
+import { StageNoticeScreen } from "@/components/app/StageNotice";
+import { Notice, PrimaryButton, Loading } from "@/components/app/ui";
+import { accountService } from "@/lib/app/account";
 import { athleteService } from "@/lib/app/athlete";
 import { currentUserIsAdmin } from "@/lib/admin/api";
-import { authService } from "@/lib/app/auth";
-import { fmt, useAppLang } from "@/lib/app/i18n";
-import { PROVISIONAL_BASELINE, XP_FOR_NEXT_LEVEL, type League } from "@/lib/app/rating";
+import { SOCIAL_OPEN, socialService } from "@/lib/app/social";
+import { lastRaceMoves } from "@/lib/app/results";
+import { statsService, useMyUpcoming } from "@/lib/app/stats";
+import { appDict, fmt, useAppLang } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/")({
   head: () => ({ meta: [
-    { title: "Il tuo profilo — PEAQ" }, { name: "description", content: "Il tuo pettorale, rating e progressione su PEAQ." },
-    { property: "og:title", content: "Il tuo profilo — PEAQ" }, { property: "og:description", content: "Il tuo pettorale, rating e progressione su PEAQ." },
+    { title: appDict.it.titles.profile }, { name: "description", content: "Il tuo pettorale, rating e progressione su PEAQ." },
+    { property: "og:title", content: appDict.it.titles.profile }, { property: "og:description", content: "Il tuo pettorale, rating e progressione su PEAQ." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: Profile,
 });
 
-function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
-  return <div className="rounded-3xl border p-4"><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>{sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}</div>;
-}
+/** Whether the device says it has a connection; true where that can't be known (first render on the server). */
+const onlineStore = (cb: () => void) => { window.addEventListener("online", cb); window.addEventListener("offline", cb); return () => { window.removeEventListener("online", cb); window.removeEventListener("offline", cb); }; };
+const useOnline = () => useSyncExternalStore(onlineStore, () => navigator.onLine, () => true);
 
 function Profile() {
   const { user } = Route.useRouteContext();
   const { t } = useAppLang();
-  const nav = useNavigate();
   const qc = useQueryClient();
+  const online = useOnline();
   const q = useQuery({ queryKey: ["athlete", user.id], queryFn: () => athleteService.loadAll(user.id) });
-  const city = useQuery({ queryKey: ["city", q.data?.profile?.city_id], queryFn: () => athleteService.city(q.data!.profile!.city_id), enabled: !!q.data?.profile?.city_id });
   const isAdmin = useQuery({ queryKey: ["is-admin", user.id], queryFn: () => currentUserIsAdmin() });
+  // Only the count of unread notifications, for the number on the bell; refreshed every minute and when the app comes back.
+  const inbox = useQuery({ queryKey: ["inbox-unread", user.id], queryFn: () => accountService.notifications(), refetchInterval: 60_000 });
+  const social = useQuery({ queryKey: ["social", "counts", user.id], queryFn: () => socialService.counts(user.id), enabled: SOCIAL_OPEN });
+  // «Prossime gare» (Figma B1): my races still to come, with the status of each, the league I start with and my place on
+  // the waiting list (decided on 9 December: my races, not all the published ones).
+  const next = useMyUpcoming(user.id);
+  // «Nuova Tappa» (docs/sql/23): shown once, in place of the Profile, until «Grande!» marks it read.
+  const stage = useQuery({ queryKey: ["stage-notice", user.id], queryFn: () => accountService.stageNotice(user.id) });
+  const [closing, setClosing] = useState(false);
+  // The line «Club» under the counters. If it can't be read the Profile simply has no such line.
+  // «▲ +24 nell'ultima gara» on the rating card (Figma B1): my last race, also when it did not move the rating
+  // («invariato»), from `my_races` (same request and key as «Le mie gare»). Without it, the rating history of «I miei
+  // numeri» (the last race that moved the rating); without both the line isn't there.
+  const myRaces = useQuery({ queryKey: ["my-races", user.id], queryFn: statsService.myRaces, retry: false });
+  const history = useQuery({ queryKey: ["stats", user.id], queryFn: () => statsService.load(user.id), enabled: myRaces.isSuccess && !myRaces.data });
+  const lastDelta = myRaces.data ? lastRaceMoves(Object.values(myRaces.data))
+    : history.data ? { run: history.data.points.run.at(-1)?.delta, bike: history.data.points.bike.at(-1)?.delta } : undefined;
 
-  async function logout() {
-    await qc.cancelQueries(); qc.clear(); await authService.signOut(); nav({ to: "/auth", replace: true });
-  }
-  if (q.isLoading) return <div className="flex flex-1 items-center justify-center"><Loader2 className="size-8 animate-spin text-muted-foreground" /></div>;
-  if (q.isError || !q.data?.profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
+  // Who arrived from an invite link gets linked to who invited them, once.
+  useEffect(() => { accountService.redeemInvite(); }, []);
+
+  if (q.isLoading) return <Loading page />;
+  // Without anything read there is only the error. With data read before (the app was open, then the connection went)
+  // the Profile stays, with «Sei offline» and the time of the data (Figma B1 · Offline).
+  if (!q.data?.profile) return <div className="space-y-4 p-6"><Notice tone="error">{t.common.networkError}</Notice><PrimaryButton onClick={() => q.refetch()}>{t.common.retry}</PrimaryButton></div>;
 
   const { profile: p, ratings, progression } = q.data;
-  const run = ratings.find((r) => r.discipline === "run"), bike = ratings.find((r) => r.discipline === "bike");
-  const league = ((run ?? bike)?.league as League) ?? PROVISIONAL_BASELINE.league;
-  const xp = progression?.xp ?? 0, level = progression?.level ?? 1, next = XP_FOR_NEXT_LEVEL[level];
-  const ratingCard = (label: string, r: typeof run) => r && (
-    <Stat label={label} value={r.rating} sub={<>{t.leagues[r.league as League]}{r.provisional && <> · {t.app.provisional} · {fmt(t.app.placement, { a: r.placement_races_completed, b: r.placement_races_required })}</>}</>} />
-  );
-
+  const icon = "flex size-tap items-center justify-center rounded-full hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-current";
+  const unread = (inbox.data ?? []).filter((n) => n.unread).length;
+  const offline = !online || q.isError || q.fetchStatus === "paused";
+  const retry = () => { void q.refetch(); next.retry(); void inbox.refetch(); if (SOCIAL_OPEN) void social.refetch(); };
+  if (stage.data) {
+    const notice = stage.data;
+    // If marking it read fails the notice closes all the same, and comes back at the next visit.
+    const done = async () => {
+      setClosing(true);
+      await Promise.all([notice.id, ...(notice.alsoRead ?? [])].map((id) => accountService.markNotificationRead(id).catch(() => {})));
+      qc.setQueryData(["stage-notice", user.id], null);
+      void qc.invalidateQueries({ queryKey: ["inbox-unread", user.id] }); void qc.invalidateQueries({ queryKey: ["inbox", user.id] });
+      setClosing(false);
+    };
+    return <StageNoticeScreen stage={notice.stage} level={progression?.level ?? 1} xp={progression?.xp ?? 0} earned={notice.xp} race={notice.race} busy={closing} onDone={done} />;
+  }
   return (
-    <main className="flex-1 animate-in fade-in duration-300">
-      <header className="pt-safe flex items-center justify-between px-6 pb-2">
-        <Wordmark className="h-5 w-auto" />
-        <div className="flex items-center gap-2"><LangSwitch />{isAdmin.data && <Link to="/admin" aria-label="Admin" className="flex size-11 items-center justify-center rounded-full hover:bg-muted"><Shield className="size-5" /></Link>}<button type="button" onClick={logout} aria-label={t.auth.logout} className="flex size-11 items-center justify-center rounded-full hover:bg-muted"><LogOut className="size-5" /></button></div>
-      </header>
-      <div className="space-y-6 px-6 pb-8 pt-4">
-        <div>
-          <h1 className="text-[2rem] font-bold leading-tight tracking-tight">@{p.username}</h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">{city.data && <><MapPin className="size-4" />{city.data.name} · </>}{t.disc[p.discipline as "run"]}</p>
-        </div>
-        <Bib number={p.bib_number!} username={p.username!} discipline={p.discipline as "run"} league={league} variant={p.bib_variant} />
-        <div className="rounded-3xl border p-5">
-          <div className="flex items-baseline justify-between"><span className="text-lg font-bold">{t.app.level} {level}</span><span className="text-sm tabular-nums text-muted-foreground">{xp}{next ? ` / ${next}` : ""} {t.app.xp}</span></div>
-          <div className="mt-3 h-2 rounded-full bg-muted" role="progressbar" aria-valuenow={xp} aria-valuemax={next ?? xp} aria-label={t.app.xp}>
-            <div className="h-2 rounded-full bg-primary transition-all" style={{ width: next ? `${Math.min(100, (xp / next) * 100)}%` : "100%" }} />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          {ratingCard(t.app.runRating, run)}
-          {ratingCard(t.app.bikeRating, bike)}
-          <Stat label={t.app.events} value={progression?.events_completed ?? 0} />
-        </div>
-        <section className="rounded-3xl bg-muted p-5">
-          <h2 className="text-sm font-semibold">{t.app.upcoming}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t.app.noUpcoming}</p>
-        </section>
-      </div>
-    </main>
+    <>
+    <ProfileScreen bib={p.bib_number} username={p.username ?? ""} ratings={ratings} level={progression?.level ?? 1} xp={progression?.xp ?? 0}
+      racesDone={progression?.events_completed ?? 0} followers={social.data?.followers ?? 0} following={social.data?.following ?? 0} socialLinks={SOCIAL_OPEN}
+      upcoming={next.upcoming} mine={next.mine} onUpcomingRetry={next.failed ? next.retry : undefined}
+      lastDelta={lastDelta}
+      actions={<>
+        {isAdmin.data && <Link to="/admin" aria-label={t.set.admin} className={icon}><Shield className="size-5" /></Link>}
+        {SOCIAL_OPEN && <Link to="/app/athletes" search={{ tab: "following" }} aria-label={t.soc.search} className={icon}><Search className="size-6" /></Link>}
+        <Link to="/app/inbox" aria-label={unread ? `${t.inbox.title}, ${fmt(unread === 1 ? t.inbox.unread1 : t.inbox.unreadN, { n: unread })}` : t.inbox.title} className={`${icon} relative`}>
+          <Bell className="size-6" />
+          {/* Black with a light ring: readable on every league colour of the header (red on Cresta would disappear). */}
+          {unread > 0 && <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-note font-semibold leading-none text-white tabular-nums ring-2 ring-white/70" aria-hidden>{unread > 99 ? "99+" : unread}</span>}
+        </Link>
+        <Link to="/app/settings" aria-label={t.set.title} className={icon}><Settings className="size-6" /></Link>
+      </>} />
+    {offline && <OfflineBar at={q.dataUpdatedAt} busy={q.isFetching && online} onRetry={retry} />}
+    </>
   );
 }

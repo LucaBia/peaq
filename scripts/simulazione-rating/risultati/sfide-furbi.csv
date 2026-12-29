@@ -1,0 +1,20 @@
+caso;valore_1;valore_2;valore_3;valore_4;valore_5;valore_6
+Corrono davvero (per confronto);435,533;435,25;438,333;-0,729;0,29;Passo
+D'accordo, nessuna gara PEAQ nell'anno;435,533;545,067;591,85;-39,3;0,067;Cresta
+D'accordo, e corrono anche 8 gare PEAQ l'anno;435,533;530,683;550,9;6,742;0,112;Cresta
+D'accordo, con K 20;435,533;519,267;562,617;-31,887;0,09;Cresta
+D'accordo, con 1 sfida con rating al mese;435,533;504,833;545,15;-27,433;0,105;Cresta
+D'accordo, senza pavimento nelle sfide;435,533;545,067;591,85;-39,317;0,067;Cresta
+Idea «±50 tra una gara PEAQ e l'altra», nessuna gara PEAQ;435,533;485,533;485,533;-37,092;0,195;Passo
+Idea «±50 tra una gara PEAQ e l'altra», e 8 gare PEAQ l'anno;435,533;522,833;544,033;5,55;0,117;Cresta
+Idea «±100 tra una gara PEAQ e l'altra», nessuna gara PEAQ;435,533;535,517;535,533;-43,292;0,113;Cresta
+Idea «±100 tra una gara PEAQ e l'altra», e 8 gare PEAQ l'anno;435,533;529,7;549,433;6,463;0,114;Cresta
+Idea «±50 in tutto», nessuna gara PEAQ;435,533;485,533;485,533;-37,092;0,195;Passo
+Idea «±50 in tutto», e 8 gare PEAQ l'anno;435,533;472,733;464,7;18,729;0,234;Passo
+Idea «±100 in tutto», nessuna gara PEAQ;435,533;535,517;535,533;-43,292;0,113;Cresta
+Idea «±100 in tutto», e 8 gare PEAQ l'anno;435,533;502,983;471,233;1,279;0,224;Cresta
+Senza sfide;338,6;0;2;0,808;0;4,063
+Un'amichevole finta a settimana;2738,6;2400;8;1,808;0;7,469
+… con 25 XP a sfida;1538,6;1200;6;1;0;6,219
+… con XP solo per 2 sfide al mese;1538,6;1200;6;1;0;6,219
+… con l'idea «XP solo con almeno 3 arrivati»;338,6;0;2;0,808;0;4,063

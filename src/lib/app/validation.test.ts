@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isAdult, bibRangeStatus, isValidUsername, isStrongPassword, isPlausibleRun, isPlausibleWkg } from "./validation";
+import { isAdult, bibRangeStatus, isValidUsername, isStrongPassword, isPlausibleRun, isPlausibleWkg, safeNext } from "./validation";
 
 describe("athlete rules", () => {
   it("requires athletes to be 18 or older", () => {
@@ -7,12 +7,12 @@ describe("athlete rules", () => {
     expect(isAdult("2008-11-13", today)).toBe(true);
     expect(isAdult("2008-11-14", today)).toBe(false);
   });
-  it("reserves bib numbers 1-100 and allows 101-9999", () => {
+  it("reserves bib numbers 1-100 and lets athletes choose 101-999", () => {
     expect(bibRangeStatus(100)).toBe("reserved");
     expect(bibRangeStatus(1)).toBe("reserved");
     expect(bibRangeStatus(101)).toBeNull();
-    expect(bibRangeStatus(9999)).toBeNull();
-    expect(bibRangeStatus(10000)).toBe("invalid");
+    expect(bibRangeStatus(999)).toBeNull();
+    expect(bibRangeStatus(1000)).toBe("invalid");
     expect(bibRangeStatus(0)).toBe("invalid");
   });
   it("validates usernames", () => {
@@ -29,5 +29,14 @@ describe("athlete rules", () => {
     expect(isPlausibleRun(5, 10 * 60)).toBe(false);
     expect(isPlausibleWkg(3.2)).toBe(true);
     expect(isPlausibleWkg(9)).toBe(false);
+  });
+  it("opens only the app's own pages after login", () => {
+    expect(safeNext("/app/events/abc?tab=1")).toBe("/app/events/abc?tab=1");
+    expect(safeNext("/admin")).toBe("/admin");
+    expect(safeNext("/application")).toBeNull();
+    expect(safeNext("//evil.example/app")).toBeNull();
+    expect(safeNext("/app\\..\\x")).toBeNull();
+    expect(safeNext("https://evil.example/app")).toBeNull();
+    expect(safeNext(42)).toBeNull();
   });
 });

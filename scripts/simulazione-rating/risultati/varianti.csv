@@ -1,0 +1,70 @@
+citta;variante;ordine_giusto_fine;distanza_dopo_3_dichiarato_male;distanza_dopo_3_dichiarato_giusto;distanza_dopo_5_dichiarato_piu_veloce;variazione_rating_medio;quota_gare_senza_rating;quota_valle;quota_vetta_peaq;atleti_in_peaq_per_citta;rating_massimo;su_e_giu_ogni_100;distacco_minuti_fine
+100 atleti;Regole di oggi;0,949;30,9;26,2;31,5;19,5;0,016;0,102;0,029;0;693;1,4;14,9
+100 atleti;Regole versione 3 (prima dell'8 dicembre);0,941;30,5;28,9;28,7;20,2;0,316;0,116;0,022;0;659;5,3;10,57
+100 atleti;K 40 (80 nelle prime 3);0,935;37,5;23,6;42,7;17,9;0,017;0,108;0,017;0;670;0,2;16,15
+100 atleti;K 90 (180 nelle prime 3);0,954;32,1;31,1;28,7;24,1;0,02;0,101;0,05;0,03;729;4,1;14,3
+100 atleti;Niente K doppio all'inizio (60 sempre);0,926;43,6;23,5;44,5;17,3;0,016;0,11;0,014;0;669;0,6;16,29
+100 atleti;K 180 nelle prime 3;0,955;32,2;31;28,9;23,6;0,021;0,102;0,046;0;721;2,8;14,39
+100 atleti;K 120 nelle prime 5;0,948;31,2;25,8;30,4;19,9;0,017;0,105;0,033;0;703;2;15,04
+100 atleti;Niente +5 di benvenuto;0,95;31,4;24,7;28,5;2,5;0,016;0,113;0,017;0;672;1;15,5
+100 atleti;+5 nelle prime 10 gare (come la versione 3);0,946;31;26;30;25,1;0,015;0,1;0,032;0;702;1,1;14,77
+100 atleti;Pavimento a −200;0,95;30,5;26;31,5;18,1;0,018;0,117;0,029;0;693;1,4;14,79
+100 atleti;Risultato atteso su scala 400;0,944;35,6;30,1;37;21,7;0,02;0,11;0,049;0,17;750;3,7;15,1
+100 atleti;Partenza fino a 700 (10 km in 28');0,949;31,1;26;32,2;19,5;0,017;0,102;0,034;0;715;1,4;14,97
+100 atleti;Partenza da 50 a 700;0,949;33,1;27,4;32,6;19,6;0,016;0,109;0,034;0;716;1,3;14,98
+100 atleti;Minimo 4 classificati;0,949;31;26,4;31,4;19,6;0,001;0,1;0,031;0;698;1,5;14,84
+100 atleti;Minimo 3 classificati;0,949;31;26,2;31,2;19,6;0;0,1;0,031;0;698;1,5;14,84
+100 atleti;Soglie più basse in alto (Vetta da 600, PEAQ da 700);0,949;30,9;26,1;31,5;19,5;0,016;0,102;0,07;0,53;693;1,5;14,95
+100 atleti;Margine di retrocessione 25 (come la versione 3);0,951;31;25,7;31,4;19,5;0,018;0,132;0,029;0;692;4,5;14,88
+100 atleti;Nessuna gara protetta;0,949;30,8;26,2;31,4;19,5;0,016;0,102;0,029;0;693;1,5;14,89
+100 atleti;Partenze piccole non unite (come la versione 3);0,937;29,7;29,5;28,7;17,9;0,3;0,059;0,023;0;658;1,6;11,65
+100 atleti;Partenze piccole unite (sotto 8 iscritti);0,95;32,2;24,1;35;18,8;0;0,107;0,023;0;677;0,6;19,23
+100 atleti;Partenze unite + partenza fino a 700;0,95;32,4;24,2;35,7;18,8;0;0,107;0,027;0;703;0,6;19,23
+100 atleti;(ipotesi) giornata meno variabile: ±2,5%;0,953;29,3;24,4;31,1;19,8;0,018;0,105;0,031;0;695;1,5;14,99
+100 atleti;(ipotesi) giornata più variabile: ±6%;0,944;34,4;27,8;34,4;19,1;0,018;0,102;0,026;0;687;1,2;15,19
+300 atleti;Regole di oggi;0,958;29;25,9;28,1;21;0,004;0,078;0,034;0,08;743;2,2;11,52
+300 atleti;Regole versione 3 (prima dell'8 dicembre);0,958;29,7;25,7;28;26;0,038;0,099;0,042;0;713;7,7;10
+300 atleti;K 40 (80 nelle prime 3);0,945;34,8;23,7;36,9;18,7;0,004;0,086;0,023;0;712;0,6;11,93
+300 atleti;K 90 (180 nelle prime 3);0,96;31,4;32;27,2;26,3;0,006;0,079;0,053;0,67;793;6,7;11,26
+300 atleti;Niente K doppio all'inizio (60 sempre);0,935;41,4;23,2;39,2;17,7;0,004;0,089;0,02;0;714;1,3;12,24
+300 atleti;K 180 nelle prime 3;0,961;31,6;32;26,6;26;0,006;0,078;0,05;0,17;777;4,9;11,04
+300 atleti;K 120 nelle prime 5;0,956;29,3;26,4;29,1;21,1;0,005;0,078;0,036;0,08;755;3,5;11,59
+300 atleti;Niente +5 di benvenuto;0,958;29,5;25,2;26,4;4,2;0,005;0,087;0,023;0;722;2,4;11,76
+300 atleti;+5 nelle prime 10 gare (come la versione 3);0,956;29,2;25,6;27,6;26,5;0,004;0,075;0,036;0,08;755;1,8;11,64
+300 atleti;Pavimento a −200;0,959;28,9;25,9;27,3;18,8;0,004;0,091;0,034;0,08;743;2,6;10,59
+300 atleti;Risultato atteso su scala 400;0,952;31,8;30,8;34,4;23,6;0,006;0,081;0,046;0,75;805;6;11,74
+300 atleti;Partenza fino a 700 (10 km in 28');0,958;29,4;25,9;28,8;21;0,004;0,078;0,038;0,17;767;2,2;11,46
+300 atleti;Partenza da 50 a 700;0,958;30,9;26,7;29,2;21,1;0,004;0,089;0,038;0,17;767;2;11,35
+300 atleti;Minimo 4 classificati;0,958;29;26,1;27,9;21,1;0,001;0,077;0,034;0,08;744;2,2;11,48
+300 atleti;Minimo 3 classificati;0,958;29;26;27,9;21,1;0;0,077;0,034;0,08;744;2,2;11,48
+300 atleti;Soglie più basse in alto (Vetta da 600, PEAQ da 700);0,957;29,1;26,6;27,8;21;0,005;0,078;0,071;3,33;749;2,4;11,23
+300 atleti;Margine di retrocessione 25 (come la versione 3);0,96;29;25,2;28,9;20,7;0,002;0,107;0,033;0,08;746;7,7;10,41
+300 atleti;Nessuna gara protetta;0,958;29;25,7;27,8;20,9;0,004;0,079;0,034;0,08;743;2,5;11,52
+300 atleti;Partenze piccole non unite (come la versione 3);0,958;29,3;26,4;27,4;20,9;0,049;0,071;0,039;0;708;2,5;10,37
+300 atleti;Partenze piccole unite (sotto 8 iscritti);0,957;29,1;25,5;27,8;20,7;0;0,092;0,033;0,08;740;1,9;12,59
+300 atleti;Partenze unite + partenza fino a 700;0,957;29,4;25,3;28,4;20,7;0;0,092;0,037;0,08;763;1,9;12,55
+300 atleti;(ipotesi) giornata meno variabile: ±2,5%;0,961;26;23,8;27;21,4;0,005;0,077;0,036;0,08;748;3,1;11,38
+300 atleti;(ipotesi) giornata più variabile: ±6%;0,952;32,9;28,3;32,4;20,4;0,004;0,079;0,032;0,08;737;1,8;11,71
+1.000 atleti;Regole di oggi;0,96;28,6;25;29,2;20,9;0,003;0,075;0,032;0,17;781;2,7;11,14
+1.000 atleti;Regole versione 3 (prima dell'8 dicembre);0,96;29,1;24,6;28,1;26,4;0,017;0,105;0,037;0,17;771;7,8;10,17
+1.000 atleti;K 40 (80 nelle prime 3);0,947;35,1;22,7;37,3;18,7;0,002;0,082;0,022;0;740;0,5;11,78
+1.000 atleti;K 90 (180 nelle prime 3);0,964;30,4;30,8;26,9;26,3;0,002;0,073;0,05;2,83;848;7,1;10,87
+1.000 atleti;Niente K doppio all'inizio (60 sempre);0,937;41,9;22,7;40,3;17,5;0,002;0,088;0,021;0,17;756;1,1;11,97
+1.000 atleti;K 180 nelle prime 3;0,964;30,4;30,8;26,8;26,1;0,003;0,071;0,047;1,83;821;5;10,79
+1.000 atleti;K 120 nelle prime 5;0,959;28,7;25,1;30,9;20,9;0,003;0,076;0,036;0,67;803;3,7;11,14
+1.000 atleti;Niente +5 di benvenuto;0,961;28,9;24,2;26,4;4;0,002;0,089;0,023;0,17;756;2,6;11,4
+1.000 atleti;+5 nelle prime 10 gare (come la versione 3);0,958;28,9;24,8;28,2;26,5;0,003;0,07;0,035;0,5;799;1,9;10,95
+1.000 atleti;Pavimento a −200;0,961;28,4;25;27,4;18,8;0,002;0,097;0,032;0,17;781;3,3;10,48
+1.000 atleti;Risultato atteso su scala 400;0,954;32,3;29,5;34;23,3;0,002;0,079;0,044;2,33;871;6,3;11,3
+1.000 atleti;Partenza fino a 700 (10 km in 28');0,96;28,9;25;29,8;20,9;0,002;0,075;0,036;1,17;818;2,6;10,95
+1.000 atleti;Partenza da 50 a 700;0,96;30,1;25,5;30,1;21,3;0,002;0,092;0,036;1,17;818;2,4;10,95
+1.000 atleti;Minimo 4 classificati;0,96;28,6;24,9;29,3;20,9;0;0,075;0,032;0,33;785;2,8;11,15
+1.000 atleti;Minimo 3 classificati;0,96;28,5;25;29,3;20,9;0;0,075;0,032;0,33;785;2,8;11,14
+1.000 atleti;Soglie più basse in alto (Vetta da 600, PEAQ da 700);0,96;28,6;25,9;28,1;21;0,004;0,075;0,074;10;794;3;10,66
+1.000 atleti;Margine di retrocessione 25 (come la versione 3);0,962;28,8;24,3;29,4;20,7;0,001;0,116;0,032;0,33;786;8,3;10,49
+1.000 atleti;Nessuna gara protetta;0,96;28,6;24,9;29,1;20,9;0,003;0,075;0,032;0,17;781;2,9;11,07
+1.000 atleti;Partenze piccole non unite (come la versione 3);0,96;28,8;25,4;28,6;21;0,022;0,073;0,035;0;762;2,8;10,8
+1.000 atleti;Partenze piccole unite (sotto 8 iscritti);0,959;28,6;24,8;29,3;20,6;0;0,081;0,032;0,17;772;2,5;11,78
+1.000 atleti;Partenze unite + partenza fino a 700;0,959;29;24,8;30,4;20,6;0;0,081;0,035;0,67;798;2,4;11,73
+1.000 atleti;(ipotesi) giornata meno variabile: ±2,5%;0,962;26,8;23,2;28;21,3;0,002;0,073;0,034;0,33;797;3,3;10,94
+1.000 atleti;(ipotesi) giornata più variabile: ±6%;0,954;32,6;28;32,4;20,3;0,003;0,074;0,029;0,17;773;1,6;11,31

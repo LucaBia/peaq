@@ -1,6 +1,88 @@
+/*
+ * PEAQ design rules: the one place for sizes, radii, heights, gutters, colours and shadows of the athlete app and the
+ * site. Use these names in the classes; do not write a measure by hand (text-[…], rounded-[…], #hex, shadow-[…]).
+ * The admin panel keeps Tailwind's own scale for text (xs, sm, base, lg, 3xl) and two radii (xl for fields and rows,
+ * 2xl for cards and tables), and takes colours and big numbers from here. src/components/ui keeps Tailwind's scale.
+ * `cn` knows these names (src/lib/utils.ts).
+ *
+ * TEXT (Kanit; weight is a suggestion, add font-* in the class)       size / line     weight
+ *   text-giant          bib number, day on a poster, Stage            80 px / 1       900 italic (font-display)
+ *   text-hero           the rating, the one number of a card          60 px / 1       300
+ *   text-figure         big number or short title of a card           36 px / 1.1     500
+ *   text-page-title     title of a page, number of a stat cell        28 px / 1.2     400
+ *   text-section-title  title of a section, of a sheet                22 px / 1.3     500
+ *   text-lead           main button, name in evidence                 20 px / 1.4     500
+ *   text-card-title     title of a card, of a list row                18 px / 1.55    400–500
+ *   text-body           running text, fields                          16 px / 1.5     300
+ *   text-body-sm        second line of a row, switches, chips         14 px / 1.43    300–400
+ *   text-note           note under a card, small tag                  12 px / 1.33    300–400
+ *   text-label          upper-case label, state (with `labelCls`)     11 px / 1.45    500, uppercase, tracking-label
+ *   Never under text-label (11 pt). Sizes tied to a container (clamp(), cqw) stay written where they are used.
+ *
+ * RADII     rounded-mark 6 px (check box, swatch under 40 px) · rounded-box 16 px (small box, bubble, highlighted row)
+ *           rounded-card 24 px (card) · rounded-sheet 28 px (sheet, big card, big field) · rounded-full (pills, buttons)
+ *
+ * HEIGHTS   tap 44 px (smallest control: icon button, chip, link)  · button 48 px (secondary button)
+ *           row 56 px (list row, field, buttons of the site)       · cta 64 px (main button of the app)
+ *           As min-h-tap, h-button, size-tap, min-w-tap… Nothing that can be touched is under `tap`.
+ *
+ * GUTTERS   px-page 16 px (pages of the app) · px-sheet 24 px (sheets, sign-up and sign-in forms, bottom bar)
+ *
+ * COLOURS   besides the theme (primary, muted, border, success, destructive, league-*):
+ *           disabled                         grey fill of a button that is off
+ *           muted-strong                     dark grey text: on a button off, second line on a tinted ground (7.6:1)
+ *           ink                              dark blue of titles on light coloured grounds
+ *           primary-soft                     light blue ground of a hint, of a link card
+ *           success-ink                      dark green text on a light green ground
+ *           gold / gold-soft / gold-ink      first place: fill, light ground, text on gold
+ *           silver / bronze                  second and third step of a podium
+ *           warning-ink / caution-ink        dark orange and dark yellow text on the light orange and yellow grounds
+ *           night                            almost black ground of a dark panel
+ *           primary-light                    blue of a link on a black ground
+ *           (dark tone of a league for text on white: LEAGUE_TEXT in src/lib/app/rating.ts)
+ *
+ * SHADOWS   shadow-raised (a control or a tag lifted from the page) · shadow-floating (a card over a picture, a bar
+ *           over the page) · shadow-bar (the bars fixed at the bottom: it goes up)
+ *
+ * PHOTOS    aspect-photo 16:10 (photo of a race: big poster, head of the race page) · aspect-photo-strip 3:1 (photo of
+ *           a small or wide poster) · h-poster-band 64 px (blue band with the mountain lines of a poster with no photo)
+ *           No text over a photo: the words go under it, on the white of the card.
+ *
+ * TINT      tint-card: a white card with a veil of the colour that has a meaning there (league of the athlete, colour
+ *           of the club, state). Give the colour in --tint (style or tint-success / tint-danger / tint-info /
+ *           tint-warning): ground = 7% of it on white, border = 30%. Inside it the grey second line becomes
+ *           muted-strong and the green text success-ink, so both stay over 4.5:1 on every veil.
+ *           tint-band: the 8 px band of full colour on top of a tint-card (the card is relative and hides what
+ *           overflows: `tintBandCls`). Cards with no colour of their own stay white.
+ *
+ * MOTION    (all inside «no-preference»: with «Riduci movimento» nothing below exists and everything stays still)
+ *           enter            a card comes in: fade and 14 px up, 320 ms (--motion-enter), ease-out
+ *           stagger          on the box of the cards of a page: its children `enter` one after the other,
+ *                            60 ms apart (--motion-stagger), the seventh and the following together (360 ms at most)
+ *           press            a button that is pressed shrinks to 97% (--scale-press) in 120 ms (--motion-press)
+ *           press-card       a whole card or poster that is pressed shrinks less, to 98% (--scale-press-card)
+ *           bar-fill         the fill of a bar grows from the left with a small bounce, 900 ms (--motion-bar) after 150 ms
+ *           pop              a tag that changes: from 80% to 100% with a small bounce, 400 ms (--motion-pop)
+ *           confetti-piece   one piece of the confetti of a promotion: falls 240 px turning and fades
+ *           count-up (in ui.tsx, <CountUp>): an important number climbs to its value in 900 ms (COUNT_MS)
+ */
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* Fonts served by the app itself (no request to Google before consent, decided on 2 Dec 2026). */
+@import "@fontsource/anton/400.css";
+@import "@fontsource/archivo/400.css";
+@import "@fontsource/archivo/500.css";
+@import "@fontsource/archivo/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/700.css";
+@import "@fontsource/kanit/300.css";
+@import "@fontsource/kanit/400.css";
+@import "@fontsource/kanit/500.css";
+@import "@fontsource/kanit/600.css";
+@import "@fontsource/kanit/700.css";
+@import "@fontsource/kanit/800-italic.css";
+@import "@fontsource/kanit/900-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -29,6 +111,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-control: var(--control);
   --color-ring: var(--ring);
   --color-graphite: var(--graphite);
   --color-steel: var(--steel);
@@ -41,6 +124,79 @@
   --color-league-cresta: var(--league-cresta);
   --color-league-vetta: var(--league-vetta);
   --color-league-peaq: var(--league-peaq);
+}
+
+/* The rules of the table at the top of this file. */
+@theme {
+  --text-giant: 5rem;
+  --text-giant--line-height: 1;
+  --text-hero: 3.75rem;
+  --text-hero--line-height: 1;
+  --text-figure: 2.25rem;
+  --text-figure--line-height: 1.1;
+  --text-page-title: 1.75rem;
+  --text-page-title--line-height: 1.2;
+  --text-section-title: 1.375rem;
+  --text-section-title--line-height: 1.3;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: calc(1.75 / 1.25);
+  --text-card-title: 1.125rem;
+  --text-card-title--line-height: calc(1.75 / 1.125);
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: calc(1.25 / 0.875);
+  --text-note: 0.75rem;
+  --text-note--line-height: calc(1 / 0.75);
+  --text-label: 0.6875rem;
+  --text-label--line-height: calc(1 / 0.6875);
+  --tracking-label: 0.08em;
+
+  --radius-mark: 0.375rem;
+  --radius-box: 1rem;
+  --radius-card: 1.5rem;
+  --radius-sheet: 1.75rem;
+
+  --spacing-tap: 2.75rem;
+  --spacing-button: 3rem;
+  --spacing-row: 3.5rem;
+  --spacing-cta: 4rem;
+  --spacing-page: 1rem;
+  --spacing-sheet: 1.5rem;
+
+  --color-disabled: #eef0f4;
+  --color-muted-strong: #4a4f5c;
+  --color-ink: #0a1f7a;
+  --color-primary-soft: #eef2ff;
+  --color-success-ink: #166534;
+  --color-gold: #f5b800;
+  --color-gold-soft: #fff6d6;
+  --color-gold-ink: #1f1700;
+  --color-silver: #d5d9e0;
+  --color-bronze: #dfa06b;
+  --color-warning-ink: #8a4100;
+  --color-caution-ink: #6b5500;
+  --color-night: #0b0b0f;
+  --color-primary-light: #8cb2ff;
+
+  --shadow-raised: 0 3px 8px rgb(0 0 0 / 0.14);
+  --shadow-floating: 0 8px 24px rgb(0 0 0 / 0.22);
+  --shadow-bar: 0 -2px 12px rgb(0 0 0 / 0.12);
+
+  --aspect-photo: 16 / 10;
+  --aspect-photo-strip: 3 / 1;
+  --spacing-poster-band: 4rem;
+
+  --motion-enter: 320ms;
+  --motion-stagger: 60ms;
+  --motion-press: 120ms;
+  --motion-bar: 900ms;
+  --motion-bar-delay: 150ms;
+  --motion-pop: 400ms;
+  --scale-press: 0.97;
+  --scale-press-card: 0.98;
+  --tint-ground: 7%;
+  --tint-border: 30%;
 }
 
 :root {
@@ -64,10 +220,12 @@
   --border: oklch(0.96 0.006 110 / 12%);
   --input: oklch(0.96 0.006 110 / 18%);
   --ring: oklch(0.93 0.22 125);
+  /* Grey of the controls when off (switch, empty check box): 3.2:1 on white and against the white knob, the minimum for
+     controls (WCAG 1.4.11). Figma's #E0E0E0 (switch) and #B0B0B8 (check box) are lighter: 1.3:1 and 2.2:1. */
+  --control: #8a8f9c;
   --graphite: oklch(0.21 0.005 160);
   --steel: oklch(0.45 0.01 220);
   --lime: oklch(0.93 0.22 125);
-  --gradient-metal: linear-gradient(135deg, oklch(0.28 0.006 200), oklch(0.18 0.004 160) 45%, oklch(0.3 0.008 220));
   --gradient-fade: linear-gradient(180deg, transparent, var(--background));
   --success: oklch(0.62 0.17 150);
   --warning: oklch(0.72 0.16 65);
@@ -78,7 +236,6 @@
   --league-vetta: oklch(0.75 0.12 230);
   --league-peaq: oklch(0.5 0.2 265);
   --gradient-peaq: linear-gradient(120deg, oklch(0.45 0.2 265), oklch(0.6 0.22 27));
-  --shadow-lime: 0 0 60px -10px color-mix(in oklab, var(--lime) 55%, transparent);
 }
 
 /* Athlete app: white, restrained, iOS-like surface. Applied on the app shell and on portalled sheets. */
@@ -104,11 +261,49 @@
   color: var(--foreground);
 }
 
-.theme-app *, .theme-app { border-color: var(--border); }
+/* In the base layer, so that border-* utilities (focus, error, outline buttons) can override it. */
+@layer base { .theme-app *, .theme-app { border-color: var(--border); } }
+
+/* Athlete app with the Figma look ("App Finale"): Kanit, PEAQ blue and the league colours of the design.
+   AppFrame and the sheets add this class next to .theme-app; the admin panel keeps .theme-app alone.
+   To go back to the previous look, delete this block. */
+.theme-athlete {
+  --foreground: #000000;
+  --card-foreground: #000000;
+  --popover-foreground: #000000;
+  --primary: #0c3ef2;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f2f5;
+  --secondary-foreground: #000000;
+  --muted: #f4f5f7; /* a touch lighter than Figma's #f1f2f5: the grey text on it reaches 4.5:1 */
+  --muted-foreground: #6b7080;
+  --border: #d9d9d9;
+  --input: #c5c9d6;
+  --ring: #0c3ef2;
+  --destructive: #b42318;
+  --success: #15803d;
+  --league-valle: #82d25a;
+  --league-collina: #f5c800;
+  --league-passo: #f58214;
+  --league-cresta: #e1232d;
+  --league-vetta: #3cb4f0;
+  --league-peaq: #0c3ef2;
+  --gradient-peaq: #0c3ef2;
+  /* Kanit as in Figma: Light for running text, Regular for labels, Medium for titles and buttons. */
+  --font-weight-medium: 400;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  font-family: "Kanit", system-ui, sans-serif;
+  font-weight: 300;
+}
+/* Giant numbers and poster titles: Kanit Black Italic instead of Anton. */
+.theme-athlete .font-display { font-family: "Kanit", "Anton", sans-serif; font-style: italic; font-weight: 900; }
 
 @layer base {
   * { border-color: var(--color-border); }
-  html { scroll-behavior: smooth; }
+  /* The padding keeps what gets the focus (Tab) or is reached from a link out from under the fixed bars: the header
+     of the landing and the top bar of the app above, the tab bar, the bottom buttons and the landing's bar below. */
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; scroll-padding-bottom: 6rem; }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -117,56 +312,64 @@
     overflow-x: hidden;
   }
   ::selection { background: var(--lime); color: var(--primary-foreground); }
+  /* On the white pages the lime with white text could not be read (about 1.1:1): PEAQ blue with white text, 7:1. */
+  .theme-app::selection, .theme-app ::selection { background: #0c3ef2; color: #ffffff; }
 }
 
-@utility display {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  line-height: 0.86;
-  letter-spacing: -0.01em;
-}
 @utility eyebrow {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
-@utility text-outline {
-  color: transparent;
-  -webkit-text-stroke: 1px color-mix(in oklab, var(--foreground) 55%, transparent);
-}
-@utility surface-metal { background: var(--gradient-metal); }
-@utility glow-lime { box-shadow: var(--shadow-lime); }
-@utility grain {
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -50%;
-    pointer-events: none;
-    opacity: 0.09;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    animation: grain 1.2s steps(6) infinite;
-  }
-}
-@utility grid-lines {
-  background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--foreground) 6%, transparent) 1px, transparent 1px);
-  background-size: calc(100% / 12) 100%;
-}
 
-@keyframes grain {
-  0% { transform: translate(0, 0); }
-  33% { transform: translate(-3%, 2%); }
-  66% { transform: translate(2%, -3%); }
-  100% { transform: translate(0, 0); }
-}
 @keyframes marquee { to { transform: translateX(-50%); } }
-@keyframes scrollcue { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
-@keyframes blink { 50% { opacity: 0.2; } }
 
 @utility animate-marquee { animation: marquee 28s linear infinite; }
-@utility animate-scrollcue { animation: scrollcue 2s cubic-bezier(.7,0,.3,1) infinite; }
-@utility animate-blink { animation: blink 1.4s steps(2) infinite; }
+
+/* A white card with a veil of the colour given in --tint (table at the top: TINT). */
+@utility tint-card {
+  background-color: color-mix(in srgb, var(--tint, transparent) var(--tint-ground), white);
+  border-color: color-mix(in srgb, var(--tint, var(--border)) var(--tint-border), white);
+  --muted-foreground: var(--color-muted-strong);
+  --success: var(--color-success-ink);
+}
+@utility tint-band {
+  &::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 0.5rem; background-color: var(--tint); }
+}
+@utility tint-success { --tint: #15803d; }
+@utility tint-danger { --tint: #b42318; }
+@utility tint-info { --tint: #0c3ef2; }
+@utility tint-warning { --tint: #f58214; }
+
+/* Motion of the athlete app (table at the top: MOTION). Only for who has not asked for less motion: otherwise these
+   rules do not exist, nothing waits for a delay and every card, bar and button is at once as it will stay. The
+   animations fill backwards only: at the end the element is exactly as without them (no new stacking context).
+   The keyframes are called peaq-*: tw-animate-css has its own `enter` and `exit`. */
+@keyframes peaq-enter { 0% { opacity: 0; transform: translateY(14px) scale(0.97); } 70% { opacity: 1; transform: translateY(-2px) scale(1.01); } 100% { opacity: 1; transform: none; } }
+@keyframes peaq-bar-fill { 0% { transform: scaleX(0); } 65% { transform: scaleX(1.08); } 82% { transform: scaleX(0.97); } 100% { transform: scaleX(1); } }
+@keyframes peaq-pop { 0% { transform: scale(0.8); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes peaq-confetti { from { opacity: 1; transform: translate(0, -12px) rotate(0deg); } to { opacity: 0; transform: translate(var(--dx, 0), 240px) rotate(560deg); } }
+/* In the components layer: a utility on the same element (animate-spin, a transform) still wins. */
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .enter { animation: peaq-enter var(--motion-enter) ease-out backwards; }
+    .stagger > * { animation: peaq-enter var(--motion-enter) ease-out backwards; }
+    .stagger > :nth-child(2) { animation-delay: calc(var(--motion-stagger) * 1); }
+    .stagger > :nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+    .stagger > :nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+    .stagger > :nth-child(5) { animation-delay: calc(var(--motion-stagger) * 4); }
+    .stagger > :nth-child(6) { animation-delay: calc(var(--motion-stagger) * 5); }
+    .stagger > :nth-child(n + 7) { animation-delay: calc(var(--motion-stagger) * 6); }
+    .press { transition: transform var(--motion-press) ease-out, background-color 150ms, border-color 150ms, color 150ms; }
+    .press:active:not(:disabled) { transform: scale(var(--scale-press)); }
+    .press-card { transition: transform var(--motion-press) ease-out, background-color 150ms, border-color 150ms, color 150ms; }
+    .press-card:active { transform: scale(var(--scale-press-card)); }
+    .bar-fill { transform-origin: left; animation: peaq-bar-fill var(--motion-bar) ease-out var(--motion-bar-delay) backwards; }
+    .pop { animation: peaq-pop var(--motion-pop) ease-out backwards; }
+    .confetti-piece { animation: peaq-confetti var(--confetti-ms, 1000ms) ease-in var(--confetti-delay, 0ms) both; }
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -174,4 +377,3 @@
 
 @utility pt-safe { padding-top: max(env(safe-area-inset-top), 0.75rem); }
 @utility pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 1rem); }
-@utility bg-gradient-peaq { background: var(--gradient-peaq); }

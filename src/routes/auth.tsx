@@ -1,8 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { AuthScreen } from "@/components/app/AuthScreen";
+import { SocialAuth } from "@/components/app/SocialAuth";
 import { Body, BottomBar, Field, Notice, PasswordInput, PrimaryButton, TextInput, Title } from "@/components/app/ui";
-import { useAppLang } from "@/lib/app/i18n";
+import { appDict, useAppLang } from "@/lib/app/i18n";
+import { usePageTitle } from "@/lib/app/pageTitle";
 import { authService, mapAuthError } from "@/lib/app/auth";
 import { isEmail } from "@/lib/app/validation";
 import { z } from "zod";
@@ -10,14 +12,15 @@ import { z } from "zod";
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({ email: z.string().optional() }),
   head: () => ({ meta: [
-    { title: "Accedi — PEAQ" }, { name: "description", content: "Accedi al tuo profilo atleta PEAQ." },
-    { property: "og:title", content: "Accedi — PEAQ" }, { property: "og:description", content: "Accedi al tuo profilo atleta PEAQ." },
+    { title: appDict.it.titles.login }, { name: "description", content: "Accedi al tuo profilo atleta PEAQ." },
+    { property: "og:title", content: appDict.it.titles.login }, { property: "og:description", content: "Accedi al tuo profilo atleta PEAQ." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: Login,
 });
 
 function Login() {
+  usePageTitle();
   const { t } = useAppLang();
   const nav = useNavigate();
   const [email, setEmail] = useState(Route.useSearch().email ?? "");
@@ -26,6 +29,8 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<{ msg: string; unconfirmed?: boolean } | null>(null);
   const emailErr = submitted && !isEmail(email) ? t.auth.errEmail : null;
+  // An empty password said nothing on «Accedi»: now the field says what is missing, as the email does.
+  const pwErr = submitted && !pw ? t.auth.needPassword : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -42,29 +47,30 @@ function Login() {
   }
 
   return (
-    <AuthScreen backTo="/">
+    <AuthScreen backTo="/welcome">
       <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
         <Body>
-          <Title sub={t.auth.loginSub}>{t.auth.loginTitle}</Title>
-          <div className="space-y-5">
+          <Title bars sub={t.auth.loginSub}>{t.auth.loginTitle}</Title>
+          <div className="space-y-3">
             <Field id="email" label={t.auth.email} error={emailErr}>
               <TextInput id="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} invalid={!!emailErr} onChange={(e) => setEmail(e.target.value)} />
             </Field>
-            <Field id="pw" label={t.auth.password}>
-              <PasswordInput id="pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <Field id="pw" label={t.auth.password} error={pwErr}>
+              <PasswordInput id="pw" autoComplete="current-password" value={pw} invalid={!!pwErr} onChange={(e) => setPw(e.target.value)} />
             </Field>
-            <Link to="/forgot-password" className="inline-block py-2 text-sm font-medium underline-offset-4 hover:underline">{t.auth.forgot}</Link>
+            <div className="-mt-1 flex justify-end"><Link to="/forgot-password" className="inline-flex min-h-tap items-center text-body font-medium text-primary underline-offset-4 hover:underline">{t.auth.forgot}</Link></div>
             {err && (
               <Notice tone="error">
                 {err.msg}
                 {err.unconfirmed && <> <Link to="/verify-email" search={{ email }} className="font-semibold underline">{t.auth.resend}</Link></>}
               </Notice>
             )}
+            <PrimaryButton type="submit" loading={loading}>{t.auth.loginCta}</PrimaryButton>
+            <SocialAuth />
           </div>
         </Body>
         <BottomBar>
-          <PrimaryButton type="submit" loading={loading}>{t.auth.loginCta}</PrimaryButton>
-          <p className="pb-1 text-center text-sm text-muted-foreground">{t.auth.noAccount} <Link to="/signup" search={{}} className="font-semibold text-foreground underline-offset-4 hover:underline">{t.auth.signup}</Link></p>
+          <p className="pb-1 text-center text-body text-muted-foreground">{t.auth.noAccount} <Link to="/signup" search={{}} className="inline-flex min-h-tap items-center font-medium text-primary underline-offset-4 hover:underline">{t.auth.signup}</Link></p>
         </BottomBar>
       </form>
     </AuthScreen>

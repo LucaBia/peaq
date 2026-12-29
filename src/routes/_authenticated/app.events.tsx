@@ -1,56 +1,54 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar as Icon, Loader2, MapPin } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAppLang } from "@/lib/app/i18n";
+import { EventsList } from "@/components/app/Events";
+import { ChallengesHome } from "@/components/app/Challenges";
+import { Loading } from "@/components/app/ui";
+import { CHALLENGES_OPEN, challengesService } from "@/lib/app/challenges";
+import { byRelevance, eventsService } from "@/lib/app/events";
+import { parseEventsSearch, rememberEventsSearch, savedLayout, saveLayout, type EventsLayout, type EventsSearch } from "@/lib/app/eventViews";
+import { appDict } from "@/lib/app/i18n";
 
 export const Route = createFileRoute("/_authenticated/app/events")({
   head: () => ({ meta: [
-    { title: "Eventi — PEAQ" }, { name: "description", content: "Eventi PEAQ: in arrivo." },
-    { property: "og:title", content: "Eventi — PEAQ" }, { property: "og:description", content: "Eventi PEAQ: in arrivo." },
+    { title: appDict.it.titles.events }, { name: "description", content: "Le gare PEAQ in programma." },
+    { property: "og:title", content: "Eventi — PEAQ" }, { property: "og:description", content: "Le gare PEAQ in programma." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
+  // "?view=calendar&m=2027-01" and "?view=search&q=…": the calendar and the search are states of this page, not pages of
+  // their own, so the tab bar and its «Eventi» (which opens the posters or the list) stay as they are.
+  validateSearch: (s: Record<string, unknown>): EventsSearch => parseEventsSearch(s),
   component: Page,
 });
 
 function Page() {
-  const { t } = useAppLang();
-  const events = useQuery({
-    queryKey: ["events", "published"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("events").select("*").eq("status", "published").order("starts_at", { ascending: true });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  const list = events.data ?? [];
+  const { user } = Route.useRouteContext();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  // Posters or list: the athlete's choice is remembered on this phone (decision of 11 November).
+  const [layout, setLayout] = useState<EventsLayout>(savedLayout);
+  // Kept for the back arrow of a race, which returns to the same month or the same search.
+  useEffect(() => rememberEventsSearch(search), [search]);
 
+  // Everything here is published from the admin panel, the pilot race included.
+  const published = useQuery({ queryKey: ["events", "published"], queryFn: eventsService.listPublished });
+  // The tags on the races: my own registrations, and the numbers of docs/sql/24 (spots taken, waiting list, signup dates).
+  // Both are extras: if one fails the races are shown without it (the second one also before the script has been run).
+  const mine = useQuery({ queryKey: ["my-events", user.id, "league"], queryFn: () => eventsService.myRegistrations(user.id) });
+  const summaries = useQuery({ queryKey: ["events", "summaries"], queryFn: eventsService.summaries, retry: false });
+  // Eventi › Sfide: only with the switch of the code on (CHALLENGES_OPEN), and then only if the database says they are on
+  // (peaq_challenges_on, docs/sql/55). With either off nothing is asked and the page stays as it was.
+  const challenges = useQuery({ queryKey: ["challenges", "status", user.id], queryFn: challengesService.status, enabled: CHALLENGES_OPEN, retry: false });
+  const challengesTab = !CHALLENGES_OPEN || !challenges.data ? undefined
+    : <ChallengesHome userId={user.id} status={challenges.data} />;
   return (
-    <main className="pt-safe flex flex-1 flex-col px-6 animate-in fade-in duration-300">
-      <h1 className="pt-4 text-[2rem] font-bold tracking-tight">{t.app.eventsTitle}</h1>
-      {events.isLoading ? (
-        <div className="flex flex-1 items-center justify-center"><Loader2 className="size-7 animate-spin text-muted-foreground" /></div>
-      ) : list.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center pb-16 text-center">
-          <div className="flex size-20 items-center justify-center rounded-3xl bg-muted"><Icon className="size-9" aria-hidden /></div>
-          <span className="mt-6 rounded-full border px-3 py-1 text-xs font-semibold">{t.common.comingSoon}</span>
-          <p className="mt-4 max-w-72 text-muted-foreground">{t.app.eventsEmpty}</p>
-        </div>
-      ) : (
-        <ul className="mt-6 space-y-3 pb-8">
-          {list.map((e) => (
-            <li key={e.id} className="rounded-3xl border p-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="rounded-full border px-2.5 py-0.5 text-xs font-semibold">{t.disc[e.discipline as "run"]}</span>
-                <time className="text-sm text-muted-foreground">{new Date(e.starts_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</time>
-              </div>
-              <h2 className="mt-3 text-lg font-bold">{e.title}</h2>
-              {e.location && <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4" />{e.location}</p>}
-              {e.description && <p className="mt-2 text-sm text-muted-foreground">{e.description}</p>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+    <EventsList events={byRelevance(published.data ?? [])} loading={published.isLoading}
+      // The error box only when there is nothing to show: a failed refresh in the background keeps the races already on screen.
+      onRetry={published.isError && !published.data ? () => published.refetch() : undefined}
+      mine={mine.data} summaries={summaries.data}
+      layout={layout} onLayout={(v) => { saveLayout(v); setLayout(v); }}
+      // Always in place of the current address: the phone's back button leaves the Events tab, it does not walk through the views.
+      search={search} onSearch={(s) => void navigate({ search: s, replace: true })}
+      challenges={challengesTab ?? (CHALLENGES_OPEN && search.view === "challenges" && challenges.isLoading ? <Loading /> : undefined)} />
   );
 }
